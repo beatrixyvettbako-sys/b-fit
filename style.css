@@ -5064,9 +5064,12 @@ details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fi
   100% { box-shadow: inset 0 0 0 3px rgba(var(--accent-rgb), 0); }
 }
 
-.slot-row.slot-evidentiat {
+.slot-row.slot-evidentiat,
+.plan-alim-lipsa {
   animation: pulseLocExistent 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
+
+.plan-alim-lipsa { border-radius: 14px; }
 
 .hour-header {
   background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.13) 0%, rgba(var(--accent-rgb), 0.07) 100%);
@@ -5298,6 +5301,15 @@ details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fi
 #selectClientaFisa:autofill {
   -webkit-text-fill-color: var(--text);
   box-shadow: 0 0 0 1000px #ffffff inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* Câmpurile de sticlă cu lista de clienți: fundalul autofill nu apare deloc, sticla rămâne */
+.plan-ex-input[list]:-webkit-autofill,
+.plan-ex-input[list]:-webkit-autofill:hover,
+.plan-ex-input[list]:-webkit-autofill:focus,
+.plan-ex-input[list]:autofill {
+  -webkit-text-fill-color: var(--m-text);
   transition: background-color 9999s ease-out 0s;
 }
 
@@ -7414,7 +7426,7 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
 }
 
 /* Câmpurile din fereastră: sticlă, ca pastilele de dedesubt (aceleași câmpuri ca înainte, doar alt aspect) */
-.incasare-foaie label {
+.incasare-foaie label:not(.profil-rand) {
   margin: 0;
   font-size: 0.74rem;
   font-weight: 700;
@@ -7780,6 +7792,12 @@ input.bifa-sticla:checked::after,
 
 .form-control:focus {
   border-color: var(--accent-purple);
+}
+
+/* Orice câmp selectat: chenarul subțire în culoarea temei, ca la mențiune; desenat peste margine, nu mută nimic */
+:is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color]), textarea, select):focus {
+  outline: 1px solid var(--accent-purple);
+  outline-offset: -1px;
 }
 
 .loader {
@@ -13054,6 +13072,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .nutritie-produs { display: flex; align-items: center; gap: 10px; }
 .nutritie-rand { justify-content: flex-start; }
 .nutritie-rand-text { flex: 1; min-width: 0; }
+.nutritie-rand-text[role="button"] { cursor: pointer; }
 .nutritie-rand .nutritie-imagine { width: 38px; height: 38px; }
 .nutritie-produs-cap { display: flex; gap: 12px; align-items: center; }
 .nutritie-produs-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -13760,18 +13779,28 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-obiective .antr-pers-activitate { flex: 1 1 40%; }
 .plan-alim-tinte { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .plan-alim-tinte label { font-size: 0.68rem; }
-.plan-alim-masa-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 0; }
+.plan-alim-masa-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .plan-alim-masa-cap > span:first-child { min-width: 0; }
 .plan-alim-masa-cap small { margin-left: 6px; font-size: 0.72rem; font-weight: 600; color: var(--m-muted); text-transform: none; letter-spacing: 0; }
-.plan-alim-masa-act { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-.plan-alim-masa-act .notificare-x { position: static; }
+/* Antetul mesei: numele (se atinge = redenumire), ↻; swipe la stânga scoate „Șterge” din dreapta; apăsat lung, masa se trage */
+.plan-alim-masa-bloc { position: relative; }
+.plan-alim-masa-bloc.mutare { z-index: 5; }
+.plan-alim-masa-bloc.mutare .lista-sticla { box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.35); }
+.plan-alim-masa-cap:has(.plan-alim-masa-glisor) { overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.plan-alim-masa-glisor { display: flex; align-items: center; width: calc(100% + 88px); flex-shrink: 0; transition: transform 0.22s ease; }
+.plan-alim-masa-cap.sters-deschis .plan-alim-masa-glisor { transform: translateX(-88px); }
+.plan-alim-masa-rand { flex: 0 0 calc(100% - 88px); min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+.plan-alim-masa-nume { min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-alim-masa-sterge { flex: 0 0 76px; height: 30px; margin-left: 12px; border: 0; border-radius: 999px; background: #b91c1c; color: #fff; font: inherit; font-size: 0.8rem; font-weight: 700; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.plan-alim-masa-sterge:disabled { opacity: 0.4; }
 .plan-alim-nume-masa { flex: 1; min-width: 0; padding: 6px 10px; font-size: 0.9rem; }
 .plan-alim-adauga-masa { margin-top: 14px; }
 /* Cât din ținta mesei acoperă varianta: textul și bara (portocalie peste țintă) */
-.plan-alim-progres { display: flex; flex-direction: column; gap: 6px; }
-.plan-alim-progres-text { display: flex; flex-direction: column; gap: 2px; }
-.plan-alim-progres-text b { font-size: 0.9rem; color: var(--m-text); }
-.plan-alim-progres-text span { font-size: 0.78rem; color: var(--m-muted); }
+.plan-alim-progres { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; padding-top: 10px; border-top: 1px solid var(--m-divider); }
+.plan-alim-progres-rand { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.plan-alim-progres-rand span { font-size: 0.82rem; font-weight: 700; color: var(--m-muted); }
+.plan-alim-progres-rand b { font-size: 0.9rem; color: var(--m-text); }
+.plan-alim-progres-macro { font-size: 0.78rem; color: var(--m-muted); }
 .plan-alim-bara { height: 6px; border-radius: 3px; background: var(--m-divider); overflow: hidden; }
 .plan-alim-bara i { display: block; height: 100%; border-radius: 3px; background: rgb(var(--accent-rgb)); transition: width 0.25s ease; }
 .plan-alim-progres.peste .plan-alim-bara i { background: #f5b041; }
@@ -13780,17 +13809,19 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-cautare-cap b { font-size: 0.95rem; color: var(--m-text); }
 /* „Din bibliotecă”: grupele pe un rând care derulează, rețetele ca rânduri într-un card de sticlă, cu bulă de adăugare */
 .plan-alim-bib { gap: 8px; }
-.plan-alim-bib-filtre { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: 0 -2px; }
-.plan-alim-bib-filtre::-webkit-scrollbar { display: none; }
-.plan-alim-bib-filtre .antr-pers-activitate { flex: 0 0 auto; }
-.plan-alim-bib-rand { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--m-divider); background: none; font: inherit; text-align: left; color: var(--m-text); cursor: pointer; }
+/* Lista de planuri: cele două secțiuni sub acțiuni; secțiunea goală, un mesaj centrat */
+.plan-alim-sectiuni { margin-top: 14px; }
+.plan-alim-gol { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 48px 24px; text-align: center; }
+.plan-alim-gol b { font-size: 1rem; color: var(--m-text); }
+.plan-alim-gol span { font-size: 0.85rem; line-height: 1.4; color: var(--m-muted); }
+#planuriAlimAntrenor > .plan-alim-cauta { margin-bottom: 12px; }
+.plan-alim-bib-lista { border-top: 1px solid var(--m-divider); }
+.plan-alim-bib-rand { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--m-divider); background: none; font: inherit; text-align: left; color: var(--m-text); cursor: pointer; }
 .plan-alim-bib-rand:last-child { border-bottom: 0; }
 .plan-alim-bib-rand:active { background: rgba(var(--accent-rgb), 0.06); }
 .plan-alim-bib-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .plan-alim-bib-text b { font-size: 0.92rem; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .plan-alim-bib-text small { font-size: 0.78rem; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plan-alim-bib-adauga { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.25); color: var(--m-accent-text); }
-.plan-alim-bib-adauga svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .plan-alim-procent { display: flex; align-items: center; gap: 4px; font-size: 0.8rem; color: var(--text-muted); font-weight: 700; }
 .plan-alim-procent .plan-ex-input { width: 58px; padding: 5px 6px; font-size: 0.85rem; text-align: right; }
 /* Planurile alimentare pe stilul nou: formularele și variantele în carduri de sticlă (.lista-sticla), cu spațiu înăuntru */
@@ -13805,19 +13836,23 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 /* Editorul planului: secțiuni pliate (rânduri ca în Setări), variante-rând care se deschid, „Mai mult” în fereastra de jos */
 .plan-alim-sageata { flex-shrink: 0; color: var(--m-muted); font-size: 1.1rem; transition: transform 0.15s ease; }
 .plan-alim-sectiune.deschis .plan-alim-sageata,
+.plan-alim-var-camp.deschis .plan-alim-sageata,
 .plan-alim-varianta.deschisa .plan-alim-var-rand .plan-alim-sageata { transform: rotate(90deg); }
-.plan-alim-sectiune-continut { padding: 4px 14px 14px; border-bottom: 1px solid var(--m-divider); }
-/* Doar la Preferințe alimentare (nu și la Activitate): fundal ușor diferit, subtitluri mici și gri */
-.plan-alim-sectiune-continut:not(.plan-alim-activitate) { padding-top: 12px; background: rgba(var(--accent-rgb), 0.04); }
+.plan-alim-sectiune-continut { padding: 12px 14px 14px; border-bottom: 1px solid var(--m-divider); background: rgba(var(--accent-rgb), 0.04); }
+/* Secțiunile deschise: fundal ușor diferit; subtitlurile mici și gri doar la Preferințe alimentare (Activitate le păstrează pe ale ei) */
 .plan-alim-sectiune-continut:not(.plan-alim-activitate) .checkin-eticheta, .plan-alim-varianta .checkin-eticheta, .plan-alim-start .checkin-eticheta { font-size: 0.72rem; font-weight: 700; color: var(--m-muted); text-transform: uppercase; letter-spacing: 0.3px; }
 /* Titlurile mici deasupra câmpurilor încep odată cu textul din căsuță (padding + chenar) */
-.plan-alim-sectiune-continut .checkin-eticheta:has(+ .plan-ex-textarea) { padding-left: 11px; }
+/* Titlul stă lipit de căsuța lui, iar grupul următor (Suplimente) începe după un spațiu mai mare: se vede ce ține de ce */
+.plan-alim-sectiune-continut .checkin-eticheta:has(+ .plan-ex-textarea) { padding-left: 11px; margin-bottom: -4px; }
+.plan-alim-sectiune-continut .plan-ex-textarea + .checkin-eticheta { margin-top: 12px; }
+.plan-alim-sectiune-continut .checkin-eticheta small { display: block; margin: 2px 0 0; font-size: 0.72rem; font-weight: 500; text-transform: none; letter-spacing: 0; }
 :is(.plan-alim-varianta, .plan-alim-sectiune-continut) .plan-ex-textarea { padding: 8px 10px; font-size: 0.85rem; line-height: 1.35; resize: vertical; }
 /* Prepararea și tranzitul variantei: rânduri scurte (eticheta, începutul textului), deschise la atingere */
-.plan-alim-var-campuri { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--m-divider); padding-top: 4px; }
-.plan-alim-var-camp { padding: 8px 0; min-height: 40px; border-bottom: 0; }
-.plan-alim-var-camp .profil-rand-eticheta { flex-shrink: 0; font-weight: 600; font-size: 0.88rem; }
-.plan-alim-var-camp .profil-rand-valoare { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m-muted); font-size: 0.82rem; }
+.plan-alim-var-campuri { display: flex; flex-direction: column; }
+/* Preparare / Tranzit pliate: eticheta, începutul textului (gri, tăiat) și săgeata, ca la secțiunile planului */
+.plan-alim-var-camp { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--m-divider); background: none; color: var(--m-text); font: inherit; text-align: left; cursor: pointer; }
+.plan-alim-var-camp b { flex-shrink: 0; font-size: 0.88rem; }
+.plan-alim-var-campuri .plan-ex-textarea { margin-bottom: 10px; }
 .plan-alim-start .checkin-eticheta { padding-left: 9px; }
 /* Rândul deschis nu are linie sub el: titlul și conținutul lui sunt un singur bloc */
 .plan-alim-sectiune.deschis { border-bottom: 0; }
@@ -13863,7 +13898,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 /* Ce n-a recunoscut din lista lipită: cuvântul, apoi ce poate însemna */
 .plan-alim-necunoscut { margin-top: 8px; font-size: 0.85rem; color: var(--m-text); }
 /* Ce mănâncă: „Lipește lista” e o acțiune (culoarea de accent); pe rândurile închise se vede pe scurt ce e ales */
-.plan-alim-actiune { color: var(--m-accent-text); }
 /* Tip de alimentație și intoleranțe: „Toate ›” ca legătură discretă, grupele cu titlu mic */
 .plan-alim-mai-multe { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-style: dashed; background: transparent; box-shadow: none; color: var(--m-muted); }
 .plan-alim-mai-multe svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -13874,6 +13908,9 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-necunoscut .plan-alim-alimente { margin-top: 4px; }
 .plan-alim-lipeste-act .btn { flex: 1; }
 .plan-alim-masa-setari { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; }
+/* Rândul problemei: textul (duce la variantă) și „Corectează” în dreapta */
+.plan-alim-verif-text { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.plan-alim-verificare > .verifica-titlu-btn { flex-shrink: 0; }
 .plan-alim-verificare .profil-rand-eticheta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; font-size: 0.88rem; font-weight: 700; line-height: 1.3; }
 .plan-alim-verificare small { font-size: 0.78rem; font-weight: 500; color: var(--m-muted); overflow-wrap: anywhere; }
 .plan-alim-verificare small.profil-rand-rosu { color: #b91c1c; }
@@ -13884,17 +13921,37 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-semn.bine { color: #15803d; background: rgba(21, 128, 61, 0.12); }
 .plan-alim-corect { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--m-border); background: var(--m-btn); box-shadow: var(--m-float-sm); color: #15803d; font: inherit; font-weight: 800; cursor: pointer; }
 .plan-alim-var-pliata { border-bottom: 1px solid var(--m-divider); }
+:is(.plan-alim-var-pliata, .plan-alim-varianta.deschisa):not(:has(+ :is(.plan-alim-var-pliata, .plan-alim-varianta))) { border-bottom: 0; }
 /* Butonul × al notificărilor e absolut în listele de sticlă; aici stă în rândul lui, lângă gramaj */
 .plan-alim-varianta .notificare-x { position: static; transform: none; flex-shrink: 0; }
 .plan-alim-varianta .notificare-x:active { transform: scale(0.9); }
 .plan-alim-var-rand { flex: 1; width: 100%; box-sizing: border-box; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; background: none; color: var(--m-text); font: inherit; text-align: left; cursor: pointer; }
 .plan-alim-varianta .plan-alim-var-rand { padding: 0; }
 .plan-alim-var-titlu { flex: 1; min-width: 0; font-weight: 700; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-alim-var-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.plan-alim-var-text .plan-alim-var-titlu { flex: none; }
+.plan-alim-var-text small { font-size: 0.78rem; color: var(--m-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-alim-var-text small:empty { display: none; }
+/* Antetul mesei: ↻ și „+ Variantă”, mici, în dreapta */
+.plan-alim-masa-act { flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
+.plan-alim-masa-btn { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; }
+.plan-alim-masa-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+/* „+” deschis: mov, ca la adăugarea din jurnal, și se întoarce în × */
+.plan-alim-masa-btn.deschis { border-color: rgba(var(--accent-light-rgb), 0.38); background: rgba(var(--accent-rgb), 0.26); color: var(--m-accent-text); }
+.plan-alim-masa-btn.deschis svg { transform: rotate(45deg); }
+.plan-alim-actiune-inactiva { opacity: 0.45; cursor: default; }
+.plan-alim-masa-setari .plan-ex-input { padding: 6px 10px; font-size: 0.85rem; font-weight: 700; }
 .plan-alim-varianta.deschisa { border-bottom: 1px solid var(--m-divider); }
 .plan-alim-adauga .profil-rand-eticheta { color: var(--m-accent-text); }
+.lista-sticla .profil-rand.plan-alim-adauga { border-bottom: 0; }
 .plan-alim-total { margin: 0; }
 /* „Din jurnal” sub ținte: rând fără marginile listei, în cardul cu câmpuri */
-.plan-alim-jurnal { padding: 8px 0 0; border-bottom: 0; }
+/* Ținta calculată și cea din jurnal: rânduri scurte, eticheta în stânga, cifra în dreapta */
+.plan-alim-tinte-rez { display: flex; flex-direction: column; gap: 4px; }
+.plan-alim-tinte-rez > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.85rem; }
+.plan-alim-tinte-rez span { color: var(--m-muted); }
+.plan-alim-tinte-rez b { color: var(--m-text); font-weight: 700; white-space: nowrap; }
+.plan-alim-jurnal { align-self: flex-start; padding: 4px 0 0; }
 /* Obiceiurile: ecranul clientului (7 zile ca pastile) și rândurile din fișa antrenorului */
 .obicei-card { display: flex; flex-direction: column; gap: 6px; }
 .obicei-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -13915,14 +13972,18 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-kcal small { font-weight: 700; }
 .plan-alim-kcal .plan-alim-kcal-repaus { display: block; text-align: right; font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
 .plan-alim-ai { font-style: italic; }
-.plan-alim-ingr { gap: 6px; }
+.plan-alim-ingr { gap: 6px; border-top: 0; }
 .plan-alim-ingr-nume { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .plan-alim-ingr-nume .acasa-antrenament-detalii { overflow-wrap: anywhere; }
 .plan-alim-grame { flex-shrink: 0; display: flex; align-items: center; gap: 3px; font-size: 0.75rem; color: var(--text-muted); font-weight: 700; }
 .plan-alim-grame .plan-ex-input { width: 62px; padding: 5px 6px; font-size: 0.85rem; text-align: right; }
 .plan-alim-negasit { color: #b91c1c; font-weight: 700; }
 .plan-alim-verifica { color: #b45309; font-weight: 700; }
-.plan-alim-cautare { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.plan-alim-cautare { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
+.plan-alim-cautare-rand { display: flex; align-items: center; gap: 8px; }
+.plan-alim-cautare-rand .plan-ex-input { flex: 1; min-width: 0; }
+.plan-alim-cautare-rand .plan-alim-masa-btn { width: 34px; height: 34px; }
+.plan-alim-cautare-rand .plan-alim-masa-btn svg { width: 16px; height: 16px; }
 .plan-alim-adauga-var { width: 100%; }
 /* Ultimul element din zona care derulează: loc dedesubt, ca umbra butonului să nu fie tăiată de marginea ei */
 .plan-alim-jos { margin-top: 4px; padding-bottom: 20px; }
