@@ -13800,13 +13800,12 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-progres-rand { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .plan-alim-progres-rand span { font-size: 0.82rem; font-weight: 700; color: var(--m-muted); }
 .plan-alim-progres-rand b { font-size: 0.9rem; color: var(--m-text); }
+.plan-alim-progres-rand b.departe { color: #b45309; }
+[data-theme="dark"] .plan-alim-progres-rand b.departe { color: #f5b041; }
 .plan-alim-progres-macro { font-size: 0.78rem; color: var(--m-muted); }
 .plan-alim-bara { height: 6px; border-radius: 3px; background: var(--m-divider); overflow: hidden; }
 .plan-alim-bara i { display: block; height: 100%; border-radius: 3px; background: rgb(var(--accent-rgb)); transition: width 0.25s ease; }
 .plan-alim-progres.peste .plan-alim-bara i { background: #f5b041; }
-.plan-alim-cautare-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.plan-alim-cautare-cap .verifica-titlu-btn { flex-shrink: 0; }
-.plan-alim-cautare-cap b { font-size: 0.95rem; color: var(--m-text); }
 /* „Din bibliotecă”: grupele pe un rând care derulează, rețetele ca rânduri într-un card de sticlă, cu bulă de adăugare */
 .plan-alim-bib { gap: 8px; }
 /* Lista de planuri: cele două secțiuni sub acțiuni; secțiunea goală, un mesaj centrat */
@@ -13815,8 +13814,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-gol b { font-size: 1rem; color: var(--m-text); }
 .plan-alim-gol span { font-size: 0.85rem; line-height: 1.4; color: var(--m-muted); }
 #planuriAlimAntrenor > .plan-alim-cauta { margin-bottom: 12px; }
-.plan-alim-bib-lista { border-top: 1px solid var(--m-divider); }
-.plan-alim-bib-rand { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--m-divider); background: none; font: inherit; text-align: left; color: var(--m-text); cursor: pointer; }
+.plan-alim-bib-rand { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--m-divider); background: none; font: inherit; text-align: left; color: var(--m-text); cursor: pointer; }
 .plan-alim-bib-rand:last-child { border-bottom: 0; }
 .plan-alim-bib-rand:active { background: rgba(var(--accent-rgb), 0.06); }
 .plan-alim-bib-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -13826,6 +13824,15 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-procent .plan-ex-input { width: 58px; padding: 5px 6px; font-size: 0.85rem; text-align: right; }
 /* Planurile alimentare pe stilul nou: formularele și variantele în carduri de sticlă (.lista-sticla), cu spațiu înăuntru */
 .plan-alim-sticla { padding: 14px; }
+/* Pagina variantei: ‹ Varianta 2 din 3 ›, numele care se atinge ca să-l schimbi și acțiunile de jos */
+.plan-alim-var-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin: -4px 0 12px; }
+.plan-alim-var-nav span { font-size: 0.85rem; font-weight: 700; color: var(--m-muted); }
+.plan-alim-var-nav .apa-btn:disabled { opacity: 0.35; cursor: default; }
+.plan-alim-var-titlu.plan-alim-var-redenumeste { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: text; white-space: normal; line-height: 1.3; }
+.plan-alim-var-jos { margin-top: 12px; }
+.plan-alim-var-ajusteaza { grid-column: 1 / -1; flex-basis: 100%; }
+.plan-alim-var-sterge { display: block; margin: 18px auto 4px; padding: 8px 12px; border: 0; background: none; color: #b91c1c; font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+[data-theme="dark"] .plan-alim-var-sterge { color: #f87171; }
 /* Containerul e flex pe coloană cu înălțimea sertarului: cardurile de sticlă (overflow: hidden) nu se strâng, pagina derulează */
 #planuriAlimAntrenor > *,
 #reteteAntrenor > * { flex-shrink: 0; }
@@ -13936,9 +13943,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-masa-act { flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
 .plan-alim-masa-btn { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; }
 .plan-alim-masa-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
-/* „+” deschis: mov, ca la adăugarea din jurnal, și se întoarce în × */
-.plan-alim-masa-btn.deschis { border-color: rgba(var(--accent-light-rgb), 0.38); background: rgba(var(--accent-rgb), 0.26); color: var(--m-accent-text); }
-.plan-alim-masa-btn.deschis svg { transform: rotate(45deg); }
 .plan-alim-actiune-inactiva { opacity: 0.45; cursor: default; }
 .plan-alim-masa-setari .plan-ex-input { padding: 6px 10px; font-size: 0.85rem; font-weight: 700; }
 .plan-alim-varianta.deschisa { border-bottom: 1px solid var(--m-divider); }

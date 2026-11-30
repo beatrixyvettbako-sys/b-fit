@@ -9687,6 +9687,8 @@ function starePlanAlim() {
 }
 
 function inapoiPlanuriAlim() {
+  if (planAlim.vedere === 'varianta') return inchideVariantaPagina();
+  if (planAlim.vedere === 'biblioteca') return inchideBibliotecaPlan();
   if (['editor', 'genereaza'].includes(planAlim.vedere) && starePlanAlim() !== planAlim.reper)
     return customConfirm(tr('Ieși fără să salvezi?', 'Leave without saving?'), tr('Ce ai completat se pierde.', 'What you filled in will be lost.'), inchideEditorPlanAlim);
   if (planAlim.vedere === 'clienti' || planAlim.vedere === 'sabloane') { planAlim.vedere = 'lista'; return randeazaPlanAlim(); }
@@ -9749,6 +9751,8 @@ function randeazaPlanAlim() {
   if (apasarePlanAlim && el.contains(apasarePlanAlim)) return void (randarePlanAlimAmanata = true);
   randarePlanAlimAmanata = false;
   if (planAlim.vedere === 'editor') return void (el.innerHTML = htmlEditorPlanAlim());
+  if (planAlim.vedere === 'varianta') return void (el.innerHTML = htmlPaginaVariantaPlan());
+  if (planAlim.vedere === 'biblioteca') return void (el.innerHTML = htmlSchimbaVarianta(planAlim.schimba.mi, planAlim.schimba.vi));
   if (planAlim.vedere === 'import') return void (el.innerHTML = htmlImportPlanAlim());
   if (planAlim.vedere === 'genereaza') return void (el.innerHTML = htmlGenereazaPlanAlim());
   if (planAlim.vedere === 'clienti' || planAlim.vedere === 'sabloane') return void (el.innerHTML = htmlSectiunePlanuriAlim());
@@ -10628,29 +10632,20 @@ function varianteCompusePlan(plan, m, n, uzuale, pool, folosite, nu, restr, oric
   return rez;
 }
 
-// În editor: altă selecție pentru o masă (păstrează ce nu mănâncă clientul, din plan)
-async function regenereazaMasaPlan(mi) {
-  await incarcaBibliotecaAlim();
-  const c = planAlim.plan.continut, m = c.mese[mi], pref = c.preferinte || { nu: [], tranzit: true };
-  const folosite = new Set(c.mese.flatMap((x, k) => k === mi ? [] : x.variante.map(v => cheieAliasAlim(v.titlu || ''))));
-  m.variante.forEach(v => folosite.add(cheieAliasAlim(v.titlu || '')));
-  // Ca la generare: întâi mesele din alimentele clientului, apoi rețetele
-  const n = Math.max(1, m.variante.length), restr = restrictiiPlan(planAlim.plan.client_id, pref), pool = await alimenteClientPlan(pref);
-  const proprii = varianteCompusePlan(planAlim.plan, m, n, await meseUzualePlan(pref.mese || [], pool), pool, folosite, pref.nu, restr);
-  const noi = proprii.concat(alegeVariantePlan(planAlim.plan, m, n - proprii.length, folosite, pref.nu, restr, pref.tranzit !== false, pref.prefera));
-  if (!noi.length) return showToast(tr('Nu mai am alte rețete potrivite pentru masa asta.', 'No other matching recipes for this meal.'), 'error');
-  m.variante = numeIngrPlanLimba(noi);
-  planAlim.schimba = null;
-  randeazaPlanAlim();
-}
-
 // „Schimbă”: lista rețetelor din bibliotecă pentru aceeași masă; alegerea înlocuiește varianta, potrivită pe ținta mesei
 async function deschideSchimbaVarianta(mi, vi) {
-  planAlim.schimba = { mi, vi };
-  planAlim.cautare = null;
+  if (planAlim.vedere === 'editor') planAlim.derularePlan = elPlanAlim().scrollTop;
+  Object.assign(planAlim, { inapoiBiblioteca: planAlim.vedere, vedere: 'biblioteca', schimba: { mi, vi }, cautare: null });
   if (!planAlim.biblioteca) { randeazaPlanAlim(); await incarcaBibliotecaAlim(); }
   randeazaPlanAlim();
-  aducInVederePlanAlim(document.querySelector('#planuriAlimAntrenor .plan-alim-bib'), true);
+  elPlanAlim().scrollTop = 0;
+}
+
+function inchideBibliotecaPlan() {
+  const inapoi = planAlim.inapoiBiblioteca === 'varianta' ? 'varianta' : 'editor';
+  Object.assign(planAlim, { vedere: inapoi, schimba: null });
+  randeazaPlanAlim();
+  elPlanAlim().scrollTop = inapoi === 'editor' ? planAlim.derularePlan || 0 : 0;
 }
 
 // Grupa sursei principale de proteine, pentru filtrul din „Schimbă” / „Din bibliotecă” (mai multă vită sau porc, ca în cereri)
@@ -10678,19 +10673,18 @@ function htmlListaBibliotecaPlan() {
   const lista = reteteBibliotecaPlan().filter(x => (!s.filtru || grupaProteinaPlan(x.v) === s.filtru)
     && (!q || faraDiacritice(`${x.v.titlu} ${x.v.ingrediente.map(i => `${i.nume} ${numeIngrLimba(i.nume)}`).join(' ')}`.toLowerCase()).includes(q)));
   if (!lista.length) return `<div class="progres-gol">${q || s.filtru ? tr('Nicio rețetă găsită.', 'No recipe found.') : tr('Nu mai am alte rețete pentru masa asta.', 'No other recipes for this meal.')}</div>`;
-  return `<div class="plan-alim-bib-lista">${lista.map(x => `<button type="button" class="plan-alim-bib-rand" onclick="alegeSchimbaVarianta('${escAttr(cheieAliasAlim(x.v.titlu))}')">
+  return `<div class="lista-sticla plan-alim-bib-lista">${lista.map(x => `<button type="button" class="plan-alim-bib-rand" onclick="alegeSchimbaVarianta('${escAttr(cheieAliasAlim(x.v.titlu))}')">
       <span class="plan-alim-bib-text"><b>${escAttr(x.v.titlu)}</b><small>${escAttr(x.v.ingrediente.filter(i => !i.text).map(i => numeIngrLimba(i.nume)).slice(0, 4).join(', '))}</small></span></button>`).join('')}</div>`;
 }
 
-// „Din bibliotecă”: căutare, grupele de proteine pe un rând care derulează și rețetele ca rânduri într-un card de sticlă
+// „Din bibliotecă”, pe pagina ei: masa ca titlu, căutare, grupele de proteine și rețetele ca rânduri
 function htmlSchimbaVarianta(mi, vi) {
-  if (!planAlim.biblioteca) return `<div class="progres-gol">${tr('Se încarcă biblioteca...', 'Loading the library...')}</div>`;
+  if (!planAlim.biblioteca) return `${titluPlanAlim(numeMasaInPlan(planAlim.plan.continut.mese, mi))}<div class="progres-gol">${tr('Se încarcă biblioteca...', 'Loading the library...')}</div>`;
   const s = planAlim.schimba, toate = reteteBibliotecaPlan();
   const grupe = GRUPE_PROTEINE_PLAN.filter(g => toate.some(x => grupaProteinaPlan(x.v) === g[0]));
   const pastila = (k, et) => `<button type="button" class="antr-pers-activitate${(s.filtru || '') === k ? ' activ' : ''}" onclick="filtreazaBibliotecaPlan('${k}', this)">${et}</button>`;
-  return `<div class="plan-alim-cautare plan-alim-bib">
-    <div class="plan-alim-cautare-cap"><b>${vi < 0 ? tr('Alege din bibliotecă', 'Pick from the library') : tr('Schimbă cu altă rețetă', 'Swap for another recipe')}</b>
-      <button type="button" class="verifica-titlu-btn" onclick="planAlim.schimba = null; randeazaPlanAlim()">${tr('Renunță', 'Cancel')}</button></div>
+  return `${titluPlanAlim(numeMasaInPlan(planAlim.plan.continut.mese, mi), vi < 0 ? tr('Alege rețeta', 'Pick a recipe') : tr(`Înlocuiește varianta ${vi + 1}`, `Replace option ${vi + 1}`))}
+    <div class="plan-alim-cautare plan-alim-bib">
     <input type="search" class="plan-ex-input plan-alim-cauta" value="${escAttr(s.q || '')}" placeholder="${tr(`Caută în ${toate.length} rețete`, `Search ${toate.length} recipes`)}"
       oninput="planAlim.schimba.q = this.value; document.getElementById('planAlimBibLista').innerHTML = htmlListaBibliotecaPlan()">
     ${grupe.length > 1 ? `<div class="antr-pers-activitati plan-alim-bib-filtre">${pastila('', tr('Toate', 'All'))}${grupe.map(g => pastila(g[0], tr(g[1], g[2]))).join('')}</div>` : ''}
@@ -10712,10 +10706,7 @@ function alegeSchimbaVarianta(k) {
   potrivesteVariantaPlan(copie, tintaMasaPlan(planAlim.plan, m));
   numeIngrPlanLimba([copie]);
   if (s.vi < 0) m.variante.push(copie); else m.variante[s.vi] = copie;
-  planAlim.varDeschisa = `${s.mi}-${s.vi < 0 ? m.variante.length - 1 : s.vi}`;
-  planAlim.schimba = null;
-  randeazaPlanAlim();
-  aducInVederePlanAlim(document.getElementById(`planAlimVarEd_${s.mi}_${s.vi < 0 ? m.variante.length - 1 : s.vi}`), true);
+  deschideVariantaPagina(s.mi, s.vi < 0 ? m.variante.length - 1 : s.vi);
 }
 
 // ---- Antrenorul: editorul ----
@@ -10785,35 +10776,20 @@ function htmlEditorPlanAlim() {
     </div>`;
 }
 
-// ---- „Mai mult” (planul) și „⋯” (o variantă): acțiunile rare stau într-o fereastră de jos, nu în pagină ----
-function deschideActiuniPlanAlim(mi, vi) {
+// ---- „Mai mult” (planul), „+” (masa): acțiunile rare stau într-o fereastră de jos, nu în pagină ----
+function deschideActiuniPlanAlim() {
   const p = planAlim.plan, c = p.continut, client = (DB.clienti || []).find(x => x.id === p.client_id);
-  let titlu, lista;
-  if (mi === undefined) {
-    titlu = tr('Planul', 'The plan');
-    // Întâi ce se folosește cel mai des (potrivirea după orice schimbare), la urmă ștergerea
-    lista = [
-      c.tinte && (gramajeDeAjustatPlan(p) ? [tr('Ajustează gramajele la țintă', 'Adjust amounts to target'), () => potrivesteTotPlanulUI()]
-        : [tr('Gramajele sunt deja la țintă', 'Amounts already on target'), null, false, true]),
-      // Clientul cu cont vede planul în aplicație; linkul e pentru cel fără cont
-      p.id && client && !client.contConectat && [tr('Trimite clientului linkul', 'Send the client the link'), () => trimiteLinkPlanAlim()],
-      [tr('Descarcă PDF', 'Download PDF'), () => exportaPlanAlimPdf(planAlim.plan, numeClientPlan(planAlim.plan.client_id))],
-      p.id && [tr('Folosește pentru alt client', 'Use for another client'), () => copiazaPlanAlim()],
-      p.id && [tr('Șterge planul', 'Delete the plan'), () => stergePlanAlim(), true]
-    ];
-  } else {
-    const m = c.mese[mi];
-    titlu = (m.variante[vi].titlu || '').trim() || tr(`Varianta ${vi + 1}`, `Option ${vi + 1}`);
-    lista = [
-      [tr('Redenumește', 'Rename'), () => { planAlim.varDeschisa = `${mi}-${vi}`; planAlim.redenumesteVar = `${mi}-${vi}`; randeazaPlanAlim(); document.getElementById('planAlimNumeVar')?.focus(); }],
-      c.tinte && (departeDeTintaPlan(valoriVariantaPlan(m.variante[vi]).kcal, tintaMasaPlan(p, m)) ? [tr('Ajustează gramajele la țintă', 'Adjust amounts to target'), () => potrivesteVariantaUI(mi, vi)]
-        : [tr('Gramajele sunt deja la țintă', 'Amounts already on target'), null, false, true]),
-      [tr('Schimbă cu altă rețetă', 'Swap for another recipe'), () => schimbaCuAsemanatoarePlan(mi, vi)],
-      [tr('Alege din bibliotecă', 'Pick from the library'), () => deschideSchimbaVarianta(mi, vi)],
-      [tr('Șterge varianta', 'Delete the option'), () => stergeVariantaPlan(mi, vi), true]
-    ];
-  }
-  arataActiuniPlanAlim(titlu, lista);
+  // Întâi ce se folosește cel mai des (potrivirea după orice schimbare), la urmă ștergerea
+  const lista = [
+    c.tinte && (gramajeDeAjustatPlan(p) ? [tr('Ajustează gramajele la țintă', 'Adjust amounts to target'), () => potrivesteTotPlanulUI()]
+      : [tr('Gramajele sunt deja la țintă', 'Amounts already on target'), null, false, true]),
+    // Clientul cu cont vede planul în aplicație; linkul e pentru cel fără cont
+    p.id && client && !client.contConectat && [tr('Trimite clientului linkul', 'Send the client the link'), () => trimiteLinkPlanAlim()],
+    [tr('Descarcă PDF', 'Download PDF'), () => exportaPlanAlimPdf(planAlim.plan, numeClientPlan(planAlim.plan.client_id))],
+    p.id && [tr('Folosește pentru alt client', 'Use for another client'), () => copiazaPlanAlim()],
+    p.id && [tr('Șterge planul', 'Delete the plan'), () => stergePlanAlim(), true]
+  ];
+  arataActiuniPlanAlim(tr('Planul', 'The plan'), lista);
 }
 
 function arataActiuniPlanAlim(titlu, lista) {
@@ -10837,9 +10813,7 @@ function ruleazaActiunePlanAlim(k) {
 
 // Deschide varianta în editor (din verificare sau din „De verificat”) și o aduce în ecran
 function deschideVariantaEditor(mi, vi) {
-  planAlim.varDeschisa = `${mi}-${vi}`;
-  randeazaPlanAlim();
-  aducInVederePlanAlim(document.getElementById(`planAlimVarEd_${mi}_${vi}`), true);
+  deschideVariantaPagina(mi, vi);
 }
 
 // ---- Verificarea planului (înainte de trimitere): totalul zilei, mese cu o singură variantă, proteine puține la mesele
@@ -10977,6 +10951,7 @@ async function schimbaCuAsemanatoarePlan(mi, vi) {
   const inainte = JSON.stringify(m.variante);
   m.variante[vi] = noua;
   planAlim.varDeschisa = cheie;
+  elPlanAlim().scrollTop = 0;
   anuntaCuAnularePlan(mi, inainte, tr(`✓ Înlocuită cu „${noua.titlu}”`, `✓ Replaced with “${noua.titlu}”`));
 }
 
@@ -11066,55 +11041,51 @@ function confirmaIngrPlan(m, v, i) {
 function htmlMasaEditorPlan(m, mi) {
   const tinta = tintaMasaPlan(planAlim.plan, m);
   const mese = planAlim.plan.continut.mese;
-  const adauga = planAlim.adaugaMasa === mi;
-  // Antetul: numele se atinge ca să-l redenumești; swipe la stânga arată „Șterge”, apăsarea lungă și tragerea mută masa
-  //   (gesturileMesePlan); ținta mesei la vedere și ↻
+  // Antetul: numele și ținta mesei, „+” (din bibliotecă sau variantă goală); swipe la stânga arată „Șterge”,
+  //   apăsarea lungă și tragerea mută masa (gesturileMesePlan)
   const nume = `<span class="plan-alim-masa-nume">${escAttr(numeMasaInPlan(mese, mi))}${tinta ? `<small>~${Math.round(tinta.kcal)} kcal · ${Math.round(tinta.proteine)} g ${tr('proteine', 'protein')}</small>` : ''}</span>`;
   return `<div class="plan-alim-masa-bloc" data-mi="${mi}"><div class="lista-titlu plan-alim-masa-cap" id="planAlimMasaEd_${mi}">
       <div class="plan-alim-masa-glisor"><div class="plan-alim-masa-rand">${nume}
-        <span class="plan-alim-masa-act">${(m.variante || []).length ? `<button type="button" class="apa-btn plan-alim-masa-btn" onclick="regenereazaMasaPlan(${mi})" aria-label="${tr('Alte rețete', 'Other recipes')}" title="${tr('Alte rețete', 'Other recipes')}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>` : ''}
-          <button type="button" class="apa-btn plan-alim-masa-btn${adauga ? ' deschis' : ''}" onclick="planAlim.adaugaMasa = ${adauga ? 'null' : mi}; randeazaPlanAlim(); ${adauga ? '' : `aducInVederePlanAlim(document.querySelector('#planAlimMasaEd_${mi} + .lista-sticla .plan-alim-obiective'))`}" aria-label="${tr('Adaugă variantă', 'Add option')}" title="${tr('Adaugă variantă', 'Add option')}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
+        <span class="plan-alim-masa-act"><button type="button" class="apa-btn plan-alim-masa-btn" onclick="deschideAdaugaVariantaPlan(${mi})" aria-label="${tr('Adaugă variantă', 'Add option')}" title="${tr('Adaugă variantă', 'Add option')}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
         <button type="button" class="plan-alim-masa-sterge" ${mese.length > 1 ? '' : 'disabled'} onclick="stergeMasaPlan(${mi})">${tr('Șterge', 'Delete')}</button></div></div>
-    <div class="lista-sticla">${(m.variante || []).map((v, vi) => htmlVariantaEditorPlan(v, mi, vi, tinta)).join('')}
-      ${planAlim.schimba && planAlim.schimba.mi === mi && planAlim.schimba.vi < 0 ? `<div class="plan-alim-sticla">${htmlSchimbaVarianta(mi, -1)}</div>` : ''}
-      ${adauga || !(m.variante || []).length ? `<div class="antr-pers-activitati plan-alim-obiective plan-alim-sticla">
-        <button type="button" class="antr-pers-activitate" onclick="planAlim.adaugaMasa = null; deschideSchimbaVarianta(${mi}, -1)">${tr('Din bibliotecă', 'From the library')}</button>
-        <button type="button" class="antr-pers-activitate" onclick="planAlim.adaugaMasa = null; adaugaVariantaPlan(${mi})">${tr('Variantă nouă', 'New option')}</button></div>` : ''}
+    <div class="lista-sticla">${(m.variante || []).map((v, vi) => htmlVariantaEditorPlan(v, mi, vi, tinta, false)).join('')
+      || `<button type="button" class="profil-rand plan-alim-adauga" onclick="deschideAdaugaVariantaPlan(${mi})"><span class="profil-rand-eticheta">${tr('Adaugă o variantă', 'Add an option')}</span></button>`}
     </div></div>`;
 }
 
 // Cât din ținta mesei acoperă varianta: bara se umple pe măsură ce adaugi alimente (peste ~8% devine portocalie)
-function htmlProgresVariantaPlan(tot, tinta) {
+function htmlProgresVariantaPlan(tot, tinta, kcalRepaus) {
   // Totalul variantei, sub o linie: „Total” și caloriile față de țintă pe un rând, bara, apoi macro-urile
-  const macro = `<span class="plan-alim-progres-macro">${textMacro(tot)}</span>`;
+  const macro = `<span class="plan-alim-progres-macro">${textMacro(tot)}${kcalRepaus ? ` · ${tr('repaus', 'rest')} ${kcalRepaus} kcal` : ''}</span>`;
   // Fără țintă, caloriile sunt deja în antet: rămân macro-urile
   if (!tinta || !tinta.kcal) return `<div class="plan-alim-progres">${macro}</div>`;
   const pct = tot.kcal / tinta.kcal * 100;
   return `<div class="plan-alim-progres${pct > 108 ? ' peste' : ''}">
-    <div class="plan-alim-progres-rand"><span>${tr('Total', 'Total')}</span><b>${Math.round(tot.kcal)} / ${Math.round(tinta.kcal)} kcal</b></div>
+    <div class="plan-alim-progres-rand"><span>${tr('Total', 'Total')}</span><b${departeDeTintaPlan(tot.kcal, tinta) ? ' class="departe"' : ''}>${Math.round(tot.kcal)} / ${Math.round(tinta.kcal)} kcal${departeDeTintaPlan(tot.kcal, tinta) ? ` (${tot.kcal > tinta.kcal ? '+' : ''}${Math.round(tot.kcal - tinta.kcal)})` : ''}</b></div>
     <div class="plan-alim-bara"><i style="width:${Math.min(100, pct).toFixed(1)}%"></i></div>${macro}</div>`;
 }
 
-// Varianta: pliată e un rând (nume, calorii, repaus); deschisă, tot editorul ei. Acțiunile rare stau în „⋯”
-function htmlVariantaEditorPlan(v, mi, vi, tinta) {
+// Varianta: în plan e un rând (nume, alimente, calorii) care deschide pagina ei; pe pagină, tot editorul.
+function htmlVariantaEditorPlan(v, mi, vi, tinta, deschisa) {
   const plan = planAlim.plan, m = plan.continut.mese[mi];
   const tot = valoriVariantaPlan(v);
   // Ziua fără antrenament: gramajele calculate, arătate lângă fiecare aliment care se schimbă
   const repaus = plan.continut.tinteRepaus ? ingredienteRepaus(plan, m, v) : null;
   const kcalRepaus = repaus ? Math.round(valoriVariantaPlan({ ingrediente: repaus }).kcal) : 0;
-  const schimba = planAlim.schimba && planAlim.schimba.mi === mi && planAlim.schimba.vi === vi;
   const dif = tinta ? tot.kcal - tinta.kcal : 0;
   const bine = !departeDeTintaPlan(tot.kcal, tinta);
   const cautare = planAlim.cautare && planAlim.cautare.m === mi && planAlim.cautare.v === vi ? planAlim.cautare : null;
-  const deschisa = planAlim.varDeschisa === `${mi}-${vi}` || !!cautare || schimba;
   const kcal = `<b class="plan-alim-kcal${bine ? '' : ' departe'}">≈ ${Math.round(tot.kcal)} kcal${tinta && !bine ? ` <small>(${dif > 0 ? '+' : ''}${Math.round(dif)})</small>` : ''}${repaus ? `<small class="plan-alim-kcal-repaus">${tr('repaus', 'rest')} ${kcalRepaus} kcal</small>` : ''}</b>`;
-  // Deschisă: fără săgeată (se închide atingând antetul); numele se schimbă pe loc în antet („Redenumește” din ⋯, sau la varianta nouă)
+  // Pe pagină: numele se atinge ca să-l schimbi pe loc (sau „Redenumește” din ⋯, sau la varianta nouă)
   const redenumeste = planAlim.redenumesteVar === `${mi}-${vi}`;
   const cap = redenumeste
     ? `<div class="plan-alim-var-rand"><span class="plan-alim-var-nr">${vi + 1}</span><input type="text" id="planAlimNumeVar" class="plan-ex-input plan-alim-nume-masa" maxlength="120" value="${escAttr(v.titlu || '')}" placeholder="${tr('Numele variantei (ex. Iaurt cu fructe)', 'Option name (e.g. Yogurt with fruit)')}"
-        onblur="varPlan(${mi}, ${vi}).titlu = this.value.trim(); planAlim.redenumesteVar = null; randeazaPlanAlim()" onkeydown="if (event.key === 'Enter') this.blur()">${kcal}</div>`
-    : `<button type="button" class="plan-alim-var-rand" onclick="planAlim.varDeschisa = ${deschisa ? 'null' : `'${mi}-${vi}'`}; planAlim.cautare = null; planAlim.schimba = null; planAlim.varCamp = null; randeazaPlanAlim()">
-      <span class="plan-alim-var-nr">${vi + 1}</span><span class="plan-alim-var-text"><span class="plan-alim-var-titlu">${escAttr(v.titlu || tr('Variantă fără nume', 'Untitled option'))}</span>${deschisa ? '' : `<small>${escAttr((v.ingrediente || []).filter(i => !i.text).map(i => i.nume).slice(0, 4).join(', '))}</small>`}</span>${kcal}${deschisa ? '' : '<span class="plan-alim-sageata">›</span>'}</button>`;
+        onblur="varPlan(${mi}, ${vi}).titlu = this.value.trim(); planAlim.redenumesteVar = null; randeazaPlanAlim()" onkeydown="if (event.key === 'Enter') this.blur()"></div>`
+    : deschisa
+    ? `<div class="plan-alim-var-rand"><span class="plan-alim-var-nr">${vi + 1}</span>
+      <button type="button" class="plan-alim-var-titlu plan-alim-var-redenumeste" onclick="planAlim.redenumesteVar = '${mi}-${vi}'; randeazaPlanAlim(); document.getElementById('planAlimNumeVar')?.focus()">${escAttr(v.titlu || tr('Variantă fără nume', 'Untitled option'))}</button></div>`
+    : `<button type="button" class="plan-alim-var-rand" onclick="deschideVariantaPagina(${mi}, ${vi})">
+      <span class="plan-alim-var-nr">${vi + 1}</span><span class="plan-alim-var-text"><span class="plan-alim-var-titlu">${escAttr(v.titlu || tr('Variantă fără nume', 'Untitled option'))}</span><small>${escAttr((v.ingrediente || []).filter(i => !i.text).map(i => i.nume).slice(0, 4).join(', '))}</small></span>${kcal}<span class="plan-alim-sageata">›</span></button>`;
   if (!deschisa) return `<div class="plan-alim-var-pliata" id="planAlimVarEd_${mi}_${vi}">${cap}</div>`;
   // Prepararea și tranzitul: rânduri pliate, despărțite de linii (eticheta și săgeata); atinse, se deschide câmpul
   const campText = (camp, et, ph) => {
@@ -11124,12 +11095,10 @@ function htmlVariantaEditorPlan(v, mi, vi, tinta) {
       ${deschis ? `<textarea class="plan-ex-textarea" rows="3" maxlength="1000" placeholder="${ph}" oninput="varPlan(${mi}, ${vi}).${camp} = this.value">${escAttr(v[camp] || '')}</textarea>` : ''}`;
   };
   return `<div class="plan-alim-sticla plan-alim-varianta deschisa" id="planAlimVarEd_${mi}_${vi}">
-    <div class="plan-alim-var-cap">${cap}
-      <button type="button" class="notificare-x plan-alim-mai-mult" onclick="deschideActiuniPlanAlim(${mi}, ${vi})" aria-label="${tr('Mai mult', 'More')}">⋯</button></div>
-    ${schimba ? htmlSchimbaVarianta(mi, vi) : ''}
+    <div class="plan-alim-var-cap">${cap}</div>
     ${v.ai_kcal ? `<div class="acasa-antrenament-detalii plan-alim-ai">${tr(`Din text: ${v.ai_kcal} kcal · calculat: ${Math.round(tot.kcal)} kcal`, `From the text: ${v.ai_kcal} kcal · calculated: ${Math.round(tot.kcal)} kcal`)}</div>` : ''}
     ${(v.ingrediente || []).map((i, ii) => htmlIngrEditorPlan(i, mi, vi, ii, repaus && repaus[ii])).join('')}
-    ${htmlProgresVariantaPlan(tot, tinta)}
+    ${htmlProgresVariantaPlan(tot, tinta, kcalRepaus)}
     ${cautare ? htmlCautarePlan(cautare) : `<div class="antr-pers-activitati plan-alim-obiective">
       <button type="button" class="antr-pers-activitate" onclick="deschideCautarePlan(${mi}, ${vi}, null)">${tr('Adaugă aliment', 'Add food')}</button>
       <button type="button" class="antr-pers-activitate" onclick="adaugaTextPlan(${mi}, ${vi})">${tr('Condimente sau notă', 'Seasoning or note')}</button></div>`}
@@ -11138,6 +11107,40 @@ function htmlVariantaEditorPlan(v, mi, vi, tinta) {
       ${campText('tranzit', tr('Tranzit', 'On the go'), tr('Ce cumpără din supermarket când e plecat, câte unul pe rând', 'What to buy at the supermarket when away, one per line'))}
     </div>
   </div>`;
+}
+
+// Pagina variantei: masa ca titlu, ‹ › între variantele ei, editorul (numele se atinge ca să-l schimbi) și, jos,
+//   alte rețete, ajustarea la țintă (doar când iese din ea) și ștergerea
+function htmlPaginaVariantaPlan() {
+  const [mi, vi] = String(planAlim.varDeschisa || '').split('-').map(Number);
+  const plan = planAlim.plan, mese = plan.continut.mese, m = mese[mi], v = m && m.variante[vi];
+  if (!v) { planAlim.vedere = 'editor'; return htmlEditorPlanAlim(); }
+  const n = m.variante.length, tinta = tintaMasaPlan(plan, m);
+  const sageata = (d, et, cale) => `<button type="button" class="apa-btn plan-alim-masa-btn" ${vi + d < 0 || vi + d >= n ? 'disabled' : `onclick="deschideVariantaPagina(${mi}, ${vi + d})"`} aria-label="${et}"><svg viewBox="0 0 24 24"><path d="${cale}"/></svg></button>`;
+  return `${titluPlanAlim(numeMasaInPlan(mese, mi))}
+    <div class="plan-alim-var-nav">${sageata(-1, tr('Varianta anterioară', 'Previous option'), 'M15 6l-6 6 6 6')}
+      <span>${tr(`Varianta ${vi + 1} din ${n}`, `Option ${vi + 1} of ${n}`)}</span>${sageata(1, tr('Varianta următoare', 'Next option'), 'M9 6l6 6-6 6')}</div>
+    <div class="lista-sticla">${htmlVariantaEditorPlan(v, mi, vi, tinta, true)}</div>
+    <div class="antr-pers-activitati plan-alim-obiective plan-alim-var-jos">
+      <button type="button" class="antr-pers-activitate" onclick="schimbaCuAsemanatoarePlan(${mi}, ${vi})">↻ ${tr('Altă rețetă', 'Another recipe')}</button>
+      <button type="button" class="antr-pers-activitate" onclick="deschideSchimbaVarianta(${mi}, ${vi})">${tr('Din bibliotecă', 'From the library')}</button>
+      ${departeDeTintaPlan(valoriVariantaPlan(v).kcal, tinta) ? `<button type="button" class="antr-pers-activitate plan-alim-var-ajusteaza" onclick="potrivesteVariantaUI(${mi}, ${vi})">${tr('Ajustează gramajele la țintă', 'Adjust amounts to target')}</button>` : ''}
+    </div>
+    <button type="button" class="plan-alim-var-sterge" onclick="stergeVariantaPlan(${mi}, ${vi})">${tr('Șterge varianta', 'Delete the option')}</button>`;
+}
+
+// Din plan (rândul variantei, verificare, variantă nouă) sau dintre variante (‹ ›); locul din plan se ține minte pentru Înapoi
+function deschideVariantaPagina(mi, vi) {
+  if (planAlim.vedere === 'editor') planAlim.derularePlan = elPlanAlim().scrollTop;
+  Object.assign(planAlim, { vedere: 'varianta', varDeschisa: `${mi}-${vi}`, cautare: null, schimba: null, varCamp: null, redenumesteVar: null });
+  randeazaPlanAlim();
+  elPlanAlim().scrollTop = 0;
+}
+
+function inchideVariantaPagina() {
+  Object.assign(planAlim, { vedere: 'editor', varDeschisa: null, cautare: null, schimba: null, varCamp: null, redenumesteVar: null });
+  randeazaPlanAlim();
+  elPlanAlim().scrollTop = planAlim.derularePlan || 0;
 }
 
 function htmlIngrEditorPlan(i, mi, vi, ii, iRepaus) {
@@ -11258,19 +11261,28 @@ function adaugaTextPlan(m, v) {
   }, { valoare: '', placeholder: tr('Sare, piper, ierburi', 'Salt, pepper, herbs') });
 }
 
+// „+” de la masă: din bibliotecă sau o variantă goală, fiecare pe pagina ei
+function deschideAdaugaVariantaPlan(mi) {
+  arataActiuniPlanAlim(numeMasaInPlan(planAlim.plan.continut.mese, mi), [
+    [tr('Din bibliotecă', 'From the library'), () => deschideSchimbaVarianta(mi, -1)],
+    [tr('Variantă goală', 'Blank option'), () => adaugaVariantaPlan(mi)]
+  ]);
+}
+
 function adaugaVariantaPlan(m) {
-  planAlim.plan.continut.mese[m].variante.push({ titlu: '', preparare: '', ingrediente: [] });
-  planAlim.varDeschisa = planAlim.redenumesteVar = `${m}-${planAlim.plan.continut.mese[m].variante.length - 1}`;
-  planAlim.cautare = { m, v: planAlim.plan.continut.mese[m].variante.length - 1, i: null, q: '', rezultate: [], cautat: false };
+  const vi = planAlim.plan.continut.mese[m].variante.push({ titlu: '', preparare: '', ingrediente: [] }) - 1;
+  deschideVariantaPagina(m, vi);
+  planAlim.redenumesteVar = `${m}-${vi}`;
+  planAlim.cautare = { m, v: vi, i: null, q: '', rezultate: [], cautat: false };
   randeazaPlanAlim();
   document.getElementById('planAlimNumeVar')?.focus({ preventScroll: true });
-  aducInVederePlanAlim(document.getElementById(`planAlimVarEd_${m}_${planAlim.plan.continut.mese[m].variante.length - 1}`), true);
 }
 
 function stergeVariantaPlan(m, v) {
   customConfirm(tr('Ștergi varianta?', 'Delete the option?'), varPlan(m, v).titlu || '', () => {
     planAlim.plan.continut.mese[m].variante.splice(v, 1);
     planAlim.cautare = null;
+    if (planAlim.vedere === 'varianta') return inchideVariantaPagina();
     randeazaPlanAlim();
   });
 }
@@ -11504,7 +11516,7 @@ function copiazaPlanAlim() {
 function inchideEditorPlanAlim() {
   planAlim.vedere = planAlim.sursa || 'lista';
   planAlim.cautare = null;
-  Object.assign(planAlim, { sectiune: null, varDeschisa: null, adaugaMasa: null, schimba: null });
+  Object.assign(planAlim, { sectiune: null, varDeschisa: null, schimba: null });
   randeazaPlanAlim();
 }
 
