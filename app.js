@@ -1197,7 +1197,8 @@ function navigheazaSubMeniu(strat) {
     layers[strat].classList.add('active');
     // Antetul meniului (avatar mic la derulare) urmează derularea ecranului deschis, nu a celui de dinainte
     const corp = layers[strat].querySelector('.drawer-body');
-    document.getElementById('appDrawer').classList.toggle('titlu-strans', !!corp && corp.scrollTop > 60);
+    document.getElementById('appDrawer').classList.toggle('titlu-strans', !!corp && titluStransLaDerulare(corp));
+    requestAnimationFrame(potrivesteJosMeniu);
   }
   if ((strat === 'settings' || strat === 'settingsSignup') && rolUtilizator === 'antrenor') incarcaCodInscriere();
   if (strat === 'settings') actualizeazaRezumatNotificari();
@@ -2070,12 +2071,17 @@ function gasesteClientaValida(numeIntrodus) {
 })();
 
 // Ecranele de deasupra aplicației în stilul nou (.stil-nou-ecran: Notificări, meniul) derulează în ele sau într-un corp
-// din interior, nu în pagină: după primii pixeli, titlul mare lasă locul celui mic din antet, ca pe Orar
+// din interior, nu în pagină: după primii pixeli, titlul mare lasă locul celui mic din antet, ca pe Orar.
+// Pragul e 60px; pe ecranele care derulează mai puțin (ex. Verifică produs cu 8 produse recente: 37px), capătul derulării
+function titluStransLaDerulare(el) {
+  return el.scrollTop > Math.max(8, Math.min(60, el.scrollHeight - el.clientHeight - 1));
+}
+
 document.addEventListener('scroll', e => {
   const el = e.target;
   const ecran = el.closest && el.closest('.stil-nou-ecran');
   // antet-fix (conversația): antetul rămâne mereu sticlă, cu titlul, oricât ai derula
-  if (ecran && !ecran.classList.contains('antet-fix')) ecran.classList.toggle('titlu-strans', el.scrollTop > 60);
+  if (ecran && !ecran.classList.contains('antet-fix')) ecran.classList.toggle('titlu-strans', titluStransLaDerulare(el));
 }, { capture: true, passive: true });
 
 // Service worker: pagina se ia mereu de pe internet (versiunea nouă apare la deschidere), fișierele merg și offline
@@ -3318,7 +3324,7 @@ function showToast(mesaj, tip = 'success', actiuni = [], durata = 2600) {
   if (!tEl) return;
   // Punctul colorat din toast arată deja reușita / eroarea: fără „✓” / „✔” / „❌” în fața textului
   tEl.innerText = String(mesaj).replace(/^\s*[✓✔✅❌⚠️]+\s*/u, '');
-  // Butoanele stau împreună: dacă nu încap lângă text, trec amândouă dedesubt, la dreapta
+  // Butoanele stau împreună, în dreapta textului (textul lung se rupe pe rânduri în coloana lui)
   if (actiuni.length) tEl.innerHTML = `<span class="toast-text">${tEl.innerHTML}</span><span class="toast-actiuni"></span>`;
   actiuni.forEach(a => {
     const b = document.createElement('button');
@@ -3440,7 +3446,7 @@ function calibreazaLayoutEcran(oraCheie, closestBlock) {
   if (!endCard) return;
 
   endCard.style.transition = 'none';
-  endCard.classList.remove('state-ora-17', 'state-ora-18', 'end-strans', 'end-fara-icon');
+  endCard.classList.remove('state-ora-17', 'state-ora-18', 'end-compact', 'end-strans', 'end-fara-icon');
   endCard.style.minHeight = '';
 
   if (!closestBlock) {
@@ -3477,9 +3483,9 @@ function calibreazaLayoutEcran(oraCheie, closestBlock) {
   let inaltimeDeLaCardLaBazaIstoric = istoricRect.bottom - blockRect.top;
 
   // Ultima oră nu încape pe ecran cu tot cu cardul de final și Istoric (multe locuri pe oră, ecran scund):
-  // cardul de final se strânge (ilustrația mică, apoi doar textul), ca Istoricul să nu ajungă sub bara de jos
+  // cardul de final se strânge (întâi doar spațiile, apoi ilustrația mică, apoi doar textul), ca Istoricul să nu ajungă sub bara de jos
   if (inaltimeDeLaCardLaBazaIstoric > spatiuVizibilUtil && endCard.classList.contains('state-ora-18')) {
-    for (const cls of ['end-strans', 'end-fara-icon']) {
+    for (const cls of ['end-compact', 'end-strans', 'end-fara-icon']) {
       endCard.classList.add(cls);
       inaltimeDeLaCardLaBazaIstoric = istoricEl.getBoundingClientRect().bottom - closestBlock.getBoundingClientRect().top;
       if (inaltimeDeLaCardLaBazaIstoric <= spatiuVizibilUtil) break;
@@ -3493,6 +3499,7 @@ function calibreazaLayoutEcran(oraCheie, closestBlock) {
   }
 
   endCard.style.transition = '';
+  requestAnimationFrame(verificaAnimatieFinal);
 }
 
 // Momentul ultimului highlight; re-randarea orarului în timpul animației îl reaplică
@@ -6127,13 +6134,22 @@ function rotunjeste1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
 // Macro-urile în cuvinte, nu „P · C · G”: „41 g proteine · 25 g carbohidrați · 8 g grăsimi”
 function textMacro(t) {
   const g = v => formatKg(Math.round(Number(v) || 0));
-  return tr(`${g(t.proteine)} g proteine · ${g(t.carbo)} g carbohidrați · ${g(t.grasimi)} g grăsimi`, `${g(t.proteine)} g protein · ${g(t.carbo)} g carbs · ${g(t.grasimi)} g fat`);
+  const fibre = areValoare(t.fibre) ? tr(` · ${g(t.fibre)} g fibre`, ` · ${g(t.fibre)} g fibre`) : '';
+  return tr(`${g(t.proteine)} g proteine · ${g(t.carbo)} g carbohidrați · ${g(t.grasimi)} g grăsimi`, `${g(t.proteine)} g protein · ${g(t.carbo)} g carbs · ${g(t.grasimi)} g fat`) + fibre;
 }
 
 // Totalurile unei liste de rânduri din jurnal
+// Totalul; fibre / zaharuri / sare / saturate doar când le au cel puțin 80% din alimentele cu calorii
+//   (altfel totalul ar ieși mai mic decât e și ar arăta, de exemplu, fibre puține fără motiv)
 function totaluriNutritie(lista) {
-  return (lista || []).reduce((t, x) => ({ kcal: t.kcal + Number(x.kcal || 0), proteine: t.proteine + Number(x.proteine || 0),
+  const t = (lista || []).reduce((t, x) => ({ kcal: t.kcal + Number(x.kcal || 0), proteine: t.proteine + Number(x.proteine || 0),
     carbo: t.carbo + Number(x.carbo || 0), grasimi: t.grasimi + Number(x.grasimi || 0) }), { kcal: 0, proteine: 0, carbo: 0, grasimi: 0 });
+  const cuCalorii = (lista || []).filter(x => Number(x.kcal) > 0);
+  NUTRIENTI_EXTRA.forEach(k => {
+    const cu = cuCalorii.filter(x => areValoare(x[k]));
+    if (cu.length && cu.length >= cuCalorii.length * 0.8) t[k] = cu.reduce((s, x) => s + Number(x[k]), 0);
+  });
+  return t;
 }
 
 // Totalurile de azi pentru cardul de pe Acasă; null = nimic notat azi
@@ -6261,9 +6277,24 @@ function schimbaZiNutritie(directie) {
   deschideNutritie(iso);
 }
 
-function htmlBaraNutritie(eticheta, valoare, tinta, unitate) {
+// Fibre: 14 g la 1.000 kcal din ținta zilei (ghidul american), cel puțin 18 g; fără țintă de calorii, 25 g (EFSA, adulți).
+//   Zahărul și sarea se arată mărunt, doar când se știu
+const TINTA_FIBRE = 25;
+function tintaFibre(kcal) {
+  return Number(kcal) > 0 ? Math.max(18, Math.round(kcal * 14 / 1000)) : TINTA_FIBRE;
+}
+
+function htmlZaharSare(t, cuFibre) {
+  const parti = [cuFibre && areValoare(t.fibre) && tr(`${formatKg(Math.round(t.fibre))} g fibre`, `${formatKg(Math.round(t.fibre))} g fibre`),
+    areValoare(t.zaharuri) && tr(`${formatKg(Math.round(t.zaharuri))} g zaharuri`, `${formatKg(Math.round(t.zaharuri))} g sugars`),
+    areValoare(t.sare) && tr(`${formatKg(rotunjeste1(t.sare))} g sare`, `${formatKg(rotunjeste1(t.sare))} g salt`)].filter(Boolean);
+  return parti.length ? `<div class="acasa-antrenament-detalii nutritie-extra">${parti.join(' · ')}</div>` : '';
+}
+
+// minim: ținta e un minim (fibrele): peste ea e bine, nu „peste țintă”
+function htmlBaraNutritie(eticheta, valoare, tinta, unitate, minim) {
   const procent = tinta ? Math.min(100, Math.round(valoare / tinta * 100)) : 0;
-  const peste = tinta && valoare > tinta * 1.05;
+  const peste = !minim && tinta && valoare > tinta * 1.05;
   return `<div class="nutritie-bara${peste ? ' peste' : ''}">
     <div class="obiectiv-sus"><span>${eticheta}</span><b>${Math.round(valoare)}${tinta ? ` / ${tinta}` : ''} ${unitate}</b></div>
     ${tinta ? `<div class="progress-wrapper"><div class="progress-fill" style="width:${procent}%"></div></div>` : ''}
@@ -6298,6 +6329,8 @@ function randeazaNutritieZi() {
       ${htmlBaraNutritie(tr('Proteine', 'Protein'), t.proteine, sz.proteine, 'g')}
       ${htmlBaraNutritie(tr('Carbohidrați', 'Carbohydrates'), t.carbo, sz.carbo, 'g')}
       ${htmlBaraNutritie(tr('Grăsimi', 'Fat'), t.grasimi, sz.grasimi, 'g')}
+      ${areValoare(t.fibre) ? htmlBaraNutritie(tr('Fibre', 'Fibre'), t.fibre, tintaFibre(sz.kcal), 'g', true) : ''}
+      ${htmlZaharSare(t)}
     </div>`;
   // Mesele într-un singur card: fiecare cu „+” pe rândul ei, alimentele dedesubt
   html += `<div class="lista-titlu">${tr('Mese', 'Meals')}</div><div class="card nutritie-mese">`;
@@ -6857,8 +6890,10 @@ async function deschideAdaugaAliment(masa, faraCautare) {
 // Produs (valori la 100 g) refăcut dintr-un rând de jurnal
 function produsDinJurnal(x) {
   const k = 100 / Number(x.cantitate_g || 100);
-  return { nume: x.nume, marca: x.marca || '', cod: x.cod || null, kcal: rotunjeste1(x.kcal * k), proteine: rotunjeste1(x.proteine * k),
-    carbo: rotunjeste1(x.carbo * k), grasimi: rotunjeste1(x.grasimi * k), portie_g: Number(x.cantitate_g), imagine: x.imagine || '', sursa: 'recent' };
+  // Rândul are valorile pentru gramele notate: înapoi la 100 g (fibrele & co. doar dacă rândul le are)
+  return Object.assign({ nume: x.nume, marca: x.marca || '', cod: x.cod || null, kcal: rotunjeste1(x.kcal * k), proteine: rotunjeste1(x.proteine * k),
+    carbo: rotunjeste1(x.carbo * k), grasimi: rotunjeste1(x.grasimi * k), portie_g: Number(x.cantitate_g), imagine: x.imagine || '', sursa: 'recent' },
+    Object.fromEntries(Object.entries(extraDinProdus(x)).map(([n, v]) => [n, n === 'sare' ? Math.round(v * k * 100) / 100 : rotunjeste1(v * k)])));
 }
 
 // Poza produsului (Open Food Facts) sau un semn neutru; doar adrese de pe images.openfoodfacts.org
@@ -7053,7 +7088,7 @@ function cheieAliment(p) {
 
 // Ce se păstrează dintr-un aliment: valorile la 100 g și cantitatea obișnuită
 function alimentDeSalvat(p, grame) {
-  const o = { nume: p.nume, marca: p.marca || '', cod: p.cod || null, imagine: p.imagine || '', kcal: p.kcal, proteine: p.proteine, carbo: p.carbo, grasimi: p.grasimi, cantitate_g: grame || p.portie_g || 100 };
+  const o = Object.assign({ nume: p.nume, marca: p.marca || '', cod: p.cod || null, imagine: p.imagine || '', kcal: p.kcal, proteine: p.proteine, carbo: p.carbo, grasimi: p.grasimi, cantitate_g: grame || p.portie_g || 100 }, extraDinProdus(p));
   if (p.portii && p.portii.length) o.portii = p.portii;
   return o;
 }
@@ -7130,7 +7165,7 @@ async function insereazaInJurnal(lista, masa, zi) {
   const randuri = lista.map(({ produs: p, grame, masa: m }) => Object.assign({ user_id: c.user_id, client_id: c.id, data: zi, masa: m || masa,
     nume: p.nume, marca: p.marca || '', cod: p.cod && /^\d{6,14}$/.test(p.cod) ? p.cod : null, cantitate_g: rotunjeste1(grame),
     imagine: /^https:\/\/images\.openfoodfacts\.org\//.test(p.imagine || '') ? p.imagine.slice(0, 300) : null }, valoriPentruGrame(p, grame)));
-  const { data, error } = await supabaseClient.from('jurnal_alimente').insert(randuri).select();
+  const { data, error } = await scrieCuNutrientiExtra(r => supabaseClient.from('jurnal_alimente').insert(r).select(), randuri);
   if (error || !data) { showToast(tr('Nu s-a putut adăuga. Verifică internetul.', 'Could not add. Check your internet.'), 'error'); return false; }
   if (zi === nutritie.zi) nutritie.lista = nutritie.lista.concat(data);
   if (zi === aziIsoAntrPers()) nutritie.azi = totaluriAzi(nutritie.lista.filter(x => x.data === zi));
@@ -7214,7 +7249,7 @@ async function salveazaAlimentEditat() {
   const p = nutritie.produs;
   const g = parseFloat(String(document.getElementById('nutritieGrame').value).replace(',', '.'));
   if (!(g > 0 && g <= 5000)) return showToast(tr('Scrie cantitatea în grame.', 'Enter the amount in grams.'), 'error');
-  const { data, error } = await supabaseClient.from('jurnal_alimente').update(Object.assign({ cantitate_g: rotunjeste1(g) }, valoriPentruGrame(p, g))).eq('id', p.editare).select().single();
+  const { data, error } = await scrieCuNutrientiExtra(r => supabaseClient.from('jurnal_alimente').update(r).eq('id', p.editare).select().single(), Object.assign({ cantitate_g: rotunjeste1(g) }, valoriPentruGrame(p, g)));
   if (error || !data) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
   nutritie.lista = nutritie.lista.map(x => x.id === data.id ? data : x);
   if (nutritie.zi === aziIsoAntrPers()) nutritie.azi = totaluriAzi(nutritie.lista);
@@ -7291,12 +7326,34 @@ function htmlCalculProdus(p, g) {
   const placa = (cheie, ro, en) => `<div class="nutritie-macro ${cheie}"><span>${tr(ro, en)}</span><b>${formatKg(v[cheie])} g</b>
     <i style="width:${totalMacro ? Math.round(kcalMacro[cheie] / totalMacro * 100) : 0}%"></i></div>`;
   return `<div class="nutritie-kcal-mare"><b>${Math.round(v.kcal)}</b> kcal <span>${tr(`pentru ${formatKg(g)} g`, `for ${formatKg(g)} g`)}</span></div>
-    <div class="nutritie-macro-uri">${placa('proteine', 'Proteine', 'Protein')}${placa('carbo', 'Carbohidrați', 'Carbohydrates')}${placa('grasimi', 'Grăsimi', 'Fat')}</div>`;
+    <div class="nutritie-macro-uri">${placa('proteine', 'Proteine', 'Protein')}${placa('carbo', 'Carbohidrați', 'Carbohydrates')}${placa('grasimi', 'Grăsimi', 'Fat')}</div>
+    ${htmlZaharSare(v, true)}`;
 }
+
+// Fibrele, zaharurile, sarea și grăsimile saturate merg cu alimentul doar când sunt cunoscute (baza de alimente, eticheta);
+//   un aliment fără ele nu le transformă în 0 (ar arăta „0 g fibre” la orice produs fără date)
+const NUTRIENTI_EXTRA = ['fibre', 'zaharuri', 'sare', 'saturate'];
+const areValoare = v => v !== null && v !== undefined && v !== '' && !isNaN(Number(v));
 
 function valoriPentruGrame(p, g) {
   const k = g / 100;
-  return { kcal: rotunjeste1(p.kcal * k), proteine: rotunjeste1(p.proteine * k), carbo: rotunjeste1(p.carbo * k), grasimi: rotunjeste1(p.grasimi * k) };
+  const v = { kcal: rotunjeste1(p.kcal * k), proteine: rotunjeste1(p.proteine * k), carbo: rotunjeste1(p.carbo * k), grasimi: rotunjeste1(p.grasimi * k) };
+  NUTRIENTI_EXTRA.forEach(x => { if (areValoare(p[x])) v[x] = x === 'sare' ? Math.round(p[x] * k * 100) / 100 : rotunjeste1(p[x] * k); });
+  return v;
+}
+
+// Ce are un produs în plus (pentru salvare): doar valorile cunoscute
+function extraDinProdus(p) {
+  return Object.fromEntries(NUTRIENTI_EXTRA.filter(x => areValoare(p[x])).map(x => [x, Number(p[x])]));
+}
+
+// Scriere în jurnal / alimente cu fibre & co.; baza fără coloanele noi (sql/2026-12-01_nutrienti_extra.sql nerulat):
+//   aceeași scriere, fără ele, ca jurnalul să meargă oricum
+async function scrieCuNutrientiExtra(scrie, randuri) {
+  const rez = await scrie(randuri);
+  if (!rez.error || !NUTRIENTI_EXTRA.some(x => String(rez.error.message || '').includes(`'${x}'`))) return rez;
+  const fara = r => Object.fromEntries(Object.entries(r).filter(([k]) => !NUTRIENTI_EXTRA.includes(k)));
+  return scrie(Array.isArray(randuri) ? randuri.map(fara) : fara(randuri));
 }
 
 function actualizeazaCalculCantitate() {
@@ -7346,6 +7403,8 @@ function htmlFormularProdusNou(x, actiuneRenunta) {
       <div class="lista-sticla">${camp('nume', tr('Nume *', 'Name *'), escAttr(x.nume || ''), true)}${camp('marca', tr('Marcă', 'Brand'), escAttr(x.marca || ''), true)}${camp('cod', tr('Cod de bare', 'Barcode'), escAttr(x.cod || ''), true)}</div>
       <div class="lista-titlu">${tr('La 100 g', 'Per 100 g')}</div>
       <div class="lista-sticla">${camp('kcal', tr('Calorii (kcal) *', 'Calories (kcal) *'), x.kcal ?? '')}${camp('proteine', tr('Proteine (g)', 'Protein (g)'), x.proteine ?? '')}${camp('carbo', tr('Carbohidrați (g)', 'Carbohydrates (g)'), x.carbo ?? '')}${camp('grasimi', tr('Grăsimi (g)', 'Fat (g)'), x.grasimi ?? '')}</div>
+      <div class="lista-titlu">${tr('Opțional, de pe etichetă', 'Optional, from the label')}</div>
+      <div class="lista-sticla">${camp('saturate', tr('din care saturate (g)', 'of which saturates (g)'), x.saturate ?? '')}${camp('zaharuri', tr('din care zaharuri (g)', 'of which sugars (g)'), x.zaharuri ?? '')}${camp('fibre', tr('Fibre (g)', 'Fibre (g)'), x.fibre ?? '')}${camp('sare', tr('Sare (g)', 'Salt (g)'), x.sare ?? '')}</div>
       <div class="lista-sticla">${camp('portie', tr('Porție (g, opțional)', 'Serving (g, optional)'), x.portie_g ?? '')}</div>
       <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="salveazaProdusNou()">${tr('Salvează produsul', 'Save product')}</button>
       <button type="button" class="produs-nou-renunta" onclick="${actiuneRenunta}">${tr('Renunță', 'Cancel')}</button>
@@ -7356,13 +7415,15 @@ async function salveazaProdusNou() {
   const v = id => (document.getElementById('produsNou_' + id).value || '').trim();
   const n = id => { const x = parseFloat(v(id).replace(',', '.')); return isNaN(x) ? null : x; };
   const rand = { nume: v('nume').slice(0, 120), marca: v('marca').slice(0, 80), cod: v('cod').replace(/\D/g, '') || null,
-    kcal: n('kcal'), proteine: n('proteine') || 0, carbo: n('carbo') || 0, grasimi: n('grasimi') || 0, portie_g: n('portie') };
+    kcal: n('kcal'), proteine: n('proteine') || 0, carbo: n('carbo') || 0, grasimi: n('grasimi') || 0, portie_g: n('portie'),
+    // Opționale: necompletat = necunoscut (nu 0); doar valori de pe o etichetă reală (la 100 g)
+    ...Object.fromEntries(NUTRIENTI_EXTRA.map(x => [x, n(x)]).filter(([x, val]) => val !== null && val >= 0 && val <= 100)) };
   if (!rand.nume) return showToast(tr('Scrie numele produsului.', 'Enter the product name.'), 'error');
   if (rand.kcal === null || rand.kcal < 0 || rand.kcal > 1000) return showToast(tr('Scrie caloriile la 100 g (de pe etichetă).', 'Enter the calories per 100 g (from the label).'), 'error');
   if (rand.cod && !/^\d{6,14}$/.test(rand.cod)) rand.cod = null;
   if ([rand.proteine, rand.carbo, rand.grasimi].some(x => x < 0 || x > 100)) return showToast(tr('Proteinele, carbohidrații și grăsimile: între 0 și 100 g.', 'Protein, carbs and fat: between 0 and 100 g.'), 'error');
   const idEditat = antrPers.ecran === 'nutritie-produs' ? nutritie.produsEditat : null;
-  const { data, error } = await (idEditat ? supabaseClient.from('alimente').update(rand).eq('id', idEditat) : supabaseClient.from('alimente').insert(rand)).select().single();
+  const { data, error } = await scrieCuNutrientiExtra(r => (idEditat ? supabaseClient.from('alimente').update(r).eq('id', idEditat) : supabaseClient.from('alimente').insert(r)).select().single(), rand);
   // Codul există deja (l-a adăugat altcineva între timp): folosim produsul lor
   if (error && rand.cod && /duplicate|unique/i.test(error.message || '')) return gasesteDupaCod(rand.cod);
   if (error || !data) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
@@ -7718,6 +7779,10 @@ function randeazaVerificaProdus() {
   if (!el) return;
   const v = verificare;
   const client = rolUtilizator === 'clienta';
+  // Titlul mic din antet (apare la derulare) e al ecranului deschis: produsul, comparația, produsul nou sau căutarea
+  const antet = document.getElementById('verificaTitluAntet');
+  if (antet) antet.textContent = v.produs ? v.produs.nume : v.comparatie ? tr('Comparație', 'Comparison') : v.formular ? tr('Produs nou', 'New product')
+    : v.compara ? tr('Compară', 'Compare') : tr('Verifică un produs', 'Check a product');
   if (v.produs) {
     const p = v.produs;
     el.innerHTML = `<div class="lista-sticla verifica-cap">
@@ -8000,6 +8065,7 @@ function htmlNutritieAntrenor() {
       <div class="nutritie-ziua-cifre">
         <span class="${st}"><b>${ziua.notat ? nr(ziua.t.kcal) : '–'}</b>${tintaKcal ? `<small>/ ${nr(ziua.tinta.kcal)} kcal</small>` : '<small>kcal</small>'}</span>
         ${ziua.notat ? `<span><b>${nr(ziua.t.proteine)} · ${nr(ziua.t.carbo)} · ${nr(ziua.t.grasimi)}</b><small>${tr('g proteine · carbo · grăsimi', 'g protein · carbs · fat')}</small></span>` : ''}
+        ${ziua.notat && areValoare(ziua.t.fibre) ? `<span><b>${nr(ziua.t.fibre)}</b><small>${tr(`g fibre (din ${tintaFibre(ziua.tinta.kcal)})`, `g fibre (of ${tintaFibre(ziua.tinta.kcal)})`)}</small></span>` : ''}
         <span><b>${ziua.apa}</b><small>${tr('pahare de apă', 'glasses of water')}</small></span>
         ${zi && zi.respectare && zi.respectare.total ? `<span><b>${zi.respectare.tinute}/${zi.respectare.total}</b><small>${tr('mese din plan', 'plan meals')}</small></span>` : ''}
       </div>
@@ -9186,7 +9252,6 @@ function deschideEditorReteta(id) {
 function htmlEditorReteta() {
   const e = retete.editor;
   const v = valoriReteta(e);
-  const rez = retete.rezultate;
   return `<div class="lista-sticla plan-alim-sticla obiectiv-form">
       <div class="antr-pers-campuri"><label>${tr('Numele rețetei *', 'Recipe name *')}<input type="text" class="plan-ex-input" maxlength="120" value="${escAttr(e.nume)}" placeholder="${tr('ex. Ciorbă de legume', 'e.g. Vegetable soup')}" oninput="retete.editor.nume = this.value"></label></div>
       <div class="antr-pers-campuri">
@@ -9205,12 +9270,9 @@ function htmlEditorReteta() {
         : `<div class="acasa-antrenament-detalii">${tr('Caută ingredientele mai jos și scrie cantitatea pentru toată rețeta.', 'Search the ingredients below and enter the amount for the whole recipe.')}</div>`}
       ${e.ingrediente.length ? `<div class="reteta-total">${tr('Pe porție', 'Per serving')}: <b>${Math.round(v.portie.kcal)} kcal</b> · ${tr('Proteine', 'Protein')} ${formatKg(v.portie.proteine)} g · ${tr('Carbohidrați', 'Carbohydrates')} ${formatKg(v.portie.carbo)} g · ${tr('Grăsimi', 'Fat')} ${formatKg(v.portie.grasimi)} g</div>` : ''}
       <div class="antr-pers-adauga" style="margin-top:10px;">
-        <input type="search" id="retetaCauta" class="plan-ex-input" maxlength="60" value="${escAttr(retete.cautare)}" placeholder="${tr('Caută ingredientul (ex: morcovi)', 'Search the ingredient (e.g. carrots)')}" onkeydown="if (event.key === 'Enter') cautaIngredient()">
-        <button type="button" class="btn" onclick="cautaIngredient()">${tr('Caută', 'Search')}</button>
+        <input type="search" id="retetaCauta" class="plan-ex-input" maxlength="60" value="${escAttr(retete.cautare)}" placeholder="${tr('Caută ingredientul (ex: morcovi)', 'Search the ingredient (e.g. carrots)')}" enterkeyhint="search" oninput="cautaIngredientPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautareIngredient); cautaIngredient(); }">
       </div>
-      ${rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
-        : rez.length ? rez.map((p, i) => htmlProdusRand(p, i, 'reteta')).join('')
-        : retete.cautare ? `<div class="progres-gol">${tr('Nu am găsit ingredientul.', 'Ingredient not found.')}</div>` : ''}
+      <div id="retetaCautaRez">${htmlRezultateIngredient()}</div>
     </div>
     <div class="lista-titlu">${tr('Mod de preparare (opțional)', 'Method (optional)')}</div>
     <div class="lista-sticla plan-alim-sticla"><textarea class="plan-ex-textarea" rows="5" maxlength="4000" oninput="retete.editor.instructiuni = this.value">${escAttr(e.instructiuni || '')}</textarea></div>
@@ -9220,14 +9282,32 @@ function htmlEditorReteta() {
     </div>`;
 }
 
+function htmlRezultateIngredient() {
+  const rez = retete.rezultate;
+  return rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
+    : rez.length ? rez.map((p, i) => htmlProdusRand(p, i, 'reteta')).join('')
+    : retete.cautare ? `<div class="progres-gol">${tr('Nu am găsit ingredientul.', 'Ingredient not found.')}</div>` : '';
+}
+
+// Caută singură la o pauză în scris; rezultatele se schimbă pe loc, fără re-randarea paginii (tastatura rămâne deschisă)
+let pauzaCautareIngredient = null;
+function cautaIngredientPauza() {
+  clearTimeout(pauzaCautareIngredient);
+  pauzaCautareIngredient = setTimeout(cautaIngredient, 400);
+}
+
 async function cautaIngredient() {
-  const q = (document.getElementById('retetaCauta').value || '').trim();
-  if (q.length < 2) return;
+  const q = ((document.getElementById('retetaCauta') || {}).value || '').trim();
+  const arata = () => { const el = document.getElementById('retetaCautaRez'); if (el && retete.vedere === 'editor') el.innerHTML = htmlRezultateIngredient(); };
+  if (q.length < 2) { retete.cautare = ''; retete.rezultate = []; return arata(); }
   retete.cautare = q;
   retete.rezultate = 'cautare';
-  randeazaRetete();
-  retete.rezultate = await cautaProduse(q);
-  if (retete.vedere === 'editor') randeazaRetete();
+  arata();
+  const lista = await cautaProduse(q);
+  // Un răspuns mai vechi nu-l acoperă pe cel nou
+  if (retete.cautare !== q) return;
+  retete.rezultate = lista;
+  arata();
 }
 
 // Ingredientul ales: cantitatea pentru toată rețeta (implicit porția lui sau 100 g)
@@ -9633,7 +9713,7 @@ function potrivesteTotPlanul(plan) {
 }
 
 function ingrDinProdus(p, grame) {
-  return { nume: p.nume, aliment: p.nume, kcal: Number(p.kcal), proteine: Number(p.proteine), carbo: Number(p.carbo), grasimi: Number(p.grasimi), cantitate_g: grame, unitate: null };
+  return Object.assign({ nume: p.nume, aliment: p.nume, kcal: Number(p.kcal), proteine: Number(p.proteine), carbo: Number(p.carbo), grasimi: Number(p.grasimi), cantitate_g: grame, unitate: null }, extraDinProdus(p));
 }
 
 // Înlocuire: aceleași grame din macro-ul principal al alimentului vechi (la legume / condimente, aceleași grame)
@@ -9828,6 +9908,33 @@ function deschidePlanAlim(id) {
   planAlim.reper = starePlanAlim();
   incarcaAdaptivPlan(p.client_id);
   elPlanAlim().scrollTop = 0;
+  // Planurile de dinainte de fibre: le iau din baza de alimente (fără să pară o schimbare nesalvată)
+  const plan = planAlim.plan, reper = planAlim.reper;
+  completeazaNutrientiPlan(plan.continut.mese.flatMap(m => m.variante || [])).then(schimbat => {
+    if (!schimbat || planAlim.plan !== plan) return;
+    if (planAlim.reper === reper) planAlim.reper = starePlanAlim();
+    if (['editor', 'varianta'].includes(planAlim.vedere)) { const sus = elPlanAlim().scrollTop; randeazaPlanAlim(); elPlanAlim().scrollTop = sus; }
+  });
+}
+
+// Fibrele (și zaharurile, sarea, saturatele) din baza de alimente, pentru ingredientele care nu le au (planuri și rețete
+//   făcute înainte să le păstrăm); doar după numele exact al alimentului din bază. true = s-a completat ceva
+let nutrientiBazaDupaNume = null;
+async function completeazaNutrientiPlan(variante) {
+  if (!nutrientiBazaDupaNume) {
+    const baza = await toateAlimenteleBaza().catch(() => null);
+    if (!baza) return false;
+    nutrientiBazaDupaNume = new Map();
+    baza.forEach(a => [a.r.nume, a.r.nume_en].filter(Boolean).forEach(n => { if (!nutrientiBazaDupaNume.has(cheieAliasAlim(n))) nutrientiBazaDupaNume.set(cheieAliasAlim(n), a.r); }));
+  }
+  let schimbat = false;
+  variante.forEach(v => (v.ingrediente || []).forEach(i => {
+    if (i.text || i.negasit || areValoare(i.fibre)) return;
+    const r = nutrientiBazaDupaNume.get(cheieAliasAlim(i.aliment || i.nume || ''));
+    const extra = r ? extraDinProdus(produsBaza(r)) : {};
+    if (Object.keys(extra).length) { Object.assign(i, extra); schimbat = true; }
+  }));
+  return schimbat;
 }
 
 // ---- Antrenorul: planul nou, generat din bibliotecă (ca „Generate Meals” la Everfit, plus ce mănâncă clientul) ----
@@ -9859,6 +9966,7 @@ async function incarcaBibliotecaAlim() {
   (retete.lista || []).filter(r => !r.client_id).forEach(r => { const v = variantaDinReteta(r); meseReteta(r).forEach(cod => adaugaUna(cod, v)); });
   (planAlim.lista || []).forEach(p => adauga(p.continut.mese));
   adauga(start.continut.mese);
+  await completeazaNutrientiPlan(lista.map(x => x.v));
   return (planAlim.biblioteca = lista);
 }
 
@@ -9953,6 +10061,7 @@ async function planNouGenerat() {
   planAlim.reper = starePlanAlim();
   elPlanAlim().scrollTop = 0;
   try { await incarcaBibliotecaAlim(); } catch (e) { planAlim.biblioteca = null; }
+  planAlim.baza = await toateAlimenteleBaza().catch(() => null);
   if (planAlim.vedere === 'genereaza') randeazaPlanAlim();
 }
 
@@ -10140,7 +10249,7 @@ function htmlGenereazaPlanAlim() {
     genLipire: lipire,
     genDieta: htmlDietaGen(g, pastila),
     genLista: pastile(alese(g.prefera, 'prefera').concat((g.preferaBaza || []).map((n, i) => pastila(true, `stergeListaGen('preferaBaza', ${i})`, x(n)))))
-      + ((g.neintelese || []).length ? `<div class="checkin-eticheta">${tr('Notate, neînțelese', 'Noted, not recognised')}</div>${pastile((g.neintelese || []).map((w, i) => pastila(false, `stergeListaGen('neintelese', ${i})`, x(mare(w)))))}` : '')
+      + ((g.neintelese || []).length ? `<div class="checkin-eticheta">${tr('Notate', 'Noted')}</div>${pastile((g.neintelese || []).map((w, i) => pastila(false, `stergeListaGen('neintelese', ${i})`, x(mare(w)))))}` : '')
       + cauta('prefera', 'cautaPref', tr('Caută un aliment preferat', 'Search a favourite food')),
     genNu: pastile(alese(g.nu, 'nu').concat(cuvinteNu)) + cauta('nu', 'cautaNu', tr('Caută un aliment de scos', 'Search a food to leave out')),
     genStructura: `<div class="checkin-eticheta">${tr('Mese pe zi', 'Meals a day')}</div>
@@ -10179,18 +10288,46 @@ function htmlGenereazaPlanAlim() {
     </div>`;
 }
 
-// Rezultatele căutării la „Preferă” / „Nu mănâncă”: alimentele din bibliotecă încă nealese, după cuvântul scris
+// Rezultatele căutării la „Preferă” / „Nu mănâncă”: alimentele din bibliotecă încă nealese, după cuvântul scris.
+//   La „Preferă” urmează alimentele din baza de alimente (ex. „Lapte 3,5%”, „Iaurt cu fructe”) și, la urmă, textul scris ca notă
 function htmlRezultateGen(tip) {
-  const g = planAlim.gen, q = faraDiacritice(String((tip === 'nu' ? g.cautaNu : g.cautaPref) || '').trim().toLowerCase());
+  const g = planAlim.gen, scris0 = String((tip === 'nu' ? g.cautaNu : g.cautaPref) || '').trim(), q = faraDiacritice(scris0.toLowerCase());
   if (!q || !planAlim.biblioteca) return '';
   const gasite = [...alimenteBiblioteca(planAlim.biblioteca).entries()]
     // De la începutul unui cuvânt („ou” nu e „macrou”); cu mai multe cuvinte, oriunde în nume
     .filter(([k, a]) => { const n = faraDiacritice(a.nume === a.ro ? a.nume : `${a.nume} ${a.ro}`); return !g.nu.includes(k) && !(g.prefera || []).includes(k) && (q.includes(' ') ? n.includes(q) : n.split(/[^a-z0-9%]+/).some(w => w.startsWith(q))); })
     .sort((a, b) => a[1].nume.localeCompare(b[1].nume)).slice(0, 12);
-  const scris = escAttr(String((tip === 'nu' ? g.cautaNu : g.cautaPref) || '').trim());
-  return gasite.length ? gasite.map(([k, a]) => `<button type="button" class="antr-pers-activitate" onclick="comutaAlimentGen('${escAttr(k)}', '${tip}')">${escAttr(a.nume)}</button>`).join('')
-    : tip === 'nu' ? `<button type="button" class="antr-pers-activitate" onclick="adaugaCuvantNuGen()">+ ${tr('Scoate', 'Leave out')} „${scris}”</button>`
-    : `<span class="acasa-antrenament-detalii">${tr(`Nicio rețetă cu „${scris}” încă`, `No recipe with “${scris}” yet`)}</span>`;
+  const scris = escAttr(scris0);
+  const buton = (onclick, et) => `<button type="button" class="antr-pers-activitate" onclick="${onclick}">${et}</button>`;
+  const dinRetete = gasite.map(([k, a]) => buton(`comutaAlimentGen('${escAttr(k)}', '${tip}')`, escAttr(a.nume))).join('');
+  if (tip === 'nu') return dinRetete || buton('adaugaCuvantNuGen()', `+ ${tr('Scoate', 'Leave out')} „${scris}”`);
+  // Baza de alimente: fiecare cuvânt scris trebuie să înceapă un cuvânt din nume; numerele („3,8%”) doar ordonează, nu exclud
+  const cuvinte = q.split(/\s+/).filter(c => /[a-z]/.test(c)), numere = (q.match(/\d+(?:[.,]\d+)?/g) || []).map(n => n.replace(',', '.'));
+  const deja = new Set(gasite.map(([, a]) => faraDiacritice(a.nume)).concat((g.preferaBaza || []).map(n => faraDiacritice(n))));
+  // „3,8%” apropie „Lapte 3,5%” (partea întreagă), înaintea laptelui de cocos
+  const potriviri = n => numere.filter(x => new RegExp(`(^|\\D)${x.split('.')[0]}(\\D|$)`).test(n.replace(',', '.'))).length;
+  const baza = cuvinte.length ? (planAlim.baza || []).filter(a => cuvinte.every(c => a.cuvinte.some(w => w.startsWith(c)))).map(a => produsBaza(a.r))
+    .filter(p => !deja.has(faraDiacritice(p.nume))).sort((a, b) => potriviri(b.nume) - potriviri(a.nume) || a.nume.length - b.nume.length).slice(0, 8) : [];
+  g.rezBaza = baza.map(p => p.nume);
+  return dinRetete + baza.map((p, k) => buton(`adaugaBazaPrefGen(${k})`, escAttr(p.nume))).join('')
+    + (scris0.length >= 3 ? buton('adaugaNotaPrefGen()', `+ ${tr('Notează', 'Note')} „${scris}”`) : '');
+}
+
+function adaugaBazaPrefGen(k) {
+  const g = planAlim.gen, nume = (g.rezBaza || [])[k];
+  if (!nume) return;
+  g.preferaBaza = [...new Set((g.preferaBaza || []).concat(nume))];
+  g.cautaPref = '';
+  randeazaPlanAlim();
+}
+
+// Ce nu e nici în rețete, nici în baza de alimente („lapte 3,8%”) rămâne notat în plan și ajunge în promptul AI
+function adaugaNotaPrefGen() {
+  const g = planAlim.gen, w = String(g.cautaPref || '').trim().slice(0, 60);
+  if (w.length < 3) return;
+  g.neintelese = [...new Set((g.neintelese || []).concat(w))];
+  g.cautaPref = '';
+  randeazaPlanAlim();
 }
 
 // Restricțiile planului: cele din fișa clientului plus ce nu mănâncă din lista lipită în generator (pref.nota)
@@ -10469,11 +10606,14 @@ function proteinaVariantei(v) {
 
 // n variante pentru o masă, în ordine aleatorie (la „Regenerează” iese altceva): întâi cu proteine diferite, apoi oricare;
 // copiate și potrivite pe ținta mesei. folosite = titlurile deja puse (două gustări nu primesc aceeași rețetă)
-function alegeVariantePlan(plan, m, n, folosite, nu, restr, tranzit, prefera) {
+function alegeVariantePlan(plan, m, n, folosite, nu, restr, tranzit, prefera, preferaBaza) {
+  // Alimentele preferate din baza de alimente („Lapte integral 3,5%”): rețeta cu un aliment care începe la fel („Lapte”) urcă și ea
+  const bazaRad = (preferaBaza || []).map(x => radaciniAliment(faraDiacritice(x))[0]).filter(Boolean);
+  const dinBaza = i => bazaRad.length && radaciniAliment(faraDiacritice(`${i.nume} ${numeIngrLimba(i.nume)}`)).some(w => bazaRad.some(r => w === r || (r.length >= 3 && w.startsWith(r))));
   // Treapta: cât din rețetă e din lista de preferințe (pe sferturi, ca la egalitate să decidă întâmplarea)
   const treapta = v => {
     const ing = (v.ingrediente || []).filter(i => !i.text && rolIngrPlan(i) !== 'fix');
-    return prefera && prefera.length && ing.length ? Math.round(ing.filter(i => prefera.includes(cheieAliasAlim(i.nume))).length / ing.length * 4) : 0;
+    return (prefera && prefera.length || bazaRad.length) && ing.length ? Math.round(ing.filter(i => (prefera || []).includes(cheieAliasAlim(i.nume)) || dinBaza(i)).length / ing.length * 4) : 0;
   };
   const candidati = (planAlim.biblioteca || []).filter(x => x.cod === m.cod && !folosite.has(cheieAliasAlim(x.v.titlu)) && permisaPlan(x.v, nu, restr))
     .map(x => [treapta(x.v), Math.random(), x.v]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]);
@@ -10512,7 +10652,7 @@ async function genereazaPlanAlim() {
   const pool = await alimenteClientPlan(g), uzuale = await meseUzualePlan(g.mese || [], pool);
   c.mese.forEach(m => {
     const proprii = varianteCompusePlan(plan, m, g.nrVar, uzuale, pool, folosite, g.nu, restr);
-    m.variante = proprii.concat(alegeVariantePlan(plan, m, g.nrVar - proprii.length, folosite, g.nu, restr, g.tranzit, g.prefera));
+    m.variante = proprii.concat(alegeVariantePlan(plan, m, g.nrVar - proprii.length, folosite, g.nu, restr, g.tranzit, g.prefera, g.preferaBaza));
     // Prea puține rețete potrivite (ex. keto la micul dejun): se completează cu mese compuse din alimentele permise
     if (m.variante.length < g.nrVar) m.variante = m.variante.concat(varianteCompusePlan(plan, m, g.nrVar - m.variante.length, [], pool, folosite, g.nu, restr, true));
     numeIngrPlanLimba(m.variante);
@@ -10844,7 +10984,25 @@ function verificariPlan(plan) {
       if (lovite.length) out.push({ tip: 'nu', titlu: titluVar(x, vi), text: tr(`nu mănâncă: ${lovite.map(i => i.nume).join(', ')}`, `doesn’t eat: ${lovite.map(i => i.nume).join(', ')}`), mi, vi, rosu: true });
     });
   });
+  const f = fibreZiPlan(plan);
+  if (f && f.mi !== undefined && f.medie < f.tinta * 0.8) out.push({ tip: 'fibre', titlu: tr('Fibre', 'Fibre'), text: tr(`puține: ~${Math.round(f.medie)} g pe zi, recomandat ~${f.tinta} g`, `low: ~${Math.round(f.medie)} g a day, recommended ~${f.tinta} g`), mi: f.mi, vi: f.vi });
   return out;
+}
+
+// Fibrele unei zile din plan, în medie (media variantelor fiecărei mese), față de recomandare (tintaFibre);
+//   null dacă nu le știm la toate variantele. mi / vi = varianta principală cu cele mai puține
+//   (fără mese principale, doar gustări: nedefinite, iar verificarea nu se arată)
+function fibreZiPlan(plan) {
+  const mese = plan.continut.mese.filter(m => (m.variante || []).length);
+  if (!mese.length) return null;
+  let medie = 0, slaba = null;
+  for (const m of mese) {
+    const f = m.variante.map(v => valoriVariantaPlan(v).fibre);
+    if (f.some(x => !areValoare(x))) return null;
+    medie += f.reduce((s, x) => s + x, 0) / f.length;
+    if (m.cod !== 'gustare') f.forEach((x, vi) => { if (!slaba || x < slaba.f) slaba = { f: x, mi: plan.continut.mese.indexOf(m), vi }; });
+  }
+  return { medie, tinta: tintaFibre(plan.continut.tinte && plan.continut.tinte.kcal), mi: slaba ? slaba.mi : undefined, vi: slaba ? slaba.vi : undefined };
 }
 
 function htmlVerificarePlan(plan) {
@@ -10895,7 +11053,7 @@ async function corecteazaVerificarePlan(k, btn) {
     // Până la 3 variante, din bibliotecă, fără rețete deja folosite în plan
     await incarcaBibliotecaAlim();
     const folosite = new Set(c.mese.flatMap(z => (z.variante || []).map(v => cheieAliasAlim(v.titlu || ''))));
-    const noi = numeIngrPlanLimba(alegeVariantePlan(plan, m, 3 - (m.variante || []).length, folosite, pref.nu || [], restrictiiPlan(plan.client_id, pref), pref.tranzit !== false, pref.prefera));
+    const noi = numeIngrPlanLimba(alegeVariantePlan(plan, m, 3 - (m.variante || []).length, folosite, pref.nu || [], restrictiiPlan(plan.client_id, pref), pref.tranzit !== false, pref.prefera, pref.preferaBaza));
     if (!noi.length) { if (btn) btn.disabled = false; return showToast(tr('Nu am alte rețete potrivite pentru masa asta în bibliotecă.', 'No other matching recipes for this meal in the library.'), 'error'); }
     m.variante = (m.variante || []).concat(noi);
     return anuntaCuAnularePlan(x.mi, inainte, noi.length === 1 ? tr('✓ Am adăugat o variantă', '✓ Added one option') : tr(`✓ Am adăugat ${noi.length} variante`, `✓ Added ${noi.length} options`));
@@ -10931,6 +11089,14 @@ async function corecteazaVerificarePlan(k, btn) {
     }
     if (btn) btn.disabled = false;
     return showToast(tr('Nu am găsit o variantă cu destule proteine. Adaugă un aliment proteic.', 'No option with enough protein found. Add a protein food.'), 'error');
+  }
+  // Fibre puține: varianta principală cu cele mai puține primește rețeta cea mai asemănătoare cu cel puțin 3 g în plus
+  if (x.tip === 'fibre') {
+    const fibre = r => valoriVariantaPlan(r).fibre || 0, acum = fibre(v);
+    const [noua] = await reteteAsemanatoarePlan(x.mi, v, r => fibre(r) >= acum + 3);
+    if (!noua) { if (btn) btn.disabled = false; return showToast(tr('Nu am găsit o rețetă asemănătoare cu mai multe fibre. Adaugă legume sau leguminoase.', 'No similar recipe with more fibre. Add vegetables or pulses.'), 'error'); }
+    m.variante[x.vi] = noua;
+    return anuntaCuAnularePlan(x.mi, inainte, tr(`✓ Înlocuită cu „${noua.titlu}”: +${Math.round(fibre(noua) - acum)} g fibre`, `✓ Replaced with “${noua.titlu}”: +${Math.round(fibre(noua) - acum)} g fibre`));
   }
   // Aceeași proteină la prea multe variante: ultima dintre ele primește altă sursă de proteine
   const vi = x.tip === 'repetat' ? m.variante.map(z => grupaProteinaPlan(z)).lastIndexOf(x.grupa) : x.vi;
@@ -11099,9 +11265,10 @@ function htmlVariantaEditorPlan(v, mi, vi, tinta, deschisa) {
     ${v.ai_kcal ? `<div class="acasa-antrenament-detalii plan-alim-ai">${tr(`Din text: ${v.ai_kcal} kcal · calculat: ${Math.round(tot.kcal)} kcal`, `From the text: ${v.ai_kcal} kcal · calculated: ${Math.round(tot.kcal)} kcal`)}</div>` : ''}
     ${(v.ingrediente || []).map((i, ii) => htmlIngrEditorPlan(i, mi, vi, ii, repaus && repaus[ii])).join('')}
     ${htmlProgresVariantaPlan(tot, tinta, kcalRepaus)}
-    ${cautare ? htmlCautarePlan(cautare) : `<div class="antr-pers-activitati plan-alim-obiective">
-      <button type="button" class="antr-pers-activitate" onclick="deschideCautarePlan(${mi}, ${vi}, null)">${tr('Adaugă aliment', 'Add food')}</button>
-      <button type="button" class="antr-pers-activitate" onclick="adaugaTextPlan(${mi}, ${vi})">${tr('Condimente sau notă', 'Seasoning or note')}</button></div>`}
+    <div class="antr-pers-activitati plan-alim-obiective">
+      <button type="button" class="antr-pers-activitate${cautare && cautare.i === null && cautare.tip === 'aliment' ? ' activ' : ''}" onclick="deschideCautarePlan(${mi}, ${vi}, null)">${tr('Adaugă aliment', 'Add food')}</button>
+      <button type="button" class="antr-pers-activitate${cautare && cautare.tip === 'text' ? ' activ' : ''}" onclick="deschideCautarePlan(${mi}, ${vi}, null, 'text')">${tr('Condimente sau notă', 'Seasoning or note')}</button></div>
+    ${cautare ? htmlCautarePlan(cautare) : ''}
     <div class="plan-alim-var-campuri">
       ${campText('preparare', tr('Preparare', 'Method'), tr('Cum se pregătește, pe scurt', 'How to make it, briefly'))}
       ${campText('tranzit', tr('Tranzit', 'On the go'), tr('Ce cumpără din supermarket când e plecat, câte unul pe rând', 'What to buy at the supermarket when away, one per line'))}
@@ -11165,19 +11332,34 @@ function htmlIngrEditorPlan(i, mi, vi, ii, iRepaus) {
 
 function htmlCautarePlan(c) {
   const vechi = c.i !== null ? varPlan(c.m, c.v).ingrediente[c.i] : null;
-  const rez = c.rezultate;
+  const text = c.tip === 'text';
   return `<div class="plan-alim-cautare">
-    ${vechi ? `<span class="acasa-antrenament-detalii">${vechi.negasit || vechi.verifica ? tr(`Alege alimentul pentru „${escAttr(vechi.nume)}”. Cantitatea rămâne.`, `Pick the food for “${escAttr(vechi.nume)}”. The amount stays.`)
+    ${vechi ?`<span class="acasa-antrenament-detalii">${vechi.negasit || vechi.verifica ? tr(`Alege alimentul pentru „${escAttr(vechi.nume)}”. Cantitatea rămâne.`, `Pick the food for “${escAttr(vechi.nume)}”. The amount stays.`)
       : tr(`Înlocuiește „${escAttr(vechi.nume)}”: gramajul nou păstrează același aport.`, `Replace “${escAttr(vechi.nume)}”: the new amount keeps the same intake.`)}</span>` : ''}
     <div class="plan-alim-cautare-rand">
-      <input type="search" id="planAlimCauta" class="plan-ex-input" maxlength="60" value="${escAttr(c.q)}" placeholder="${tr('Caută un aliment', 'Search a food')}" enterkeyhint="search" onkeydown="if (event.key === 'Enter') cautaAlimentPlan()">
-      <button type="button" class="apa-btn plan-alim-masa-btn" onclick="cautaAlimentPlan()" aria-label="${tr('Caută', 'Search')}"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
-      <button type="button" class="verifica-titlu-btn" onclick="planAlim.cautare = null; randeazaPlanAlim()">${tr('Renunță', 'Cancel')}</button>
+      ${text ? `<input type="search" id="planAlimCauta" class="plan-ex-input" maxlength="120" value="${escAttr(c.q)}" placeholder="${tr('Sare, piper, ierburi', 'Salt, pepper, herbs')}" enterkeyhint="done" oninput="planAlim.cautare.q = this.value; document.getElementById('planAlimCautaRez').innerHTML = htmlRezultateCautarePlan(planAlim.cautare)" onkeydown="if (event.key === 'Enter') adaugaTextCautarePlan()">`
+      : `<input type="search" id="planAlimCauta" class="plan-ex-input" maxlength="60" value="${escAttr(c.q)}" placeholder="${tr('Caută un aliment', 'Search a food')}" enterkeyhint="search" oninput="cautaAlimentPlanPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautarePlan); cautaAlimentPlan(); }">`}
     </div>
-    ${rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
-      : rez.length ? rez.map((p, k) => htmlProdusRandPlan(p, k, vechi)).join('')
-      : c.cautat ? `<div class="progres-gol">${tr('Nu am găsit alimentul.', 'Food not found.')}</div>` : ''}
+    <div id="planAlimCautaRez">${htmlRezultateCautarePlan(c, vechi)}</div>
   </div>`;
+}
+
+// Condimentele / nota: apar în listă fără calorii (ex. Sare, piper, boia)
+function adaugaTextCautarePlan() {
+  const c = planAlim.cautare, text = String((document.getElementById('planAlimCauta') || {}).value || '').trim().slice(0, 120);
+  if (!c || !text) return;
+  varPlan(c.m, c.v).ingrediente.push({ nume: text, text: true, cantitate_g: 0, kcal: 0, proteine: 0, carbo: 0, grasimi: 0 });
+  planAlim.cautare = null;
+  randeazaPlanAlim();
+}
+
+// Rezultatele se schimbă pe loc, fără re-randarea paginii (tastatura rămâne deschisă)
+function htmlRezultateCautarePlan(c, vechi) {
+  const rez = c.rezultate;
+  if (c.tip === 'text') return String(c.q || '').trim() ? `<div class="antr-pers-activitati plan-alim-alimente"><button type="button" class="antr-pers-activitate" onclick="adaugaTextCautarePlan()">+ ${tr('Adaugă', 'Add')} „${escAttr(String(c.q).trim())}”</button></div>` : '';
+  return rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
+    : rez.length ? rez.map((p, k) => htmlProdusRandPlan(p, k, vechi)).join('')
+    : c.cautat ? `<div class="progres-gol">${tr('Nu am găsit alimentul.', 'Food not found.')}</div>` : '';
 }
 
 // Rândul din căutare; la înlocuire arată și gramajul nou și caloriile lui
@@ -11194,29 +11376,43 @@ function htmlProdusRandPlan(p, k, vechi) {
     <span class="progres-ex-dif">+</span></button>`;
 }
 
-function deschideCautarePlan(m, v, i) {
+// Atingerea aceluiași buton (sau rând) a doua oară închide căutarea
+function deschideCautarePlan(m, v, i, tip = 'aliment') {
+  const c0 = planAlim.cautare;
+  if (c0 && c0.m === m && c0.v === v && c0.i === i && c0.tip === tip) { planAlim.cautare = null; return randeazaPlanAlim(); }
   const vechi = i !== null ? varPlan(m, v).ingrediente[i] : null;
   planAlim.varDeschisa = `${m}-${v}`;
-  planAlim.cautare = { m, v, i, q: vechi && (vechi.negasit || vechi.verifica) ? vechi.nume : '', rezultate: [], cautat: false };
+  planAlim.cautare = { m, v, i, tip, q: vechi && (vechi.negasit || vechi.verifica) ? vechi.nume : '', rezultate: [], cautat: false };
   randeazaPlanAlim();
   const inp = document.getElementById('planAlimCauta');
-  if (inp) { inp.focus({ preventScroll: true }); aducInVederePlanAlim(inp.closest('.plan-alim-cautare'), true); if (inp.value) cautaAlimentPlan(); }
+  if (inp) { inp.focus({ preventScroll: true }); aducInVederePlanAlim(inp.closest('.plan-alim-cautare'), true); if (inp.value && tip === 'aliment') cautaAlimentPlan(); }
+}
+
+// Caută singură la o pauză în scris (ca în jurnalul de Nutriție); Enter caută imediat
+let pauzaCautarePlan = null;
+function cautaAlimentPlanPauza() {
+  clearTimeout(pauzaCautarePlan);
+  pauzaCautarePlan = setTimeout(cautaAlimentPlan, 400);
 }
 
 async function cautaAlimentPlan() {
   const c = planAlim.cautare, inp = document.getElementById('planAlimCauta');
   const q = ((inp && inp.value) || '').trim();
-  if (!c || q.length < 2) return;
+  if (!c) return;
+  const vechi = c.i !== null ? varPlan(c.m, c.v).ingrediente[c.i] : null;
+  const arata = () => { const rez = document.getElementById('planAlimCautaRez'); if (rez && planAlim.cautare === c) rez.innerHTML = htmlRezultateCautarePlan(c, vechi); };
   c.q = q;
+  if (q.length < 2) { c.rezultate = []; c.cautat = false; return arata(); }
   c.rezultate = 'cautare';
-  randeazaPlanAlim();
+  arata();
   let lista = await cautaProduse(q);
   // Plurale și forme din planurile importate („albușuri”): căutarea pe rădăcini din import
   if (!(lista || []).length) { const g = await gasesteAlimentBaza(q).catch(() => null); if (g) lista = [g.produs]; }
-  if (planAlim.cautare !== c) return;
+  // Un răspuns mai vechi nu-l acoperă pe cel nou
+  if (planAlim.cautare !== c || c.q !== q) return;
   c.rezultate = lista;
   c.cautat = true;
-  randeazaPlanAlim();
+  arata();
 }
 
 function alegeProdusPlan(k) {
@@ -11250,15 +11446,6 @@ function schimbaCantitatePlan(m, v, i, valoare) {
   if (!(n > 0)) return randeazaPlanAlim();
   ing.cantitate_g = Math.min(2000, ing.unitate && ing.unitate.g > 0 ? n * ing.unitate.g : n);
   randeazaPlanAlim();
-}
-
-function adaugaTextPlan(m, v) {
-  customConfirm(tr('Condimente sau notă', 'Seasoning or note'), tr('Apare în listă fără calorii (ex. Sare, piper, boia).', 'Shown in the list without calories (e.g. Salt, pepper, paprika).'), valoare => {
-    const text = String(valoare || '').trim().slice(0, 120);
-    if (!text) return;
-    varPlan(m, v).ingrediente.push({ nume: text, text: true, cantitate_g: 0, kcal: 0, proteine: 0, carbo: 0, grasimi: 0 });
-    randeazaPlanAlim();
-  }, { valoare: '', placeholder: tr('Sare, piper, ierburi', 'Salt, pepper, herbs') });
 }
 
 // „+” de la masă: din bibliotecă sau o variantă goală, fiecare pe pagina ei
@@ -12231,7 +12418,7 @@ async function rezolvaIngredientePlan(plan) {
     const p = g ? g.produs : null;
     const portieBuc = p && c.bucati ? portieDupaUnitate(p.portii || [], c.unitate) : null;
     const gUnitate = c.bucati ? (c.gUnitate || portieBuc || 50) : null;
-    Object.assign(i, p ? { aliment: p.nume, kcal: p.kcal, proteine: p.proteine, carbo: p.carbo, grasimi: p.grasimi, verifica: !g.sigur || (c.bucati && !c.gUnitate && !portieBuc) }
+    Object.assign(i, p ? Object.assign({ aliment: p.nume, kcal: p.kcal, proteine: p.proteine, carbo: p.carbo, grasimi: p.grasimi, verifica: !g.sigur || (c.bucati && !c.gUnitate && !portieBuc) }, extraDinProdus(p))
       : { kcal: 0, proteine: 0, carbo: 0, grasimi: 0, negasit: true },
       { cantitate_g: c.bucati ? c.bucati * gUnitate : c.grame, unitate: c.bucati ? { nume: c.unitate, g: gUnitate } : null });
     delete i.cant;
@@ -12278,7 +12465,7 @@ function htmlMasaPlanAlim(plan, m, v, eticheta, noteaza) {
   return `<details class="plan-alim-masa-zi">
       <summary><span class="plan-alim-masa-text">${eticheta ? `<small>${eticheta}</small>` : ''}<b>${escAttr(v.titlu || '')}</b><span>≈ ${Math.round(tot.kcal)} kcal · ${Math.round(tot.proteine)} g ${tr('proteine', 'protein')}</span></span><span class="plan-alim-sageata">›</span></summary>
       <ul class="plan-text-lista">${ing.map(i => `<li>${escAttr(i.nume)}${i.text ? '' : ` — ${textCantitatePlan(i)}`}</li>`).join('')}</ul>
-      <div class="reteta-total">${tr('Proteine', 'Protein')} ~${Math.round(tot.proteine)} g · ${tr('Carbohidrați', 'Carbs')} ~${Math.round(tot.carbo)} g · ${tr('Grăsimi', 'Fat')} ~${Math.round(tot.grasimi)} g</div>
+      <div class="reteta-total">${tr('Proteine', 'Protein')} ~${Math.round(tot.proteine)} g · ${tr('Carbohidrați', 'Carbs')} ~${Math.round(tot.carbo)} g · ${tr('Grăsimi', 'Fat')} ~${Math.round(tot.grasimi)} g${areValoare(tot.fibre) ? ` · ${tr('Fibre', 'Fibre')} ~${Math.round(tot.fibre)} g` : ''}</div>
       ${v.preparare ? `<div class="acasa-antrenament-detalii plan-alim-prep">${escAttr(v.preparare)}</div>` : ''}
       ${tranzit.length ? `<div class="checkin-eticheta">${tr('În deplasare (supermarket)', 'On the go (supermarket)')}</div><ul class="plan-text-lista">${tranzit.map(x => `<li>${escAttr(x)}</li>`).join('')}</ul>` : ''}
       ${noteaza || ''}
@@ -12319,12 +12506,14 @@ function htmlMeseAziPlanAlim(plan, laClient) {
   const c = plan.continut, repaus = !!(c.tinteRepaus && plan.repaus), t = repaus ? c.tinteRepaus : c.tinte;
   const azi = aziIsoAntrPers(), zile = zileSaptamanaPlanAlim(plan.saptamana || 0);
   const zi = zile.includes(plan.zi) ? plan.zi : plan.saptamana ? zile[0] : azi;
-  const total = { kcal: 0, proteine: 0, carbo: 0, grasimi: 0 };
+  const total = { kcal: 0, proteine: 0, carbo: 0, grasimi: 0, fibre: 0 };
+  let cuFibre = true; // fibrele zilei doar dacă le știm la fiecare masă
   const mese = c.mese.map((m, mi) => {
     if (!(m.variante || []).length) return '';
     const vi = variantaAziPlanAlim(plan, mi, zi), v = m.variante[vi], nume = numeMasaInPlan(c.mese, mi);
     const tot = valoriVariantaPlan({ ingrediente: repaus ? ingredienteRepaus(plan, m, v) : v.ingrediente || [] });
-    Object.keys(total).forEach(k => { total[k] += tot[k]; });
+    if (!areValoare(tot.fibre)) cuFibre = false;
+    Object.keys(total).forEach(k => { total[k] += Number(tot[k]) || 0; });
     return htmlMasaPlanAlim(plan, m, v, nume, laClient && zi === azi
       ? `<button type="button" class="btn btn-clear plan-alim-noteaza" onclick="noteazaVariantaPlanAlim(${mi}, ${vi}, this)">✓ ${tr(`Notează la ${nume}`, `Log at ${nume}`)}</button>` : '');
   }).join('');
@@ -12337,6 +12526,7 @@ function htmlMeseAziPlanAlim(plan, laClient) {
       <small>${escAttr(plan.titlu || '')}</small>
       <div class="plan-alim-erou-kcal"><b>${Math.round(total.kcal)}</b><span>kcal ${zi === azi ? tr('azi', 'today') : tr('în ziua aleasă', 'that day')}${t ? ` · ${tr('ținta', 'target')} ${t.kcal}` : ''}</span></div>
       <div class="nutritie-macro-uri">${placa('proteine', 'Proteine', 'Protein')}${placa('carbo', 'Carbohidrați', 'Carbs')}${placa('grasimi', 'Grăsimi', 'Fat')}</div>
+      ${cuFibre ? `<div class="acasa-antrenament-detalii nutritie-extra">${tr(`~${Math.round(total.fibre)} g fibre (recomandat ~${tintaFibre(t && t.kcal)} g)`, `~${Math.round(total.fibre)} g fibre (recommended ~${tintaFibre(t && t.kcal)} g)`)}</div>` : ''}
       ${tipZi}
     </div>
     ${htmlSaptamanaPlanAlim(plan, z => z === zi, 'alegeZiPlanAlim')}
@@ -12467,6 +12657,8 @@ function deschidePlanAlimClient() {
   arataInapoiAntrPers();
   document.getElementById('clientaTitlu').innerText = tr('Planul alimentar', 'Meal plan');
   document.getElementById('clientaContinut').innerHTML = htmlPlanAlimCitire(planAlimDeschis, true);
+  const deschis = planAlimDeschis;
+  completeazaNutrientiPlan(deschis.continut.mese.flatMap(m => m.variante || [])).then(s => { if (s && planAlimDeschis === deschis) rerandeazaPlanAlimDeschis(); });
 }
 
 // Varianta aleasă intră în jurnalul de azi, aliment cu aliment (fără condimente și fără ce nu e în bază)
@@ -12497,6 +12689,7 @@ async function initPlanAlimentarLink(id) {
   if (error || !data) return void (el.innerHTML = `<div class="progres-gol">${tr('Planul nu a fost găsit sau linkul nu mai e valabil.', 'The plan was not found or the link is no longer valid.')}</div>`);
   planAlimDeschis = data;
   el.innerHTML = htmlPlanAlimCitire(data, false);
+  completeazaNutrientiPlan(data.continut.mese.flatMap(m => m.variante || [])).then(s => { if (s && planAlimDeschis === data) rerandeazaPlanAlimDeschis(); });
 }
 
 // ---- PDF (același generator ca la planurile de antrenament), în formatul planurilor de până acum ----
@@ -12584,7 +12777,7 @@ function construiestePdfPlanAlim(plan, numeClient, culoare, logo) {
         return [{ text: `${vi + 1}. ${v.titlu || ''}`, bold: true }].concat(c.tinteRepaus ? [listaIngr(r), listaIngr(v.ingrediente || [])] : [listaIngr(r)],
           cuTranzit ? [String(v.tranzit || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => '- ' + x).join('\n')] : [],
           [c.tinteRepaus ? `${tr('Repaus', 'Rest')}: ${Math.round(totR.kcal)} kcal\n${tr('Antrenament', 'Training')}: ${Math.round(totA.kcal)} kcal` : `${Math.round(totA.kcal)} kcal`,
-            `${tr('Proteine', 'Protein')}: ${Math.round(totR.proteine)}g\n${tr('Carbo', 'Carbs')}: ${Math.round(totR.carbo)}g\n${tr('Grăsimi', 'Fat')}: ${Math.round(totR.grasimi)}g`]);
+            `${tr('Proteine', 'Protein')}: ${Math.round(totR.proteine)}g\n${tr('Carbo', 'Carbs')}: ${Math.round(totR.carbo)}g\n${tr('Grăsimi', 'Fat')}: ${Math.round(totR.grasimi)}g${areValoare(totR.fibre) ? `\n${tr('Fibre', 'Fibre')}: ${Math.round(totR.fibre)}g` : ''}`]);
       });
       const nrCol = antet.length;
       continut.push({
@@ -12601,7 +12794,7 @@ function construiestePdfPlanAlim(plan, numeClient, culoare, logo) {
         { columns: [{ text: [{ text: `${tr('Varianta', 'Option')} ${vi + 1}: `, bold: true, color: culoare }, { text: v.titlu || '', bold: true }] },
           { text: `≈ ${Math.round(tot.kcal)} kcal`, bold: true, width: 'auto' }], margin: [0, 0, 0, 4] },
         { ul: (v.ingrediente || []).map(i => i.nume + (i.text ? '' : ` — ${textCantitatePlan(i).replace(/&amp;/g, '&')}`)), margin: [6, 0, 0, 4] },
-        { table: { widths: ['*'], body: [[{ text: `${tr('Proteine', 'Protein')}: ~${Math.round(tot.proteine)} g    ${tr('Carbohidrați', 'Carbohydrates')}: ~${Math.round(tot.carbo)} g    ${tr('Grăsimi', 'Fat')}: ~${Math.round(tot.grasimi)} g`, color: gri, fontSize: 8.5, margin: [4, 2, 4, 2] }]] },
+        { table: { widths: ['*'], body: [[{ text: `${tr('Proteine', 'Protein')}: ~${Math.round(tot.proteine)} g    ${tr('Carbohidrați', 'Carbohydrates')}: ~${Math.round(tot.carbo)} g    ${tr('Grăsimi', 'Fat')}: ~${Math.round(tot.grasimi)} g${areValoare(tot.fibre) ? `    ${tr('Fibre', 'Fibre')}: ~${Math.round(tot.fibre)} g` : ''}`, color: gri, fontSize: 8.5, margin: [4, 2, 4, 2] }]] },
           layout: { fillColor: () => fundal, hLineWidth: () => 0, vLineWidth: () => 0 } }
       ];
       if ((v.preparare || '').trim()) bloc.push({ text: v.preparare.trim(), italics: true, color: gri, fontSize: 8.5, margin: [0, 4, 0, 0] });
@@ -14769,6 +14962,19 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 273, data: '2026-12-01',
+    client: [
+      ['Jurnalul arată și fibrele zilei, cu ținta lor, plus zaharurile și sarea, când produsele le au.', 'Your log also shows the day’s fibre, with its target, plus sugars and salt when the products have them.'],
+      ['Planul alimentar arată fibrele pe zi și la fiecare masă.', 'Your meal plan shows fibre per day and for each meal.'],
+      ['La un produs nou poți scrie și fibrele, zaharurile, grăsimile saturate și sarea de pe etichetă.', 'For a new product you can also enter fibre, sugars, saturates and salt from the label.'],
+      ['Căutarea ingredientelor din rețete pornește singură, cât scrii.', 'Ingredient search in recipes starts on its own as you type.']
+    ],
+    antrenor: [
+      ['Planuri alimentare: fibrele la fiecare variantă și în PDF; Verificare semnalează fibrele puține, iar Corectează pune o rețetă asemănătoare cu mai multe fibre.', 'Meal plans: fibre for each option and in the PDF; Check flags low fibre, and Fix swaps in a similar recipe with more fibre.'],
+      ['Plan nou: la Preferă găsești și alimentele din baza de alimente (de exemplu Lapte 3,5%) și poți nota orice altceva; contează la alegerea rețetelor.', 'New plan: Prefers also finds foods from the food database (for example 3.5% milk) and you can note anything else; it counts when recipes are picked.'],
+      ['Căutarea alimentelor pornește singură, cât scrii; condimentele sau nota se scriu în același câmp, fără fereastră.', 'Food search starts on its own as you type; seasoning or a note goes in the same field, without a pop-up.'],
+      ['Orar: poza clientului fără cercul alb, iar ilustrația de final de zi rămâne mare și se animă cât o vezi.', 'Schedule: the client’s photo without the white ring, and the end-of-day illustration stays full size and animates while you see it.']
+    ] },
   { v: 271, data: '2026-11-30',
     client: [],
     antrenor: [
@@ -17995,6 +18201,24 @@ function anuleazaPrezentaSlot(zi, ora, slotIdx) {
   document.getElementById('modalBtnConfirm').innerText = tr('Anulează', 'Undo');
 }
 
+// Cardul de final se animă doar cât e întreg pe ecran, între bara zilelor și bara de jos (nu sub sticla lor estompată);
+//   altfel (derulat, alt tab, ecranul închis) animația stă pe loc și telefonul nu mai redesenează nimic
+function verificaAnimatieFinal() {
+  const card = document.getElementById('endScheduleCard'), ilustratie = card && card.querySelector('.end-schedule-icon-wrap');
+  if (!ilustratie) return;
+  const r = ilustratie.getBoundingClientRect(), nav = document.getElementById('bottomNav');
+  const jos = nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight; // bara e fixed: offsetParent e mereu null
+  card.classList.toggle('animatie-oprita', !(r.height && r.top >= getTopOffsetSubZile() && r.bottom <= jos));
+}
+
+(function animatieFinalCandSeVede() {
+  let cadru = 0;
+  const laDerulare = () => { if (!cadru) cadru = requestAnimationFrame(() => { cadru = 0; verificaAnimatieFinal(); }); };
+  document.addEventListener('scroll', laDerulare, { passive: true, capture: true });
+  window.addEventListener('resize', laDerulare);
+  verificaAnimatieFinal();
+})();
+
 // X de golire: apare în dreapta câmpului de text cât timp scrii în el (nume client, căutări, liste)
 // și îl golește dintr-o atingere; anunță schimbarea ca la ștergerea cu tastatura (evenimentul „input”)
 (function initGolireCamp() {
@@ -18014,10 +18238,14 @@ function anuleazaPrezentaSlot(zi, ora, slotIdx) {
     // Bula: 26px la câmpurile cu chenar, 20px la cele scrise direct pe card (clientul din Orar și din plată, suma);
     // centrată pe verticală, la 6px de marginea din dreapta a câmpului
     const mic = camp.matches('#tabOrar .slot-input, .incasare-client input, .incasare-suma input');
-    const d = mic ? 20 : 26;
+    // Câmpurile scunde (sub 36px, ex. căutarea din editorul de plan): bula rămâne în chenar, cu 5px loc sus și jos
+    const scund = !mic && r.height < 36;
+    const d = mic ? 20 : scund ? Math.max(14, Math.round(r.height - 10)) : 26;
     btn.classList.toggle('mic', mic);
+    btn.style.width = btn.style.height = scund ? `${d}px` : '';
+    btn.firstChild.style.width = btn.firstChild.style.height = scund ? '8px' : '';
     btn.style.top = `${Math.round(r.top + r.height / 2 - d / 2)}px`;
-    btn.style.left = `${Math.round(r.right - d - 6)}px`;
+    btn.style.left = `${Math.round(r.right - d - (scund ? 5 : 6))}px`;
     btn.hidden = false;
   };
 
@@ -23090,6 +23318,18 @@ function salveazaModificareIncasare() {
 // Cu meniul deschis, body.no-scroll (height: 100dvh) taie pagina și browserul pierde poziția (ex. ora curentă din Orar):
 // o reținem la deschidere și o refacem la închidere
 let scrollInainteDeMeniu = 0;
+// Meniul principal: tot ce e în el încape, dar spațiul de jos al corpului (padding) nu: corpul se putea mișca câțiva pixeli.
+//   Doar atunci spațiul de jos dispare; când conținutul chiar depășește ecranul, derularea rămâne ca înainte.
+//   (Submeniurile au jos și zona barei de gesturi a telefonului, care trebuie să rămână)
+function potrivesteJosMeniu() {
+  const corp = document.querySelector('#drawerMainView.active .drawer-body');
+  if (!corp) return;
+  corp.classList.remove('fara-spatiu-jos');
+  const depasire = corp.scrollHeight - corp.clientHeight;
+  if (depasire > 0 && depasire <= parseFloat(getComputedStyle(corp).paddingBottom)) corp.classList.add('fara-spatiu-jos');
+}
+window.addEventListener('resize', () => { if (document.getElementById('appDrawer')?.classList.contains('open')) potrivesteJosMeniu(); });
+
 function deschideMeniuLateral() {
   let drawer = document.getElementById('appDrawer');
   let backdrop = document.getElementById('appDrawerBackdrop');

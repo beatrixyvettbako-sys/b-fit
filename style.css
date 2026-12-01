@@ -1366,6 +1366,11 @@ header {
   display: none;
 }
 
+/* Conținutul încape, dar padding-ul de jos nu: fără el, corpul nu se mai mișcă câțiva pixeli (app.js, potrivesteJosMeniu) */
+#drawerMainView .drawer-body.fara-spatiu-jos {
+  padding-bottom: 0;
+}
+
 .drawer-avatar-wrap {
   width: 42px;
   height: 42px;
@@ -12660,6 +12665,11 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   background: #b91c1c;
 }
 
+/* Fibre / zaharuri / sare: un rând mărunt sub macro-uri, doar când se știu */
+.nutritie-extra {
+  margin-top: 8px;
+}
+
 .nutritie-masa {
   margin-bottom: 8px;
 }
@@ -13985,9 +13995,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-verifica { color: #b45309; font-weight: 700; }
 .plan-alim-cautare { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
 .plan-alim-cautare-rand { display: flex; align-items: center; gap: 8px; }
-.plan-alim-cautare-rand .plan-ex-input { flex: 1; min-width: 0; }
-.plan-alim-cautare-rand .plan-alim-masa-btn { width: 34px; height: 34px; }
-.plan-alim-cautare-rand .plan-alim-masa-btn svg { width: 16px; height: 16px; }
+.plan-alim-cautare-rand .plan-ex-input { flex: 1; min-width: 0; padding-right: 26px; }
 .plan-alim-adauga-var { width: 100%; }
 /* Ultimul element din zona care derulează: loc dedesubt, ca umbra butonului să nu fie tăiată de marginea ei */
 .plan-alim-jos { margin-top: 4px; padding-bottom: 20px; }
@@ -14189,11 +14197,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   object-fit: cover;
 }
 
-#tabOrar .slot-num.are-poza {
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 6px 14px -6px rgba(var(--primary-dark-rgb), 0.35);
-}
-
 #tabOrar .slot-num-online.are-poza {
   border: 2px solid var(--accent-purple);
 }
@@ -14348,8 +14351,9 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   height: 88px;
 }
 
-/* Ultima oră nu încape pe ecran (multe locuri pe oră): cardul de final se strânge, pus din calibreazaLayoutEcran */
-#tabOrar .end-schedule-card.end-strans {
+/* Ultima oră nu încape pe ecran (multe locuri pe oră): cardul de final se strânge, pus din calibreazaLayoutEcran.
+   end-compact: doar spațiile (ilustrația rămâne întreagă); end-strans: și ilustrația la jumătate */
+#tabOrar .end-schedule-card:is(.end-compact, .end-strans) {
   padding: 6px 14px;
   min-height: 0;
   gap: 4px;
@@ -16104,12 +16108,10 @@ body.zile-lipite #tabOrar .day-selector::before {
 
 
 /* Toast cu acțiuni („Anulează”, „Programează”): se poate apăsa; butoanele sunt text în culoarea aplicației */
-/* Textul și butoanele pe un rând, centrate pe verticală; doar când nu încap (ex. două butoane pe 360px)
-   butoanele trec dedesubt, la dreapta */
+/* Punctul, textul și butoanele mereu pe un rând, centrate pe verticală: textul lung trece pe mai multe rânduri
+   în coloana lui (punctul rămâne în stânga lui, „Anulează” în dreapta) */
 #customToast.cu-actiuni {
-  flex-wrap: wrap;
-  row-gap: 0;
-  padding: 4px 6px 4px 16px;
+  padding: 6px 6px 6px 16px;
 }
 
 #customToast.cu-actiuni.show {
@@ -17475,9 +17477,9 @@ html #tabOrar .day-selector {
 
 /* ===================== v198: placa video liberă, Istoric deasupra barei, lipire fără salt, fără derulare sub ferestre ===================== */
 /* Animațiile decorative rulează de câteva ori și se opresc: o animație continuă obliga browserul să redeseneze
-   (și să recalculeze estompările) la fiecare cadru, chiar fără atingere */
-.final-orb { animation-iteration-count: 6; }
-.final-inel, .final-stea { animation-iteration-count: 3; }
+   (și să recalculeze estompările) la fiecare cadru, chiar fără atingere.
+   Cardul de final e excepția: se animă continuu, dar doar cât stă întreg între bara zilelor și bara de jos (app.js, animatieFinalCandSeVede) */
+#endScheduleCard.animatie-oprita :is(.final-orb, .final-inel, .final-stea) { animation-play-state: paused; }
 .hour-acum i::after,
 .btn-notificari:not(.btn-mesaje) .notificari-bulina::after { animation-iteration-count: 4; }
 .hour-acum i,
