@@ -3896,6 +3896,21 @@ html:not([data-theme="dark"]) .lista-sticla::before {
   padding: 6px 0;
 }
 
+/* Capătul listei de produse: „Mai multe din magazin”, se încarcă singur când ajunge pe ecran */
+.cauta-mai-multe {
+  display: block;
+  width: 100%;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--m-accent-text);
+  text-align: center;
+  cursor: pointer;
+}
+
 .grafic-greutate {
   display: block;
   width: 100%;
@@ -13079,6 +13094,9 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .nutritie-imagine.mare { width: 84px; height: 84px; border-radius: 14px; }
 .nutritie-imagine img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #ffffff; }
 .nutritie-imagine svg { width: 46%; height: 46%; fill: none; stroke: #94a3b8; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Fără poză: iconița categoriei în bula de sticlă în culoarea aplicației (ca iconițele din Meniu), nu un pătrat alb */
+.nutritie-imagine.fara-poza { background: rgba(var(--accent-rgb), 0.12); border-color: transparent; }
+.nutritie-imagine.fara-poza svg { width: 52%; height: 52%; stroke: var(--m-accent-text); }
 .nutritie-produs { display: flex; align-items: center; gap: 10px; }
 .nutritie-rand { justify-content: flex-start; }
 .nutritie-rand-text { flex: 1; min-width: 0; }

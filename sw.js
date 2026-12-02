@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bfit-cache-v273';
+const CACHE_NAME = 'bfit-cache-v274';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

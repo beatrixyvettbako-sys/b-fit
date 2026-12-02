@@ -6341,7 +6341,7 @@ function randeazaNutritieZi() {
       <div class="nutritie-masa-sus"><b>${tr(ro, en)}</b><span>${randuri.length ? `${Math.round(tm.kcal)} kcal` : tr('Nimic notat', 'Nothing logged')}</span>
         <button type="button" class="nutritie-masa-plus" onclick="deschideAdaugaAliment('${cod}')" aria-label="${tr(`Adaugă la ${ro.toLowerCase()}`, `Add to ${en.toLowerCase()}`)}">+</button></div>
       ${randuri.map(x => `<div class="nutritie-rand">
-        ${htmlImagineProdus(x.imagine, 'mica')}
+        ${htmlImagineProdus(x.imagine, 'mica', x.nume)}
         <div class="nutritie-rand-text"${Number(x.cantitate_g) === 1 ? '' : ` role="button" onclick="editeazaAlimentJurnal('${x.id}')"`}><div class="nutritie-rand-nume">${escAttr(x.nume)}${x.marca ? ` <small>${escAttr(x.marca)}</small>` : ''}</div>
         <div class="acasa-antrenament-detalii">${Number(x.cantitate_g) === 1 ? `⚡ ${tr('rapid', 'quick')}` : `${formatKg(Number(x.cantitate_g))} g`} · <b>${Math.round(x.kcal)} kcal</b></div>
         <div class="acasa-antrenament-detalii">${textMacro(x)}</div></div>
@@ -6896,10 +6896,38 @@ function produsDinJurnal(x) {
     Object.fromEntries(Object.entries(extraDinProdus(x)).map(([n, v]) => [n, n === 'sare' ? Math.round(v * k * 100) / 100 : rotunjeste1(v * k)])));
 }
 
-// Poza produsului (Open Food Facts) sau un semn neutru; doar adrese de pe images.openfoodfacts.org
-function htmlImagineProdus(url, marime) {
+// Fără poză (alimentele de bază, produsele fără fotografie): iconița categoriei, după nume (RO / EN), în bula de sticlă a aplicației.
+//   Ordinea contează: mâncărurile gătite și băuturile întâi („Ciorbă de pui”, „Lapte de migdale”), apoi brânza înaintea lactatelor
+const ICONITE_ALIMENTE = [
+  ['gatit', /^(dressing|ketchup|mustar|pesto|otet|sos|mustard|vinegar|sauce|sup|ciorb|bors|toc[aă]n|sarmal|pizza|sandvi|burger|lasagn|risott|pilaf|musaca|mancare|gulas|soup|stew|sandwich|curry|chili)/, '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 10h20"/><path d="M9 6.5c0-1.2.6-2 1.5-2.5M13 6.5c0-1.2.6-2 1.5-2.5"/>'],
+  ['bautura', /^(espresso|tarie|vodca|tuica|whisky|lichior|spirit|apa|suc|ceai|cafea|bere|vin|limonad|smoothie|cola|bautur|lapte de (migdal|ovaz|soia|orez)|juice|tea|coffee|beer|wine|drink|soda|water)/, '<path d="M6 3h12l-1.6 16.6a1.5 1.5 0 0 1-1.5 1.4H9.1a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M6.5 8.5h11"/>'],
+  ['dulce', /^(caramel|jeleu|bezea|bezele|halva|guma|melasa|sirop|budinc|popcorn|chips|stevia|marshmallow|syrup|pudding|gum|molasses|dulce|cacao|cocoa|ciocolat|biscui|prajitur|tort|bomboan|napolitan|inghetat|gem|dulceat|miere|zahar|cozonac|croissant|baton|chec|clatit|gogo|chocolate|cookie|cake|candy|ice cream|jam|honey|sugar|wafer|muffin|pancake)/, '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="10" r=".9"/><circle cx="10" cy="15" r=".9"/><circle cx="15.5" cy="15" r=".9"/>'],
+  ['branza', /^(provolone|gruyere|pecorino|roquefort|emmental|brie|camembert|branz|telemea|cascaval|mozzarel|parmez|feta|ricotta|mascarpone|halloumi|cheese|cottage|cheddar|gouda|edam)/, '<path d="M3 18v-6.5l12-6 6 6V18z"/><path d="M3 11.5h18"/><circle cx="9" cy="15" r="1"/><circle cx="15.5" cy="14.5" r=".8"/>'],
+  ['ou', /^(ou\b|oua|omlet|albus|galbenus|egg)/,'<path d="M12 21c-4 0-6.5-2.8-6.5-6.5C5.5 9.5 8.5 3 12 3s6.5 6.5 6.5 11.5C18.5 18.2 16 21 12 21z"/>'],
+  ['lactat', /^(zer|lapte|iaurt|chefir|kefir|smantan|unt|frisca|sana|lactat|whey|proteina|milk|yog|cream|butter|protein)/, '<path d="M8 2.5h8v3l2 3v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-12l2-3z"/><path d="M6 11.5h12"/>'],
+  ['peste', /^(mahi|eglefin|crab|stiuc|rechin|lutjan|sturion|surimi|calcan|merlan|tipar|halibut|homar|scoic|sepie|caracatit|stridi|chefal|lup de mare|haddock|lobster|oyster|squid|octopus|clam|scallop|mussel|eel|shark|sturgeon|tilapia|biban|salau|platica|pangasius|hamsi|ansoa|perch|pike|anchov|peste|somon|ton|sardin|macrou|pastrav|crap|cod|hering|creveti|calamar|midii|scrumbi|stavrid|fish|salmon|tuna|shrimp|prawn|mackerel|trout|sardine|seafood)/, '<path d="M2.5 12C5 8 9 6.5 13 7.5c2.5.6 4 2.5 4.5 4.5-.5 2-2 3.9-4.5 4.5-4 1-8-.5-10.5-4.5z"/><path d="M17.5 12l4-3.5v7z"/><circle cx="8" cy="11.2" r=".8"/>'],
+  ['carne', /^(sangerete|bratwurst|lebar|toba|rosbif|mortadel|fazan|prepelit|pheasant|quail|iepure|vanat|cerb|mistret|rinichi|inima|limba|organe|rabbit|venison|kidney|heart|tongue|offal|pui|curcan|vita|vitel|porc|miel|rata|gasca|carne|carnat|sunca|salam|bacon|kaizer|pastram|parizer|crenvurst|ficat|mici|snitel|chiftel|piept|pulp|muschi|ceafa|cotlet|chicken|turkey|beef|veal|pork|lamb|duck|ham|sausage|meat|steak|salami)/, '<circle cx="15" cy="9" r="5.5"/><path d="M11.2 12.8 6.5 17.5"/><path d="M5 16a1.8 1.8 0 1 0 3 2.9"/>'],
+  ['grasime', /^(maionez|mayonnaise|ulei|untura|margarin|oil|lard)/, '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'],
+  ['seminte', /^(bob|tahini|miso|falafel|fasole(?! verde)|linte|naut|mazare uscat|soia|tofu|tempeh|humus|nuc|migdal|alun|caju|fistic|arahid|seminte|chia|susan|bean|lentil|chickpea|hummus|nut|almond|hazelnut|cashew|pistachio|peanut|seed|walnut)/, '<path d="M12 3c4 0 7 4 7 9s-3 9-7 9-7-4-7-9 3-9 7-9z"/><path d="M12 7.5c-1.4 2.2-1.4 6.8 0 9"/>'],
+  ['farfurie', /^(mei|secara|germeni|teff|tapioca|grau|tarat|spelta|arpacas|amarant|gluten|millet|rye|wheat|bran|spelt|barley|amaranth|orez|paste|spaghet|taitei|macaroan|penne|fusilli|quinoa|cuscus|bulgur|hrisc|mamalig|malai|gris|rice|pasta|noodle|spaghetti|couscous|buckwheat|polenta)/, '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8.5 7.5c0-1.3.7-2.3 1.6-2.8M12.5 7.5c0-1.3.7-2.3 1.6-2.8"/>'],
+  ['paine', /^(focaccia|faina|pesmet|aluat|flour|breadcrumb|dough|paine|lipie|chifl|franzel|bagheta|covrig|cereal|ovaz|fulgi|musli|granola|toast|tortilla|biscotti|crackers|grisine|bread|oat|flake|cracker|wrap|bagel|bun|roll|rye)/, '<path d="M5.5 20.5v-9A3.5 3.5 0 0 1 4.5 4.6C6.5 3.3 9.2 3 12 3s5.5.3 7.5 1.6a3.5 3.5 0 0 1-1 6.9v9z"/>'],
+  ['fruct', /^(goji|jackfruit|castan|chestnut|rubarb|litchi|dude|papaya|kaki|cais|gutui|merisoar|coacaz|agris|carambol|guava|maracuja|cocos|rhubarb|lychee|mulberr|persimmon|quince|cranberr|currant|gooseberr|passion|coconut|mar\b|mere|para|pere|banan|portocal|mandarin|clementin|lamai|lime|grepfrut|capsun|zmeur|afin|mur|cires|visin|caise|piersic|nectarin|prun|struguri|pepene|kiwi|ananas|mango|rodie|smochin|curmal|stafid|fruct|avocado|apple|pear|banana|orange|lemon|berr|strawberr|raspberr|blueberr|cherr|apricot|peach|plum|grape|melon|watermelon|pineapple|fig|date|raisin|fruit)/, '<circle cx="12" cy="14" r="7"/><path d="M12 11V5a2 2 0 0 1 2-2h2v1a2 2 0 0 1-2 2h-2"/><path d="M10 10.5c1.3.7 2.7.7 4 0"/>'],
+  ['leguma', /^(dafin|chimen|cardamom|chimion|maghiran|piper|sofran|salvie|cimbru|tarhon|ienibahar|anason|busuioc|scortisoar|cuisoar|schinduf|oregano|rozmarin|wasabi|turmeric|capere|menta|condiment|herb|spice|basil|thyme|rosemary|mint|cinnamon|sparanghel|creson|cicoare|endiv|andive|gulie|brukva|radicchio|anghinar|bambus|papadie|topinambur|bame|fenicul|manioc|arpagic|coriandru|nasturel|igname|dovle|maslin|jicama|bob verde|pak choi|kimchi|nap|esalot|asparagus|watercress|chicory|kohlrabi|swede|artichoke|bamboo|dandelion|okra|fennel|cassava|chive|coriander|yam|pumpkin|squash|olive|shallot|turnip|rosi|castravet|ardei|ceap|usturoi|morcov|cartof|varz|conopid|broccoli|spanac|salat|dovlecel|vinete|ciuperc|fasole verde|mazare|sfecl|telin|praz|ridich|rucola|patrunjel|marar|ghimbir|porumb|legum|tomat|cucumber|pepper|onion|garlic|carrot|potato|cabbage|cauliflower|spinach|lettuce|mushroom|zucchini|courgette|aubergine|eggplant|beet|celery|leek|radish|rocket|arugula|corn|vegetable|kale)/, '<path d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15z"/><path d="M5 19l8-8"/>']
+];
+const ICONITA_ALIMENT_IMPLICITA = '<path d="M7 3v7.5a2 2 0 0 0 2 2V21"/><path d="M5 3v5.5a2 2 0 0 0 2 2M9 3v5.5a2 2 0 0 1-2 2"/><path d="M17 21V3c-2 1-3.5 4-3.5 8.5H17"/>';
+
+function iconitaAliment(nume) {
+  const cuvinte = faraDiacritice(String(nume || '').toLowerCase()).replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
+  // Primul cuvânt decide („Iaurt cu fructe” = lactat), apoi „X de Y” / „X cu Y” după al doilea („Supă de pui” e deja gătit)
+  const text = cuvinte.join(' ');
+  const gasit = ICONITE_ALIMENTE.find(([, re]) => re.test(text)) || ICONITE_ALIMENTE.find(([, re]) => cuvinte.slice(1).some(w => re.test(w)));
+  return gasit ? gasit[2] : ICONITA_ALIMENT_IMPLICITA;
+}
+
+// Poza produsului (doar adrese de pe images.openfoodfacts.org), iar fără ea iconița categoriei (după nume)
+function htmlImagineProdus(url, marime, nume) {
   const ok = /^https:\/\/images\.openfoodfacts\.org\//.test(url || '');
-  return `<span class="nutritie-imagine ${marime || ''}">${ok ? `<img src="${escAttr(url)}" alt="" ${marime === 'mare' ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.remove()">` : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="7"/><path d="M12 11V5a2 2 0 0 1 2-2h2v1a2 2 0 0 1-2 2h-2"/><path d="M10 10.5c1.3.7 2.7.7 4 0"/></svg></span>`;
+  return `<span class="nutritie-imagine ${marime || ''}${ok ? '' : ' fara-poza'}">${ok ? `<img src="${escAttr(url)}" alt="" ${marime === 'mare' ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.parentNode.classList.add('fara-poza'); this.remove()">` : ''}<svg viewBox="0 0 24 24" aria-hidden="true">${iconitaAliment(nume)}</svg></span>`;
 }
 
 // Nutri-Score de la Open Food Facts (A–E); necunoscut = nimic
@@ -6911,7 +6939,7 @@ function htmlNutriScore(nota) {
 
 function htmlProdusRand(p, i, lista) {
   return `<button type="button" class="plan-zi-card nutritie-produs" onclick="alegeProdus('${lista}', ${i})">
-    ${htmlImagineProdus(p.imagine, 'mica')}
+    ${htmlImagineProdus(p.imagine, 'mica', p.nume)}
     <span class="plan-zi-card-text"><span class="plan-zi-card-titlu">${escAttr(p.nume)}</span>
     <span class="plan-zi-card-detalii">${p.marca ? escAttr(p.marca) + ' · ' : ''}<b>${Math.round(p.kcal)} kcal</b> ${tr('la 100 g', 'per 100 g')}${p.sursa === 'recent' && p.portie_g ? ` · ${tr('ultima dată', 'last time')} ${formatKg(p.portie_g)} g` : ''}</span></span>
     <span class="progres-ex-dif">${lista === 'verificare' ? '›' : '+'}</span>
@@ -6923,7 +6951,7 @@ function randeazaAdaugaAliment() {
   document.getElementById('clientaTitlu').innerText = tr(masa[1], masa[2]);
   const rez = nutritie.rezultate;
   const corp = `<div id="nutritieRezultate">${rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
-      : rez.length ? `<div class="antr-pers-sectiune">${tr('Rezultate', 'Results')}</div>${rez.map((p, i) => htmlProdusRand(p, i, 'rezultate')).join('')}`
+      : rez.length ? `<div class="antr-pers-sectiune">${tr('Rezultate', 'Results')}</div>${rez.map((p, i) => htmlProdusRand(p, i, 'rezultate')).join('')}${htmlMaiMulteOff(rez, 'nutritie')}`
       : nutritie.cautare ? `<div class="progres-gol">${tr('Nu am găsit produsul. Îl poți adăuga tu, o singură dată.', 'Product not found. You can add it yourself, once.')}</div>` : ''}</div>
     ${!rez.length ? htmlSalvateAdauga() : ''}
     ${nutritie.recente.length && !rez.length ? `<div class="antr-pers-sectiune">${tr('Recente', 'Recent')}</div>${nutritie.recente.map((p, i) => htmlProdusRand(p, i, 'recente')).join('')}` : ''}`;
@@ -6973,7 +7001,7 @@ function produsDinOff(p, cod) {
   const nume = (p.product_name_ro || p.product_name || '').trim();
   if (!nume) return null;
   const optional = v => v === undefined || v === null || v === '' || isNaN(Number(v)) ? null : rotunjeste1(v);
-  return { nume: nume.slice(0, 120), marca: String(p.brands || '').split(',')[0].trim().slice(0, 80), cod: cod || p.code || null,
+  return { nume: nume.slice(0, 120), marca: String(p.brands || '').split(',')[0].trim().replace(/^[a-z]{2}:/, '').slice(0, 80), cod: cod || p.code || null,
     kcal: isNaN(kcal) ? null : rotunjeste1(kcal), proteine: rotunjeste1(n.proteins_100g), carbo: rotunjeste1(n.carbohydrates_100g),
     grasimi: rotunjeste1(n.fat_100g), portie_g: Number(p.serving_quantity) > 0 ? Number(p.serving_quantity) : null, sursa: 'off',
     imagine: p.image_front_small_url || '', imagineMare: p.image_front_url || p.image_front_small_url || '', nutriscore: p.nutriscore_grade || '',
@@ -7008,31 +7036,160 @@ async function cautaAlimente() {
   randeazaAdaugaAliment();
 }
 
-// Produsele noastre, apoi Open Food Facts (cel mult 20, doar cu calorii); client și antrenor
+// Căutarea Open Food Facts (prin Worker) nu are mereu valorile nutriționale, deși produsul le are: cele fără calorii
+//   se citesc întregi, după cod (ca la scanare); ce s-a citit o dată se ține minte
+const produseOffComplete = new Map();
+async function completeazaProdusOff(p) {
+  if (!produseOffComplete.has(p.code)) {
+    produseOffComplete.set(p.code, fetch(`${URL_OFF}/api/v2/product/${encodeURIComponent(p.code)}.json?fields=code,product_name,product_name_ro,brands,nutriments,serving_quantity,image_front_small_url,image_front_url,nutriscore_grade`)
+      .then(x => x.ok ? x.json() : Promise.reject()).then(r => r && r.status === 1 && r.product ? produsDinOff(r.product, p.code) : null)
+      // Refuzat (prea multe citiri pe minut): nu rămâne ținut minte, se reîncearcă la căutarea următoare
+      .catch(() => { produseOffComplete.delete(p.code); return null; }));
+  }
+  return produseOffComplete.get(p.code);
+}
+
+// Cuvintele unei căutări: cele cu litere filtrează (de la început de cuvânt: „ou” nu e „macrou”), numerele („3,8%”) doar ordonează
+function cuvinteCautare(q) {
+  const t = faraDiacritice(q);
+  return { tot: t.trim().replace(/\s+/g, ' '), litere: t.split(/[^a-z0-9]+/).filter(c => /[a-z]/.test(c)).slice(0, 4),
+    numere: (t.match(/\d+(?:[.,]\d+)?/g) || []).map(n => n.replace(',', '.')) };
+}
+
+// Scorul unui nume pentru o căutare (mai mic = mai sus), același peste tot (Verifică produs, jurnal, rețete, plan, „Preferă”):
+//   începe cu tot textul scris › primul cuvânt e cel căutat › toate cuvintele la început de cuvânt › doar conținute;
+//   apoi numerele potrivite („3,8%” apropie „Lapte 3,5%”), apoi numele mai scurt („Ou” înaintea „Ou fiert tare”)
+function scorCautare(c, nume) {
+  const n = faraDiacritice(nume), w = n.split(/[^a-z0-9%]+/).filter(Boolean);
+  const laInceput = c.litere.every(x => w.some(y => y.startsWith(x)));
+  const treapta = c.tot && n.startsWith(c.tot) ? 0 : laInceput && w[0] && c.litere[0] && w[0].startsWith(c.litere[0]) ? 1 : laInceput ? 2 : 3;
+  // Numărul exact („1,5” = „1.5”) contează dublu față de doar partea întreagă („3,8%” tot apropie „3,5%”)
+  const nr = n.replace(/(\d),(\d)/g, '$1.$2');
+  const numere = c.numere.reduce((s, x) => s + (new RegExp(`(^|[^\\d.])${x.replace('.', '\\.')}(?![\\d])`).test(nr) ? 2
+    : new RegExp(`(^|\\D)${x.split('.')[0]}(\\D|$)`).test(nr) ? 1 : 0), 0);
+  return treapta * 1000 - numere * 200 + Math.min(n.length, 150);
+}
+
+// Produsele noastre și Open Food Facts (doar cu calorii), într-o singură listă ordonată după potrivire; client și antrenor.
+//   Ce ai mai notat recent urcă; la potrivire egală: baza de alimente, produsele adăugate, apoi cele din magazin
 async function cautaProduse(q) {
-  const cuvinte = faraDiacritice(q).split(/\s+/).filter(c => c.length >= 2).slice(0, 4);
-  let qBaza = supabaseClient.from('alimente_baza').select('*').limit(12);
-  cuvinte.forEach(c => { qBaza = qBaza.ilike('cautare', `%${c}%`); });
+  const c = cuvinteCautare(q), cuvinte = c.litere;
+  // Baza de alimente (~10.000): fiecare cuvânt la început de cuvânt (ro sau en). Cele mai bune 300 le alege baza de date
+  //   (funcția cauta_alimente_baza, sql/2026-12-02_cauta_alimente_baza.sql), din toate potrivirile; aici se reordonează cu restul
+  const numere = (q.match(/\d+(?:[.,]\d+)?/g) || []).slice(0, 2);
+  // Rezervă, cât funcția nu există încă în proiect: numele care încep cu primul cuvânt, cele cu numerele scrise („45%”) și restul
+  const bazaFaraFunctie = () => {
+    const interogare = (limita, extra) => {
+      let x = supabaseClient.from('alimente_baza').select('*').limit(limita);
+      cuvinte.forEach(w => { x = x.or(`cautare.ilike.${w}%,cautare.ilike.% ${w}%,cautare.ilike.%(${w}%`); });
+      return extra ? extra(x) : x;
+    };
+    return Promise.all([interogare(250), interogare(300, x => x.ilike('cautare', `${cuvinte[0]}%`))]
+      .concat(numere.length ? [interogare(150, x => numere.reduce((y, n) => y.ilike('cautare', `%${n}%`), x))] : []))
+      .then(rez => { const v = new Set(); return { data: rez.flatMap(r => r.error ? [] : r.data || []).filter(a => !v.has(a.fdc_id) && v.add(a.fdc_id)) }; });
+  };
+  const qBaza = cuvinte.length ? supabaseClient.rpc('cauta_alimente_baza', { p_cuvinte: cuvinte, p_numere: numere, p_limita: 300 })
+    .then(r => r.error ? bazaFaraFunctie() : r) : null;
+  let qProprii = supabaseClient.from('alimente').select('*').limit(30);
+  // Numele lor au diacritice („brânză”): se caută cu cuvintele așa cum au fost scrise
+  q.trim().split(/[\s,()%]+/).filter(x => /\p{L}/u.test(x)).slice(0, 4).forEach(x => { qProprii = qProprii.ilike('nume', `%${x}%`); });
+  // Prin Worker: căutarea Open Food Facts nu acceptă cereri direct din browser; câte 50 pe pagină.
+  //   Doar cuvintele („iaurt 10%” → „iaurt”): căutarea lor nu găsește după numere; numerele ordonează rezultatele aici
+  const qOff = q.replace(/(^|\s)\d+(?:[.,]\d+)?\s*%?(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+  const paginaOff = pagina => fetch(`${URL_POZE_ANTR}/off-cautare?q=${encodeURIComponent(qOff)}&page=${pagina}`).then(r => r.ok ? r.json() : null).catch(() => null);
   const [baza, proprii, off] = await Promise.all([
-    cuvinte.length ? qBaza : { data: [] },
-    supabaseClient.from('alimente').select('*').ilike('nume', `%${q}%`).limit(10),
-    // Prin Worker: căutarea Open Food Facts nu acceptă cereri direct din browser
-    fetch(`${URL_POZE_ANTR}/off-cautare?q=${encodeURIComponent(q)}`).then(r => r.ok ? r.json() : null).catch(() => null)
+    qBaza || { data: [] },
+    cuvinte.length ? qProprii : { data: [] },
+    cuvinte.length ? paginaOff(1) : null
   ]);
-  // Cele mai scurte nume întâi („Ou” înaintea „Ou fiert tare”), apoi produsele adăugate de clienți și Open Food Facts
-  const dinBaza = (baza.error ? [] : (baza.data || [])).map(produsBaza).sort((a, b) => a.nume.length - b.nume.length);
-  return dinBaza.concat((proprii.data || []).map(produsPropriu))
-    .concat((Array.isArray(off) ? off : []).map(p => produsDinOff(p)).filter(p => p && p.kcal !== null)).slice(0, 25);
+  // Open Food Facts limitează citirile (cam 100 pe minut): cel mult 10 pe pagină, iar ce s-a citit o dată rămâne ținut minte
+  //   (Workerul le completează deja; asta rămâne pentru ce n-a putut citi el). Se citesc întâi cele mai potrivite („Iaurt 10%” la „iaurt 10%”)
+  const produseOff = async raspuns => {
+    const listaOff = (Array.isArray(raspuns) ? raspuns : []).map(p => [p, produsDinOff(p)]);
+    const deCitit = new Set(listaOff.filter(([p, x]) => x && x.kcal === null && p.code)
+      .sort((a, b) => scorCautare(c, a[1].nume) - scorCautare(c, b[1].nume)).slice(0, 10).map(([p]) => p));
+    return (await Promise.all(listaOff.map(([p, x]) => deCitit.has(p) ? completeazaProdusOff(p) : x))).filter(p => p && p.kcal !== null);
+  };
+  // Fără dubluri: în baza de alimente un nume o singură dată (ex. „Brânză Gouda” din USDA și din Ciqual),
+  //   iar un produs repetat (nume, marcă și calorii identice) o singură dată
+  const vazute = new Set();
+  const unic = p => { const k = p.sursa === 'baza' ? `b|${faraDiacritice(p.nume)}` : `${faraDiacritice(p.nume)}|${p.marca || ''}|${Math.round(p.kcal)}`; return !vazute.has(k) && vazute.add(k); };
+  const recente = new Set((nutritie.recente || []).map(r => faraDiacritice(r.nume)));
+  // Sursa doar desparte potrivirile egale (baza, produsele adăugate, magazinul): altfel câștigă numele care se potrivește mai bine, de oriunde ar fi
+  const sursa = { baza: 0, propriu: 0.1, off: 0.2 };
+  const scor = p => scorCautare(c, p.nume) + (sursa[p.sursa] || 0) - (recente.has(faraDiacritice(p.nume)) ? 300 : 0);
+  const ordonate = lista => lista.map(p => [scor(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const toate = (baza.error ? [] : (baza.data || [])).map(produsBaza).concat((proprii.data || []).map(produsPropriu), await produseOff(off)).filter(unic);
+  const rezultat = ordonate(toate);
+  // „Mai multe din magazin” (incarcaMaiMulteOff): paginile următoare se adaugă la coada listei, ordonate între ele
+  const primul = r => Array.isArray(r) && r[0] ? r[0].code : null;
+  rezultat.maiMulte = { pagina: 1, gata: !(Array.isArray(off) && off.length >= 50), primul: primul(off),
+    urmatoarea: async function () {
+      const raspuns = await paginaOff(++this.pagina);
+      // Aceeași pagină din nou (Workerul vechi, fără pagini): nu mai e nimic de adus
+      if (primul(raspuns) && primul(raspuns) === this.primul) { this.gata = true; return []; }
+      this.primul = primul(raspuns);
+      this.gata = !(Array.isArray(raspuns) && raspuns.length >= 50) || this.pagina >= 20;
+      return ordonate((await produseOff(raspuns)).filter(unic));
+    } };
+  return rezultat;
+}
+
+// Paginile următoare din Open Food Facts, pentru fiecare loc unde se caută un produs: [lista curentă, redesenarea ei]
+const LISTE_CAUTARE_PRODUSE = {
+  nutritie: [() => nutritie.rezultate, () => randeazaAdaugaAliment()],
+  verificare: [() => verificare.rezultate, () => randeazaRezultateVerificare()],
+  reteta: [() => retete.rezultate, () => { const el = document.getElementById('retetaCautaRez'); if (el) el.innerHTML = htmlRezultateIngredient(); }],
+  plan: [() => planAlim.cautare && planAlim.cautare.rezultate, () => {
+    const c = planAlim.cautare, el = document.getElementById('planAlimCautaRez');
+    if (c && el) el.innerHTML = htmlRezultateCautarePlan(c, c.i !== null ? varPlan(c.m, c.v).ingrediente[c.i] : null);
+  }]
+};
+
+// La capătul listei: se încarcă singură când ajunge pe ecran (sau la atingere); dispare când magazinul nu mai are
+function htmlMaiMulteOff(lista, cheie) {
+  if (!Array.isArray(lista) || !lista.maiMulte || lista.maiMulte.gata) return '';
+  requestAnimationFrame(observaMaiMulteOff);
+  return `<button type="button" class="progres-gol cauta-mai-multe" data-cheie="${cheie}" onclick="incarcaMaiMulteOff('${cheie}')">${lista.maiMulte.seIncarca ? tr('Se caută...', 'Searching...') : tr('Mai multe din magazin', 'More from stores')}</button>`;
+}
+
+let observatorMaiMulte = null;
+function observaMaiMulteOff() {
+  if (!('IntersectionObserver' in window)) return;
+  observatorMaiMulte = observatorMaiMulte || new IntersectionObserver(intrari => intrari.forEach(x => {
+    if (x.isIntersecting) { observatorMaiMulte.unobserve(x.target); incarcaMaiMulteOff(x.target.dataset.cheie); }
+  }), { rootMargin: '300px' });
+  document.querySelectorAll('.cauta-mai-multe:not([data-observat])').forEach(el => { el.dataset.observat = '1'; observatorMaiMulte.observe(el); });
+}
+
+async function incarcaMaiMulteOff(cheie) {
+  const [lista, randeaza] = LISTE_CAUTARE_PRODUSE[cheie] || [];
+  const l = lista && lista();
+  if (!Array.isArray(l) || !l.maiMulte || l.maiMulte.gata || l.maiMulte.seIncarca) return;
+  l.maiMulte.seIncarca = true;
+  randeaza();
+  const noi = await l.maiMulte.urmatoarea().catch(() => { l.maiMulte.gata = true; return []; });
+  l.maiMulte.seIncarca = false;
+  // Între timp s-a căutat altceva: lista veche nu se mai desenează
+  if (lista() !== l) return;
+  l.push(...noi);
+  randeaza();
 }
 
 function faraDiacritice(t) {
   return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-// Aliment de bază (sql/2026-11-06_alimente_baza.sql, din USDA): numele în limba aplicației, porțiile „ca acasă”
+// Sursa unui aliment de bază, după fdc_id: USDA (id-urile lor), BLS (50.000.000+), Ciqual (80.000.000+), CoFID (90.000.000+); atribuirea cerută de licențe
+function sursaBaza(id) {
+  return id >= 90000000 ? 'CoFID 2021 (Public Health England)' : id >= 80000000 ? 'Ciqual 2025 (ANSES)'
+    : id >= 50000000 ? 'BLS 4.0 (Max Rubner-Institut, CC BY 4.0)' : 'USDA FoodData Central';
+}
+
+// Aliment de bază (sql/*alimente_baza*.sql: USDA, CoFID, Ciqual): numele în limba aplicației, porțiile „ca acasă”
 function produsBaza(a) {
   const n = v => v === null || v === undefined ? null : Number(v);
-  return { nume: tr(a.nume, a.nume_en), marca: '', cod: null, kcal: Number(a.kcal), proteine: Number(a.proteine), carbo: Number(a.carbo),
+  return { fdc_id: Number(a.fdc_id) || null, nume: tr(a.nume, a.nume_en), marca: '', cod: null, kcal: Number(a.kcal), proteine: Number(a.proteine), carbo: Number(a.carbo),
     grasimi: Number(a.grasimi), saturate: n(a.saturate), zaharuri: n(a.zaharuri), fibre: n(a.fibre), sare: n(a.sare),
     portii: Array.isArray(a.portii) ? a.portii : [], portie_g: null, sursa: 'baza' };
 }
@@ -7295,7 +7452,7 @@ function randeazaCantitate(grame) {
 // Poza, numele, marca și Nutri-Score
 function htmlCapProdus(p) {
   return `<div class="nutritie-produs-cap">
-      ${htmlImagineProdus(p.imagine || p.imagineMare, 'mare')}
+      ${htmlImagineProdus(p.imagine || p.imagineMare, 'mare', p.nume)}
       <div class="nutritie-produs-text">
         <b class="nutritie-produs-nume">${escAttr(p.nume)}</b>
         ${p.marca ? `<div class="acasa-antrenament-detalii">${escAttr(p.marca)}</div>` : ''}
@@ -7314,7 +7471,7 @@ function htmlEticheta(p, deschisa) {
       ${rand(tr('Carbohidrați', 'Carbohydrates'), p.carbo)}${rand(tr('din care zaharuri', 'of which sugars'), p.zaharuri, true)}
       ${rand(tr('Fibre', 'Fibre'), p.fibre)}${rand(tr('Proteine', 'Protein'), p.proteine)}${rand(tr('Sare', 'Salt'), p.sare)}
       ${p.sursa === 'off' ? `<div class="nutritie-sursa" style="margin-top:6px;">${tr('Sursa: Open Food Facts', 'Source: Open Food Facts')}</div>`
-        : p.sursa === 'baza' ? `<div class="nutritie-sursa" style="margin-top:6px;">${tr('Sursa: USDA FoodData Central', 'Source: USDA FoodData Central')}</div>` : ''}
+        : p.sursa === 'baza' ? `<div class="nutritie-sursa" style="margin-top:6px;">${tr('Sursa', 'Source')}: ${sursaBaza(p.fdc_id)}</div>` : ''}
     </details>`;
 }
 
@@ -7685,7 +7842,7 @@ function alternativeMaiBune(p, lista) {
 function htmlVerificaRand(p, onclick) {
   const ns = /^[a-e]$/i.test(p.nutriscore || '') ? `<span class="verifica-ns ns-${p.nutriscore.toLowerCase()}" title="Nutri-Score">${p.nutriscore.toUpperCase()}</span>` : '';
   return `<button type="button" class="verifica-rand" onclick="${onclick}">
-      ${htmlImagineProdus(p.imagine, 'mica')}
+      ${htmlImagineProdus(p.imagine, 'mica', p.nume)}
       <span class="verifica-rand-text"><b>${escAttr(p.nume)}</b><small>${p.marca ? escAttr(p.marca) + ' · ' : ''}${Math.round(p.kcal)} kcal ${tr('la 100 g', 'per 100 g')}</small></span>
       ${ns}<span class="drawer-nav-arrow">›</span>
     </button>`;
@@ -7786,7 +7943,7 @@ function randeazaVerificaProdus() {
   if (v.produs) {
     const p = v.produs;
     el.innerHTML = `<div class="lista-sticla verifica-cap">
-        ${htmlImagineProdus(p.imagine || p.imagineMare, 'mare')}
+        ${htmlImagineProdus(p.imagine || p.imagineMare, 'mare', p.nume)}
         <div class="verifica-cap-text"><b>${escAttr(p.nume)}</b>${p.marca ? `<small>${escAttr(p.marca)}</small>` : ''}${htmlNutriScore(p.nutriscore)}</div>
       </div>
       <div class="lista-titlu">${tr('Cantitate', 'Amount')}</div>
@@ -7817,7 +7974,7 @@ function randeazaVerificaProdus() {
   }
   el.innerHTML = `<div class="orar-titlu-mare"><div class="orar-titlu-text"><h1>${v.compara ? tr('Compară', 'Compare') : tr('Verifică un produs', 'Check a product')}</h1></div></div>
     ${v.compara ? `<div class="lista-sticla verifica-compara-banner">
-        ${htmlImagineProdus(v.compara.imagine, 'mica')}
+        ${htmlImagineProdus(v.compara.imagine, 'mica', v.compara.nume)}
         <span class="verifica-rand-text"><b>${escAttr(v.compara.nume)}</b><small>${tr('Alege al doilea produs: scanează-l, caută-l sau ia-l din recente.', 'Pick the second product: scan it, search it or pick a recent one.')}</small></span>
         <button type="button" class="verifica-titlu-btn" onclick="inapoiVerificaProdus()">${tr('Renunță', 'Cancel')}</button>
       </div>` : `<div class="profil-nota">${client
@@ -7849,7 +8006,7 @@ function randeazaRezultateVerificare() {
   el.innerHTML = `${v.negasit ? `<div class="profil-nota">${escAttr(v.negasit)}</div>` : ''}
     ${v.negasit && v.cod ? `<div class="lista-sticla"><button type="button" class="setari-lista-adauga" onclick="verificare.formular = Object.assign({ cod: verificare.cod }, verificare.partial || {}); randeazaVerificaProdus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${tr('Adaugă produsul în bază', 'Add the product to the database')}</button></div>` : ''}
     ${v.rezultate === 'cautare' ? `<div class="profil-nota">${tr('Se caută...', 'Searching...')}</div>`
-      : v.rezultate.length ? `<div class="lista-titlu">${tr('Rezultate', 'Results')}</div><div class="lista-sticla">${v.rezultate.map((p, i) => htmlVerificaRand(p, `alegeProdus('verificare', ${i})`)).join('')}</div>`
+      : v.rezultate.length ? `<div class="lista-titlu">${tr('Rezultate', 'Results')}</div><div class="lista-sticla">${v.rezultate.map((p, i) => htmlVerificaRand(p, `alegeProdus('verificare', ${i})`)).join('')}</div>${htmlMaiMulteOff(v.rezultate, 'verificare')}`
       : v.cautare ? `<div class="profil-nota">${tr('Nu am găsit produsul. Încearcă alt nume sau scanează codul.', 'Product not found. Try another name or scan the code.')}</div>`
       : recente.length ? `<div class="lista-titlu verifica-titlu-rand"><span>${tr('Verificate recent', 'Recently checked')}</span><button type="button" class="verifica-titlu-btn" onclick="stergeVerificateRecent()">${tr('Șterge', 'Clear')}</button></div><div class="lista-sticla">${recente.map((p, i) => htmlVerificaRand(p, `arataProdusVerificat(verificateRecent()[${i}], true)`)).join('')}</div>` : ''}`;
 }
@@ -7906,7 +8063,7 @@ function htmlComparatie(a, b) {
     return `<div class="verifica-comp-rand"><span>${et}</span>${cel(va, maiBineMic !== null && bun(va, vb))}${cel(vb, maiBineMic !== null && bun(vb, va))}</div>`;
   };
   const cap = (p, k) => `<button type="button" class="verifica-comp-cap" onclick="verificare.comparatie = null; arataProdusVerificat(${k ? 'verificare.comparatieB' : 'verificare.comparatieA'}, true)">
-      ${htmlImagineProdus(p.imagine || p.imagineMare, 'mica')}<b>${escAttr(p.nume)}</b>${p.marca ? `<small>${escAttr(p.marca)}</small>` : ''}</button>`;
+      ${htmlImagineProdus(p.imagine || p.imagineMare, 'mica', p.nume)}<b>${escAttr(p.nume)}</b>${p.marca ? `<small>${escAttr(p.marca)}</small>` : ''}</button>`;
   verificare.comparatieA = a;
   verificare.comparatieB = b;
   const nsA = nota(a), nsB = nota(b);
@@ -9197,7 +9354,7 @@ function htmlReteta() {
       </div>`}
     </div>
     <div class="lista-titlu">${tr('Ingrediente', 'Ingredients')} <small>(${tr('pentru toată rețeta', 'for the whole recipe')})</small></div>
-    <div class="lista-sticla plan-alim-sticla">${(r.ingrediente || []).map(i => `<div class="nutritie-rand">${htmlImagineProdus(i.imagine, 'mica')}
+    <div class="lista-sticla plan-alim-sticla">${(r.ingrediente || []).map(i => `<div class="nutritie-rand">${htmlImagineProdus(i.imagine, 'mica', i.nume)}
         <div class="nutritie-rand-text"><div class="nutritie-rand-nume">${escAttr(i.nume)}${i.marca ? ` <small>${escAttr(i.marca)}</small>` : ''}</div>
         <div class="acasa-antrenament-detalii">${formatKg(Number(i.cantitate_g))} g · ${Math.round(valoriPentruGrame(i, Number(i.cantitate_g)).kcal)} kcal</div></div></div>`).join('')}</div>
     ${r.instructiuni ? `<div class="lista-titlu">${tr('Mod de preparare', 'Method')}</div><div class="lista-sticla plan-alim-sticla reteta-instructiuni">${escAttr(r.instructiuni)}</div>` : ''}
@@ -9263,7 +9420,7 @@ function htmlEditorReteta() {
     </div>
     <div class="lista-titlu">${tr('Ingrediente', 'Ingredients')} <small>(${tr('pentru toată rețeta', 'for the whole recipe')})</small></div>
     <div class="lista-sticla plan-alim-sticla">
-      ${e.ingrediente.length ? e.ingrediente.map((i, k) => `<div class="nutritie-rand">${htmlImagineProdus(i.imagine, 'mica')}
+      ${e.ingrediente.length ? e.ingrediente.map((i, k) => `<div class="nutritie-rand">${htmlImagineProdus(i.imagine, 'mica', i.nume)}
         <div class="nutritie-rand-text"><div class="nutritie-rand-nume">${escAttr(i.nume)}</div>
         <div class="acasa-antrenament-detalii">${formatKg(Number(i.cantitate_g))} g · ${Math.round(valoriPentruGrame(i, Number(i.cantitate_g)).kcal)} kcal</div></div>
         <button type="button" class="notificare-x nutritie-sterge" onclick="retete.editor.ingrediente.splice(${k}, 1); randeazaRetete()" aria-label="${tr('Scoate', 'Remove')}">×</button></div>`).join('')
@@ -9285,7 +9442,7 @@ function htmlEditorReteta() {
 function htmlRezultateIngredient() {
   const rez = retete.rezultate;
   return rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
-    : rez.length ? rez.map((p, i) => htmlProdusRand(p, i, 'reteta')).join('')
+    : rez.length ? rez.map((p, i) => htmlProdusRand(p, i, 'reteta')).join('') + htmlMaiMulteOff(rez, 'reteta')
     : retete.cautare ? `<div class="progres-gol">${tr('Nu am găsit ingredientul.', 'Ingredient not found.')}</div>` : '';
 }
 
@@ -10301,16 +10458,22 @@ function htmlRezultateGen(tip) {
   const buton = (onclick, et) => `<button type="button" class="antr-pers-activitate" onclick="${onclick}">${et}</button>`;
   const dinRetete = gasite.map(([k, a]) => buton(`comutaAlimentGen('${escAttr(k)}', '${tip}')`, escAttr(a.nume))).join('');
   if (tip === 'nu') return dinRetete || buton('adaugaCuvantNuGen()', `+ ${tr('Scoate', 'Leave out')} „${scris}”`);
-  // Baza de alimente: fiecare cuvânt scris trebuie să înceapă un cuvânt din nume; numerele („3,8%”) doar ordonează, nu exclud
-  const cuvinte = q.split(/\s+/).filter(c => /[a-z]/.test(c)), numere = (q.match(/\d+(?:[.,]\d+)?/g) || []).map(n => n.replace(',', '.'));
+  // Baza de alimente: toate potrivirile, ordonate ca la orice căutare (scorCautare); primele 12, restul la „Mai multe”
+  const c = cuvinteCautare(scris0), cuvinte = c.litere;
   const deja = new Set(gasite.map(([, a]) => faraDiacritice(a.nume)).concat((g.preferaBaza || []).map(n => faraDiacritice(n))));
-  // „3,8%” apropie „Lapte 3,5%” (partea întreagă), înaintea laptelui de cocos
-  const potriviri = n => numere.filter(x => new RegExp(`(^|\\D)${x.split('.')[0]}(\\D|$)`).test(n.replace(',', '.'))).length;
-  const baza = cuvinte.length ? (planAlim.baza || []).filter(a => cuvinte.every(c => a.cuvinte.some(w => w.startsWith(c)))).map(a => produsBaza(a.r))
-    .filter(p => !deja.has(faraDiacritice(p.nume))).sort((a, b) => potriviri(b.nume) - potriviri(a.nume) || a.nume.length - b.nume.length).slice(0, 8) : [];
+  const baza = cuvinte.length ? (planAlim.baza || []).filter(a => cuvinte.every(x => a.cuvinte.some(w => w.startsWith(x)))).map(a => produsBaza(a.r))
+    .filter(p => !deja.has(faraDiacritice(p.nume))).map(p => [scorCautare(c, p.nume), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : [];
   g.rezBaza = baza.map(p => p.nume);
-  return dinRetete + baza.map((p, k) => buton(`adaugaBazaPrefGen(${k})`, escAttr(p.nume))).join('')
+  const vizibile = g.bazaToate === q ? baza : baza.slice(0, 12);
+  return dinRetete + vizibile.map((p, k) => buton(`adaugaBazaPrefGen(${k})`, escAttr(p.nume))).join('')
+    + (baza.length > vizibile.length ? buton(`arataToataBazaPrefGen()`, `${tr('Mai multe', 'More')} (${baza.length - vizibile.length})`) : '')
     + (scris0.length >= 3 ? buton('adaugaNotaPrefGen()', `+ ${tr('Notează', 'Note')} „${scris}”`) : '');
+}
+
+function arataToataBazaPrefGen() {
+  const g = planAlim.gen;
+  g.bazaToate = faraDiacritice(String(g.cautaPref || '').trim().toLowerCase());
+  randeazaPlanAlim();
 }
 
 function adaugaBazaPrefGen(k) {
@@ -10809,9 +10972,15 @@ function reteteBibliotecaPlan() {
 }
 
 function htmlListaBibliotecaPlan() {
-  const s = planAlim.schimba, q = faraDiacritice(String(s.q || '').trim().toLowerCase());
+  // Căutarea ca la alimente (scorCautare): fiecare cuvânt la început de cuvânt, în titlu sau ingrediente;
+  //   întâi rețetele cu toate cuvintele în titlu, apoi cele care le au doar în ingrediente
+  const s = planAlim.schimba, q = String(s.q || '').trim(), c = cuvinteCautare(q);
+  const cuvinteText = t => faraDiacritice(t).split(/[^a-z0-9%]+/);
+  const are = (w, x) => w.some(y => y.startsWith(x));
   const lista = reteteBibliotecaPlan().filter(x => (!s.filtru || grupaProteinaPlan(x.v) === s.filtru)
-    && (!q || faraDiacritice(`${x.v.titlu} ${x.v.ingrediente.map(i => `${i.nume} ${numeIngrLimba(i.nume)}`).join(' ')}`.toLowerCase()).includes(q)));
+    && (!c.litere.length || (w => c.litere.every(y => are(w, y)))(cuvinteText(`${x.v.titlu} ${x.v.ingrediente.map(i => `${i.nume} ${numeIngrLimba(i.nume)}`).join(' ')}`))))
+    .map(x => [c.litere.length ? scorCautare(c, x.v.titlu) + (c.litere.every(y => are(cuvinteText(x.v.titlu), y)) ? 0 : 5000) : 0, x])
+    .sort((a, b) => a[0] - b[0]).map(x => x[1]);
   if (!lista.length) return `<div class="progres-gol">${q || s.filtru ? tr('Nicio rețetă găsită.', 'No recipe found.') : tr('Nu mai am alte rețete pentru masa asta.', 'No other recipes for this meal.')}</div>`;
   return `<div class="lista-sticla plan-alim-bib-lista">${lista.map(x => `<button type="button" class="plan-alim-bib-rand" onclick="alegeSchimbaVarianta('${escAttr(cheieAliasAlim(x.v.titlu))}')">
       <span class="plan-alim-bib-text"><b>${escAttr(x.v.titlu)}</b><small>${escAttr(x.v.ingrediente.filter(i => !i.text).map(i => numeIngrLimba(i.nume)).slice(0, 4).join(', '))}</small></span></button>`).join('')}</div>`;
@@ -11358,7 +11527,7 @@ function htmlRezultateCautarePlan(c, vechi) {
   const rez = c.rezultate;
   if (c.tip === 'text') return String(c.q || '').trim() ? `<div class="antr-pers-activitati plan-alim-alimente"><button type="button" class="antr-pers-activitate" onclick="adaugaTextCautarePlan()">+ ${tr('Adaugă', 'Add')} „${escAttr(String(c.q).trim())}”</button></div>` : '';
   return rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
-    : rez.length ? rez.map((p, k) => htmlProdusRandPlan(p, k, vechi)).join('')
+    : rez.length ? rez.map((p, k) => htmlProdusRandPlan(p, k, vechi)).join('') + htmlMaiMulteOff(rez, 'plan')
     : c.cautat ? `<div class="progres-gol">${tr('Nu am găsit alimentul.', 'Food not found.')}</div>` : '';
 }
 
@@ -11370,7 +11539,7 @@ function htmlProdusRandPlan(p, k, vechi) {
     detalii = `→ <b>${formatKg(Math.round(nou.cantitate_g))} g</b> · ${Math.round(v.kcal)} kcal · ${textMacro(v)}`;
   }
   return `<button type="button" class="plan-zi-card nutritie-produs" onclick="alegeProdusPlan(${k})">
-    ${htmlImagineProdus(p.imagine, 'mica')}
+    ${htmlImagineProdus(p.imagine, 'mica', p.nume)}
     <span class="plan-zi-card-text"><span class="plan-zi-card-titlu">${escAttr(p.nume)}</span>
     <span class="plan-zi-card-detalii">${p.marca ? escAttr(p.marca) + ' · ' : ''}${detalii}</span></span>
     <span class="progres-ex-dif">+</span></button>`;
@@ -14962,6 +15131,17 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 274, data: '2026-12-02',
+    client: [
+      ['Căutarea alimentelor găsește mult mai multe: peste 10.000 de alimente din bazele oficiale (SUA, Franța, Germania, Marea Britanie) și produsele din magazine, toate într-o listă, cele mai potrivite primele.', 'Food search finds much more: over 10,000 foods from official databases (US, France, Germany, UK) plus store products, all in one list, best matches first.'],
+      ['Derulează până jos pentru mai multe produse din magazin; se încarcă singure.', 'Scroll to the bottom for more store products; they load on their own.'],
+      ['Produsele fără poză au acum o iconiță după categorie.', 'Products without a photo now show an icon for their category.']
+    ],
+    antrenor: [
+      ['Căutarea alimentelor, la fel peste tot (jurnal, Verifică produs, rețete, plan): peste 10.000 de alimente din bazele oficiale și produsele din magazine, cele mai potrivite primele, cu mai multe la derulare.', 'Food search, the same everywhere (log, Check product, recipes, plan): over 10,000 foods from official databases plus store products, best matches first, with more as you scroll.'],
+      ['Plan nou: la Preferă vezi toate alimentele găsite, cu Mai multe.', 'New plan: Prefers shows all foods found, with More.'],
+      ['Biblioteca de rețete se caută și după ingrediente.', 'The recipe library can also be searched by ingredient.']
+    ] },
   { v: 273, data: '2026-12-01',
     client: [
       ['Jurnalul arată și fibrele zilei, cu ținta lor, plus zaharurile și sarea, când produsele le au.', 'Your log also shows the day’s fibre, with its target, plus sugars and salt when the products have them.'],
@@ -20179,7 +20359,7 @@ function produsDinMesaj(cx) {
 function htmlCardProdusMesaj(cx, i) {
   const ns = /^[a-e]$/.test(cx.ns || '') ? `<span class="verifica-ns ns-${cx.ns}">${cx.ns.toUpperCase()}</span>` : '';
   return `<button type="button" class="mesaj-produs" onclick="event.stopPropagation(); deschideProdusDinMesaj(${i})">
-      ${htmlImagineProdus(cx.img, 'mica')}
+      ${htmlImagineProdus(cx.img, 'mica', cx.nume)}
       <span class="verifica-rand-text"><b>${escAttr(cx.nume)}</b><small>${cx.marca ? escAttr(cx.marca) + ' · ' : ''}${Math.round(cx.kcal)} kcal ${tr('la 100 g', 'per 100 g')}</small></span>
       ${ns}<span class="drawer-nav-arrow">›</span>
     </button>`;
