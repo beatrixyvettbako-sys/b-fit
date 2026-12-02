@@ -2644,7 +2644,8 @@ async function executaActiuneSupabase(actionName, payload) {
       notaClientLa: c.nota_client_la || null,
       obiectiv: c.obiectiv || null,
       inghetare: c.inghetare || null,
-      sedinteSaptamana: Number(c.sedinte_saptamana) || null
+      sedinteSaptamana: Number(c.sedinte_saptamana) || null,
+      nivel: c.nivel || ''
     })).filter(c => c.nume !== "");
 
     clienti.sort((a, b) => a.nume.localeCompare(b.nume));
@@ -13346,8 +13347,41 @@ function htmlSaptamanaUsoara(nrSaptamana) {
   return `<div class="saptamana-usoara">${tr(`Săptămâna ${nrSaptamana}: săptămână mai ușoară. Fă jumătate din serii la fiecare exercițiu, cu aceeași greutate, ca să te recuperezi.`, `Week ${nrSaptamana}: lighter week. Do half the sets on each exercise, at the same weight, to recover.`)}</div>`;
 }
 
-// Progresie dublă: dacă data trecută a făcut capătul de sus al intervalului la toate seriile, propune greutatea următoare
-// (+1 kg sub 10 kg, la gantere mici; altfel +2,5 kg); altfel aceeași greutate, cu repetări în plus. null = nimic de propus.
+// Echipamentul, din numele exercițiului (primul menționat, la variante „Smith / Goblet”): bară, gantere sau aparat
+function echipamentExercitiu(nume) {
+  const n = cheieNume(nume);
+  const gasite = [['bara', /halter|\bbara\b|smith|barbell/], ['gantere', /gantere|gantera|goblet|kettlebell|dumbbell/],
+    ['aparat', /aparat|helcometru|cablu|scripete|presa|machine|cable|leg press/]]
+    .map(([tip, re]) => [tip, n.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]);
+  return gasite.length ? gasite[0][0] : '';
+}
+
+// Pasul de greutate (regulile antrenoarei): la bară după nivelul clientului (exercițiile mari cresc mai mult);
+// la gantere următoarea pereche (din 1 în 1 kg până la 10, apoi din 2 în 2), la aparate o placă de 5 kg, pentru toți.
+const PAS_BARA = { incepator: [5, 2.5], intermediar: [10, 5], avansat: [20, 10] }; // [exerciții mari, restul]
+const EXERCITIU_MARE = /genuflex|squat|indrept|deadlift|\brdl\b|hip thrust/;
+function pasGreutate(nume, kg, nivel, inZi) {
+  const ech = echipamentExercitiu(nume);
+  if (ech === 'gantere') return kg > 10 || (!inZi && kg >= 10) ? 2 : 1;
+  if (ech === 'aparat' || inZi) return 5;
+  const pas = PAS_BARA[nivel] || PAS_BARA.incepator;
+  return EXERCITIU_MARE.test(cheieNume(nume)) ? pas[0] : pas[1];
+}
+
+// Seriile cresc în aceeași zi (ex. 40 → 45 → 50 kg): ultima e ținta, cele dinainte coboară cu cel mai mic pas al echipamentului
+function seriiCrescatoare(nume, tinta, nr) {
+  const serii = [tinta];
+  while (serii.length < nr) {
+    const kg = Math.round((serii[0] - pasGreutate(nume, serii[0], '', true)) * 10) / 10;
+    if (kg <= 0) break;
+    serii.unshift(kg);
+  }
+  while (serii.length < nr) serii.unshift(serii[0]);
+  return serii;
+}
+
+// Progresie dublă: dacă data trecută a făcut capătul de sus al intervalului la toate seriile, ultima serie (cea mai grea)
+// crește cu pasul de mai sus, iar seriile urcă spre ea; altfel aceeași greutate, cu repetări în plus. null = nimic de propus.
 function sugestieGreutate(ex, idPlan) {
   if (!OPTIUNI_SABLOANE.greutateSugerata || (ex.tip || 'kg') !== 'kg') return null;
   // În săptămâna ușoară nu se propune greutate mai mare
@@ -13358,16 +13392,19 @@ function sugestieGreutate(ex, idPlan) {
   const kg = Math.max(0, ...trecut.map(r => numarKg(r.kg)));
   const sus = Math.max(0, ...((seriiPlanificate(ex).tinta || '').match(/\d+/g) || []).map(Number));
   if (!trecut.length || !kg || !sus) return null;
-  const complet = trecut.length >= seriiPlanificate(ex).nr && trecut.every(r => numarKg(r.kg) >= kg && numarKg(r.rep) >= sus);
+  // Seriile urcă în aceeași zi: contează repetările la toate seriile, iar greutatea doar la cea mai grea
+  const nr = seriiPlanificate(ex).nr;
+  const complet = trecut.length >= nr && trecut.every(r => numarKg(r.rep) >= sus);
   if (!complet) return { urca: false, kg };
-  return { urca: true, kg: Math.round((kg + (kg < 10 ? 1 : 2.5)) * 10) / 10, vechi: kg };
+  const nou = Math.round((kg + pasGreutate(ex.exercitiu, kg, dateClienta.fisa?.nivel)) * 10) / 10;
+  return { urca: true, kg: nou, vechi: kg, serii: seriiCrescatoare(ex.exercitiu, nou, nr) };
 }
 
 function htmlSugestieGreutate(sug) {
   if (!sug) return '';
   const kg = v => formatKg(v);
   return `<div class="serii-sugestie${sug.urca ? ' is-urca' : ''}">${sug.urca
-    ? tr(`↑ Data trecută ai făcut toate repetările cu ${kg(sug.vechi)} kg. Încearcă azi ${kg(sug.kg)} kg.`, `↑ Last time you hit every rep with ${kg(sug.vechi)} kg. Try ${kg(sug.kg)} kg today.`)
+    ? tr(`↑ Data trecută ai făcut toate repetările, cu ${kg(sug.vechi)} kg la ultima serie. Azi: ${sug.serii.map(kg).join(' → ')} kg.`, `↑ Last time you hit every rep, with ${kg(sug.vechi)} kg on the last set. Today: ${sug.serii.map(kg).join(' → ')} kg.`)
     : tr(`Rămâi la ${kg(sug.kg)} kg și încearcă o repetare în plus.`, `Stay at ${kg(sug.kg)} kg and try one more rep.`)}</div>`;
 }
 
@@ -13390,7 +13427,7 @@ function htmlSeriiClienta(ex, s, e, idPlan) {
     <span class="serie-bifa-loc"></span></div>`;
   const randuri = seriiExercitiu(ex).map((r, i) => {
     const vechi = trecut[i] || {};
-    const phKg = (sug && sug.urca ? formatKg(sug.kg) : '') || vechi.kg || kgVechi || 'kg';
+    const phKg = (sug && sug.urca ? formatKg(sug.serii[i] ?? sug.kg) : '') || vechi.kg || kgVechi || 'kg';
     const phRep = vechi.rep || (tinta.match(/\d+(?:-\d+)?/) || [''])[0] || '-';
     return `<div class="serie-rand${r.gata ? ' is-gata' : ''}${i === iRecord ? ' is-record' : ''}">
       <span class="serie-nr">${i + 1}</span>
@@ -13433,7 +13470,7 @@ function bifeazaSerieClienta(s, e, i) {
     const tinta = seriiPlanificate(ex).tinta;
     // Cu greutate nouă propusă (progresie), bifa o folosește pe ea; altfel cea de data trecută
     const sug = sugestieGreutate(ex, dateClienta.planCurent.id);
-    if ((ex.tip || 'kg') === 'kg' && !String(r.kg).trim()) r.kg = (sug && sug.urca ? String(sug.kg) : '') || vechi.kg || ultimaGreutateClienta(ex.exercitiu, dateClienta.planCurent.id) || '';
+    if ((ex.tip || 'kg') === 'kg' && !String(r.kg).trim()) r.kg = (sug && sug.urca ? String(sug.serii[i] ?? sug.kg) : '') || vechi.kg || ultimaGreutateClienta(ex.exercitiu, dateClienta.planCurent.id) || '';
     if (!String(r.rep).trim()) r.rep = vechi.rep || (/^\d+$/.test(tinta.replace(/\s*(rep|s|sec)\.?$/i, '')) ? tinta.replace(/\D+$/, '') : '');
   }
   actualizeazaDinSerii(ex);
@@ -15259,6 +15296,17 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 277, data: '2026-12-02',
+    client: [
+      ['Greutatea propusă urcă acum și de la o serie la alta în aceeași zi (ex. 40 → 45 → 50 kg); antrenorul îți alege nivelul, după care crește de la o săptămână la alta.', 'The suggested weight now also goes up from set to set on the same day (e.g. 40 → 45 → 50 kg); your coach sets your level, which decides how it goes up week to week.']
+    ],
+    antrenor: [
+      ['Atinge poza clientului (sau inițialele) și în fișa completă ca s-o vezi mare; se închide cu o atingere oriunde.', 'Tap the client’s photo (or initials) in the full profile too, to see it larger; tap anywhere to close.'],
+      ['În fișa clientului, la Plan de antrenament, alegi nivelul: Începător, Intermediar sau Avansat. După el crește greutatea propusă clientului.', 'In the client’s profile, under Workout plan, pick the level: Beginner, Intermediate or Advanced. The weight suggested to the client goes up by it.'],
+      ['Zilele din șabloane poartă numele tipurilor tale din Orar (ex. „Fesieri + Picioare 1”, „… 2”), alese după mușchii lucrați. Le poți redenumi în copia ta.', 'Template days are named after your Schedule workout types (e.g. “Glutes + Legs 1”, “… 2”), chosen by the muscles worked. You can rename them in your copy.'],
+      ['De verificat: încălzirea din șabloane e acum: 5-8 minute de cardio ușor; mobilitate și exerciții pentru zona zilei, cu greutatea corpului sau gantere foarte ușoare, care nu intră în seriile de lucru; înainte de un exercițiu mare, o serie de activare cu bara goală sau aparatul fără greutate adăugată, apoi seriile de lucru, cu greutatea crescută de la o serie la alta. Seria de activare pentru un exercițiu anume o scrii la indicațiile lui.', 'To review: the template warm-up is now: 5-8 minutes of light cardio; mobility and drills for the day’s focus, with bodyweight or very light dumbbells, not counted as working sets; before a big lift, one activation set with the empty bar or the machine with no added weight, then the working sets, adding weight from set to set. Write an activation set for a specific exercise in its notes.'],
+      ['De verificat: greutatea propusă clienților crește după nivelul din fișă (Începător / Intermediar / Avansat). La bară: +5 / +10 / +20 kg la genuflexiuni, îndreptări și hip thrust, +2,5 / +5 / +10 kg în rest. La gantere: gantera următoare (din 1 în 1 kg până la 10, apoi din 2 în 2). La aparate: o placă de 5 kg. Seriile cresc în aceeași zi, iar creșterea de la o săptămână la alta se aplică ultimei serii. În săptămâna ușoară nu se propune creștere.', 'To review: the weight suggested to clients goes up by the level in their profile (Beginner / Intermediate / Advanced). Barbell: +5 / +10 / +20 kg on squats, deadlifts and hip thrusts, +2.5 / +5 / +10 kg on the rest. Dumbbells: the next dumbbell (1 kg steps up to 10, then 2 kg). Machines: one 5 kg plate. Sets go up within the day, and the week-to-week increase applies to the last set. No increase is suggested in the lighter week.']
+    ] },
   { v: 276, data: '2026-12-02',
     client: [],
     antrenor: [
@@ -17122,13 +17170,8 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
   };
   foaie.querySelector('#btnFisaCompleta').onclick = () => deschideFisaCompleta();
   foaie.querySelector('.fisa-scurta-grila').onclick = e => { const p = e.target.closest('[data-spre]'); if (p) deschideFisaCompleta(p.dataset.spre); };
-  // Avatarul: mărit pe tot ecranul, poza sau (fără poză) inițialele
   const avatar = foaie.querySelector('.fisa-scurta-antet .slot-num');
-  avatar.onclick = () => {
-    const img = avatar.classList.contains('are-poza') && avatar.querySelector('img');
-    aratPeEcran((img ? `<img src="${img.src}" alt="">` : `<div class="avatar-mare">${escAttr(avatar.textContent.trim())}</div>`)
-      + `<small class="avatar-inchide">${tr('Atinge oriunde ca să închizi', 'Tap anywhere to close')}</small>`, 'poza-avatar');
-  };
+  avatar.onclick = () => arataAvatarMare(avatar);
   // Din chat: deasupra panoului de mesaje (ca celelalte ferestre ale conversației)
   if (pagina === 'chat') { fundal.classList.add('fundal-peste-chat'); foaie.classList.add('foaie-peste-chat'); }
   trageInJosCaSaInchizi(foaie, inchideFisaScurta); // de oriunde de pe fișă, nu doar de mâner
@@ -19372,6 +19415,7 @@ function afiseazaFisaClientaInstant() {
 function randeazaPlanFisa(client) {
   const cont = document.getElementById('planFisaContinut');
   if (!cont) return;
+  randeazaNivelFisa(client);
   const planuri = (DB.planuri || []).filter(p => randulClientei(p, client, p.clienta))
     .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
   if (!planuri.length) {
@@ -19391,6 +19435,28 @@ function randeazaPlanFisa(client) {
       <svg class="plan-btn-svg plan-zi-card-sageata" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
     </button>`;
   }).join('');
+}
+
+// Nivelul clientului (gol = începător): hotărăște cât crește greutatea propusă la bară; nu ține de numărul de zile
+const NIVELURI = [['incepator', 'Începător', 'Beginner'], ['intermediar', 'Intermediar', 'Intermediate'], ['avansat', 'Avansat', 'Advanced']];
+function randeazaNivelFisa(client) {
+  const el = document.getElementById('fisaNivel');
+  if (!el) return;
+  const ales = client.nivel || 'incepator';
+  const [mare, rest] = PAS_BARA[ales];
+  el.innerHTML = `<div class="pastile-egale">${NIVELURI.map(([id, ro, en]) =>
+      `<button type="button"${id === ales ? ' class="active"' : ''} onclick="seteazaNivelClient('${id}')">${tr(ro, en)}</button>`).join('')}</div>
+    <small>${tr(`Greutatea propusă la bară crește cu +${formatKg(mare)} kg la exercițiile mari și +${formatKg(rest)} kg la rest. Ganterele și aparatele urcă la greutatea următoare.`,
+      `The suggested barbell weight goes up by +${formatKg(mare)} kg on big lifts and +${formatKg(rest)} kg on the rest. Dumbbells and machines go to the next weight.`)}</small>`;
+}
+
+async function seteazaNivelClient(nivel) {
+  const client = clientaFisaCurenta();
+  if (!client || (client.nivel || 'incepator') === nivel) return;
+  const { error } = await supabaseClient.from('cliente').update({ nivel }).eq('id', client.id).eq('user_id', utilizatorCurent.id);
+  if (error) return showToast(tr('Nivelul nu s-a salvat. Verifică internetul și reîncearcă.', 'The level was not saved. Check your internet and try again.'), 'error');
+  client.nivel = nivel;
+  randeazaNivelFisa(client);
 }
 
 // Deschide planul clientului în Plan de antrenament (cu revenire în fișă la Înapoi)
@@ -20091,6 +20157,12 @@ function umplePozeChat(radacina) {
 function aratPozaMesaj(img) {
   if (!img.src || document.querySelector('.mesaj-meniu')) return;
   aratPeEcran(`<img src="${img.src}" alt="">`);
+}
+
+// Avatarul (fișa pe scurt, antetul fișei): mare în mijlocul ecranului, poza sau (fără poză) inițialele
+function arataAvatarMare(avatar) {
+  const img = avatar.classList.contains('are-poza') && avatar.querySelector('img');
+  aratPeEcran(img ? `<img src="${img.src}" alt="">` : `<div class="avatar-mare">${escAttr(avatar.textContent.trim())}</div>`, 'poza-avatar');
 }
 
 // Pe tot ecranul: poza din chat (pe negru) sau avatarul (pe pagina încețoșată: poza sau, fără poză, inițialele)
@@ -20914,7 +20986,7 @@ function randeazaAntetFisa(client) {
       <button type="button" class="fisa-actiune" onclick="incaseazaDinFisa()">${actiune('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>', tr('Încasează', 'Collect'))}</button>
     </div>`;
   document.getElementById('fisaAntetClient').innerHTML = `<div class="fisa-profil">
-      <span class="fisa-profil-avatar">${client.authUserId ? avatarSlotHtml(client) : escAttr(initiale)}</span>
+      <span class="fisa-profil-avatar" role="button" onclick="arataAvatarMare(this)">${client.authUserId ? avatarSlotHtml(client) : escAttr(initiale)}</span>
       <span class="fisa-profil-text"><b>${escAttr(client.nume)}</b>${date ? `<small>${escAttr(date)}</small>` : ''}</span>
     </div>${actiuni}${banda}`;
 }
@@ -23728,25 +23800,63 @@ function sectiuniProgresie(en) {
   return [
     { titlu: L('Încălzire', 'Warm-up'), continut: [
       L('- 5-8 minute de cardio ușor (bandă, bicicletă, stepper).', '- 5-8 minutes of light cardio (treadmill, bike, stepper).'),
-      L('- Mobilitate pentru zona zilei: șolduri și glezne la picioare, umeri și spatele de sus la trunchiul superior.', '- Mobility for the day’s focus: hips and ankles for legs, shoulders and upper back for upper body.'),
-      L('- La primul exercițiu mare: 2 serii de încălzire, cam 50% din greutate × 8, apoi 75% × 4.', '- On the first big lift: 2 warm-up sets, about 50% of the weight × 8, then 75% × 4.')
+      L('- Mobilitate și exerciții pentru zona zilei, cu greutatea corpului sau gantere foarte ușoare: șolduri, fesieri și glezne la picioare, umeri și spatele de sus la trunchiul superior. Nu intră în seriile de lucru.', '- Mobility and drills for the day’s focus, with bodyweight or very light dumbbells: hips, glutes and ankles for legs, shoulders and upper back for upper body. Not counted as working sets.'),
+      L('- Înainte de un exercițiu mare (ex. hip thrust), o serie de activare cu bara goală sau aparatul fără greutate adăugată, apoi seriile de lucru, cu greutatea crescută de la o serie la alta.', '- Before a big lift (e.g. hip thrust), one activation set with the empty bar or the machine with no added weight, then the working sets, adding weight from set to set.')
     ].join('\n') },
     { titlu: L('Intensitate și progresie', 'Intensity and progression'), continut: progresie.join('\n') }
   ];
+}
+
+// Numele zilelor ca în Orar: tipul de antrenament din Setări care se potrivește cel mai bine cu mușchii lucrați (după serii).
+// Zonele: F fesieri, P picioare, S spate + brațe, U umeri + piept, A abdomen, C cardio; „Full body” le ia pe primele patru.
+const ZONE_ORAR = { F: /fesier|glute/, P: /femural|hamstring|lant posterior|posterior chain|cvadriceps|quad|gamb|calves|picio|legs|lower/,
+  S: /spate|back|biceps|brat|arms|pull/, U: /piept|chest|umer|shoulder|triceps|push/, A: /core|abdom|\babs\b/, C: /cardio/ };
+const zoneOrar = text => /full ?body/.test(cheieNume(text)) ? ['F', 'P', 'S', 'U'] : Object.keys(ZONE_ORAR).filter(z => ZONE_ORAR[z].test(cheieNume(text)));
+
+function tipOrarZi(ses) {
+  const serii = {};
+  let total = 0;
+  rezumatPlan({ sesiuni: [ses] }).volum.forEach(([g, n]) => { const z = zoneOrar(g)[0]; if (z) { serii[z] = (serii[z] || 0) + n; total += n; } });
+  let ales = '', max = 0;
+  if (total) setariStudio.antrenamente.forEach(({ text }) => {
+    const zone = zoneOrar(text);
+    if (!zone.length) return;
+    // Cât din zi acoperă tipul × cât din tip se lucrează în zi (abdomenul și cardio-ul contează doar peste un sfert din serii)
+    const acoperit = zone.reduce((a, z) => a + (serii[z] || 0), 0) / total;
+    const lucrat = zone.filter(z => serii[z] > (z === 'A' || z === 'C' ? total / 4 : 0)).length / zone.length;
+    if (acoperit * lucrat * lucrat > max) { max = acoperit * lucrat * lucrat; ales = text; }
+  });
+  return ales;
+}
+
+// „Ziua 1: Full Body A (…)” → „Ziua 1: Fesieri + Picioare 1”; numărul doar când tipul se repetă. Organizarea săptămânii primește numele noi.
+function numeZileCaOrar(continut) {
+  const sesiuni = continut.sesiuni || [];
+  const tipuri = sesiuni.map(tipOrarZi);
+  const vazute = {};
+  sesiuni.forEach((ses, i) => {
+    if (!tipuri[i]) return;
+    const prefix = (String(ses.titlu).match(PREFIX_ZI) || [''])[0];
+    const vechi = faraPrefixZi(ses.titlu).replace(/\s*\(.*$/, '');
+    vazute[tipuri[i]] = (vazute[tipuri[i]] || 0) + 1;
+    const nou = traduceValoare(tipuri[i]) + (tipuri.filter(t => t === tipuri[i]).length > 1 ? ' ' + vazute[tipuri[i]] : '');
+    ses.titlu = prefix + nou;
+    (continut.sectiuni_inceput || []).forEach(x => { x.continut = String(x.continut || '').split(vechi).join(nou); });
+  });
 }
 
 function sabloanePlan() {
   if (typeof SABLOANE_PLAN === 'undefined') return [];
   const en = currentLang === 'en' && typeof SABLOANE_PLAN_EN !== 'undefined';
   sabloanePlan.cache = sabloanePlan.cache || {};
-  const cheie = en ? 'en' : 'ro';
+  const cheie = (en ? 'en' : 'ro') + setariStudio.antrenamente.map(a => a.text).join('|');
   if (!sabloanePlan.cache[cheie]) {
     sabloanePlan.cache[cheie] = (en ? SABLOANE_PLAN_EN : SABLOANE_PLAN)
       .filter(s => OPTIUNI_SABLOANE.sablon6Zile || s.id !== 'bfit-6-zile')
       .map(s => {
-        if (!OPTIUNI_SABLOANE.incalzireSiIntensitate) return s;
         const copie = JSON.parse(JSON.stringify(s));
-        copie.continut_json.sectiuni_inceput = (copie.continut_json.sectiuni_inceput || []).concat(sectiuniProgresie(en));
+        numeZileCaOrar(copie.continut_json);
+        if (OPTIUNI_SABLOANE.incalzireSiIntensitate) copie.continut_json.sectiuni_inceput = (copie.continut_json.sectiuni_inceput || []).concat(sectiuniProgresie(en));
         return copie;
       });
   }
@@ -24266,8 +24376,9 @@ async function salveazaPlanCaNou() {
 
 // ---- O singură zi din plan, ca antrenament separat (salvat în Ale mele sau trimis) ----
 // Titlul zilei fără prefixul „ZIUA 1:” / „DAY 1:”
+const PREFIX_ZI = /^((s[ăa]pt\.?|week)\s*\d+\s*·\s*)?(ziua|day)\s*\d+\s*[:\-–—.]\s*/i;
 function faraPrefixZi(titlu) {
-  return String(titlu || '').trim().replace(/^((s[ăa]pt\.?|week)\s*\d+\s*·\s*)?(ziua|day)\s*\d+\s*[:\-–—.]\s*/i, '').trim();
+  return String(titlu || '').trim().replace(PREFIX_ZI, '').trim();
 }
 
 function titluZiPlan(idx) {
@@ -24588,6 +24699,10 @@ function elementeBiblioteca() {
     if (zile.some(x => x.titlu === titlu && x.amprenta === amprenta)) return;
     zile.push({ i, z, titlu, amprenta, sursa: s.titlu });
   }));
+  // Numerotate pe toată lista, ca în Orar: „Fesieri + Picioare 1”, „… 2”, …
+  const tip = x => x.titlu.replace(/\s+\d+$/, '');
+  const vazute = {};
+  zile.forEach(x => { const b = tip(x); if (zile.filter(y => tip(y) === b).length > 1) x.titlu = b + ' ' + (vazute[b] = (vazute[b] || 0) + 1); });
   const antrenamente = zile.map(x => {
     const omonim = zile.filter(y => y.titlu === x.titlu).length > 1;
     const plan = { titlu: x.titlu, subtitlu: x.sursa, continut_json: { sesiuni: [sabloane[x.i].continut_json.sesiuni[x.z]] } };
@@ -24603,7 +24718,10 @@ function incarcaZiSablon(i, z) {
   const ses = s && s.continut_json?.sesiuni?.[z];
   if (!ses) { pornestePlanNou(); return; }
   const continut = caAntrenamentSeparat(continutFaraProgres({ sectiuni_inceput: s.continut_json.sectiuni_inceput || [], sesiuni: [ses], sectiuni_final: s.continut_json.sectiuni_final || [], nota_subsol: '' }));
-  pornestePlanNou({ id: null, clienta: '', titlu: faraPrefixZi(ses.titlu) || ses.titlu, subtitlu: '', continut_json: continut },
+  // Titlul numerotat din bibliotecă („Fesieri + Picioare 3”), ca ziua să se recunoască după ce o deschizi
+  const titlu = elementeBiblioteca().find(e => e.cheie === `sablonzi:${i}:${z}`)?.titlu || faraPrefixZi(ses.titlu) || ses.titlu;
+  continut.sesiuni[0].titlu = titlu;
+  pornestePlanNou({ id: null, clienta: '', titlu, subtitlu: '', continut_json: continut },
     tr('✓ Antrenament încărcat. Modifică-l și apasă Salvează.', '✓ Workout loaded. Edit it and press Save.'));
 }
 

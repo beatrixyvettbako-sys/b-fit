@@ -8628,6 +8628,19 @@ details[open] > summary .summary-sageata {
   color: var(--text-muted);
 }
 
+/* Fișa clientului › Plan: nivelul (pastile) și ce înseamnă pentru greutatea propusă */
+.fisa-nivel {
+  margin-top: 10px;
+}
+
+.fisa-nivel small {
+  display: block;
+  margin: 6px 4px 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--m-muted);
+}
+
 /* Fișa clientului: planurile mai vechi decât cel curent */
 .plan-fisa-vechi {
   font-weight: 700;
@@ -10650,18 +10663,9 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
   -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
-/* Apare pe loc (doar se aprinde), fără alunecarea ferestrelor; dedesubt, cum se închide */
+/* Apare pe loc (doar se aprinde), fără alunecarea ferestrelor */
 .poza-ecran.poza-avatar {
-  flex-direction: column;
-  gap: 18px;
   animation: fisaFundal 0.2s ease both;
-}
-
-.avatar-inchide {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: #fff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
 
 .poza-avatar :is(img, .avatar-mare) {
@@ -15386,7 +15390,8 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   transform: scale(0.97);
 }
 
-.fisa-scurta-antet .slot-num {
+.fisa-scurta-antet .slot-num,
+.fisa-profil-avatar {
   cursor: zoom-in;
 }
 
