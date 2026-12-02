@@ -8644,13 +8644,104 @@ details[open] > summary .summary-sageata {
   flex-wrap: wrap;
 }
 
-/* Titlul secțiunilor din bibliotecă (… mele / Șabloane) */
-.biblioteca-sectiune {
-  margin: 12px 0 6px;
+/* Programe / Antrenamente: două cifre-filtru, nu trei (peste .orar-cifre, definită mai jos în fișier) */
+.orar-cifre.biblioteca-cifre {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.biblioteca-sectiune:first-child {
-  margin-top: 2px;
+/* Rândurile din lista de sticlă (Program nou, programele mele, șabloanele) */
+.biblioteca-rand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  color: var(--m-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.biblioteca-rand + .biblioteca-rand {
+  border-top: 1px solid var(--m-divider);
+}
+
+.biblioteca-rand:active {
+  background: var(--m-btn);
+}
+
+.biblioteca-rand .plan-tags {
+  margin-top: 3px;
+}
+
+.biblioteca-plus {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
+}
+
+.biblioteca-plus svg,
+.biblioteca-sageata {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--m-muted);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  flex-shrink: 0;
+}
+
+.biblioteca-plus svg {
+  stroke: var(--m-accent-text);
+}
+
+/* Clienții care au primit planul: avatare suprapuse; fiecare deschide fișa pe scurt */
+.biblioteca-trimis {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Mai mici decât avatarul obișnuit din liste (regula :is(... .biblioteca-rand) .slot-num) */
+.biblioteca-rand .biblioteca-trimis .slot-num {
+  width: 28px;
+  height: 28px;
+  font-size: 0.62rem;
+  border: 2px solid var(--m-card);
+  cursor: pointer;
+}
+
+.biblioteca-trimis .slot-num + .slot-num {
+  margin-left: -8px;
+}
+
+.biblioteca-trimis small {
+  margin-left: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--m-muted);
+}
+
+/* Avatarul clientului pentru care se alege planul, lângă titlul mare */
+.orar-titlu-mare .biblioteca-pentru {
+  flex-shrink: 0;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.biblioteca-gol {
+  padding: 18px 6px;
 }
 
 .plan-chips {
@@ -8769,15 +8860,6 @@ input.bifa-sticla:checked,
   border-color: rgba(var(--accent-pale-rgb), 0.35);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3),
               inset 0 1px 1px rgba(255, 255, 255, 0.12);
-}
-
-.biblioteca-nou {
-  border-style: dashed;
-  border-color: rgba(var(--primary-rgb), 0.45);
-}
-
-.biblioteca-nou .plan-zi-card-titlu {
-  font-size: 0.95rem;
 }
 
 .plan-tags {
@@ -10558,6 +10640,47 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
   max-height: 100%;
   object-fit: contain;
   border-radius: 8px;
+}
+
+/* Avatarul din fișa pe scurt: un cerc în mijlocul ecranului, pagina se vede încețoșată în spate
+   (poza are 256 px, deci rămâne clară) */
+.poza-ecran-fundal.poza-avatar {
+  background: rgba(15, 12, 24, 0.2);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* Apare pe loc (doar se aprinde), fără alunecarea ferestrelor; dedesubt, cum se închide */
+.poza-ecran.poza-avatar {
+  flex-direction: column;
+  gap: 18px;
+  animation: fisaFundal 0.2s ease both;
+}
+
+.avatar-inchide {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+.poza-avatar :is(img, .avatar-mare) {
+  width: min(50vw, 200px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.45);
+}
+
+/* Fără poză: inițialele, mari, în cercul culorii temei */
+.poza-avatar .avatar-mare {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--accent-rgb));
+  color: #fff;
+  font-size: min(17vw, 68px);
+  font-weight: 800;
+  letter-spacing: -1px;
 }
 
 .mesaje-scrie {
@@ -14679,9 +14802,9 @@ body.stil-nou:not(.orar-titlu-strans) #pageTitle {
   transform: translateY(6px);
 }
 
-/* Planul de antrenament (ecran deschis din meniu, fără titlu mare în pagină): titlul rămâne în antet, iar în dreapta
-   un loc gol cât un buton (meniul ascuns) îl ține la mijloc; fără mesaje și notificări */
-body #mainAppHeader.antet-plan #pageTitle {
+/* Planul de antrenament (ecran deschis din meniu): în editor, fără titlu mare în pagină, titlul rămâne în antet (titlu-fix);
+   biblioteca are titlul mare, ca celelalte ecrane. În dreapta, un loc gol cât un buton (meniul ascuns) îl ține la mijloc; fără mesaje și notificări */
+body #mainAppHeader.antet-plan.titlu-fix #pageTitle {
   opacity: 1;
   transform: none;
 }
@@ -15210,8 +15333,8 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   font-size: 1.2rem;
 }
 
-/* Avatarul (inițiale sau poză): în fișa pe scurt, pe rândurile din Confirmări și în lista conversațiilor */
-:is(.fisa-scurta-antet, .prog-row, .incasare-client, .conversatie-rand, .anunt-rand) .slot-num {
+/* Avatarul (inițiale sau poză): în fișa pe scurt, pe rândurile din Confirmări, în lista conversațiilor și în biblioteca de planuri */
+:is(.fisa-scurta-antet, .prog-row, .incasare-client, .conversatie-rand, .anunt-rand, .biblioteca-rand, .orar-titlu-mare) .slot-num {
   position: relative;
   width: 48px;
   height: 48px;
@@ -15225,7 +15348,7 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   color: var(--primary);
 }
 
-:is(.fisa-scurta-antet, .prog-row, .incasare-client, .conversatie-rand, .anunt-rand) .slot-num img {
+:is(.fisa-scurta-antet, .prog-row, .incasare-client, .conversatie-rand, .anunt-rand, .biblioteca-rand, .orar-titlu-mare) .slot-num img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -15251,6 +15374,20 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   box-shadow: var(--m-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 6px 14px -6px rgba(var(--primary-dark-rgb), 0.25));
   min-width: 0;
   position: relative;
+}
+
+/* Pastilele și poza din fișa pe scurt se ating (fișa completă / poza mărită) */
+.fisa-scurta-grila > div {
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.fisa-scurta-grila > div:active {
+  transform: scale(0.97);
+}
+
+.fisa-scurta-antet .slot-num {
+  cursor: zoom-in;
 }
 
 /* Aceeași lumină din stânga-sus ca pastilele de sus (programați / prezenți) */
@@ -15443,7 +15580,7 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   background: rgba(var(--accent-rgb), 0.1);
 }
 
-[data-theme="dark"] :is(.fisa-scurta-antet, .prog-row, .incasare-client, .conversatie-rand, .anunt-rand) .slot-num,
+[data-theme="dark"] :is(.fisa-scurta-antet, .prog-row, .incasare-client, .conversatie-rand, .anunt-rand, .biblioteca-rand, .orar-titlu-mare) .slot-num,
 [data-theme="dark"] :is(.lista-avatar, .fisa-profil-avatar) {
   background: rgba(var(--accent-rgb), 0.22);
   color: var(--accent-purple-light);

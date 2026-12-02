@@ -15259,6 +15259,13 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 276, data: '2026-12-02',
+    client: [],
+    antrenor: [
+      ['În fișa pe scurt a clientului, cifrele se pot atinge: Ședințe rămase, Abonament și Valabil până la deschid abonamentul, iar celelalte duc la Prezențe și plăți.', 'In the client’s quick profile, the numbers are tappable: Sessions left, Membership and Valid until open the membership, the others go to Attendance and payments.'],
+      ['Atinge poza clientului (sau inițialele) din fișa pe scurt ca s-o vezi mare.', 'Tap the client’s photo (or initials) in the quick profile to see it larger.'],
+      ['Biblioteca de planuri de antrenament are aspectul nou: Programe și Antrenamente sus, cu numărul lor, liste mai curate și, la fiecare plan, clienții care l-au primit (atinși, le deschid fișa pe scurt).', 'The workout plan library has the new look: Programs and Workouts at the top with their count, cleaner lists and, on each plan, the clients who received it (tap to open their quick profile).']
+    ] },
   { v: 275, data: '2026-12-02',
     client: [
       ['Alimentele fără poză au iconițe mai clare: pui, pește, brânză, fructe, legume, paste și multe altele.', 'Foods without a photo have clearer icons: chicken, fish, cheese, fruit, vegetables, pasta and many more.'],
@@ -16887,7 +16894,7 @@ function comutaTab(tabId, titlu, btn, tipTab, tabIdx) {
   // Etichetă simplă pe pagină pentru stilurile Orarului (în loc de body:has(#tabOrar.active), costisitor la derulare)
   document.body.classList.toggle('pe-orar', tabId === 'tabOrar');
   // Tab-urile trecute pe stilul nou (al Orarului): fundalul cu pete de lumină și cardurile de sticlă
-  document.body.classList.toggle('stil-nou', ['tabOrar', 'tabProgramari', 'tabIncasari', 'tabFisa'].includes(tabId));
+  document.body.classList.toggle('stil-nou', ['tabOrar', 'tabProgramari', 'tabIncasari', 'tabFisa', 'tabPlanAntrenament'].includes(tabId));
 
   const bottomNav = document.getElementById('bottomNav');
   if (bottomNav) {
@@ -17033,9 +17040,10 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
   const alerta = probleme.length ? `<div class="fisa-scurta-alerta">${probleme.map(id => `<div>⚠ <b>${escAttr(textInscriere(ETICHETE_SCURTE_INSCRIERE[id]))}</b>${fisa[id + 'Detalii'] ? `: ${escAttr(fisa[id + 'Detalii'])}` : ''}</div>`).join('')}</div>` : '';
   const ramaseText = c.incluse > 0 ? String(c.ramase) : '–';
   const ramaseCls = c.incluse > 0 && c.ramase <= 0 ? 'rosu' : (c.incluse > 0 && c.ramase === 1 ? 'portocaliu' : '');
-  const cifra = (val, eticheta, cls) => `<div><b${cls ? ` class="${cls}"` : ''}>${escAttr(String(val ?? ''))}</b><span>${eticheta}</span></div>`;
-  const ramase = cifra(ramaseText, tr('Ședințe rămase', 'Sessions left'), ramaseCls);
-  const abonament = cifra(numeAbonamentClienta(c.tipAbonament), tr('Abonament', 'Membership'));
+  // Atinsă, pastila duce în fișa completă: cele de abonament la fereastra abonamentului, restul la „Prezențe și plăți”
+  const cifra = (val, eticheta, cls, spre = 'detailsIstoricFisa') => `<div role="button" tabindex="0" data-spre="${spre}"><b${cls ? ` class="${cls}"` : ''}>${escAttr(String(val ?? ''))}</b><span>${eticheta}</span></div>`;
+  const ramase = cifra(ramaseText, tr('Ședințe rămase', 'Sessions left'), ramaseCls, 'foaieAbonament');
+  const abonament = cifra(numeAbonamentClienta(c.tipAbonament), tr('Abonament', 'Membership'), '', 'foaieAbonament');
   // Zile de azi până la o dată din bază (negativ = în trecut), pentru ultima prezență și expirare
   const azi0 = new Date().setHours(0, 0, 0, 0);
   const zileDeAzi = d => { const t = parseazaDataOraRo(d); return t ? Math.round((new Date(t).setHours(0, 0, 0, 0) - azi0) / 86400000) : null; };
@@ -17046,7 +17054,7 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
   const ultimaPrezenta = cifra(ultimaText, tr('Ultima prezență', 'Last attendance'));
   // Ca în „De reînnoit”: roșu = expirat, portocaliu = expiră în cel mult 7 zile
   const zileExp = c.incluse > 0 ? zileDeAzi(c.dataExpirare) : null;
-  const valabil = cifra(c.dataExpirare, tr('Valabil până la', 'Valid until'), zileExp === null ? '' : zileExp < 0 ? 'rosu' : zileExp <= 7 ? 'portocaliu' : '');
+  const valabil = cifra(c.dataExpirare, tr('Valabil până la', 'Valid until'), zileExp === null ? '' : zileExp < 0 ? 'rosu' : zileExp <= 7 ? 'portocaliu' : '', 'foaieAbonament');
   let grila;
   if (dinSlot) {
     const antUltim = prezenteLui.find(p => p.antrenament && p.antrenament.trim() !== '-');
@@ -17081,7 +17089,7 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
   foaie.innerHTML = `
     <div class="fisa-scurta-maner"><span></span></div>
     <div class="fisa-scurta-antet">
-      <div class="slot-num">${avatarSlotHtml(c)}</div>
+      <div class="slot-num" role="button">${avatarSlotHtml(c)}</div>
       <b>${escAttr(c.nume)}</b>
     </div>${alerta}
     <div class="fisa-scurta-grila">${grila}</div>${pagina === 'chat' ? htmlActiuniChat(c) : ''}
@@ -17104,11 +17112,22 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
     camp.value = c.nume;
     camp.dispatchEvent(new Event('input', { bubbles: true })); // filtrează lista și arată × din câmp, ca la scris
   };
-  foaie.querySelector('#btnFisaCompleta').onclick = () => {
+  const deschideFisaCompleta = sectiune => {
     inchideFisaScurta();
     if (pagina === 'chat') inchidePanouMesaje();
     comutaTab('tabFisa', 'Clienți', document.getElementById('navBtnFisa'), 'fisa', 2);
     deschideClientaDinLista(c.nume);
+    // După ce fereastra a coborât: cât e deschisă, pagina nu se derulează (html:has(.fisa-scurta-fundal))
+    if (sectiune) setTimeout(() => sectiune === 'foaieAbonament' ? deschideFoaieFisa(sectiune) : deschideSectiuneFisa(sectiune), 280);
+  };
+  foaie.querySelector('#btnFisaCompleta').onclick = () => deschideFisaCompleta();
+  foaie.querySelector('.fisa-scurta-grila').onclick = e => { const p = e.target.closest('[data-spre]'); if (p) deschideFisaCompleta(p.dataset.spre); };
+  // Avatarul: mărit pe tot ecranul, poza sau (fără poză) inițialele
+  const avatar = foaie.querySelector('.fisa-scurta-antet .slot-num');
+  avatar.onclick = () => {
+    const img = avatar.classList.contains('are-poza') && avatar.querySelector('img');
+    aratPeEcran((img ? `<img src="${img.src}" alt="">` : `<div class="avatar-mare">${escAttr(avatar.textContent.trim())}</div>`)
+      + `<small class="avatar-inchide">${tr('Atinge oriunde ca să închizi', 'Tap anywhere to close')}</small>`, 'poza-avatar');
   };
   // Din chat: deasupra panoului de mesaje (ca celelalte ferestre ale conversației)
   if (pagina === 'chat') { fundal.classList.add('fundal-peste-chat'); foaie.classList.add('foaie-peste-chat'); }
@@ -17291,7 +17310,7 @@ function trageInJosCaSaInchizi(foaie, inchide, zona) {
   let y0 = null;
   const viteza = urmaresteVitezaTragere();
   foaie.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch' || e.target.closest('button, label, textarea, input, select') || (zona && !e.target.closest(zona))) return;
+    if (e.pointerType === 'touch' || e.target.closest('button, [role="button"], label, textarea, input, select') || (zona && !e.target.closest(zona))) return;
     y0 = e.clientY; foaie.style.animation = 'none'; foaie.style.transition = 'none';
     viteza.start(e.clientY, e.timeStamp);
     try { foaie.setPointerCapture(e.pointerId); } catch (x) {}
@@ -18597,7 +18616,7 @@ function verificaAnimatieFinal() {
 
 // La pornire Orarul e tab-ul deschis
 document.body.classList.toggle('pe-orar', !!document.querySelector('#tabOrar.active'));
-document.body.classList.toggle('stil-nou', !!document.querySelector('#tabOrar.active, #tabProgramari.active, #tabIncasari.active, #tabFisa.active'));
+document.body.classList.toggle('stil-nou', !!document.querySelector('#tabOrar.active, #tabProgramari.active, #tabIncasari.active, #tabFisa.active, #tabPlanAntrenament.active'));
 
 // Ora aleasă după „+”: se adaugă singură, fără încă o apăsare
 document.getElementById('inputOraCustom')?.addEventListener('change', e => {
@@ -20071,14 +20090,19 @@ function umplePozeChat(radacina) {
 // Atingerea pozei: pe tot ecranul; se închide cu o atingere, trasă în jos sau cu Înapoi
 function aratPozaMesaj(img) {
   if (!img.src || document.querySelector('.mesaj-meniu')) return;
+  aratPeEcran(`<img src="${img.src}" alt="">`);
+}
+
+// Pe tot ecranul: poza din chat (pe negru) sau avatarul (pe pagina încețoșată: poza sau, fără poză, inițialele)
+function aratPeEcran(continut, cls) {
   inchideFisaScurta();
   const fundal = document.createElement('div');
-  fundal.className = 'poza-ecran-fundal';
+  fundal.className = cls ? `poza-ecran-fundal ${cls}` : 'poza-ecran-fundal';
   fundal.id = 'fisaScurtaFundal';
   const foaie = document.createElement('div');
-  foaie.className = 'poza-ecran';
+  foaie.className = cls ? `poza-ecran ${cls}` : 'poza-ecran';
   foaie.id = 'fisaScurta';
-  foaie.innerHTML = `<img src="${img.src}" alt="">`;
+  foaie.innerHTML = continut;
   foaie.onclick = inchideFisaScurta;
   trageInJosCaSaInchizi(foaie, inchideFisaScurta);
   document.body.append(fundal, foaie);
@@ -23765,6 +23789,9 @@ async function deschideSectiunePlanAntrenamentDinMeniu(pentruClient = '') {
 
   const tabPlan = document.getElementById('tabPlanAntrenament');
   if (tabPlan) tabPlan.classList.add('active');
+  // Se deschide din meniu, nu prin comutaTab: stilul nou și ieșirea din cel al Orarului se pun aici
+  document.body.classList.remove('pe-orar');
+  document.body.classList.add('stil-nou');
 
   actualizeazaHeaderVisual('plan', t('workoutPlanTitle'));
   ziDeschisaPlan = null;
@@ -24580,24 +24607,28 @@ function incarcaZiSablon(i, z) {
     tr('✓ Antrenament încărcat. Modifică-l și apasă Salvează.', '✓ Workout loaded. Edit it and press Save.'));
 }
 
+// Stilul nou: titlul mare, Programe / Antrenamente ca cifre-filtru, lista de sticlă (actualizeazaListaBiblioteca)
 function randeazaBibliotecaPlanuri(container) {
-  const tab = (id, text) => `<button type="button" class="auth-tab-btn${filtruBiblioteca.tab === id ? ' active' : ''}" onclick="comutaTabBiblioteca('${id}')">${text}</button>`;
   const peProgram = filtruBiblioteca.tab === 'programe';
+  const toate = elementeBiblioteca();
+  const cifra = (id, tip, text) => `<button type="button" class="orar-cifra orar-cifra-accent${filtruBiblioteca.tab === id ? ' activ' : ''}" onclick="comutaTabBiblioteca('${id}')"><b>${toate.filter(el => el.tip === tip).length}</b><span>${text}</span></button>`;
+  // Planul se alege pentru un client (din fișă): avatarul lui deschide fișa pe scurt
+  const client = planNouPentruClient && gasesteClientaValida(planNouPentruClient);
   container.innerHTML = `
-    ${planNouPentruClient ? `<div class="plan-sus no-print"><span class="plan-tag plan-pentru">${tr('Alegi un plan pentru', 'Choosing a plan for')}: ${escAttr(planNouPentruClient)}</span></div>` : ''}
+    <div class="orar-titlu-mare"><div class="orar-titlu-text">${planNouPentruClient ? `<span>${tr('Alegi un plan pentru', 'Choosing a plan for')} ${escAttr(planNouPentruClient)}</span>` : ''}<h1>${t('workoutPlanTitle')}</h1></div>
+      ${client ? `<button type="button" class="slot-num biblioteca-pentru" onclick="arataFisaScurta('${escAttr(client.id)}')" title="${escAttr(client.nume)}">${avatarSlotHtml(client)}</button>` : ''}</div>
+    <div class="orar-cifre biblioteca-cifre">${cifra('programe', 'program', tr('Programe', 'Programs'))}${cifra('antrenamente', 'antrenament', tr('Antrenamente', 'Workouts'))}</div>
     <div class="biblioteca-antet">
-      <div class="auth-tabs biblioteca-taburi">${tab('programe', tr('Programe', 'Programs'))}${tab('antrenamente', tr('Antrenamente', 'Workouts'))}</div>
       <input type="search" class="form-control" id="cautareBiblioteca" value="${escAttr(filtruBiblioteca.text)}" placeholder="${peProgram ? tr('Caută program sau exercițiu', 'Search program or exercise') : tr('Caută antrenament sau exercițiu', 'Search workout or exercise')}" oninput="filtruBiblioteca.text = this.value; actualizeazaListaBiblioteca()">
       <div class="plan-chips" id="chipsBiblioteca"></div>
     </div>
-    <button type="button" class="plan-zi-card biblioteca-nou" onclick="incarcaPlanDinLista('gol')">
-      <span class="plan-zi-card-text">
-        <span class="plan-zi-card-titlu">${peProgram ? tr('Program nou', 'New program') : tr('Antrenament nou', 'New workout')}</span>
-        <span class="plan-zi-card-detalii">${tr('Pornești de la o pagină goală', 'Start from a blank page')}</span>
-      </span>
-      <svg class="plan-btn-svg plan-zi-card-sageata" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-    </button>
-    <div id="bibliotecaLista" class="plan-fisa-lista"></div>
+    <div class="lista-sticla">
+      <button type="button" class="biblioteca-rand" onclick="incarcaPlanDinLista('gol')">
+        <span class="biblioteca-plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="progres-ex-text"><b>${peProgram ? tr('Program nou', 'New program') : tr('Antrenament nou', 'New workout')}</b><small>${tr('Pornești de la o pagină goală', 'Start from a blank page')}</small></span>
+      </button>
+    </div>
+    <div id="bibliotecaLista"></div>
   `;
   actualizeazaListaBiblioteca();
 }
@@ -24685,33 +24716,35 @@ function actualizeazaListaBiblioteca() {
     return [el.titlu, el.detalii, ...etichetePlan(el.plan), ...sesiuni.map(s => s.titlu), ...exercitii].some(t => cheieNume(t).includes(cautat));
   });
 
-  const card = el => {
+  const rand = el => {
     const r = rezumatPlan(el.plan.continut_json);
-    const trimis = el.sablon ? 0 : (DB.planuri || []).filter(p => (p.clienta || '').trim() && (p.titlu || '').trim() === (el.titlu || '').trim()).length;
+    // Clienții care au primit planul (după titlu): avatarele lor deschid fișa pe scurt, fără să deschidă planul
+    const clienti = el.sablon ? [] : [...new Set((DB.planuri || []).filter(p => (p.clienta || '').trim() && (p.titlu || '').trim() === (el.titlu || '').trim())
+      .map(p => (DB.clienti || []).find(c => c && c.id === p.client_id) || gasesteClientaValida(p.clienta)).filter(Boolean))];
     const tipZi = el.tip === 'antrenament' ? TIPURI_ZI[tipZiAntrenament(el.plan.continut_json)] : '';
     const grupe = [tipZi, r.volum.slice(0, 2).map(([g]) => g).join(', ')].filter(Boolean).join(' · ');
+    const rezumat = [el.tip === 'program' ? tr(`${el.zileSapt} zile/săpt`, `${el.zileSapt} days/wk`) : grupe,
+      `${r.exercitii} ${tr('exerciții', 'exercises')}`, r.minute ? `~${r.minute} min${el.tip === 'program' ? '/' + tr('zi', 'day') : ''}` : ''].filter(Boolean).join(' · ');
     const etichete = etichetePlan(el.plan).map(e => `<span class="plan-tag plan-eticheta-card">${escAttr(e)}</span>`).join('');
-    return `<button type="button" class="plan-zi-card" onclick="incarcaPlanDinLista('${escAttr(el.cheie)}')">
-      <span class="plan-zi-card-text">
-        <span class="plan-zi-card-titlu">${escAttr(el.titlu || tr('Fără titlu', 'Untitled'))}</span>
-        ${el.detalii ? `<span class="plan-zi-card-detalii">${escAttr(el.detalii)}</span>` : ''}
-        <span class="plan-tags">
-          ${el.tip === 'program' ? `<span class="plan-tag">${tr(`${el.zileSapt} zile/săpt`, `${el.zileSapt} days/wk`)}</span>` : (grupe ? `<span class="plan-tag">${escAttr(grupe)}</span>` : '')}
-          <span class="plan-tag">${r.exercitii} ${tr('exerciții', 'exercises')}</span>
-          ${r.minute ? `<span class="plan-tag">~${r.minute} min${el.tip === 'program' ? '/' + tr('zi', 'day') : ''}</span>` : ''}
-          ${trimis ? `<span class="plan-tag">${tr('trimis la', 'sent to')} ${trimis}</span>` : ''}
-          ${etichete}
-        </span>
+    const avatare = clienti.length ? `<span class="biblioteca-trimis">${clienti.slice(0, 3).map(c =>
+      `<span class="slot-num" role="button" tabindex="0" title="${escAttr(c.nume)}" onclick="event.stopPropagation(); arataFisaScurta('${escAttr(c.id)}')">${avatarSlotHtml(c)}</span>`).join('')}${clienti.length > 3 ? `<small>+${clienti.length - 3}</small>` : ''}</span>` : '';
+    return `<div class="biblioteca-rand" role="button" tabindex="0" onclick="incarcaPlanDinLista('${escAttr(el.cheie)}')">
+      <span class="progres-ex-text">
+        <b>${escAttr(el.titlu || tr('Fără titlu', 'Untitled'))}</b>
+        ${el.detalii ? `<small>${escAttr(el.detalii)}</small>` : ''}
+        <small>${escAttr(rezumat)}</small>
+        ${etichete ? `<span class="plan-tags">${etichete}</span>` : ''}
       </span>
-      <svg class="plan-btn-svg plan-zi-card-sageata" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-    </button>`;
+      ${avatare}
+      <svg class="plan-btn-svg biblioteca-sageata" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+    </div>`;
   };
-  const sectiune = (titlu, el) => el.length ? `<div class="obiective-grup-titlu biblioteca-sectiune">${titlu}</div>` + el.map(card).join('') : '';
+  const sectiune = (titlu, el) => el.length ? `<div class="lista-titlu">${titlu}</div><div class="lista-sticla">${el.map(rand).join('')}</div>` : '';
   const proprii = potriviri.filter(el => !el.sablon);
   const sabloane = potriviri.filter(el => el.sablon);
   lista.innerHTML = potriviri.length
     ? sectiune(peProgram ? tr('Programele mele', 'My programs') : tr('Antrenamentele mele', 'My workouts'), proprii) + sectiune(tr('Șabloane', 'Templates'), sabloane)
-    : `<div class="plan-picker-empty">${peProgram ? tr('Niciun program nu se potrivește.', 'No program matches.') : tr('Niciun antrenament nu se potrivește.', 'No workout matches.')}</div>`;
+    : `<div class="plan-picker-empty biblioteca-gol">${peProgram ? tr('Niciun program nu se potrivește.', 'No program matches.') : tr('Niciun antrenament nu se potrivește.', 'No workout matches.')}</div>`;
 }
 
 // Câte zile pe săptămână are programul (filtrul „N zile” din bibliotecă). Implicit = zilele din plan; un ciclu de 2 săptămâni
@@ -24825,7 +24858,11 @@ function randeazaPlanAntrenamentUI() {
   // La antrenor, bara veche de sus e înlocuită de bibliotecă și de bara de acțiuni de jos
   const baraVeche = document.getElementById('planCoachToolbar');
   if (baraVeche && !esteModClientaShare) baraVeche.style.display = 'none';
-  if (bibliotecaPlanuri && !esteModClientaShare) {
+  // Biblioteca e pe stilul nou (titlu mare, liste de sticlă, fără foaia planului); editorul păstrează titlul fix în antet
+  const eBiblioteca = bibliotecaPlanuri && !esteModClientaShare;
+  container.classList.toggle('plan-pdf-sheet', !eBiblioteca);
+  document.getElementById('mainAppHeader').classList.toggle('titlu-fix', !eBiblioteca);
+  if (eBiblioteca) {
     actualizeazaBaraPlan(false);
     randeazaBibliotecaPlanuri(container);
     return;
