@@ -3356,8 +3356,17 @@ function customConfirm(titlu, text, onConfirm, camp) {
   fundalModal.style.display = 'flex';
   fundalModal.classList.add('deschis');
   document.getElementById('modalBtnAlt').style.display = 'none';
+  fundalModal.querySelector('.custom-modal-card').classList.remove('alegere');
   modalCallback = onConfirm;
   modalAltCallback = null;
+}
+
+// Două variante egale, una lângă alta (ex. Femeie / Bărbat), cu Renunță dedesubt: [eticheta, funcția] pentru fiecare
+function customAlegere(titlu, text, [et1, cb1], [et2, cb2]) {
+  customConfirm(titlu, text, cb2);
+  document.getElementById('modalBtnConfirm').innerText = et2;
+  aratButonAlternativModal(et1, cb1);
+  document.querySelector('#customModalBackdrop .custom-modal-card').classList.add('alegere');
 }
 
 let modalIesire = [];
@@ -3537,6 +3546,21 @@ function aratOraInOrar(ora, reaplicare = false) {
   }
 }
 
+// Cardul orei curente: cel cu „Acum” (ora din ceas, se schimbă la :00); fără card pe ora asta (pauză), cel mai apropiat
+function blocOraCurenta(now) {
+  const cuAcum = document.querySelector('#sloturiContainer .hour-acum')?.closest('.hour-block');
+  if (cuAcum) return cuAcum;
+  const minuteAcum = now.getHours() * 60 + now.getMinutes();
+  let celMaiAproape = null, minDiff = Infinity;
+  document.querySelectorAll('.hour-block').forEach(block => {
+    const [h, m] = (block.dataset.ora || '').split(':').map(Number);
+    if (isNaN(m)) return;
+    const diff = Math.abs(minuteAcum - (h * 60 + m));
+    if (diff < minDiff) { minDiff = diff; celMaiAproape = block; }
+  });
+  return celMaiAproape;
+}
+
 function autoScrollLaOraCurenta(faraHighlight = false) {
   if (filtruOrar) aplicaFiltruOrar(null);
   scrollLaInchidereCalendar = false;
@@ -3547,7 +3571,6 @@ function autoScrollLaOraCurenta(faraHighlight = false) {
   let now = new Date();
   let day = now.getDay();
   let currentHour = now.getHours();
-  let currentMinute = now.getMinutes();
 
   // Cu weekendul activ în Setări, sâmbăta și duminica au orar propriu și se sare la ora curentă
   let esteInAfaraProgramuluiWeekend = !setariOrar.weekend && ((day === 5 && currentHour >= 22) || (day === 6) || (day === 0));
@@ -3570,29 +3593,9 @@ function autoScrollLaOraCurenta(faraHighlight = false) {
     randeazaOrarInstant();
   }
 
-  let hourBlocks = document.querySelectorAll('.hour-block');
-  if (!hourBlocks || hourBlocks.length === 0) return;
-
-  let currentTimeInMinutes = currentHour * 60 + currentMinute;
-  let closestBlock = null;
-  let minDiff = Infinity;
-  let closestOraText = "";
-
-  hourBlocks.forEach(block => {
-    let oraText = block.getAttribute('data-ora');
-    if (!oraText || oraText.indexOf(':') === -1) return;
-    let parts = oraText.split(':');
-    let blockMinutes = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
-    let diff = Math.abs(currentTimeInMinutes - blockMinutes);
-
-    if (diff < minDiff) {
-      minDiff = diff;
-      closestBlock = block;
-      closestOraText = oraText;
-    }
-  });
-
+  let closestBlock = blocOraCurenta(now);
   if (!closestBlock) return;
+  let closestOraText = closestBlock.dataset.ora;
 
   let calCard = document.getElementById('calendarExpandableCard');
   if (calCard && calCard.classList.contains('is-expanded')) {
@@ -3621,6 +3624,18 @@ function autoScrollLaOraCurenta(faraHighlight = false) {
     momentHighlightOra = Date.now();
   }
 }
+
+// La fiecare oră fixă, cu Orarul de azi deschis, „Acum” și derularea trec singure pe ora nouă
+// (nu în timp ce se scrie într-un câmp: redesenarea l-ar închide)
+(function programeazaOraFixa() {
+  const urmatoarea = new Date();
+  urmatoarea.setHours(urmatoarea.getHours() + 1, 0, 1, 0);
+  setTimeout(() => {
+    const peOrarAzi = tipTabCurent === 'orar' && esteSaptamanaActiva() && ziCurentaCheie === ["Duminica", "Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata"][new Date().getDay()];
+    if (peOrarAzi && document.visibilityState === 'visible' && !document.activeElement?.matches('input, textarea, select')) autoScrollLaOraCurenta();
+    programeazaOraFixa();
+  }, urmatoarea - new Date());
+})();
 
 // Istoricul deschis urcă sub antet (pe Orar, sub bara zilelor), cu un spațiu mic între ele
 const SPATIU_SUB_ISTORIC = 6;
@@ -3790,11 +3805,7 @@ function gestioneazaClickStangaHeader(event) {
 }
 
 function gestioneazaClickDreaptaHeader() {
-  if (tipTabCurent === 'plan') {
-    iesireDinPlanCuConfirmare(revenireDinPlanAntrenament);
-  } else {
-    deschideMeniuLateral();
-  }
+  deschideMeniuLateral();
 }
 
 // Ieșirea din plan cu modificări nesalvate cere confirmare; la „renunț” planul revine la varianta salvată
@@ -3821,6 +3832,8 @@ function actualizeazaHeaderVisual(tipTab, titlu) {
   let burgerBtn = document.getElementById('headerBurgerBtn');
   let rightSvg = document.getElementById('headerRightIconSvg');
   if (!wrapper) return;
+  // Planul de antrenament e un ecran deschis din meniu: ‹ și titlul, ca celelalte (fără mesaje, notificări și meniu; style.css)
+  document.getElementById('mainAppHeader').classList.toggle('antet-plan', tipTab === 'plan');
 
   if (tipTab === 'plan') {
     wrapper.innerHTML = `
@@ -3831,13 +3844,6 @@ function actualizeazaHeaderVisual(tipTab, titlu) {
       </button>
       <span id="pageTitle">${titlu}</span>
     `;
-    if (burgerBtn && rightSvg) {
-      burgerBtn.setAttribute('title', tr('Închide', 'Close'));
-      rightSvg.innerHTML = `
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      `;
-    }
     return;
   }
 
@@ -6899,20 +6905,63 @@ function produsDinJurnal(x) {
 // Fără poză (alimentele de bază, produsele fără fotografie): iconița categoriei, după nume (RO / EN), în bula de sticlă a aplicației.
 //   Ordinea contează: mâncărurile gătite și băuturile întâi („Ciorbă de pui”, „Lapte de migdale”), apoi brânza înaintea lactatelor
 const ICONITE_ALIMENTE = [
-  ['gatit', /^(dressing|ketchup|mustar|pesto|otet|sos|mustard|vinegar|sauce|sup|ciorb|bors|toc[aă]n|sarmal|pizza|sandvi|burger|lasagn|risott|pilaf|musaca|mancare|gulas|soup|stew|sandwich|curry|chili)/, '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 10h20"/><path d="M9 6.5c0-1.2.6-2 1.5-2.5M13 6.5c0-1.2.6-2 1.5-2.5"/>'],
-  ['bautura', /^(espresso|tarie|vodca|tuica|whisky|lichior|spirit|apa|suc|ceai|cafea|bere|vin|limonad|smoothie|cola|bautur|lapte de (migdal|ovaz|soia|orez)|juice|tea|coffee|beer|wine|drink|soda|water)/, '<path d="M6 3h12l-1.6 16.6a1.5 1.5 0 0 1-1.5 1.4H9.1a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M6.5 8.5h11"/>'],
-  ['dulce', /^(caramel|jeleu|bezea|bezele|halva|guma|melasa|sirop|budinc|popcorn|chips|stevia|marshmallow|syrup|pudding|gum|molasses|dulce|cacao|cocoa|ciocolat|biscui|prajitur|tort|bomboan|napolitan|inghetat|gem|dulceat|miere|zahar|cozonac|croissant|baton|chec|clatit|gogo|chocolate|cookie|cake|candy|ice cream|jam|honey|sugar|wafer|muffin|pancake)/, '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="10" r=".9"/><circle cx="10" cy="15" r=".9"/><circle cx="15.5" cy="15" r=".9"/>'],
-  ['branza', /^(provolone|gruyere|pecorino|roquefort|emmental|brie|camembert|branz|telemea|cascaval|mozzarel|parmez|feta|ricotta|mascarpone|halloumi|cheese|cottage|cheddar|gouda|edam)/, '<path d="M3 18v-6.5l12-6 6 6V18z"/><path d="M3 11.5h18"/><circle cx="9" cy="15" r="1"/><circle cx="15.5" cy="14.5" r=".8"/>'],
-  ['ou', /^(ou\b|oua|omlet|albus|galbenus|egg)/,'<path d="M12 21c-4 0-6.5-2.8-6.5-6.5C5.5 9.5 8.5 3 12 3s6.5 6.5 6.5 11.5C18.5 18.2 16 21 12 21z"/>'],
-  ['lactat', /^(zer|lapte|iaurt|chefir|kefir|smantan|unt|frisca|sana|lactat|whey|proteina|milk|yog|cream|butter|protein)/, '<path d="M8 2.5h8v3l2 3v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-12l2-3z"/><path d="M6 11.5h12"/>'],
-  ['peste', /^(mahi|eglefin|crab|stiuc|rechin|lutjan|sturion|surimi|calcan|merlan|tipar|halibut|homar|scoic|sepie|caracatit|stridi|chefal|lup de mare|haddock|lobster|oyster|squid|octopus|clam|scallop|mussel|eel|shark|sturgeon|tilapia|biban|salau|platica|pangasius|hamsi|ansoa|perch|pike|anchov|peste|somon|ton|sardin|macrou|pastrav|crap|cod|hering|creveti|calamar|midii|scrumbi|stavrid|fish|salmon|tuna|shrimp|prawn|mackerel|trout|sardine|seafood)/, '<path d="M2.5 12C5 8 9 6.5 13 7.5c2.5.6 4 2.5 4.5 4.5-.5 2-2 3.9-4.5 4.5-4 1-8-.5-10.5-4.5z"/><path d="M17.5 12l4-3.5v7z"/><circle cx="8" cy="11.2" r=".8"/>'],
-  ['carne', /^(sangerete|bratwurst|lebar|toba|rosbif|mortadel|fazan|prepelit|pheasant|quail|iepure|vanat|cerb|mistret|rinichi|inima|limba|organe|rabbit|venison|kidney|heart|tongue|offal|pui|curcan|vita|vitel|porc|miel|rata|gasca|carne|carnat|sunca|salam|bacon|kaizer|pastram|parizer|crenvurst|ficat|mici|snitel|chiftel|piept|pulp|muschi|ceafa|cotlet|chicken|turkey|beef|veal|pork|lamb|duck|ham|sausage|meat|steak|salami)/, '<circle cx="15" cy="9" r="5.5"/><path d="M11.2 12.8 6.5 17.5"/><path d="M5 16a1.8 1.8 0 1 0 3 2.9"/>'],
-  ['grasime', /^(maionez|mayonnaise|ulei|untura|margarin|oil|lard)/, '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'],
-  ['seminte', /^(bob|tahini|miso|falafel|fasole(?! verde)|linte|naut|mazare uscat|soia|tofu|tempeh|humus|nuc|migdal|alun|caju|fistic|arahid|seminte|chia|susan|bean|lentil|chickpea|hummus|nut|almond|hazelnut|cashew|pistachio|peanut|seed|walnut)/, '<path d="M12 3c4 0 7 4 7 9s-3 9-7 9-7-4-7-9 3-9 7-9z"/><path d="M12 7.5c-1.4 2.2-1.4 6.8 0 9"/>'],
-  ['farfurie', /^(mei|secara|germeni|teff|tapioca|grau|tarat|spelta|arpacas|amarant|gluten|millet|rye|wheat|bran|spelt|barley|amaranth|orez|paste|spaghet|taitei|macaroan|penne|fusilli|quinoa|cuscus|bulgur|hrisc|mamalig|malai|gris|rice|pasta|noodle|spaghetti|couscous|buckwheat|polenta)/, '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8.5 7.5c0-1.3.7-2.3 1.6-2.8M12.5 7.5c0-1.3.7-2.3 1.6-2.8"/>'],
-  ['paine', /^(focaccia|faina|pesmet|aluat|flour|breadcrumb|dough|paine|lipie|chifl|franzel|bagheta|covrig|cereal|ovaz|fulgi|musli|granola|toast|tortilla|biscotti|crackers|grisine|bread|oat|flake|cracker|wrap|bagel|bun|roll|rye)/, '<path d="M5.5 20.5v-9A3.5 3.5 0 0 1 4.5 4.6C6.5 3.3 9.2 3 12 3s5.5.3 7.5 1.6a3.5 3.5 0 0 1-1 6.9v9z"/>'],
-  ['fruct', /^(goji|jackfruit|castan|chestnut|rubarb|litchi|dude|papaya|kaki|cais|gutui|merisoar|coacaz|agris|carambol|guava|maracuja|cocos|rhubarb|lychee|mulberr|persimmon|quince|cranberr|currant|gooseberr|passion|coconut|mar\b|mere|para|pere|banan|portocal|mandarin|clementin|lamai|lime|grepfrut|capsun|zmeur|afin|mur|cires|visin|caise|piersic|nectarin|prun|struguri|pepene|kiwi|ananas|mango|rodie|smochin|curmal|stafid|fruct|avocado|apple|pear|banana|orange|lemon|berr|strawberr|raspberr|blueberr|cherr|apricot|peach|plum|grape|melon|watermelon|pineapple|fig|date|raisin|fruit)/, '<circle cx="12" cy="14" r="7"/><path d="M12 11V5a2 2 0 0 1 2-2h2v1a2 2 0 0 1-2 2h-2"/><path d="M10 10.5c1.3.7 2.7.7 4 0"/>'],
-  ['leguma', /^(dafin|chimen|cardamom|chimion|maghiran|piper|sofran|salvie|cimbru|tarhon|ienibahar|anason|busuioc|scortisoar|cuisoar|schinduf|oregano|rozmarin|wasabi|turmeric|capere|menta|condiment|herb|spice|basil|thyme|rosemary|mint|cinnamon|sparanghel|creson|cicoare|endiv|andive|gulie|brukva|radicchio|anghinar|bambus|papadie|topinambur|bame|fenicul|manioc|arpagic|coriandru|nasturel|igname|dovle|maslin|jicama|bob verde|pak choi|kimchi|nap|esalot|asparagus|watercress|chicory|kohlrabi|swede|artichoke|bamboo|dandelion|okra|fennel|cassava|chive|coriander|yam|pumpkin|squash|olive|shallot|turnip|rosi|castravet|ardei|ceap|usturoi|morcov|cartof|varz|conopid|broccoli|spanac|salat|dovlecel|vinete|ciuperc|fasole verde|mazare|sfecl|telin|praz|ridich|rucola|patrunjel|marar|ghimbir|porumb|legum|tomat|cucumber|pepper|onion|garlic|carrot|potato|cabbage|cauliflower|spinach|lettuce|mushroom|zucchini|courgette|aubergine|eggplant|beet|celery|leek|radish|rocket|arugula|corn|vegetable|kale)/, '<path d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15z"/><path d="M5 19l8-8"/>']
+  // Mâncăruri gătite
+  ['pizza', /^(pizza|focaccia)/, '<path d="M12 21 3.5 7a15 15 0 0 1 17 0z"/><path d="M5.6 10.4a11.5 11.5 0 0 1 12.8 0"/><circle cx="10.5" cy="13" r="1"/><circle cx="13.5" cy="16" r="1"/>'],
+  ['burger', /^(sandvi|burger|hamburger|sandwich|toast|kebab|shaorm|shawarm|wrap|burrito|tortilla cu)/, '<path d="M4 11a8 6 0 0 1 16 0z"/><path d="M3 14.5h18"/><path d="M4 18h16v.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9.5 7.5h.01M13 6.5h.01"/>'],
+  ['supa', /^(sup|ciorb|bors|toc[aă]n|sarmal|lasagn|risott|pilaf|musaca|mancare|gulas|papricas|soup|stew|curry|chili|dal|tagine|ratatouille)/, '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 10h20"/><path d="M9 6.5c0-1.2.6-2 1.5-2.5M13 6.5c0-1.2.6-2 1.5-2.5"/>'],
+  ['sos', /^(dressing|ketchup|mustar|pesto|otet|sos|maionez|mayonnaise|mustard|vinegar|sauce|salsa|bulion|pasta de (rosii|tomate))/, '<path d="M10 3h4v3l2 3v10.5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 19.5V9l2-3z"/><path d="M8 12h8"/>'],
+  // Băuturi
+  ['cafea', /^(espresso|cafea|ceai|cappuccino|latte|coffee|tea|cacao fierbinte|ciocolata calda)/, '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10.5h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3.5v2.5M12 3.5v2.5"/>'],
+  ['vin', /^(vin\b|vinul|bere|tarie|vodca|tuica|whisky|lichior|spirit|sampanie|wine|beer|cocktail)/, '<path d="M7 3h10v4.5a5 5 0 0 1-10 0z"/><path d="M7 7h10"/><path d="M12 12.5V20M8.5 20.5h7"/>'],
+  ['bautura', /^(apa|suc|limonad|smoothie|cola|bautur|lapte de (migdal|ovaz|soia|orez|cocos)|juice|drink|soda|water|shake)/, '<path d="M6 3h12l-1.6 16.6a1.5 1.5 0 0 1-1.5 1.4H9.1a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M6.5 8.5h11"/>'],
+  // Dulciuri
+  ['ciocolata', /^(ciocolat|cacao|chocolate|cocoa|praline|nutella)/, '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 9h12M6 15h12M12 3v18"/>'],
+  ['miere', /^(miere|gem|dulceat|sirop|melasa|honey|jam|syrup|molasses|marmelad)/, '<path d="M7 8h10v10a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"/><path d="M6.5 4.5h11V8h-11z"/><path d="M7 13h10"/>'],
+  ['inghetata', /^(inghetat|sorbet|gelato|ice cream|frozen)/, '<path d="M7 11h10l-5 10z"/><path d="M7 11a5 5 0 0 1 10 0"/>'],
+  ['dulce', /^(caramel|jeleu|bezea|bezele|halva|guma|budinc|popcorn|chips|stevia|marshmallow|pudding|gum|dulce|biscui|prajitur|tort|bomboan|napolitan|zahar|cozonac|croissant|baton|chec|clatit|gogo|cookie|cake|candy|sugar|wafer|muffin|pancake|candies)/, '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r=".9"/><circle cx="15" cy="10" r=".9"/><circle cx="10" cy="15" r=".9"/><circle cx="15.5" cy="15" r=".9"/>'],
+  // Lactate și ouă
+  ['branza', /^(provolone|gruyere|pecorino|roquefort|emmental|brie|camembert|branz|telemea|cascaval|mozzarel|parmez|feta|ricotta|mascarpone|halloumi|cheese|cottage|cheddar|gouda|edam|gorgonzola)/, '<path d="M3 18v-6.5l12-6 6 6V18z"/><path d="M3 11.5h18"/><circle cx="9" cy="15" r="1"/><circle cx="15.5" cy="14.5" r=".8"/>'],
+  ['ou', /^(ou\b|oua|omlet|albus|galbenus|egg|frittata|shakshuka|menemen)/, '<path d="M12 21c-4 0-6.5-2.8-6.5-6.5C5.5 9.5 8.5 3 12 3s6.5 6.5 6.5 11.5C18.5 18.2 16 21 12 21z"/>'],
+  ['iaurt', /^(iaurt|chefir|kefir|skyr|smantan|sana|lapte batut|zer|frisca|yog|cream|buttermilk|tzatziki)/, '<path d="M5 9h14l-1.3 10.2a2 2 0 0 1-2 1.8H8.3a2 2 0 0 1-2-1.8z"/><path d="M4 6h16v3H4z"/><path d="M8.5 14h7"/>'],
+  ['proteina', /^(proteina|whey|protein|cazeina|casein|izolat)/, '<rect x="6" y="8" width="12" height="13" rx="2.5"/><path d="M7.5 4h9v4h-9z"/><path d="M9 13h6M9 16.5h4"/>'],
+  ['lactat', /^(lapte|lactat|milk)/, '<path d="M8 2.5h8v3l2 3v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-12l2-3z"/><path d="M6 11.5h12"/>'],
+  // Pește și carne
+  ['creveti', /^(creveti|crab|homar|langust|scoic|midii|stridi|caracatit|calamar|sepie|fructe de mare|shrimp|prawn|lobster|oyster|mussel|clam|scallop|squid|octopus|seafood)/, '<path d="M16 4.5c-5.5 0-10 3.5-10 8.5a6 6 0 0 0 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6c-3 0-5 2.2-5 5"/><path d="M12 19l-2.5 2M12 19l.5 2.5"/><path d="M16 4.5 20 3M16 7.5l4 .5"/>'],
+  ['peste', /^(mahi|eglefin|stiuc|rechin|lutjan|sturion|surimi|calcan|merlan|tipar|halibut|chefal|lup de mare|haddock|eel|shark|sturgeon|tilapia|biban|salau|platica|pangasius|hamsi|ansoa|perch|pike|anchov|peste|somon|ton|sardin|macrou|pastrav|crap|cod|hering|scrumbi|stavrid|dorad|fish|salmon|tuna|mackerel|trout|sardine|sea bass|bream)/, '<path d="M2.5 12C5 8 9 6.5 13 7.5c2.5.6 4 2.5 4.5 4.5-.5 2-2 3.9-4.5 4.5-4 1-8-.5-10.5-4.5z"/><path d="M17.5 12l4-3.5v7z"/><circle cx="8" cy="11.2" r=".8"/>'],
+  ['mezeluri', /^(mezel|sangerete|bratwurst|lebar|toba|mortadel|carnat|carnati|carnaciori|sunca|salam|bacon|kaizer|pastram|parizer|crenvurst|mici|chorizo|prosciutto|sausage|ham|salami|hot dog)/, '<rect x="2.5" y="9" width="19" height="6" rx="3" transform="rotate(-35 12 12)"/><path d="M4.2 18.9 2.8 20.3M19.8 5.1l1.4-1.4"/><path d="M9.5 12.8l1.5 1.5M12.5 10.5 14 12"/>'],
+  ['pui', /^(pui|curcan|rata|gasca|prepelit|fazan|chicken|turkey|duck|goose|quail|pheasant|aripi)/, '<ellipse cx="14.5" cy="9.5" rx="6" ry="4.6" transform="rotate(-45 14.5 9.5)"/><path d="M10.6 13.4 6.8 17.2"/><circle cx="5" cy="17" r="1.7"/><circle cx="7" cy="19" r="1.7"/>'],
+  ['carne', /^(rosbif|iepure|vanat|cerb|caprioar|mistret|rinichi|inima|limba|organe|ficat|rabbit|venison|kidney|heart|tongue|offal|liver|vita|vitel|porc|miel|oaie|carne|snitel|chiftel|perisoar|muschi|ceafa|cotlet|antricot|beef|veal|pork|lamb|meat|steak|kofta)/, '<path d="M5 9.5C5 6 8.5 4 12.5 4S20 6.5 20 10.5c0 3-2 4.6-4 5.5s-3.5 4-7 4-5-2.7-5-5.6S5 12 5 9.5z"/><circle cx="14" cy="10" r="2"/>'],
+  // Grăsimi, nuci, leguminoase
+  ['nuci', /^(unt de (arahide|migdale|caju|alune|nuci)|nuc|migdal|alun|caju|fistic|arahid|pecan|macadamia|castan|peanut|almond|hazelnut|cashew|pistachio|walnut|nut|chestnut)/, '<path d="M5 10h14"/><path d="M5 10a7 4.5 0 0 1 14 0"/><path d="M6.5 10c0 5.5 2.8 8.8 5.5 10.5 2.7-1.7 5.5-5 5.5-10.5"/><path d="M12 5.5V3"/>'],
+  ['grasime', /^(ulei|untura|margarin|unt|oil|lard|butter|ghee)/, '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'],
+  ['tofu', /^(tofu|tempeh|seitan)/, '<path d="M4 8.5 12 4.5l8 4v7.5l-8 4-8-4z"/><path d="M4 8.5l8 4 8-4M12 12.5v7.5"/>'],
+  ['leguminoase', /^(bob|miso|falafel|fasole(?! verde)|linte|naut|mazare uscat|soia|edamame|humus|bean|lentil|chickpea|hummus|ful\b)/, '<path d="M4.5 18.5c2-1.2 3-3.2 4-6s3-6.2 8-8c2-.7 3.8.9 3.3 3C18.8 12 13.5 17.5 7.5 19.8c-1.9.7-3.6-.8-3-1.3z"/><circle cx="9.8" cy="15" r="1"/><circle cx="12.8" cy="11.5" r="1"/><circle cx="15.8" cy="8" r="1"/>'],
+  ['seminte', /^(tahini|seminte|chia|susan|in\b|seed|flax|sesame|sunflower|pumpkin seed)/, '<path d="M12 3c4 0 7 4 7 9s-3 9-7 9-7-4-7-9 3-9 7-9z"/><path d="M12 7.5c-1.4 2.2-1.4 6.8 0 9"/>'],
+  // Cereale și pâine
+  ['paste', /^(paste|spaghet|taitei|macaroan|penne|fusilli|tagliatel|gnocchi|ravioli|lasagna foi|noodle|pasta|spaghetti|ramen)/, '<path d="M3 13h18a9 7.5 0 0 1-18 0z"/><path d="M4.5 13c1-2.5 2-2.5 3 0s2 2.5 3 0 2-2.5 3 0 2 2.5 3 0"/><path d="M17.5 13V3M16 3v3a1.5 1.5 0 0 0 3 0V3"/>'],
+  ['cereale', /^(ovaz|fulgi|musli|muesli|granola|cereal|tarate|oat|bran|porridge|terci)/, '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M14.5 11 19.5 3"/><circle cx="8" cy="8.5" r=".8"/><circle cx="11" cy="7.5" r=".8"/><circle cx="9.5" cy="5.5" r=".8"/>'],
+  ['orez', /^(mei|germeni|teff|tapioca|grau|spelta|arpacas|orz|amarant|millet|wheat|spelt|barley|amaranth|orez|quinoa|cuscus|bulgur|hrisc|mamalig|malai|gris|rice|couscous|buckwheat|polenta|semolina)/, '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M6.5 11a5.5 4 0 0 1 11 0"/><path d="M10 8.5h.01M13 8h.01M11.5 6.5h.01"/>'],
+  ['paine', /^(faina|pesmet|aluat|flour|breadcrumb|dough|paine|lipie|chifl|franzel|bagheta|covrig|toast|tortilla|biscotti|crackers|grisine|rondele|bread|cracker|bagel|bun|roll|rye|pita)/, '<path d="M5.5 20.5v-9A3.5 3.5 0 0 1 4.5 4.6C6.5 3.3 9.2 3 12 3s5.5.3 7.5 1.6a3.5 3.5 0 0 1-1 6.9v9z"/>'],
+  // Fructe
+  ['citrice', /^(portocal|mandarin|clementin|lamai|lime|grepfrut|pomelo|orange|lemon|grapefruit|tangerine)/, '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><path d="M12 6v12M6 12h12M7.8 7.8l8.4 8.4M16.2 7.8l-8.4 8.4"/>'],
+  ['banana', /^(banan|banana|plantain)/, '<path d="M4.5 12.5c3.5 6 11 6.5 15-1.5.4-.9.5-2.2.2-3.5"/><path d="M4.5 12.5c4 2.5 9.5 1.5 13-3.5"/><path d="M19.7 7.5 20.5 4.5"/>'],
+  ['cirese', /^(cires|visin|capsun|zmeur|afin|mur\b|mure|coacaz|agris|merisoar|goji|cherr|strawberr|raspberr|blueberr|blackberr|cranberr|currant|gooseberr|berr|fructe de padure)/, '<circle cx="7.5" cy="17" r="3.5"/><circle cx="16.5" cy="16" r="3.5"/><path d="M7.5 13.5C9 9 12 5.8 17 4M16.5 12.5c-.5-3.5-1-6 .5-8.5"/><path d="M17 4c1.5-.5 3 0 3.5 1"/>'],
+  ['struguri', /^(strugur|stafid|grape|raisin)/, '<circle cx="9" cy="9.5" r="2.4"/><circle cx="14" cy="9.5" r="2.4"/><circle cx="11.5" cy="13.7" r="2.4"/><circle cx="16.5" cy="13.7" r="2.4"/><circle cx="14" cy="17.9" r="2.4"/><path d="M11.5 7.2 10.5 3"/>'],
+  ['pepene', /^(pepene|melon|watermelon|cantaloup)/, '<path d="M3 8a9 9 0 0 0 18 0z"/><path d="M5.6 8a6.4 6.4 0 0 0 12.8 0"/><path d="M10 11h.01M14 11h.01M12 13.5h.01"/>'],
+  ['avocado', /^(avocado)/, '<path d="M12 3c3 0 5 3.5 6 7.5S17 21 12 21s-7-4.5-6-10.5S9 3 12 3z"/><circle cx="12" cy="14" r="3"/>'],
+  ['fruct', /^(jackfruit|rubarb|litchi|dude|papaya|kaki|cais|gutui|carambol|guava|maracuja|cocos|rhubarb|lychee|mulberr|persimmon|quince|passion|coconut|mar\b|mere|para|pere|piersic|nectarin|prun|kiwi|ananas|mango|rodie|smochin|curmal|fruct|apple|pear|apricot|peach|plum|pineapple|fig|date|fruit)/, '<circle cx="12" cy="14" r="7"/><path d="M12 11V5a2 2 0 0 1 2-2h2v1a2 2 0 0 1-2 2h-2"/><path d="M10 10.5c1.3.7 2.7.7 4 0"/>'],
+  // Legume
+  ['morcov', /^(morcov|pastarnac|patrunjel radacina|radacina de patrunjel|carrot|parsnip)/, '<path d="M15 9c-1.6-1.6-4-1.5-5.5 0L3.6 19.2c-.4.8.4 1.6 1.2 1.2L15 14.5c1.5-1.5 1.6-3.9 0-5.5z"/><path d="M15 9l1.5-5M15 9l5-1.5M15 9l3.5-3.5"/><path d="M8.5 12.5l1.5 1.5M6.2 15.3l1.2 1.2"/>'],
+  ['rosii', /^(rosi|tomat|tomato)/, '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 6 9.5 4.5M12 6l2.5-1.5M12 6 8.5 7.2M12 6l3.5 1.2M12 6V3"/>'],
+  ['ardei', /^(ardei|chili|jalapeno|pepper|paprika)/, '<path d="M7 9.5c-1.5 2-1.5 6 0 8.5 1.3 2.2 3.5 2.5 5 1.5 1.5 1 3.7.7 5-1.5 1.5-2.5 1.5-6.5 0-8.5-1.3-1.7-3.3-2-5-1-1.7-1-3.7-.7-5 1z"/><path d="M12 8.5V6c0-1.2.8-2.2 2-2.5"/>'],
+  ['ciuperci', /^(ciuperc|champignon|pleurot|shiitake|mushroom|portobello)/, '<path d="M3.5 12a8.5 7 0 0 1 17 0z"/><path d="M9 12v6a3 3 0 0 0 6 0v-6"/>'],
+  ['ceapa', /^(ceap|usturoi|praz|arpagic|esalot|onion|garlic|leek|shallot|chive)/, '<path d="M12 4.5c-1 3-7 5-7 9.8a7 7 0 0 0 14 0c0-4.8-6-6.8-7-9.8z"/><path d="M12 4.5V2.5"/><path d="M9.8 20.6c-1.6-1.9-2.2-4.4-1.6-7M14.2 20.6c1.6-1.9 2.2-4.4 1.6-7"/>'],
+  ['cartof', /^(cartof|batat|potato|sweet potato|yam|igname|manioc|cassava|topinambur)/, '<path d="M6 7.5c2-3 7-4 11-2.2s4.4 7 1.3 11-9 5-12 1.8-2.3-7.6-.3-10.6z"/><path d="M10 10h.01M14 13h.01M10 15.5h.01"/>'],
+  ['broccoli', /^(broccoli|conopid|varza de bruxelles|cauliflower|brussels)/, '<path d="M9.8 21h4.4l-.9-6.8h-2.6z"/><path d="M7 14.2a3 3 0 0 1-.6-5.9A3.5 3.5 0 0 1 12 5a3.5 3.5 0 0 1 5.6 3.3 3 3 0 0 1-.6 5.9z"/>'],
+  ['porumb', /^(porumb|corn|popcorn)/, '<path d="M12 3c2.5 0 3.5 3.5 3.5 7.5S14.5 17 12 17s-3.5-2.5-3.5-6.5S9.5 3 12 3z"/><path d="M8.7 8h6.6M8.6 11.5h6.8M12 3.5v13"/><path d="M12 21c-2.2-1-5-4-5-9M12 21c2.2-1 5-4 5-9"/>'],
+  ['frunze', /^(salat|spanac|rucola|kale|varz|lobod|stevi|cicoare|endiv|andive|radicchio|creson|nasturel|papadie|pak choi|kimchi|lettuce|spinach|rocket|arugula|cabbage|chard|watercress|chicory|endive|greens)/, '<path d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15z"/><path d="M5 19l8-8"/>'],
+  ['ierburi', /^(dafin|chimen|cardamom|chimion|maghiran|piper|sofran|salvie|cimbru|tarhon|ienibahar|anason|busuioc|scortisoar|cuisoar|schinduf|oregano|rozmarin|wasabi|turmeric|capere|menta|condiment|patrunjel|marar|coriandru|leustean|ghimbir|sare|vanilie|nucsoara|boia|curry pudra|herb|spice|basil|thyme|rosemary|mint|cinnamon|parsley|dill|ginger|salt|pepper powder)/, '<path d="M12 21V8"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5zM12 10.5c3 0 5-2 5-5-3 0-5 2-5 5zM12 17c3 0 5-2 5-5-3 0-5 2-5 5z"/>'],
+  ['leguma', /^(sparanghel|gulie|brukva|anghinar|bambus|bame|fenicul|dovle|maslin|jicama|bob verde|nap|castravet|dovlecel|vinete|fasole verde|mazare|sfecl|telin|ridich|legum|asparagus|kohlrabi|swede|artichoke|bamboo|okra|fennel|pumpkin|squash|olive|turnip|cucumber|zucchini|courgette|aubergine|eggplant|beet|celery|radish|vegetable|green bean|pea)/, '<path d="M14.5 7.5c3 1.7 4.2 5.3 2.6 9-1.7 3.8-6.2 5-9.3 3.3s-3.2-6.3.3-9.2c1.6-1.3 3.4-2.5 6.4-3.1z"/><path d="M14.5 7.5c.4-1.6 1.5-3 3.2-3.8M12.4 8.2c1.2-.8 2.6-.9 3.7-.2"/>']
 ];
 const ICONITA_ALIMENT_IMPLICITA = '<path d="M7 3v7.5a2 2 0 0 0 2 2V21"/><path d="M5 3v5.5a2 2 0 0 0 2 2M9 3v5.5a2 2 0 0 1-2 2"/><path d="M17 21V3c-2 1-3.5 4-3.5 8.5H17"/>';
 
@@ -7159,7 +7208,7 @@ function observaMaiMulteOff() {
   observatorMaiMulte = observatorMaiMulte || new IntersectionObserver(intrari => intrari.forEach(x => {
     if (x.isIntersecting) { observatorMaiMulte.unobserve(x.target); incarcaMaiMulteOff(x.target.dataset.cheie); }
   }), { rootMargin: '300px' });
-  document.querySelectorAll('.cauta-mai-multe:not([data-observat])').forEach(el => { el.dataset.observat = '1'; observatorMaiMulte.observe(el); });
+  document.querySelectorAll('.cauta-mai-multe[data-cheie]:not([data-observat])').forEach(el => { el.dataset.observat = '1'; observatorMaiMulte.observe(el); });
 }
 
 async function incarcaMaiMulteOff(cheie) {
@@ -9935,8 +9984,8 @@ function inapoiPlanuriAlim() {
 
 const ICONITE_PLAN_ALIM = {
   nou: '<path d="M12 5v14M5 12h14"/>',
-  // Plan nou = generat din bibliotecă: bagheta (steluțele „ai” sunt ale importului cu AI)
-  genereaza: '<path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5"/>',
+  // Plan nou = generat din bibliotecă: farfuria cu furculiță și cuțit (steluțele „ai” sunt ale importului cu AI)
+  genereaza: '<circle cx="12.5" cy="12" r="4.8"/><path d="M3.5 3v4.5a2 2 0 0 0 4 0V3M5.5 3v18M20.5 21V3c-1.7 1-2.8 3.2-2.8 6v3h2.8"/>',
   importa: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>',
   gol: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
   // Ecranul Importă: fișier urcat, ChatGPT (bulă de chat), Claude (asterisc), Gemini (steluța în 4 colțuri), lipire (clipboard)
@@ -10048,11 +10097,18 @@ function planNouAlim() {
   planAlim.plan = planAlimGol();
   planAlim.cautare = null;
   planAlim.vedere = 'editor';
+  planAlim.prefUI = {};
   randeazaPlanAlim();
   planAlim.reper = starePlanAlim();
   elPlanAlim().scrollTop = 0;
-  // Biblioteca se încarcă de acum, ca „Din bibliotecă” să se deschidă imediat
+  // Biblioteca și baza de alimente se încarcă de acum, ca „Din bibliotecă” și căutarea de la Preferă să răspundă imediat
   incarcaBibliotecaAlim().catch(() => {});
+  incarcaBazaPreferintePlan();
+}
+
+// Baza de alimente pentru căutarea de la Preferă (ca în Plan nou); se cere o singură dată pe sesiune
+function incarcaBazaPreferintePlan() {
+  if (!planAlim.baza) toateAlimenteleBaza().then(b => { planAlim.baza = b; }).catch(() => {});
 }
 
 function deschidePlanAlim(id) {
@@ -10061,6 +10117,8 @@ function deschidePlanAlim(id) {
   planAlim.plan = JSON.parse(JSON.stringify({ id: p.id, client_id: p.client_id, titlu: p.titlu, continut: p.continut }));
   planAlim.cautare = null;
   planAlim.vedere = 'editor';
+  planAlim.prefUI = {};
+  incarcaBazaPreferintePlan();
   randeazaPlanAlim();
   planAlim.reper = starePlanAlim();
   incarcaAdaptivPlan(p.client_id);
@@ -10275,7 +10333,7 @@ function schimbaProfilGen(camp, valoare) {
 }
 
 function comutaAlimentGen(k, tip) {
-  const g = planAlim.gen, lista = tip === 'prefera' ? (g.prefera = g.prefera || []) : g.nu, alta = tip === 'prefera' ? g.nu : (g.prefera || []);
+  const g = prefPlan(), lista = tip === 'prefera' ? (g.prefera = g.prefera || []) : g.nu, alta = tip === 'prefera' ? g.nu : (g.prefera || []);
   const i = lista.indexOf(k);
   if (i >= 0) lista.splice(i, 1); else { lista.push(k); if (alta.includes(k)) alta.splice(alta.indexOf(k), 1); }
   randeazaPlanAlim();
@@ -10365,57 +10423,24 @@ function htmlProfilCampuri(pr, fn, cuDieta) {
     ${dinDieta ? `<div class="acasa-antrenament-detalii">${tr(`${dinDieta[1]}, din tipul de alimentație`, `${dinDieta[2]}, from the diet type`)}</div>` : ''}`;
 }
 
+// Pastila de alegere (Plan nou, preferințele planului)
+function pastilaPlan(activ, onclick, et) {
+  return `<button type="button" class="antr-pers-activitate${activ ? ' activ' : ''}" onclick="${onclick}">${et}</button>`;
+}
+
 function htmlGenereazaPlanAlim() {
-  const g = planAlim.gen, bib = planAlim.biblioteca, tj = g.dinJurnal && tinteDinJurnalPlan(g.client_id, g.profil), rez = tj || tinteDinProfil(g.profil), tR = rez && tinteRepausDin(rez);
-  const restr = restrictiiPlan(g.client_id, g);
-  const pastila = (activ, onclick, et) => `<button type="button" class="antr-pers-activitate${activ ? ' activ' : ''}" onclick="${onclick}">${et}</button>`;
+  const g = planAlim.gen, tj = g.dinJurnal && tinteDinJurnalPlan(g.client_id, g.profil), rez = tj || tinteDinProfil(g.profil), tR = rez && tinteRepausDin(rez);
+  const pastila = pastilaPlan;
   const comutator = (camp, et, sub) => `<label class="setare-notificare"><span><b>${et}</b><small>${sub}</small></span>
     <input type="checkbox" class="comutator" ${g[camp] ? 'checked' : ''} onchange="planAlim.gen.${camp} = this.checked"></label>`;
-  // Ce mănâncă: două rânduri pliate, ca în editor. Alimentele se caută și se ating (nu un zid de pastile) sau se lipește lista clientului
-  const alim = bib ? alimenteBiblioteca(bib) : new Map();
-  const x = et => escAttr(et) + ' ×';
-  const alese = (lista, tip) => (lista || []).filter(k => alim.has(k)).map(k => pastila(true, `comutaAlimentGen('${escAttr(k)}', '${tip}')`, x(alim.get(k).nume)));
-  // Cuvintele scoase din lista lipită („porc”) acoperă toate alimentele cu ele; se scot tot cu ×
-  const mare = w => w[0].toUpperCase() + w.slice(1);
-  const cuvinteNu = (g.restrictii || []).map(id => { const r = RESTRICTII_ALIMENTARE.find(o => o.id === id); return pastila(true, `stergeRestrictieGen('${id}')`, x(r ? tr(r.ro, r.en) : id)); })
-    .concat((g.nota ? g.nota.split(', ') : []).map(w => pastila(true, `stergeCuvantNuGen('${escAttr(w)}')`, x(mare(w)))));
-  const pastile = arr => arr.length ? `<div class="antr-pers-activitati plan-alim-alimente">${arr.join('')}</div>` : '';
-  // × apare cât e ceva scris (CSS, :placeholder-shown) și golește căutarea
-  const cauta = (tip, camp, ph) => `<div class="plan-alim-cauta-camp"><input type="text" enterkeyhint="search" class="plan-ex-input plan-alim-cauta" value="${escAttr(g[camp] || '')}" placeholder="${bib ? ph : tr('Se încarcă biblioteca...', 'Loading the library...')}" ${bib ? '' : 'disabled'}
-      oninput="planAlim.gen.${camp} = this.value; document.getElementById('genRezultate_${tip}').innerHTML = htmlRezultateGen('${tip}')">
-      <button type="button" class="plan-alim-cauta-x" aria-label="${tr('Golește', 'Clear')}" onclick="planAlim.gen.${camp} = ''; randeazaPlanAlim()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="genRezultate_${tip}" class="antr-pers-activitati plan-alim-alimente">${htmlRezultateGen(tip)}</div>`;
-  // Lista lipită: se analizează, apoi se vede ce a înțeles (atingerea mută o pastilă) și se aplică
-  const a = g.analiza, pastileAnaliza = (tip, arr, eticheta) => arr.map((v, i) => pastila(tip !== 'necunoscute', `mutaAnalizaGen('${tip}', ${i})`, escAttr(eticheta(v))));
-  const grupa = (et, arr) => arr.length ? `<div class="checkin-eticheta">${et}</div><div class="antr-pers-activitati plan-alim-alimente">${arr.join('')}</div>` : '';
-  const lipire = a ? `<div class="acasa-antrenament-detalii">${tr('Atinge o pastilă ca s-o muți: Preferă → Nu mănâncă → scoasă.', 'Tap a pill to move it: Prefers → Doesn’t eat → removed.')}</div>
-      ${grupa(tr('Preferă', 'Prefers'), pastileAnaliza('prefera', a.prefera, k => (alim.get(k) || {}).nume || k))}
-      ${grupa(tr('Nu mănâncă', 'Doesn’t eat'), pastileAnaliza('restrictii', a.restrictii, id => { const r = RESTRICTII_ALIMENTARE.find(o => o.id === id); return r ? tr(r.ro, r.en) : id; }).concat(pastileAnaliza('nu', a.nu, mare)))}
-      ${grupa(tr('Preferă, din baza de alimente', 'Prefers, from the food database'), pastileAnaliza('baza', a.preferaBaza, x => x))}
-      ${a.necunoscute.length ? `<div class="checkin-eticheta">${tr('Nu le-am recunoscut', 'Not recognised')}</div>
-        <div class="acasa-antrenament-detalii">${tr('Alege ce înseamnă. Ce lași așa rămâne notat în plan și ajunge în promptul AI.', 'Pick what it means. What you leave stays noted in the plan and goes into the AI prompt.')}</div>
-        ${a.necunoscute.map((w, i) => `<div class="plan-alim-necunoscut"><b>${escAttr(mare(w))}</b><div class="antr-pers-activitati plan-alim-alimente">
-          ${a.sugestii[i] ? pastila(false, `mutaAnalizaGen('sugestie', ${i})`, escAttr(tr('Preferă', 'Prefers') + ': ' + a.sugestii[i])) : ''}
-          ${pastila(false, `mutaAnalizaGen('necunoscute', ${i})`, tr('Nu mănâncă', 'Doesn’t eat'))}</div></div>`).join('')}` : ''}
-      ${a.mese.length ? `<div class="checkin-eticheta">${tr('Mese obișnuite', 'Usual meals')}</div><div class="acasa-antrenament-detalii">${escAttr(a.mese.map(mare).join(' · '))}</div>` : ''}
-      <div class="plan-alim-lipeste-act"><button type="button" class="btn" onclick="aplicaAnalizaGen(true)">${tr('Aplică', 'Apply')}</button>
-        <button type="button" class="btn btn-clear" onclick="aplicaAnalizaGen(false)">${tr('Anulează', 'Cancel')}</button></div>`
-    : `<textarea id="genLipeste" class="plan-ex-textarea plan-alim-lipeste" rows="5" maxlength="4000" placeholder="${tr('Lipește ce ți-a scris clientul', 'Paste what the client wrote')}"></textarea>
-      <div class="plan-alim-lipeste-act"><button type="button" class="btn" onclick="analizeazaListaGen()">${tr('Analizează', 'Analyse')}</button></div>`;
-  const continutPref = {
-    genLipire: lipire,
-    genDieta: htmlDietaGen(g, pastila),
-    genLista: pastile(alese(g.prefera, 'prefera').concat((g.preferaBaza || []).map((n, i) => pastila(true, `stergeListaGen('preferaBaza', ${i})`, x(n)))))
-      + ((g.neintelese || []).length ? `<div class="checkin-eticheta">${tr('Notate', 'Noted')}</div>${pastile((g.neintelese || []).map((w, i) => pastila(false, `stergeListaGen('neintelese', ${i})`, x(mare(w)))))}` : '')
-      + cauta('prefera', 'cautaPref', tr('Caută un aliment preferat', 'Search a favourite food')),
-    genNu: pastile(alese(g.nu, 'nu').concat(cuvinteNu)) + cauta('nu', 'cautaNu', tr('Caută un aliment de scos', 'Search a food to leave out')),
+  const continutPref = Object.assign(htmlPreferintePlan(pastila), {
     genStructura: `<div class="checkin-eticheta">${tr('Mese pe zi', 'Meals a day')}</div>
       <div class="antr-pers-activitati">${[2, 3, 4, 5, 6].map(n => pastila(g.nrMese === n, `planAlim.gen.nrMese = ${n}; randeazaPlanAlim()`, n)).join('')}</div>
       <div class="checkin-eticheta">${tr('Variante la fiecare masă', 'Options per meal')}</div>
       <div class="antr-pers-activitati">${[2, 3, 4, 5, 7].map(n => pastila(g.nrVar === n, `planAlim.gen.nrVar = ${n}; randeazaPlanAlim()`, n)).join('')}</div>
       ${comutator('repaus', tr('Zile fără antrenament', 'Rest days'), tr('Gramaje mai mici la carbohidrați în zilele fără antrenament', 'Smaller carb amounts on rest days'))}
       ${comutator('tranzit', tr('Variante pentru tranzit', 'On-the-go options'), tr('Ce cumpără din supermarket când e plecat', 'What to buy at the supermarket when away'))}`
-  };
+  });
   const sectiunePref = (cod, titlu, desc) => randSectiunePlan(cod, titlu, desc) + (planAlim.sectiune === cod ? `<div class="plan-alim-sectiune-continut obiectiv-form">${continutPref[cod]}</div>` : '');
   return `${titluPlanAlim(tr('Plan nou', 'New plan'))}
     <div class="lista-sticla plan-alim-sticla obiectiv-form">
@@ -10445,51 +10470,112 @@ function htmlGenereazaPlanAlim() {
     </div>`;
 }
 
+// Preferințele (tip de alimentație, lista lipită, Preferă, Nu mănâncă): aceleași secțiuni în Plan nou și în plan (Plan gol,
+//   editorul). În Plan nou se scriu în planAlim.gen, în plan în continut.preferinte (salvate cu el; prefPlan); căutarea și
+//   lista lipită de analizat țin doar de ecran (uiPrefPlan), ca un plan doar răsfoit să nu pară modificat
+function prefPlan() {
+  if (planAlim.vedere === 'genereaza') return planAlim.gen;
+  const c = planAlim.plan.continut;
+  c.preferinte = c.preferinte || { tranzit: true };
+  c.preferinte.nu = c.preferinte.nu || [];
+  return c.preferinte;
+}
+
+function uiPrefPlan() {
+  return planAlim.vedere === 'genereaza' ? planAlim.gen : (planAlim.prefUI = planAlim.prefUI || {});
+}
+
+function htmlPreferintePlan(pastila) {
+  const g = prefPlan(), ui = uiPrefPlan(), bib = planAlim.biblioteca;
+  // Ce mănâncă: două rânduri pliate, ca în editor. Alimentele se caută și se ating (nu un zid de pastile) sau se lipește lista clientului
+  const alim = bib ? alimenteBiblioteca(bib) : new Map();
+  // Ce e ales: eticheta cu iconița alimentului (nu și la restricții), numele și × într-un cerc; atingerea o scoate
+  const ales = (onclick, et, faraIconita) => `<button type="button" class="aliment-ales" onclick="${onclick}" aria-label="${tr('Scoate', 'Remove')} ${escAttr(et)}">${faraIconita ? '' : `<svg class="aliment-ales-ic" viewBox="0 0 24 24" aria-hidden="true">${iconitaAliment(et)}</svg>`}<span>${escAttr(et)}</span><svg class="aliment-ales-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l8 8M16 8l-8 8"/></svg></button>`;
+  const alese = (lista, tip) => (lista || []).filter(k => alim.has(k)).map(k => ales(`comutaAlimentGen('${escAttr(k)}', '${tip}')`, alim.get(k).nume));
+  // Cuvintele scoase din lista lipită („porc”) acoperă toate alimentele cu ele; se scot tot cu ×
+  const mare = w => w[0].toUpperCase() + w.slice(1);
+  const cuvinteNu = (g.restrictii || []).map(id => { const r = RESTRICTII_ALIMENTARE.find(o => o.id === id); return ales(`stergeRestrictieGen('${id}')`, r ? tr(r.ro, r.en) : id, true); })
+    .concat((g.nota ? g.nota.split(', ') : []).map(w => ales(`stergeCuvantNuGen('${escAttr(w)}')`, mare(w))));
+  const pastile = arr => arr.length ? `<div class="antr-pers-activitati plan-alim-alimente">${arr.join('')}</div>` : '';
+  // × apare cât e ceva scris (CSS, :placeholder-shown) și golește căutarea
+  const cauta = (tip, camp, ph) => `<div class="plan-alim-cauta-camp"><input type="text" enterkeyhint="search" class="plan-ex-input plan-alim-cauta" value="${escAttr(ui[camp] || '')}" placeholder="${bib ? ph : tr('Se încarcă biblioteca...', 'Loading the library...')}" ${bib ? '' : 'disabled'}
+      oninput="uiPrefPlan().${camp} = this.value; document.getElementById('genRezultate_${tip}').innerHTML = htmlRezultateGen('${tip}')">
+      <button type="button" class="plan-alim-cauta-x" aria-label="${tr('Golește', 'Clear')}" onclick="uiPrefPlan().${camp} = ''; randeazaPlanAlim()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="genRezultate_${tip}" class="plan-alim-alimente">${htmlRezultateGen(tip)}</div>`;
+  // Lista lipită: se analizează, apoi se vede ce a înțeles (atingerea mută o pastilă) și se aplică
+  const a = ui.analiza, pastileAnaliza = (tip, arr, eticheta) => arr.map((v, i) => pastila(tip !== 'necunoscute', `mutaAnalizaGen('${tip}', ${i})`, escAttr(eticheta(v))));
+  const grupa = (et, arr) => arr.length ? `<div class="checkin-eticheta">${et}</div><div class="antr-pers-activitati plan-alim-alimente">${arr.join('')}</div>` : '';
+  const lipire = a ? `<div class="acasa-antrenament-detalii">${tr('Atinge o pastilă ca s-o muți: Preferă → Nu mănâncă → scoasă.', 'Tap a pill to move it: Prefers → Doesn’t eat → removed.')}</div>
+      ${grupa(tr('Preferă', 'Prefers'), pastileAnaliza('prefera', a.prefera, k => (alim.get(k) || {}).nume || k))}
+      ${grupa(tr('Nu mănâncă', 'Doesn’t eat'), pastileAnaliza('restrictii', a.restrictii, id => { const r = RESTRICTII_ALIMENTARE.find(o => o.id === id); return r ? tr(r.ro, r.en) : id; }).concat(pastileAnaliza('nu', a.nu, mare)))}
+      ${grupa(tr('Preferă, din baza de alimente', 'Prefers, from the food database'), pastileAnaliza('baza', a.preferaBaza, x => x))}
+      ${a.necunoscute.length ? `<div class="checkin-eticheta">${tr('Nu le-am recunoscut', 'Not recognised')}</div>
+        <div class="acasa-antrenament-detalii">${tr('Alege ce înseamnă. Ce lași așa rămâne notat în plan și ajunge în promptul AI.', 'Pick what it means. What you leave stays noted in the plan and goes into the AI prompt.')}</div>
+        ${a.necunoscute.map((w, i) => `<div class="plan-alim-necunoscut"><b>${escAttr(mare(w))}</b><div class="antr-pers-activitati plan-alim-alimente">
+          ${a.sugestii[i] ? pastila(false, `mutaAnalizaGen('sugestie', ${i})`, escAttr(tr('Preferă', 'Prefers') + ': ' + a.sugestii[i])) : ''}
+          ${pastila(false, `mutaAnalizaGen('necunoscute', ${i})`, tr('Nu mănâncă', 'Doesn’t eat'))}</div></div>`).join('')}` : ''}
+      ${a.mese.length ? `<div class="checkin-eticheta">${tr('Mese obișnuite', 'Usual meals')}</div><div class="acasa-antrenament-detalii">${escAttr(a.mese.map(mare).join(' · '))}</div>` : ''}
+      <div class="plan-alim-lipeste-act"><button type="button" class="btn" onclick="aplicaAnalizaGen(true)">${tr('Aplică', 'Apply')}</button>
+        <button type="button" class="btn btn-clear" onclick="aplicaAnalizaGen(false)">${tr('Anulează', 'Cancel')}</button></div>`
+    : `<textarea id="genLipeste" class="plan-ex-textarea plan-alim-lipeste" rows="5" maxlength="4000" placeholder="${tr('Lipește ce ți-a scris clientul', 'Paste what the client wrote')}"></textarea>
+      <div class="plan-alim-lipeste-act"><button type="button" class="btn" onclick="analizeazaListaGen()">${tr('Analizează', 'Analyse')}</button></div>`;
+  return {
+    genLipire: lipire,
+    genDieta: htmlDietaGen(g, pastila),
+    genLista: pastile(alese(g.prefera, 'prefera').concat((g.preferaBaza || []).map((n, i) => ales(`stergeListaGen('preferaBaza', ${i})`, n))))
+      + ((g.neintelese || []).length ? `<div class="checkin-eticheta">${tr('Notate', 'Noted')}</div>${pastile((g.neintelese || []).map((w, i) => ales(`stergeListaGen('neintelese', ${i})`, mare(w))))}` : '')
+      + cauta('prefera', 'cautaPref', tr('Caută un aliment preferat', 'Search a favourite food')),
+    genNu: pastile(alese(g.nu, 'nu').concat(cuvinteNu)) + cauta('nu', 'cautaNu', tr('Caută un aliment de scos', 'Search a food to leave out'))
+  };
+}
+
 // Rezultatele căutării la „Preferă” / „Nu mănâncă”: alimentele din bibliotecă încă nealese, după cuvântul scris.
 //   La „Preferă” urmează alimentele din baza de alimente (ex. „Lapte 3,5%”, „Iaurt cu fructe”) și, la urmă, textul scris ca notă
 function htmlRezultateGen(tip) {
-  const g = planAlim.gen, scris0 = String((tip === 'nu' ? g.cautaNu : g.cautaPref) || '').trim(), q = faraDiacritice(scris0.toLowerCase());
+  const g = prefPlan(), ui = uiPrefPlan(), scris0 = String((tip === 'nu' ? ui.cautaNu : ui.cautaPref) || '').trim(), q = faraDiacritice(scris0.toLowerCase());
   if (!q || !planAlim.biblioteca) return '';
   const gasite = [...alimenteBiblioteca(planAlim.biblioteca).entries()]
     // De la începutul unui cuvânt („ou” nu e „macrou”); cu mai multe cuvinte, oriunde în nume
     .filter(([k, a]) => { const n = faraDiacritice(a.nume === a.ro ? a.nume : `${a.nume} ${a.ro}`); return !g.nu.includes(k) && !(g.prefera || []).includes(k) && (q.includes(' ') ? n.includes(q) : n.split(/[^a-z0-9%]+/).some(w => w.startsWith(q))); })
     .sort((a, b) => a[1].nume.localeCompare(b[1].nume)).slice(0, 12);
-  const scris = escAttr(scris0);
-  const buton = (onclick, et) => `<button type="button" class="antr-pers-activitate" onclick="${onclick}">${et}</button>`;
-  const dinRetete = gasite.map(([k, a]) => buton(`comutaAlimentGen('${escAttr(k)}', '${tip}')`, escAttr(a.nume))).join('');
-  if (tip === 'nu') return dinRetete || buton('adaugaCuvantNuGen()', `+ ${tr('Scoate', 'Leave out')} „${scris}”`);
+  // Ca la Verifică produs: rânduri cu iconița alimentului, numele și, dedesubt, de unde vine sau caloriile, într-o listă de sticlă
+  const rand = (onclick, nume, detalii) => `<button type="button" class="verifica-rand" onclick="${onclick}">${htmlImagineProdus('', 'mica', nume)}
+      <span class="verifica-rand-text"><b>${escAttr(nume)}</b><small>${detalii}</small></span><span class="drawer-nav-arrow">+</span></button>`;
+  const lista = randuri => randuri ? `<div class="lista-sticla">${randuri}</div>` : '';
+  const dinRetete = gasite.map(([k, a]) => rand(`comutaAlimentGen('${escAttr(k)}', '${tip}')`, a.nume, tr('Din rețetele bibliotecii', 'From the library recipes'))).join('');
+  if (tip === 'nu') return lista(dinRetete || rand('adaugaCuvantNuGen()', scris0, tr('Scoate tot ce conține cuvântul', 'Leave out everything with this word')));
   // Baza de alimente: toate potrivirile, ordonate ca la orice căutare (scorCautare); primele 12, restul la „Mai multe”
   const c = cuvinteCautare(scris0), cuvinte = c.litere;
   const deja = new Set(gasite.map(([, a]) => faraDiacritice(a.nume)).concat((g.preferaBaza || []).map(n => faraDiacritice(n))));
   const baza = cuvinte.length ? (planAlim.baza || []).filter(a => cuvinte.every(x => a.cuvinte.some(w => w.startsWith(x)))).map(a => produsBaza(a.r))
     .filter(p => !deja.has(faraDiacritice(p.nume))).map(p => [scorCautare(c, p.nume), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : [];
-  g.rezBaza = baza.map(p => p.nume);
-  const vizibile = g.bazaToate === q ? baza : baza.slice(0, 12);
-  return dinRetete + vizibile.map((p, k) => buton(`adaugaBazaPrefGen(${k})`, escAttr(p.nume))).join('')
-    + (baza.length > vizibile.length ? buton(`arataToataBazaPrefGen()`, `${tr('Mai multe', 'More')} (${baza.length - vizibile.length})`) : '')
-    + (scris0.length >= 3 ? buton('adaugaNotaPrefGen()', `+ ${tr('Notează', 'Note')} „${scris}”`) : '');
+  ui.rezBaza = baza.map(p => p.nume);
+  const vizibile = ui.bazaToate === q ? baza : baza.slice(0, 12);
+  return lista(dinRetete + vizibile.map((p, k) => rand(`adaugaBazaPrefGen(${k})`, p.nume, `${Math.round(p.kcal)} kcal ${tr('la 100 g', 'per 100 g')}`)).join('')
+    + (scris0.length >= 3 ? rand('adaugaNotaPrefGen()', scris0, tr('Notează așa cum e scris', 'Note it as written')) : ''))
+    + (baza.length > vizibile.length ? `<button type="button" class="cauta-mai-multe" onclick="arataToataBazaPrefGen()">${tr('Mai multe', 'More')} (${baza.length - vizibile.length})</button>` : '');
 }
 
 function arataToataBazaPrefGen() {
-  const g = planAlim.gen;
-  g.bazaToate = faraDiacritice(String(g.cautaPref || '').trim().toLowerCase());
+  const ui = uiPrefPlan();
+  ui.bazaToate = faraDiacritice(String(ui.cautaPref || '').trim().toLowerCase());
   randeazaPlanAlim();
 }
 
 function adaugaBazaPrefGen(k) {
-  const g = planAlim.gen, nume = (g.rezBaza || [])[k];
+  const g = prefPlan(), ui = uiPrefPlan(), nume = (ui.rezBaza || [])[k];
   if (!nume) return;
   g.preferaBaza = [...new Set((g.preferaBaza || []).concat(nume))];
-  g.cautaPref = '';
+  ui.cautaPref = '';
   randeazaPlanAlim();
 }
 
 // Ce nu e nici în rețete, nici în baza de alimente („lapte 3,8%”) rămâne notat în plan și ajunge în promptul AI
 function adaugaNotaPrefGen() {
-  const g = planAlim.gen, w = String(g.cautaPref || '').trim().slice(0, 60);
+  const g = prefPlan(), ui = uiPrefPlan(), w = String(ui.cautaPref || '').trim().slice(0, 60);
   if (w.length < 3) return;
   g.neintelese = [...new Set((g.neintelese || []).concat(w))];
-  g.cautaPref = '';
+  ui.cautaPref = '';
   randeazaPlanAlim();
 }
 
@@ -10651,18 +10737,18 @@ async function analizaListaCuBaza(text) {
 }
 
 async function analizeazaListaGen() {
-  const g = planAlim.gen, text = String((document.getElementById('genLipeste') || {}).value || '').trim();
+  const g = prefPlan(), text = String((document.getElementById('genLipeste') || {}).value || '').trim();
   if (!text) return showToast(tr('Lipește întâi lista.', 'Paste the list first.'), 'error');
   g.lista = text;
   const a = await analizaListaCuBaza(text);
   a.preferaBaza = [];
-  g.analiza = a;
+  uiPrefPlan().analiza = a;
   randeazaPlanAlim();
 }
 
 // O pastilă din previzualizare: preferat ↔ de scos; necunoscutul trece la „de scos”
 function mutaAnalizaGen(tip, i) {
-  const a = planAlim.gen.analiza, alim = alimenteBiblioteca(planAlim.biblioteca || []);
+  const a = uiPrefPlan().analiza, alim = alimenteBiblioteca(planAlim.biblioteca || []);
   if (tip === 'prefera') { const [k] = a.prefera.splice(i, 1); a.nu.push(faraDiacritice((alim.get(k) || {}).ro || k).toLowerCase()); }
   else if (tip === 'nu') a.nu.splice(i, 1);
   else if (tip === 'restrictii') a.restrictii.splice(i, 1);
@@ -10675,8 +10761,8 @@ function mutaAnalizaGen(tip, i) {
 }
 
 function aplicaAnalizaGen(aplica) {
-  const g = planAlim.gen, a = g.analiza;
-  g.analiza = null;
+  const g = prefPlan(), ui = uiPrefPlan(), a = ui.analiza;
+  ui.analiza = null;
   if (aplica && a) {
     g.prefera = [...new Set((g.prefera || []).concat(a.prefera))].filter(k => !g.nu.includes(k));
     g.nota = [...new Set((g.nota ? g.nota.split(', ') : []).concat(a.nu, a.nu.flatMap(x => RUDE_LISTA_ALIM[x] || [])))].join(', ');
@@ -10691,7 +10777,7 @@ function aplicaAnalizaGen(aplica) {
 
 // Preferatele din baza de alimente și ce n-a înțeles aplicația: se scot cu ×
 function stergeListaGen(camp, i) {
-  planAlim.gen[camp].splice(i, 1);
+  prefPlan()[camp].splice(i, 1);
   randeazaPlanAlim();
 }
 
@@ -10721,36 +10807,38 @@ function htmlDietaGen(g, pastila) {
 
 // Tipul de alimentație: restricțiile lui (la verificare) și împărțirea macro, dacă o schimbă
 function alegeDietaGen(id) {
-  const g = planAlim.gen;
+  const g = prefPlan(), inPlan = planAlim.vedere !== 'genereaza', pr = inPlan ? planAlim.plan.continut.profil : g.profil;
   g.dieta = g.dieta === id ? '' : id;
   const d = DIETE_PLAN.find(x => x[0] === g.dieta);
-  if (d && d[4]) g.profil.macro = d[4];
-  else if (['keto', 'mediteranean'].includes(g.profil.macro)) g.profil.macro = '';
+  if (d && d[4]) pr.macro = d[4];
+  else if (['keto', 'mediteranean'].includes(pr.macro)) pr.macro = '';
+  // În plan, împărțirea macro nouă schimbă și ținta (ca la Profil și ținte)
+  if (inPlan) recalculeazaTintePlan();
   randeazaPlanAlim();
 }
 
 function comutaRestrictieGen(id) {
-  const g = planAlim.gen, r = g.restrictii || [];
+  const g = prefPlan(), r = g.restrictii || [];
   g.restrictii = r.includes(id) ? r.filter(x => x !== id) : r.concat(id);
   randeazaPlanAlim();
 }
 
 function stergeRestrictieGen(id) {
-  const g = planAlim.gen;
+  const g = prefPlan();
   g.restrictii = (g.restrictii || []).filter(x => x !== id);
   randeazaPlanAlim();
 }
 
 function adaugaCuvantNuGen() {
-  const g = planAlim.gen, w = faraDiacritice(String(g.cautaNu || '').trim().toLowerCase()).replace(/[^a-z ]/g, '').trim();
+  const g = prefPlan(), ui = uiPrefPlan(), w = faraDiacritice(String(ui.cautaNu || '').trim().toLowerCase()).replace(/[^a-z ]/g, '').trim();
   if (w.length < 3) return;
   g.nota = [...new Set((g.nota ? g.nota.split(', ') : []).concat(w))].join(', ');
-  g.cautaNu = '';
+  ui.cautaNu = '';
   randeazaPlanAlim();
 }
 
 function stergeCuvantNuGen(w) {
-  const g = planAlim.gen;
+  const g = prefPlan();
   g.nota = (g.nota || '').split(', ').filter(x => x && x !== w).join(', ');
   randeazaPlanAlim();
 }
@@ -10990,13 +11078,17 @@ function htmlListaBibliotecaPlan() {
 function htmlSchimbaVarianta(mi, vi) {
   if (!planAlim.biblioteca) return `${titluPlanAlim(numeMasaInPlan(planAlim.plan.continut.mese, mi))}<div class="progres-gol">${tr('Se încarcă biblioteca...', 'Loading the library...')}</div>`;
   const s = planAlim.schimba, toate = reteteBibliotecaPlan();
-  const grupe = GRUPE_PROTEINE_PLAN.filter(g => toate.some(x => grupaProteinaPlan(x.v) === g[0]));
-  const pastila = (k, et) => `<button type="button" class="antr-pers-activitate${(s.filtru || '') === k ? ' activ' : ''}" onclick="filtreazaBibliotecaPlan('${k}', this)">${et}</button>`;
+  // Filtrele: sursa principală de proteine a rețetei, doar grupele care au rețete la masa asta, cu câte sunt
+  const nrGrupa = {};
+  toate.forEach(x => { const k = grupaProteinaPlan(x.v); nrGrupa[k] = (nrGrupa[k] || 0) + 1; });
+  const grupe = GRUPE_PROTEINE_PLAN.filter(g => nrGrupa[g[0]]);
+  const pastila = (k, et, n) => `<button type="button" class="antr-pers-activitate${(s.filtru || '') === k ? ' activ' : ''}" onclick="filtreazaBibliotecaPlan('${k}', this)">${et} <span class="plan-alim-bib-nr">${n}</span></button>`;
   return `${titluPlanAlim(numeMasaInPlan(planAlim.plan.continut.mese, mi), vi < 0 ? tr('Alege rețeta', 'Pick a recipe') : tr(`Înlocuiește varianta ${vi + 1}`, `Replace option ${vi + 1}`))}
     <div class="plan-alim-cautare plan-alim-bib">
     <input type="search" class="plan-ex-input plan-alim-cauta" value="${escAttr(s.q || '')}" placeholder="${tr(`Caută în ${toate.length} rețete`, `Search ${toate.length} recipes`)}"
       oninput="planAlim.schimba.q = this.value; document.getElementById('planAlimBibLista').innerHTML = htmlListaBibliotecaPlan()">
-    ${grupe.length > 1 ? `<div class="antr-pers-activitati plan-alim-bib-filtre">${pastila('', tr('Toate', 'All'))}${grupe.map(g => pastila(g[0], tr(g[1], g[2]))).join('')}</div>` : ''}
+    ${grupe.length > 1 ? `<div class="checkin-eticheta">${tr('Proteina principală', 'Main protein')}</div>
+    <div class="antr-pers-activitati plan-alim-bib-filtre">${pastila('', tr('Toate', 'All'), toate.length)}${grupe.map(g => pastila(g[0], tr(g[1], g[2]), nrGrupa[g[0]])).join('')}</div>` : ''}
     <div id="planAlimBibLista">${htmlListaBibliotecaPlan()}</div>
   </div>`;
 }
@@ -11033,15 +11125,15 @@ function randSectiunePlan(cod, titlu, desc) {
 function htmlEditorPlanAlim() {
   const p = planAlim.plan, c = p.continut, pr = c.profil, t = c.tinte, rez = tinteDinProfil(pr);
   // Alergiile / restricțiile din fișa clientului: avertisment în verificare și alimentele cu probleme marcate cu roșu
-  const restr = restrictiiPlan(p.client_id, c.preferinte);
+  const pref = prefPlan(), restr = restrictiiPlan(p.client_id, pref);
   planAlim.restrictii = restr;
   const tinta = (k, et, repaus) => { const x = repaus ? c.tinteRepaus : t; return `<label>${et}<input type="number" inputmode="numeric" class="plan-ex-input" value="${x ? x[k] : ''}" onchange="schimbaTintaPlan('${k}', this.value${repaus ? ', true' : ''})"></label>`; };
   const randTinte = repaus => `<div class="antr-pers-campuri plan-alim-tinte">${tinta('kcal', 'kcal', repaus)}${tinta('proteine', tr('Proteine g', 'Protein g'), repaus)}${tinta('carbo', tr('Carbo g', 'Carbs g'), repaus)}${tinta('grasimi', tr('Grăsimi g', 'Fat g'), repaus)}</div>`;
   const sec = planAlim.sectiune;
   const campClient = `<div class="antr-pers-campuri"><label>${tr('Client', 'Client')}<input type="text" class="plan-ex-input" placeholder="${tr('Alege client (opțional)', 'Choose client (optional)')}" list="listaClienteVizibile" autocomplete="off" data-id="${escAttr(p.client_id || '')}" value="${escAttr(p.client_id ? numeClientPlan(p.client_id) : '')}" oninput="alegeClientPlanCamp(this, event, schimbaClientPlan)" onchange="alegeClientPlanCamp(this, null, schimbaClientPlan)"></label></div>`;
   const continutSectiune = {
-    detalii: `<div class="antr-pers-campuri"><label>${tr('Titlul planului', 'Plan title')}<input type="text" class="plan-ex-input" maxlength="120" value="${escAttr(p.titlu)}" placeholder="${escAttr(titluImplicitPlanAlim(p))}" oninput="planAlim.plan.titlu = this.value"></label></div>
-      ${campClient}`,
+    detalii: `${campClient}
+      <div class="antr-pers-campuri"><label>${tr('Titlul planului', 'Plan title')}<input type="text" class="plan-ex-input" maxlength="120" value="${escAttr(p.titlu)}" placeholder="${escAttr(titluImplicitPlanAlim(p))}" oninput="planAlim.plan.titlu = this.value"></label></div>`,
     profil: `${htmlProfilCampuri(pr, 'schimbaProfilPlan')}
       ${rez ? `<div class="acasa-antrenament-detalii">${tr('Metabolism bazal', 'Basal metabolism')} ~${rez.bmr} kcal · ${tr('Menținere', 'Maintenance')} ~${rez.consum} kcal</div>` : ''}
       <div class="checkin-eticheta">${c.tinteRepaus ? tr('Zi cu antrenament', 'Training day') : tr('Ținta zilei', 'Daily target')}</div>
@@ -11049,6 +11141,8 @@ function htmlEditorPlanAlim() {
       ${htmlTintaJurnalPlan(p.client_id, pr, 'aplicaTintaJurnalPlan()', c.sursaTinte === 'jurnal')}
       <label class="setare-notificare"><span><b>${tr('Zile fără antrenament', 'Rest days')}</b><small>${tr('Gramaje mai mici la carbohidrați', 'Smaller carb amounts')}</small></span>
         <input type="checkbox" class="comutator" ${c.tinteRepaus ? 'checked' : ''} ${t ? '' : 'disabled'} onchange="comutaRepausPlan(this.checked)"></label>
+      <label class="setare-notificare"><span><b>${tr('Variante pentru tranzit', 'On-the-go options')}</b><small>${tr('Rețetele din bibliotecă vin cu ce cumpără din supermarket când e plecat', 'Library recipes come with what to buy at the supermarket when away')}</small></span>
+        <input type="checkbox" class="comutator" ${pref.tranzit !== false ? 'checked' : ''} onchange="prefPlan().tranzit = this.checked"></label>
       ${c.tinteRepaus ? `<div class="checkin-eticheta">${tr('Zi fără antrenament', 'Rest day')}</div>${randTinte(true)}` : ''}
       <div class="checkin-eticheta">${tr('Mesele zilei', 'Meals of the day')} <small>${tr('% din zi', '% of the day')}</small></div>
       ${c.mese.map((m, mi) => `<div class="plan-alim-masa-setari"><input type="text" class="plan-ex-input" maxlength="40" value="${escAttr(numeMasaInPlan(c.mese, mi))}" aria-label="${tr('Numele mesei', 'Meal name')}" onchange="redenumesteMasaPlan(${mi}, this.value)">
@@ -11059,23 +11153,28 @@ function htmlEditorPlanAlim() {
       <div class="checkin-eticheta">${tr('Suplimente', 'Supplements')} <small>${tr('câte unul pe rând: nume — doză — mod', 'one per line: name — dose — how')}</small></div>
       <textarea class="plan-ex-textarea" rows="3" maxlength="2000" placeholder="${tr('Creatină — 5 g / zi — oricând, în orice lichid', 'Creatine — 5 g / day — any time, in any drink')}" oninput="planAlim.plan.continut.suplimente = this.value">${escAttr(c.suplimente || '')}</textarea>`
   };
+  if (['genDieta', 'genLipire', 'genLista', 'genNu'].includes(sec)) Object.assign(continutSectiune, htmlPreferintePlan(pastilaPlan));
   const sectiune = (cod, titlu, desc) => randSectiunePlan(cod, titlu, desc) + (sec === cod ? `<div class="plan-alim-sectiune-continut obiectiv-form">${continutSectiune[cod]}</div>` : '');
-  // Planul gol: întâi pentru cine e (de la client vin profilul, țintele și mesele); verificarea apare după prima variantă
+  // Planul gol, ca Plan nou: sus clientul și numele, apoi profilul și ținta (calculată din profil, se poate schimba), deschise.
+  //   După prima variantă devin secțiuni pliate și apare verificarea (fiecare câmp într-un singur loc)
   const gol = !c.mese.some(m => (m.variante || []).length);
-  const start = `<div class="lista-titlu">${tr('Pentru cine e planul', 'Who the plan is for')}</div>
-    <div class="lista-sticla plan-alim-sticla plan-alim-start obiectiv-form">
-      ${campClient}
-      <div class="checkin-eticheta">${tr('Ținta zilei', 'Daily target')}</div>
-      ${randTinte(false)}
-      <div class="acasa-antrenament-detalii">${tr('Cu client, țintele se calculează din profilul lui. Fără client, scrie-le tu.', 'With a client, the targets come from their profile. Without one, type them in.')}</div>
-    </div>`;
+  const start = `<div class="lista-sticla plan-alim-sticla plan-alim-start obiectiv-form">${continutSectiune.detalii}</div>
+    <div class="lista-titlu">${tr('Profil și ținte', 'Profile and targets')}</div>
+    <div class="lista-sticla plan-alim-sticla plan-alim-start obiectiv-form calculator-tinte">${continutSectiune.profil}</div>`;
   return `${titluPlanAlim((p.titlu || '').trim() || titluImplicitPlanAlim(p), p.id ? tr('Editezi planul', 'Editing the plan') : tr('Plan nou, nesalvat', 'New plan, not saved'))}
     ${htmlDeVerificatPlan(c)}
     ${gol ? start : htmlVerificarePlan(p)}
     <div class="lista-sticla">
-      ${sectiune('detalii', tr('Titlu și client', 'Title and client'), '')}
-      ${sectiune('profil', tr('Profil și ținte', 'Profile and targets'), '')}
+      ${gol ? '' : sectiune('detalii', tr('Titlu și client', 'Title and client'), '')}
+      ${gol ? '' : sectiune('profil', tr('Profil și ținte', 'Profile and targets'), '')}
       ${sectiune('text', tr('Recomandări și suplimente', 'Guidelines and supplements'), String(c.suplimente || '').trim() ? tr(`${String(c.suplimente).trim().split('\n').length} suplimente`, `${String(c.suplimente).trim().split('\n').length} supplements`) : '')}
+    </div>
+    <div class="lista-titlu">${tr('Preferințe alimentare', 'Food preferences')}</div>
+    <div class="lista-sticla">
+      ${sectiune('genDieta', tr('Tip de alimentație', 'Diet type'), '')}
+      ${sectiune('genLipire', tr('Lipește lista clientului', 'Paste the client’s list'), '')}
+      ${sectiune('genLista', tr('Preferă', 'Prefers'), '')}
+      ${sectiune('genNu', tr('Nu mănâncă', 'Doesn’t eat'), '')}
     </div>
     ${c.mese.map((m, mi) => htmlMasaEditorPlan(m, mi)).join('')}
     <div class="lista-sticla plan-alim-adauga-masa"><button type="button" class="profil-rand plan-alim-adauga" onclick="deschideAdaugaMasaPlan()"><span class="profil-rand-eticheta">${tr('Adaugă masă', 'Add a meal')}</span></button></div>
@@ -11376,12 +11475,12 @@ function confirmaIngrPlan(m, v, i) {
 function htmlMasaEditorPlan(m, mi) {
   const tinta = tintaMasaPlan(planAlim.plan, m);
   const mese = planAlim.plan.continut.mese;
-  // Antetul: numele și ținta mesei, „+” (din bibliotecă sau variantă goală); swipe la stânga arată „Șterge”,
-  //   apăsarea lungă și tragerea mută masa (gesturileMesePlan)
+  // Antetul: numele și ținta mesei, „+” (din bibliotecă sau variantă goală; la masa goală e rândul „Adaugă o variantă”, nu ambele);
+  //   swipe la stânga arată „Șterge”, apăsarea lungă și tragerea mută masa (gesturileMesePlan)
   const nume = `<span class="plan-alim-masa-nume">${escAttr(numeMasaInPlan(mese, mi))}${tinta ? `<small>~${Math.round(tinta.kcal)} kcal · ${Math.round(tinta.proteine)} g ${tr('proteine', 'protein')}</small>` : ''}</span>`;
   return `<div class="plan-alim-masa-bloc" data-mi="${mi}"><div class="lista-titlu plan-alim-masa-cap" id="planAlimMasaEd_${mi}">
       <div class="plan-alim-masa-glisor"><div class="plan-alim-masa-rand">${nume}
-        <span class="plan-alim-masa-act"><button type="button" class="apa-btn plan-alim-masa-btn" onclick="deschideAdaugaVariantaPlan(${mi})" aria-label="${tr('Adaugă variantă', 'Add option')}" title="${tr('Adaugă variantă', 'Add option')}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></span></div>
+        <span class="plan-alim-masa-act">${(m.variante || []).length ? `<button type="button" class="apa-btn plan-alim-masa-btn" onclick="deschideAdaugaVariantaPlan(${mi})" aria-label="${tr('Adaugă variantă', 'Add option')}" title="${tr('Adaugă variantă', 'Add option')}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>` : ''}</span></div>
         <button type="button" class="plan-alim-masa-sterge" ${mese.length > 1 ? '' : 'disabled'} onclick="stergeMasaPlan(${mi})">${tr('Șterge', 'Delete')}</button></div></div>
     <div class="lista-sticla">${(m.variante || []).map((v, vi) => htmlVariantaEditorPlan(v, mi, vi, tinta, false)).join('')
       || `<button type="button" class="profil-rand plan-alim-adauga" onclick="deschideAdaugaVariantaPlan(${mi})"><span class="profil-rand-eticheta">${tr('Adaugă o variantă', 'Add an option')}</span></button>`}
@@ -11795,10 +11894,15 @@ function schimbaProfilPlan(camp, valoare) {
   const c = planAlim.plan.continut;
   if (PASTILE_PROFIL_PLAN.includes(camp) && c.profil[camp] === valoare) valoare = '';
   c.profil[camp] = camp === 'studio' ? Number(valoare) : valoare;
-  const rez = tinteDinProfil(c.profil);
+  recalculeazaTintePlan();
+  randeazaPlanAlim();
+}
+
+// Ținta planului din profil (dacă e complet); cea din jurnal se înlocuiește
+function recalculeazaTintePlan() {
+  const c = planAlim.plan.continut, rez = tinteDinProfil(c.profil);
   if (rez) { c.tinte = { kcal: rez.kcal, proteine: rez.proteine, carbo: rez.carbo, grasimi: rez.grasimi }; delete c.sursaTinte; }
   if (rez && c.tinteRepaus) c.tinteRepaus = tinteRepausDin(c.tinte);
-  randeazaPlanAlim();
 }
 
 function schimbaTintaPlan(k, valoare, repaus) {
@@ -11830,9 +11934,11 @@ function potrivesteTotPlanulUI() {
   randeazaPlanAlim();
 }
 
-// Alt client: profilul lui, țintele lui și, la cerere, gramajele recalculate (așa se aplică un șablon)
-async function schimbaClientPlan(clientId) {
+// Alt client: profilul lui, țintele lui și, la cerere, gramajele recalculate (așa se aplică un șablon).
+//   copie = planul refolosit pentru alt client: ca la schimbarea clientului, datele personale nu rămân de la cel de dinainte
+async function schimbaClientPlan(clientId, copie) {
   const p = planAlim.plan;
+  const altaPersoana = !!clientId && (copie || (!!p.client_id && p.client_id !== clientId));
   p.client_id = clientId || null;
   delete p.continut.sursaTinte;
   incarcaAdaptivPlan(p.client_id);
@@ -11840,10 +11946,17 @@ async function schimbaClientPlan(clientId) {
   const nume = numeClientPlan(clientId);
   const profil = await profilDinClient(clientId);
   const c = p.continut;
-  c.profil = Object.assign({}, c.profil, Object.fromEntries(Object.entries(profil).filter(([k, v]) => v !== '' && !(Array.isArray(v) && !v.length) && k !== 'obiectiv')));
-  const rez = tinteDinProfil(c.profil);
-  if (rez) c.tinte = { kcal: rez.kcal, proteine: rez.proteine, carbo: rez.carbo, grasimi: rez.grasimi };
-  if (rez && c.tinteRepaus) c.tinteRepaus = tinteRepausDin(c.tinte);
+  // Sexul, vârsta, înălțimea și greutatea sunt ale persoanei: de la clientul nou sau goale (fișa nu are sexul), nu ale celui vechi
+  if (altaPersoana) ['sex', 'varsta', 'inaltime', 'greutate'].forEach(k => { c.profil[k] = ''; });
+  // Obiectivul din fișă doar dacă planul nu are deja unul (cel ales în plan rămâne)
+  c.profil = Object.assign({}, c.profil, Object.fromEntries(Object.entries(profil).filter(([k, v]) => v !== '' && !(Array.isArray(v) && !v.length) && (k !== 'obiectiv' || !c.profil.obiectiv))));
+  const aplicaTinte = () => {
+    const r = tinteDinProfil(c.profil);
+    if (r) c.tinte = { kcal: r.kcal, proteine: r.proteine, carbo: r.carbo, grasimi: r.grasimi };
+    if (r && c.tinteRepaus) c.tinteRepaus = tinteRepausDin(c.tinte);
+    return r;
+  };
+  const rez = aplicaTinte();
   // Planul gol ia mesele (și preferințele) din ultimul plan al clientului
   const ultim = (planAlim.lista || []).find(x => x.client_id === clientId && x.id !== p.id);
   if (ultim && !c.mese.some(m => (m.variante || []).length)) {
@@ -11851,22 +11964,36 @@ async function schimbaClientPlan(clientId) {
     if (ultim.continut.preferinte) c.preferinte = JSON.parse(JSON.stringify(ultim.continut.preferinte));
   }
   randeazaPlanAlim();
-  if (rez && c.mese.some(m => (m.variante || []).length)) {
+  const cuVariante = c.mese.some(m => (m.variante || []).length);
+  if (!rez && cuVariante && problemeProfilPlan(c.profil).every(x => x[0] === 'sex')) {
+    // Lipsește doar sexul (fișa nu îl are): se alege aici, apoi țintele și gramajele se recalculează
+    const alege = sex => { c.profil.sex = sex; aplicaTinte(); potrivesteTotPlanulUI(); };
+    customAlegere(tr(`Potrivesc gramajele pentru ${nume}?`, `Fit the amounts for ${nume}?`),
+      tr('Fișa nu are sexul clientului. Alege-l ca să calculez țintele; toate variantele se recalculează.', 'The client card has no sex. Pick it so I can calculate the targets; all options are recalculated.'),
+      [tr('Femeie', 'Woman'), () => alege('f')], [tr('Bărbat', 'Man'), () => alege('m')]);
+  } else if (rez && cuVariante) {
     customConfirm(tr(`Potrivesc gramajele pentru ${nume}?`, `Fit the amounts for ${nume}?`),
       tr(`Calculat pentru ${c.profil.sex === 'm' ? 'bărbat' : c.profil.sex === 'x' ? 'sex nespecificat' : 'femeie'} (verifică la Profil și ținte). Țintele noi: ${rez.kcal} kcal, ${rez.proteine} g proteine. Toate variantele se recalculează.`,
         `Calculated for ${c.profil.sex === 'm' ? 'a man' : c.profil.sex === 'x' ? 'an unspecified sex' : 'a woman'} (check under Profile and targets). New targets: ${rez.kcal} kcal, ${rez.proteine} g protein. All options are recalculated.`),
       () => potrivesteTotPlanulUI());
   } else if (!rez) {
-    showToast(tr('Completează profilul (sexul, vârsta, înălțimea, greutatea) ca să calculez țintele.', 'Fill in the profile (sex, age, height, weight) to calculate the targets.'));
+    // Exact ce lipsește („Completează sexul.”): restul a venit din fișă, ținta se calculează când e gata
+    showToast(`${lipsaProfilPlan(c.profil)} ${tr('Apoi calculez ținta.', 'Then I calculate the target.')}`);
   }
 }
 
+// Întâi clientul, apoi copia: planul nou primește profilul și țintele lui, iar gramajele se recalculează (schimbaClientPlan întreabă)
 function copiazaPlanAlim() {
-  const p = planAlim.plan;
-  planAlim.plan = JSON.parse(JSON.stringify({ id: null, client_id: null, titlu: p.titlu, continut: p.continut }));
-  planAlim.cautare = null;
-  randeazaPlanAlim();
-  showToast(tr('Copie nouă: alege clientul de sus și gramajele se recalculează.', 'New copy: pick the client at the top and the amounts are recalculated.'));
+  deschideCautareClient(c => {
+    const p = planAlim.plan;
+    // Un titlu implicit (cu numele clientului vechi sau „personalizat”) devine cel al clientului nou; unul scris de mână rămâne
+    const titlu = [titluImplicitPlanAlim(p), titluImplicitPlanAlim({})].includes(p.titlu) ? '' : p.titlu;
+    planAlim.plan = JSON.parse(JSON.stringify({ id: null, client_id: null, titlu, continut: p.continut }));
+    planAlim.cautare = null;
+    elPlanAlim().scrollTop = 0;
+    schimbaClientPlan(c.id, true);
+    showToast(tr(`Plan nou pentru ${c.nume}. Salvează-l ca să rămână.`, `New plan for ${c.nume}. Save it to keep it.`));
+  });
 }
 
 function inchideEditorPlanAlim() {
@@ -12456,7 +12583,8 @@ function radaciniAliment(text) {
     .split(/\s+/).filter(c => c.length >= 2 && !CUVINTE_IGNORATE_ALIMENT.has(c))
     // Plurale englezești („carrots”, „potatoes”), nu și -as/-us/-is, tipic românești („ananas”); apoi rădăcinile românești
     .map(c => c.length >= 4 ? c.replace(/oes$/, 'o').replace(/([^asuis])s$/, '$1') : c)
-    .map(c => c === 'oua' ? 'ou' : c === 'mere' ? 'mar' : c.length >= 5 ? c.replace(/uri$/, '').replace(/[aeiu]+$/, '') : c);
+    // Rădăcina rămâne de cel puțin 4 litere („mălai” nu devine „mal”, care ar prinde și „Maltoză”)
+    .map(c => c === 'oua' ? 'ou' : c === 'mere' ? 'mar' : c.length >= 5 ? (r => r.length >= 4 ? r : c)(c.replace(/uri$/, '').replace(/[aeiu]+$/, '')) : c);
 }
 
 async function gasesteAlimentBaza(nume) {
@@ -15131,6 +15259,21 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 275, data: '2026-12-02',
+    client: [
+      ['Alimentele fără poză au iconițe mai clare: pui, pește, brânză, fructe, legume, paste și multe altele.', 'Foods without a photo have clearer icons: chicken, fish, cheese, fruit, vegetables, pasta and many more.'],
+      ['Butonul Înapoi al telefonului te duce pas cu pas la ecranul de dinainte.', 'Your phone’s Back button takes you step by step to the previous screen.']
+    ],
+    antrenor: [
+      ['Plan gol, refăcut: clientul și ținta zilei într-un singur loc, iar ținta se calculează din profilul clientului.', 'Blank plan, redone: the client and the daily target in one place, with the target calculated from the client’s profile.'],
+      ['Orice plan are acum Tip de alimentație, Preferă, Nu mănâncă și Variante pentru tranzit, ca Plan nou.', 'Every plan now has Diet type, Prefers, Doesn’t eat and On-the-go options, like New plan.'],
+      ['„Folosește pentru alt client” deschide lista clienților; planul nou ia profilul clientului ales și gramajele se recalculează (dacă fișa nu are sexul, îl alegi pe loc).', '“Use for another client” opens the client list; the new plan takes the chosen client’s profile and the amounts are recalculated (if the card has no sex, you pick it there).'],
+      ['200 de rețete noi în bibliotecă (acum 449); filtrele arată câte rețete are fiecare proteină.', '200 new recipes in the library (449 now); the filters show how many recipes each protein has.'],
+      ['Preferă și Nu mănâncă: rezultatele apar ca listă cu iconițe, iar alimentele alese au iconiță și × clar.', 'Prefers and Doesn’t eat: results show as a list with icons, and chosen foods have an icon and a clear ×.'],
+      ['Ecranele din meniu și Planul de antrenament au antetul ca pe Orar; butonul Înapoi al telefonului merge pas cu pas.', 'Menu screens and the Workout plan have the same header as the Schedule; the phone’s Back button goes step by step.'],
+      ['Orar: la fiecare oră fixă, „Acum” trece singur pe ora nouă.', 'Schedule: at every full hour, “Now” moves to the new hour on its own.'],
+      ['De verificat: cele 200 de rețete noi din biblioteca planurilor alimentare (de la „Menemen cu ou și ardei” încolo): ingredientele, gramajele și prepararea.', 'To review: the 200 new recipes in the meal plan library (from “Menemen with eggs and peppers” on): ingredients, amounts and preparation.']
+    ] },
   { v: 274, data: '2026-12-02',
     client: [
       ['Căutarea alimentelor găsește mult mai multe: peste 10.000 de alimente din bazele oficiale (SUA, Franța, Germania, Marea Britanie) și produsele din magazine, toate într-o listă, cele mai potrivite primele.', 'Food search finds much more: over 10,000 foods from official databases (US, France, Germany, UK) plus store products, all in one list, best matches first.'],
@@ -16004,7 +16147,6 @@ document.addEventListener('visibilitychange', () => {
 
 // ---- Butonul Înapoi al telefonului: închide pe rând ce e deschis, apoi revine pe Orar (Acasă la client); de acolo iese din aplicație ----
 // Cât timp e ceva de închis ținem o intrare în plus în istoric; Înapoi o consumă (popstate) și facem un singur pas.
-const PARINTE_SUBMENIU = { settingsAppearance: 'settings', settingsLanguage: 'settings', settingsSchedule: 'settings', settingsSignup: 'settings', settingsNotifications: 'settings', settingsWorkouts: 'settings', settingsPayments: 'settings', settingsSubscriptions: 'settings' };
 const MODALE_INAPOI = [
   ['modalInlocuiesteBackdrop', () => inchideInlocuiesteExercitiu()],
   ['modalTrimitePlanBackdrop', () => inchideTrimitePlan()],
@@ -16041,11 +16183,10 @@ function pasInapoiTelefon() {
   if (vizibil('panouConversatii')) return inchidePanouConversatii;
   if (vizibil('panouNotificari')) return inchidePanouNotificari;
   if (document.getElementById('appDrawer')?.classList.contains('open')) {
-    const strat = document.querySelector('#appDrawer [id^="drawer"][id$="View"].active')?.id.replace(/^drawer|View$/g, '');
-    const cheie = strat ? strat.charAt(0).toLowerCase() + strat.slice(1) : 'main';
-    if (cheie === 'verificaProdus') return inapoiVerificaProdus;
-    if (cheie !== 'main') return () => navigheazaSubMeniu(PARINTE_SUBMENIU[cheie] || 'main');
-    return inchideMeniuLateral;
+    // Ca săgeata ‹ din antetul ecranului: un pas înapoi, din ecran în ecran (Plan nou → lista de planuri → meniu, Setări › Aspect → Setări)
+    const strat = document.querySelector('#appDrawer [id^="drawer"][id$="View"].active');
+    const sageata = strat && strat.id !== 'drawerMainView' && strat.querySelector('.drawer-header > .header-icon-bubble-btn');
+    return sageata ? () => sageata.click() : inchideMeniuLateral;
   }
   if (vizibil('authScreenOverlay') || vizibil('inscriereScreen')) return null;
 
@@ -16065,6 +16206,9 @@ function pasInapoiTelefon() {
   if (tipTabCurent === 'orar') {
     return document.getElementById('calendarExpandableCard')?.classList.contains('is-expanded') ? () => comutaExpandareBaraCalendar() : null;
   }
+  // Fișa unui client: întâi la lista clienților (ca „‹ Toți clienții”), apoi pe Orar
+  const fisa = document.getElementById('detaliiFisa');
+  if (fisa && fisa.style.display !== 'none' && fisa.offsetParent) return inapoiLaListaClienteFisa;
   return () => comutaTab(tabsOrder[0].id, '', document.querySelectorAll('#bottomNav button')[0], 'orar', 0);
 }
 
@@ -16176,22 +16320,8 @@ function incarcaBazaDateSilencios(clientaSelectataDupaActualizare = null, alinia
         let now = new Date();
         let zileChei = ["Duminica", "Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata"];
         if (esteSaptamanaActiva() && ziCurentaCheie === zileChei[now.getDay()]) {
-          let currentTimeInMinutes = now.getHours() * 60 + now.getMinutes();
-          let closestBlock = null;
-          let minDiff = Infinity;
-          let closestOraText = "";
-          document.querySelectorAll('.hour-block').forEach(block => {
-            let oraText = block.getAttribute('data-ora');
-            if (!oraText || oraText.indexOf(':') === -1) return;
-            let parts = oraText.split(':');
-            let diff = Math.abs(currentTimeInMinutes - (parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10)));
-            if (diff < minDiff) {
-              minDiff = diff;
-              closestBlock = block;
-              closestOraText = oraText;
-            }
-          });
-          calibreazaLayoutEcran(closestOraText, closestBlock);
+          let closestBlock = blocOraCurenta(now);
+          calibreazaLayoutEcran(closestBlock ? closestBlock.dataset.ora : "", closestBlock);
           // Datele din Supabase pot sosi în timpul animației și înlocuiesc cardurile: reaplicăm highlight-ul
           if (closestBlock && Date.now() - momentHighlightOra < DURATA_HIGHLIGHT_ORA) {
             closestBlock.classList.add('hour-block-current-highlight');
@@ -17265,17 +17395,19 @@ function repetaSaptamanal(c, zi, ora, slotIdx) {
 }
 
 // Căutare rapidă: scrii câteva litere și vezi clientul, cu programările lui din săptămâna afișată
-function deschideCautareClient() {
+// laAlegere (opțional): fereastra devine „Alege clientul” (ex. planul refolosit pentru alt client): toți clienții de la început,
+//   fără programări, iar atingerea numelui îl trimite înapoi, în loc să deschidă fișa; stă deasupra meniului, de unde se deschide
+function deschideCautareClient(laAlegere) {
   inchideFisaScurta();
   const fundal = document.createElement('div');
-  fundal.className = 'fisa-scurta-fundal';
+  fundal.className = 'fisa-scurta-fundal' + (laAlegere ? ' fundal-peste-meniu' : '');
   fundal.id = 'fisaScurtaFundal';
   const foaie = document.createElement('div');
-  foaie.className = 'fisa-scurta cautare-client';
+  foaie.className = 'fisa-scurta cautare-client' + (laAlegere ? ' foaie-peste-meniu' : '');
   foaie.id = 'fisaScurta';
   foaie.innerHTML = `
     <div class="fisa-scurta-maner"><span></span></div>
-    <input type="search" class="cautare-client-camp" placeholder="${tr('Caută client', 'Find client')}" autocomplete="off" enterkeyhint="search">
+    <input type="search" class="cautare-client-camp" placeholder="${laAlegere ? tr('Alege clientul', 'Choose the client') : tr('Caută client', 'Find client')}" autocomplete="off" enterkeyhint="search">
     <div class="cautare-client-rezultate"></div>`;
   const camp = foaie.querySelector('input');
   const rezultate = foaie.querySelector('.cautare-client-rezultate');
@@ -17284,7 +17416,7 @@ function deschideCautareClient() {
   const zile = getZileConfig();
   const deseneaza = () => {
     const q = fara(camp.value.trim());
-    if (!q) { rezultate.innerHTML = ''; return; }
+    if (!q && !laAlegere) { rezultate.innerHTML = ''; return; }
     // Întâi cei al căror nume începe cu literele scrise, apoi prenumele / alt cuvânt, apoi restul potrivirilor
     const rang = n => n.startsWith(q) ? 0 : n.split(/[\s-]+/).some(w => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : -1;
     const gasiti = (DB.clienti || [])
@@ -17292,9 +17424,10 @@ function deschideCautareClient() {
       .map(c => ({ c, r: rang(fara(c.nume)) }))
       .filter(x => x.r >= 0)
       .sort((a, b) => a.r - b.r || a.c.nume.localeCompare(b.c.nume, 'ro'))
-      .slice(0, 6)
+      .slice(0, laAlegere ? undefined : 6)
       .map(x => x.c);
     rezultate.innerHTML = gasiti.length ? gasiti.map(c => {
+      if (laAlegere) return `<div class="cautare-client-rand"><button type="button" class="cautare-client-nume" data-id="${escAttr(c.id)}"><span class="slot-num">${avatarSlotHtml(c)}</span><b>${escAttr(c.nume)}</b></button></div>`;
       const prog = zile.flatMap(z => sloturiZi(cheie, z.cheie)
         .filter(s => s.clienta && s.clienta.trim().toLowerCase() === c.nume.trim().toLowerCase())
         .map(s => ({ zi: z.cheie, nume: traduceValoare(z.nume), ora: normalizeazaOraUi(s.ora), idx: Number(s.slotIndex) || 0, bifat: !!s.bifat })))
@@ -17311,6 +17444,7 @@ function deschideCautareClient() {
         const c = (DB.clienti || []).find(x => x.id === b.dataset.id);
         inchideFisaScurta();
         if (!c) return;
+        if (laAlegere) return laAlegere(c);
         comutaTab('tabFisa', 'Clienți', document.getElementById('navBtnFisa'), 'fisa', 2);
         deschideClientaDinLista(c.nume);
       };
@@ -17354,7 +17488,9 @@ function deschideCautareClient() {
   }
   adaugaFoaieJos(fundal, foaie, inchideFisaScurta);
   sincronizeazaIstoricInapoi();
-  setTimeout(() => camp.focus(), 60);
+  // Alegerea arată lista de la început (fără tastatura care ar acoperi-o); căutarea pornește cu tastatura deschisă
+  if (laAlegere) deseneaza();
+  else setTimeout(() => camp.focus(), 60);
 }
 
 function inchideFisaScurta() {

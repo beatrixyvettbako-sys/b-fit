@@ -1330,7 +1330,14 @@ header {
   pointer-events: auto;
 }
 
+/* Antetul stă peste zona care derulează (ca pe Orar): conținutul trece pe sub sticla lui. Are 56px (+ zona de sus a telefonului);
+   corpul începe cu atât + 14px (.drawer-body, #planuriAlimAntrenor) */
 .drawer-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
   padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px;
   background: var(--header-glass-bg);
   backdrop-filter: blur(22px) saturate(180%);
@@ -1342,7 +1349,6 @@ header {
   gap: 12px; /* titlul lung („…”) nu se lipește de butoane */
   border-bottom: 1px solid var(--border);
   min-height: 52px;
-  flex-shrink: 0;
 }
 
 [data-theme="dark"] .drawer-header {
@@ -1356,7 +1362,7 @@ header {
   overflow-y: auto; /* Profil etc. pot depăși ecranul mic: derulează în loc să ascundă sub subsol */
   overscroll-behavior: contain;
   scrollbar-width: none; /* ca într-o aplicație: fără bară, nici când meniul depășește ecranul cu câțiva pixeli */
-  padding: 14px 16px;
+  padding: calc(70px + env(safe-area-inset-top, 0px)) 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -3496,10 +3502,10 @@ html:not([data-theme="dark"]) .lista-sticla::before {
 .notificare.necitita .notificare-icon::after {
   content: "";
   position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 12px;
-  height: 12px;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   pointer-events: none;
 }
@@ -3512,12 +3518,8 @@ html:not([data-theme="dark"]) .lista-sticla::before {
 
 .notificare.necitita .notificare-icon::after {
   background: radial-gradient(circle at 35% 30%, var(--accent-purple-light) 0%, var(--accent-purple) 70%);
-  box-shadow: 0 0 0 2px var(--m-card-solid, #fff), 0 2px 5px rgba(var(--accent-rgb), 0.45);
+  box-shadow: 0 1px 4px rgba(var(--accent-rgb), 0.45);
   animation: punctNouApare 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-}
-
-[data-theme="dark"] .notificare.necitita .notificare-icon::after {
-  box-shadow: 0 0 0 2px #1e2a34, 0 2px 6px rgba(var(--accent-rgb), 0.6);
 }
 
 @keyframes punctNouApare {
@@ -7925,9 +7927,31 @@ details[open] > summary .summary-sageata {
   justify-content: center;
 }
 
+#modalBtnCancel,
+#modalBtnConfirm {
+  flex: 1;
+}
+
 /* A treia variantă (aratButonAlternativModal): rând întreg deasupra celorlalte */
 #modalBtnAlt {
   flex-basis: 100%;
+}
+
+/* Două variante egale (customAlegere): una lângă alta, cu același aspect (Alt-ul de sticlă), Renunță dedesubt, ca text */
+.custom-modal-card.alegere #modalBtnAlt,
+.custom-modal-card.alegere #modalBtnConfirm {
+  flex: 1 1 0;
+}
+
+.custom-modal-card.alegere #modalBtnCancel {
+  flex: 1 1 100%;
+  order: 1;
+  height: 36px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--m-muted);
+  font-weight: 700;
 }
 
 /* Editarea plății: fundalul ferestrei de jos (ca .fisa-scurta-fundal); fereastra e .fisa-scurta, lipită jos.
@@ -11050,6 +11074,15 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
   z-index: 6000;
 }
 
+/* Alegerea clientului deschisă dintr-un ecran al meniului (ex. planul refolosit): deasupra meniului (z-index 10001) */
+.fisa-scurta-fundal.fundal-peste-meniu {
+  z-index: 10003;
+}
+
+.fisa-scurta.foaie-peste-meniu {
+  z-index: 10004;
+}
+
 .fisa-scurta.foaie-peste-chat {
   z-index: 6001;
   max-height: 85dvh;
@@ -13836,6 +13869,8 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-progres.peste .plan-alim-bara i { background: #f5b041; }
 /* „Din bibliotecă”: grupele pe un rând care derulează, rețetele ca rânduri într-un card de sticlă, cu bulă de adăugare */
 .plan-alim-bib { gap: 8px; }
+/* Câte rețete are fiecare filtru, mai estompat decât numele */
+.plan-alim-bib-nr { margin-left: 2px; font-weight: 600; opacity: 0.6; }
 /* Lista de planuri: cele două secțiuni sub acțiuni; secțiunea goală, un mesaj centrat */
 .plan-alim-sectiuni { margin-top: 14px; }
 .plan-alim-gol { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 48px 24px; text-align: center; }
@@ -13865,8 +13900,10 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 #planuriAlimAntrenor > *,
 #reteteAntrenor > * { flex-shrink: 0; }
 /* Zona care derulează taie tot ce iese din ea: loc pe laterale (cât marginea sertarului), ca umbrele cardurilor și ale butoanelor să nu pară tăiate */
+/* Aici derulează containerul din interior: spațiul de sub antet e al lui (altfel rămâne o bandă goală sub antet) */
+:is(#drawerPlanuriAlimView, #drawerReteteView) > .drawer-body { padding-top: 0; }
 #planuriAlimAntrenor,
-#reteteAntrenor { padding: 0 12px; margin: 0 -12px; }
+#reteteAntrenor { padding: calc(70px + env(safe-area-inset-top, 0px)) 12px 0; margin: 0 -12px; }
 .plan-alim-sticla + .plan-alim-sticla { margin-top: 10px; }
 /* Editorul planului: secțiuni pliate (rânduri ca în Setări), variante-rând care se deschid, „Mai mult” în fereastra de jos */
 .plan-alim-sageata { flex-shrink: 0; color: var(--m-muted); font-size: 1.1rem; transition: transform 0.15s ease; }
@@ -13895,6 +13932,13 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-alimente { margin: 8px 0 0; }
 .plan-alim-alimente:empty { display: none; }
 .plan-alim-alimente .antr-pers-activitate { flex: 0 0 auto; padding: 5px 10px; font-size: 0.78rem; border-radius: 13px; }
+/* Alimentul ales (Preferă / Nu mănâncă): iconița în bulă, numele și × într-un cerc mic */
+.aliment-ales { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 34px; padding: 4px; border: 1px solid var(--m-border); border-radius: 17px; background: var(--m-btn); box-shadow: var(--m-float-sm); color: var(--m-text); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.aliment-ales > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aliment-ales > span:first-child { padding-left: 6px; }
+.aliment-ales svg { flex-shrink: 0; border-radius: 50%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.aliment-ales-ic { width: 24px; height: 24px; padding: 4px; background: rgba(var(--accent-rgb), 0.12); stroke: var(--m-accent-text); stroke-width: 2; }
+.aliment-ales-x { width: 20px; height: 20px; padding: 5px; background: var(--m-divider); stroke: var(--m-muted); stroke-width: 3; }
 .plan-alim-lipeste { margin-top: 10px; }
 /* Săptămâna planului la client: 7 pastile pe un rând, litera zilei deasupra datei; azi în culoarea accentului */
 .plan-alim-zile { flex-wrap: nowrap; gap: 4px; }
@@ -14633,6 +14677,21 @@ body.orar-titlu-strans .tab-content .orar-titlu-text,
 body.stil-nou:not(.orar-titlu-strans) #pageTitle {
   opacity: 0;
   transform: translateY(6px);
+}
+
+/* Planul de antrenament (ecran deschis din meniu, fără titlu mare în pagină): titlul rămâne în antet, iar în dreapta
+   un loc gol cât un buton (meniul ascuns) îl ține la mijloc; fără mesaje și notificări */
+body #mainAppHeader.antet-plan #pageTitle {
+  opacity: 1;
+  transform: none;
+}
+
+#mainAppHeader.antet-plan .btn-notificari {
+  display: none;
+}
+
+#mainAppHeader.antet-plan #headerBurgerBtn {
+  visibility: hidden;
 }
 
 /* Cifrele zilei */
@@ -16491,6 +16550,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 /* Aceleași butoane pe Acasă la client: principalul e bula de mercur, restul sticlă */
 #modalBtnCancel,
 #modalBtnAlt,
+.custom-modal-card.alegere #modalBtnConfirm,
 #clientaScreen :is(#clientaOnboarding, .acasa-rand, .programare-rand) .btn-clear {
   color: #16262b;
   background: rgba(255, 255, 255, 0.7);
@@ -16524,6 +16584,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 
 [data-theme="dark"] #modalBtnCancel,
 [data-theme="dark"] #modalBtnAlt,
+[data-theme="dark"] .custom-modal-card.alegere #modalBtnConfirm,
 [data-theme="dark"] #clientaScreen :is(#clientaOnboarding, .acasa-rand, .programare-rand) .btn-clear {
   color: #e8f1f1;
   background: rgba(255, 255, 255, 0.08);
@@ -16859,6 +16920,7 @@ body.orar-titlu-strans #mainAppHeader .orar-cauta-antet {
 }
 
 .cautare-client-camp {
+  flex-shrink: 0; /* lista lungă (Alege clientul) nu strivește câmpul: derulează lista */
   height: 48px;
   padding: 0 16px;
   border-radius: 16px;
