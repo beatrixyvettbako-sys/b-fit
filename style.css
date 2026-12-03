@@ -5038,9 +5038,9 @@ nav button.active svg {
 
 /* CARDURI GENERALE & DETAILS */
 /* Hold din Confirmări e și el un <details>, dar sticla o au antetul și cardul lui, nu cutia din jur;
-   istoricele (Orar, Încasări) își au sticla lor, doar cât sunt închise; secțiunile fișei sunt .lista-sticla */
+   istoricele (Orar, Încasări) își au sticla lor, doar cât sunt închise; secțiunile fișei și notele planului sunt în .lista-sticla */
 .card,
-details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fisa-sectiune)) {
+details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fisa-sectiune, .plan-nota, .plan-ex-cum)) {
   background: var(--card-bg) !important;
   border-radius: var(--radius);
   border: 1px solid var(--glass-border) !important;
@@ -5351,7 +5351,7 @@ details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fi
   box-shadow: 0 0 0 1000px var(--card-bg-solid) inset;
 }
 input::placeholder,
-textarea::placeholder {
+textarea:not(.plan-doc-title-input)::placeholder {
   color: var(--placeholder-fade) !important;
   opacity: 0.85 !important;
   font-size: 0.8rem !important;
@@ -5487,7 +5487,7 @@ select.form-control {
   color: var(--m-text);
 }
 
-:is(#detaliiFisa :is(.fisa-sectiune, .fisa-cont), :is(#foaieProgresCorp, .client-sticla)) :is(.form-control, .plan-ex-input, .plan-ex-textarea, .greutate-sala, .btn, .plan-zi-card) {
+:is(#detaliiFisa :is(.fisa-sectiune, .fisa-cont), :is(#foaieProgresCorp, .client-sticla)) :is(.form-control, .plan-ex-input, .plan-ex-textarea, .greutate-sala, .btn) {
   background: var(--m-btn);
   border: 1px solid var(--m-border);
   border-radius: 12px;
@@ -6436,9 +6436,20 @@ select.form-control {
 
 /* Butonul stă sub cod / sub listă (cel principal are altfel order: -1) */
 .qr-foaie .fisa-scurta-actiune,
-.noutati-foaie .fisa-scurta-actiune {
+.noutati-foaie .fisa-scurta-actiune,
+#cardTrimitePlan .fisa-scurta-actiune {
   order: 0;
   justify-content: center;
+}
+
+/* Trimite planul: butonul rămâne la vedere sub lista lungă de clienți */
+#cardTrimitePlan .fisa-scurta-actiune {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .qr-foaie .fisa-scurta-actiune[hidden] {
@@ -7966,7 +7977,8 @@ details[open] > summary .summary-sageata {
 #modalPozaProfilBackdrop,
 #modalPlanAlimActiuniBackdrop,
 #modalObiceiBackdrop,
-#modalSetariBackdrop {
+#modalSetariBackdrop,
+#modalTrimitePlanBackdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.35);
@@ -7975,15 +7987,9 @@ details[open] > summary .summary-sageata {
   overscroll-behavior: contain;
 }
 
+/* Sticla, colțurile și umbra vin de la fereastra de confirmare (.custom-modal-card) */
 .modal-edit-card {
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
   width: 100%;
-  max-width: 400px;
-  border-radius: 18px;
-  padding: 18px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28),
-              inset 0 1px 0 rgba(255, 255, 255, 0.6);
   text-align: left;
 }
 
@@ -8238,12 +8244,13 @@ details[open] > summary .summary-sageata {
 
 .plan-doc-title-input {
   width: 100%;
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--primary);
+  font-size: 1.6rem;
+  font-weight: 700; /* câmp de scris: mai subțire decât titlurile mari (800) */
+  letter-spacing: -0.5px;
+  color: var(--text);
   border: 1px solid transparent;
   background: transparent;
-  padding: 2px 4px;
+  padding: 0 4px;
   border-radius: 6px;
   outline: none;
   font-family: inherit;
@@ -8251,10 +8258,23 @@ details[open] > summary .summary-sageata {
   display: block;
   resize: none;
   overflow: hidden;
-  line-height: 1.25;
+  line-height: 1.1;
+}
+
+/* „Numele planului / zilei” gol: placeholder-ul cât titlul, estompat (nu textul mic al celorlalte câmpuri) */
+.plan-doc-title-input::placeholder {
+  color: var(--m-muted);
+  opacity: 0.45;
+}
+
+/* Titlul și × de golire, care apare doar cât scrii */
+.titlu-camp {
+  position: relative;
+  display: block;
 }
 
 .plan-doc-title-input:focus {
+  padding-right: 34px;
   border-color: var(--accent-purple);
   background: var(--input-glass-bg);
 }
@@ -8307,9 +8327,10 @@ details[open] > summary .summary-sageata {
 
 .plan-info-title-input {
   flex: 1;
+  min-width: 0;
   font-size: 0.92rem;
   font-weight: 800;
-  color: var(--primary);
+  color: var(--m-text);
   background: transparent;
   border: 1px solid transparent;
   padding: 2px 4px;
@@ -8325,10 +8346,11 @@ details[open] > summary .summary-sageata {
 
 .plan-info-textarea {
   width: 100%;
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.45);
-  border-radius: 7px;
-  padding: 6px 8px;
+  border: 1px solid var(--m-border);
+  background: var(--m-btn);
+  box-shadow: var(--m-float-sm);
+  border-radius: 12px;
+  padding: 8px 10px;
   font-size: 0.8rem;
   line-height: 1.45;
   color: var(--text);
@@ -8336,10 +8358,6 @@ details[open] > summary .summary-sageata {
   resize: vertical;
   min-height: 74px;
   outline: none;
-}
-
-[data-theme="dark"] .plan-info-textarea {
-  background: rgba(15, 13, 22, 0.45);
 }
 
 .plan-info-textarea:focus {
@@ -8390,24 +8408,6 @@ details[open] > summary .summary-sageata {
   border-bottom: 1px solid var(--border);
 }
 
-.plan-session-title-input {
-  flex: 1;
-  font-size: 0.94rem;
-  font-weight: 800;
-  color: var(--primary);
-  background: transparent;
-  border: 1px solid transparent;
-  padding: 2px 5px;
-  border-radius: 5px;
-  outline: none;
-  font-family: inherit;
-}
-
-.plan-session-title-input:focus {
-  border-color: var(--accent-purple);
-  background: var(--input-glass-bg);
-}
-
 /* Lista zilelor (editare): câte un card pe zi, care deschide pagina zilei */
 .plan-zi-card {
   width: 100%;
@@ -8416,10 +8416,11 @@ details[open] > summary .summary-sageata {
   gap: 10px;
   margin-bottom: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: var(--card-bg);
-  color: inherit;
+  border: 1px solid var(--m-border);
+  border-radius: 14px;
+  background: var(--m-btn);
+  box-shadow: var(--m-float-sm);
+  color: var(--m-text);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -8440,7 +8441,7 @@ details[open] > summary .summary-sageata {
 .plan-zi-card-titlu {
   font-size: 0.9rem;
   font-weight: 800;
-  color: var(--primary);
+  color: var(--m-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -8448,31 +8449,12 @@ details[open] > summary .summary-sageata {
 
 .plan-zi-card-detalii {
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: var(--m-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.plan-zi-card-nr {
-  flex-shrink: 0;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 12px;
-  background: rgba(var(--primary-rgb), 0.12);
-  color: var(--primary);
-  font-size: 0.75rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.plan-zi-card-nr.is-gata {
-  background: rgba(21, 128, 61, 0.14);
-  color: #15803d;
-}
 
 /* Fereastra „Alege un șablon”: lista se derulează în fereastră pe ecranele mici */
 .sabloane-plan-card {
@@ -8518,12 +8500,12 @@ details[open] > summary .summary-sageata {
 
 /* Înlocuiește exercițiul (antrenor) */
 .plan-inlocuieste-btn {
-  margin-top: 4px;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border: 1px solid var(--m-border);
   border-radius: 999px;
-  background: transparent;
-  color: var(--primary);
+  background: var(--m-btn);
+  color: var(--m-accent-text);
   font-family: inherit;
   font-size: 0.7rem;
   font-weight: 700;
@@ -8589,12 +8571,6 @@ details[open] > summary .summary-sageata {
   margin-bottom: 4px;
 }
 
-.trimite-plan-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .trimite-plan-rand {
   display: flex;
   align-items: center;
@@ -8652,14 +8628,54 @@ details[open] > summary .summary-sageata {
   margin-bottom: 10px;
 }
 
-/* Filtrele bibliotecii (zile / grupe musculare) trec pe rândul următor în loc să fie tăiate pe telefoanele mici */
-#chipsBiblioteca {
-  flex-wrap: wrap;
+/* Filtrele bibliotecii (zile / tipurile zilei) și zilele planului deasupra titlului zilei: o singură bandă de sticlă, ca bara
+   zilelor din Orar; cea aleasă e bula (.plan-chip.is-activ), celelalte doar text. Derulează în lateral dacă nu încap */
+.banda-filtre {
+  gap: 2px;
+  margin-top: 0;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--m-card);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
 }
 
-/* Programe / Antrenamente: două cifre-filtru, nu trei (peste .orar-cifre, definită mai jos în fișier) */
+.banda-filtre:empty {
+  display: none;
+}
+
+.banda-filtre .plan-chip:not(.is-activ) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--m-muted);
+}
+
+.banda-filtre .plan-chip {
+  flex: 1 0 auto;
+  padding: 6px 9px;
+}
+
+.plan-zi-nav {
+  margin-bottom: 10px;
+}
+
+/* Programe / Antrenamente: două pastile-filtru și lupa (peste .orar-cifre, definită mai jos în fișier) */
 .orar-cifre.biblioteca-cifre {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.biblioteca-cifre .orar-cauta-btn {
+  width: 38px;
+  height: 38px;
+  margin: 0;
+}
+
+.biblioteca-cifre .orar-cauta-btn svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* Rândurile din lista de sticlă (Program nou, programele mele, șabloanele) */
@@ -8685,8 +8701,13 @@ details[open] > summary .summary-sageata {
   background: var(--m-btn);
 }
 
-.biblioteca-rand .plan-tags {
-  margin-top: 3px;
+/* Rândul de jos: etichetele puse de antrenor */
+.biblioteca-jos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 4px;
 }
 
 .biblioteca-plus {
@@ -8717,31 +8738,76 @@ details[open] > summary .summary-sageata {
   stroke: var(--m-accent-text);
 }
 
-/* Clienții care au primit planul: avatare suprapuse; fiecare deschide fișa pe scurt */
-.biblioteca-trimis {
-  display: flex;
-  align-items: center;
+/* Zilele (programe) / minutele (antrenamente), în locul textului din rând */
+.biblioteca-bulina {
   flex-shrink: 0;
-}
-
-/* Mai mici decât avatarul obișnuit din liste (regula :is(... .biblioteca-rand) .slot-num) */
-.biblioteca-rand .biblioteca-trimis .slot-num {
-  width: 28px;
-  height: 28px;
-  font-size: 0.62rem;
-  border: 2px solid var(--m-card);
-  cursor: pointer;
-}
-
-.biblioteca-trimis .slot-num + .slot-num {
-  margin-left: -8px;
-}
-
-.biblioteca-trimis small {
-  margin-left: 4px;
-  font-size: 0.72rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  color: var(--m-accent-text);
+  font-size: 0.6rem;
   font-weight: 700;
-  color: var(--m-muted);
+  line-height: 1.1;
+}
+
+.biblioteca-bulina b {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* Ziua terminată (la client): verde, ca bifele */
+.biblioteca-bulina.is-gata {
+  color: #15803d;
+  background: rgba(21, 128, 61, 0.12);
+}
+
+[data-theme="dark"] .biblioteca-bulina.is-gata {
+  color: #4ade80;
+}
+
+/* Titlul: tipurile din Orar, fiecare cu bulina în culoarea lui */
+.biblioteca-titlu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.biblioteca-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.biblioteca-tip .tip-bulina.slot-input {
+  width: 8px;
+  height: 8px;
+}
+
+/* Zilele programului: câte o liniuță pe zi, în culoarea tipului din Orar; ziua fără tip, gri plin (nu contur) */
+.biblioteca-zile {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 4px;
+}
+
+.tip-rand.biblioteca-zile .tip-bulina.slot-input {
+  width: 20px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.biblioteca-zile .zi-fara-tip {
+  color: rgba(var(--primary-rgb), 0.18);
+}
+
+[data-theme="dark"] .biblioteca-zile .zi-fara-tip {
+  color: rgba(255, 255, 255, 0.2);
 }
 
 /* Avatarul clientului pentru care se alege planul, lângă titlul mare */
@@ -8898,22 +8964,6 @@ input.bifa-sticla:checked,
   background: rgba(var(--accent-rgb), 0.14);
 }
 
-/* Zile pe săptămână în antetul programului (filtrul din bibliotecă) */
-.plan-zile-sapt {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.plan-zile-sapt select {
-  width: auto;
-  min-width: 56px;
-}
-
 /* Etichetele proprii în antetul planului: pastile cu ×, plus câmpul de adăugare */
 .plan-etichete {
   display: flex;
@@ -8934,66 +8984,436 @@ input.bifa-sticla:checked,
   cursor: pointer;
 }
 
+/* Câmpul de adăugare: pastilă punctată, ca filtrele din bibliotecă */
 .plan-etichete .plan-eticheta-input {
-  flex: 1 1 140px;
+  flex: 0 1 150px;
   min-width: 0;
-  max-width: 220px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px dashed var(--m-border);
+  border-radius: 16px;
+  background: var(--m-btn);
+  color: var(--m-text);
+  font-weight: 700;
 }
 
-/* Antetul planului deschis: înapoi la bibliotecă, pentru cine e planul, rezumat și volum */
-.plan-sus {
+/* Pagina planului: titlul mare se scrie pe loc; notele pentru client sunt rânduri pliate în lista de sticlă */
+.plan-titlu-mare .orar-titlu-text {
+  flex: 1;
+}
+
+.plan-nota summary {
+  list-style: none;
+}
+
+.plan-ex-cum summary::-webkit-details-marker,
+.plan-nota summary::-webkit-details-marker {
+  display: none;
+}
+
+.plan-nota[open] .biblioteca-sageata {
+  transform: rotate(90deg);
+}
+
+/* Deschisă, nota își arată textul dedesubt: rândul de rezumat rămâne doar cu titlul */
+.plan-nota[open] summary small {
+  display: none;
+}
+
+.plan-nota-corp,
+.plan-nota-subsol {
+  padding: 0 14px 12px;
+}
+
+.plan-nota + .biblioteca-rand,
+.lista-sticla > :not(:first-child):is(.plan-nota, .plan-nota-subsol) {
+  border-top: 1px solid var(--m-divider);
+}
+
+.plan-nota-subsol {
+  padding-top: 12px;
+}
+
+.plan-nota-subsol .plan-info-textarea {
+  min-height: 0;
+}
+
+/* Pagina zilei: ‹ Ziua 1 din 4 › deasupra titlului, exercițiile ca note pliate, cu câmpurile pe două coloane */
+/* Iconița exercițiului: omulețul în mișcare (.f, capul) pe o plăcuță de sticlă în culorile temei, echipamentul mai deschis (.e, .p) */
+.ex-ic {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.2), rgba(var(--primary-rgb), 0.06));
+  border: 1px solid var(--m-border);
+  color: var(--m-accent-text);
+  --ex-ic-e: rgb(var(--accent-rgb));
+}
+
+[data-theme="dark"] .ex-ic {
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.3), rgba(var(--accent-rgb), 0.08));
+}
+
+.ex-ic svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ex-ic :is(.t, .l, .b) {
+  stroke: currentColor;
+}
+
+.ex-ic .t {
+  stroke-width: 4.6;
+}
+
+.ex-ic .l {
+  stroke-width: 3.6;
+}
+
+.ex-ic .b {
+  stroke-width: 2.7;
+}
+
+.ex-ic .e {
+  stroke: var(--ex-ic-e);
+  stroke-width: 1.8;
+}
+
+.ex-ic .e.g {
+  stroke-width: 3;
+}
+
+.ex-ic .e.c {
+  stroke-width: 1.1;
+}
+
+.ex-ic .e.s {
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+
+.ex-ic .d {
+  fill: var(--ex-ic-e);
+  opacity: 0.55;
+}
+
+.ex-ic .cap {
+  fill: currentColor;
+}
+
+/* Harta mușchilor: corpul din față și din spate, mușchiul principal plin, ceilalți mai deschiși (coral, ca să iasă pe orice temă) */
+.harta-muschi {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin: 4px 0 2px;
+  padding: 10px 0;
+  border-radius: 18px;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+}
+
+.harta-muschi svg {
+  height: 150px;
+  width: auto;
+}
+
+.harta-muschi .corp-rest,
+.harta-muschi .corp-muschi {
+  fill: #d5dbe0;
+}
+
+.harta-muschi .corp-contur {
+  fill: none;
+  stroke: #b7c0c8;
+  stroke-width: 2;
+}
+
+.harta-muschi .corp-principal {
+  fill: #f2604f;
+}
+
+.harta-muschi .corp-secundar {
+  fill: #f7907f;
+}
+
+[data-theme="dark"] .harta-muschi :is(.corp-rest, .corp-muschi) {
+  fill: rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="dark"] .harta-muschi .corp-contur {
+  stroke: rgba(255, 255, 255, 0.22);
+}
+
+[data-theme="dark"] .harta-muschi .corp-secundar {
+  fill: rgba(242, 96, 79, 0.5);
+}
+
+.ex-ic-mare {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+}
+
+.ex-ic-mare svg {
+  width: 50px;
+  height: 50px;
+}
+
+.plan-ex-nume {
+  font-weight: 700;
+}
+
+.plan-ex-campuri {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.plan-ex-camp {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.plan-ex-camp > span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--m-muted);
+}
+
+/* Exercițiul la client: iconița, numele (deschide progresul) și rețeta; „Cum se execută” pliat, apoi seriile de bifat */
+.plan-ex-client {
+  padding: 12px 14px;
+}
+
+.plan-ex-client + .plan-ex-client {
+  border-top: 1px solid var(--m-divider);
+}
+
+.plan-ex-client-sus {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.plan-ex-client .progres-ex-nume {
+  text-align: left;
+}
+
+.plan-ex-cum {
+  margin-top: 6px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--m-muted);
+}
+
+.plan-ex-cum summary {
+  list-style: none;
+  font-weight: 700;
+  color: var(--m-accent-text);
+  cursor: pointer;
+}
+
+/* Fereastra exercițiului: iconița mare și numele, variantele, seriile − 4 +, repetările și pauza ca pastile */
+.ex-foaie-cap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 2px 0 6px;
+}
+
+.ex-foaie-nume {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ex-foaie-nume-input {
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: none;
+  color: var(--m-text);
+  font-family: inherit;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.ex-foaie-nume-input:focus {
+  outline: none;
+  border-bottom-color: var(--m-dash);
+}
+
+.ex-foaie-nume small {
+  font-size: 0.74rem;
+  line-height: 1.3;
+  color: var(--m-muted);
+}
+
+.ex-foaie-eticheta {
+  margin-top: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--m-muted);
+}
+
+.ex-foaie-rand {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-  min-width: 0;
 }
 
-.plan-inapoi-biblioteca {
-  display: inline-flex;
+.ex-foaie-rand .ex-foaie-eticheta {
+  margin: 0;
+}
+
+/* Fereastra e o coloană flex (conținutul e display: contents): pastilele, care derulează, nu se strâng când e lungă */
+#cardSetari .plan-chips {
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  margin-top: 0;
+}
+
+/* Repetările și pauza: grilă de 3, cu „Altele” ca ultima celulă */
+#cardSetari .plan-chips.ex-pastile {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ex-pastile .plan-chip {
+  min-width: 0;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.plan-chip-alt {
+  border-style: dashed;
+  text-align: center;
+  cursor: text;
+}
+
+#setariFoaieContinut .plan-ex-input {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
+  color: var(--m-text);
+  font-size: 0.85rem;
+}
+
+/* Seriile: − 4 + cu cifra mare */
+.plan-stepper {
+  display: flex;
   align-items: center;
-  gap: 2px;
-  border: none;
+  height: 40px;
+  border-radius: 20px;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
+}
+
+.plan-stepper button {
+  width: 40px;
+  height: 100%;
+  border: 0;
   background: none;
-  padding: 2px 0;
-  color: var(--primary);
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
+  color: var(--m-accent-text);
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 800;
   cursor: pointer;
+}
+
+.plan-stepper b {
+  min-width: 30px;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--m-text);
+}
+
+/* Înlocuiește și șterge: rânduri cu iconiță, la baza ferestrei */
+.ex-foaie-actiuni {
+  flex-shrink: 0; /* în coloana flex a ferestrei, lista (overflow: hidden) s-ar strânge */
+  margin-top: 14px;
+}
+
+.ex-foaie-cum {
+  margin-top: 6px;
+}
+
+.biblioteca-rand.rand-sterge {
+  color: #b91c1c;
+}
+
+.rand-sterge .biblioteca-plus svg {
+  stroke: currentColor;
+}
+
+[data-theme="dark"] .biblioteca-rand.rand-sterge {
+  color: #f87171;
+}
+
+.plan-ex-gata {
+  color: #15803d;
+  font-weight: 800;
+}
+
+[data-theme="dark"] .plan-ex-gata {
+  color: #4ade80;
+}
+
+/* Textul scurt de sub titlul unei ferestre de jos */
+.foaie-ajutor {
+  margin: -2px 2px 2px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--m-muted);
+}
+
+/* Sub titlul planului / zilei: pastile mici în locul cifrelor mari */
+.plan-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 14px;
+}
+
+.plan-meta-pastila {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
+  color: var(--m-text);
+  font-size: 0.76rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.plan-pentru {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.plan-volum {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card-bg);
-}
-
-.plan-volum[open] summary {
-  margin-bottom: 2px;
-}
-
-.plan-volum summary {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--primary);
-  cursor: pointer;
-}
-
-.plan-volum-nota {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  margin: 4px 0 6px;
+.plan-lista-jos {
+  margin-top: 14px;
 }
 
 .plan-volum-rand {
@@ -9035,6 +9455,7 @@ input.bifa-sticla:checked,
   padding-bottom: 84px;
 }
 
+/* Salvează și Trimite: butoanele de sticlă din ferestre (ca la check-in), plutind fără chenar; fiecare își are estomparea lui */
 .plan-bara-actiuni {
   position: fixed;
   left: 50%;
@@ -9043,60 +9464,17 @@ input.bifa-sticla:checked,
   width: calc(100% - 24px);
   max-width: 560px;
   z-index: 1000;
-  display: flex;
-  gap: 8px;
-  padding: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+}
+
+.plan-bara-actiuni > .fisa-scurta-actiune {
+  order: 0;
+  height: 48px;
   border-radius: 16px;
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
-}
-
-.plan-bara-actiuni > .btn {
-  flex: 1 1 0;
-  min-width: 0;
-  justify-content: center;
-  white-space: nowrap;
-  font-size: 0.8rem;
-  padding: 9px 6px;
-}
-
-.plan-bara-actiuni > #btnPlanTrimite {
-  flex-grow: 1.4;
-}
-
-.plan-meniu-mai-multe {
-  position: absolute;
-  left: 8px;
-  bottom: calc(100% + 8px);
-  min-width: 220px;
-  flex-direction: column;
-  padding: 6px;
-  border-radius: 14px;
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
-}
-
-.plan-meniu-optiune {
-  border: none;
-  background: none;
-  text-align: left;
-  padding: 10px 12px;
-  border-radius: 10px;
-  color: var(--text);
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.plan-meniu-optiune:hover {
-  background: rgba(var(--primary-rgb), 0.08);
-}
-
-.plan-meniu-optiune.is-pericol {
-  color: #b91c1c;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 /* Mușchii vizați, sub numele exercițiului */
@@ -11488,7 +11866,7 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
   padding-right: 116px;
 }
 
-/* Anunț către mai mulți: rândurile ca lista conversațiilor (poza, numele), bifa rotundă de sticlă în dreapta */
+/* Anunț către mai mulți și Trimite planul: rândurile ca lista conversațiilor (poza, numele), bifa rotundă de sticlă în dreapta */
 .anunt-rand {
   gap: 12px;
   padding: 10px 14px;
@@ -14099,7 +14477,8 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 /* × de golire: bulă mică de sticlă, cu semnul desenat (centrat exact, indiferent de font) */
 .plan-alim-cauta-x { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); display: none; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--m-border); border-radius: 50%; background: var(--m-btn); box-shadow: var(--m-float-sm); color: var(--m-muted); cursor: pointer; }
 .plan-alim-cauta-x svg { width: 12px; height: 12px; }
-.plan-alim-cauta:not(:placeholder-shown) + .plan-alim-cauta-x { display: flex; }
+.plan-alim-cauta:not(:placeholder-shown) + .plan-alim-cauta-x,
+.plan-doc-title-input:focus:not(:placeholder-shown) + .plan-alim-cauta-x { display: flex; }
 .plan-alim-lipeste-act { display: flex; gap: 8px; margin-top: 10px; }
 /* Ce n-a recunoscut din lista lipită: cuvântul, apoi ce poate însemna */
 .plan-alim-necunoscut { margin-top: 8px; font-size: 0.85rem; color: var(--m-text); }
@@ -14817,7 +15196,7 @@ body #mainAppHeader.antet-plan.titlu-fix #pageTitle {
   display: none;
 }
 
-#mainAppHeader.antet-plan #headerBurgerBtn {
+#mainAppHeader.antet-plan:not(.cu-actiuni-plan) #headerBurgerBtn {
   visibility: hidden;
 }
 
@@ -14954,7 +15333,9 @@ button.orar-cifra:disabled {
   display: none;
 }
 
-#tabOrar > #orarCifre .orar-cifra {
+/* Aceleași pastile mici pentru Programe / Antrenamente din biblioteca de planuri */
+#tabOrar > #orarCifre .orar-cifra,
+.biblioteca-cifre .orar-cifra {
   flex: 1;
   flex-direction: row;
   align-items: baseline;
@@ -14967,12 +15348,14 @@ button.orar-cifra:disabled {
   cursor: pointer;
 }
 
-#tabOrar > #orarCifre .orar-cifra b {
+#tabOrar > #orarCifre .orar-cifra b,
+.biblioteca-cifre .orar-cifra b {
   font-size: 1.02rem;
   letter-spacing: 0;
 }
 
-#tabOrar > #orarCifre .orar-cifra span {
+#tabOrar > #orarCifre .orar-cifra span,
+.biblioteca-cifre .orar-cifra span {
   font-size: 0.74rem;
 }
 
@@ -16604,13 +16987,13 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 }
 
 /* Fereastra de confirmare: liquid glass, ca în Orar (în toată aplicația) */
-#customModalBackdrop {
+:is(#customModalBackdrop, .modal-share-backdrop) {
   background: rgba(8, 20, 30, 0.38);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
 
-.custom-modal-card {
+:is(.custom-modal-card, .modal-edit-card) {
   position: relative;
   overflow: hidden;
   max-width: 380px;
@@ -16625,7 +17008,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
   animation: modalIntra 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
 
-.custom-modal-card::before {
+:is(.custom-modal-card, .modal-edit-card)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -16709,7 +17092,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2);
 }
 
-[data-theme="dark"] .custom-modal-card {
+[data-theme="dark"] :is(.custom-modal-card, .modal-edit-card) {
   color: #e8f1f1;
   background: rgba(30, 42, 52, 0.66);
   border-color: rgba(255, 255, 255, 0.14);
