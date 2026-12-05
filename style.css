@@ -8226,6 +8226,17 @@ details[open] > summary .summary-sageata {
   margin-bottom: 10px;
 }
 
+/* Vezi ca PDF (htmlPrevizualizarePlan): textul notelor în cardul de sticlă, indicațiile întregi */
+.plan-pdf-nota {
+  padding: 12px 16px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.progres-ex-text small.plan-pdf-indicatii {
+  white-space: normal;
+}
+
 /* FOAIA DE ANTRENAMENT STIL PDF */
 .plan-pdf-sheet {
   background: var(--card-bg);
@@ -8242,16 +8253,18 @@ details[open] > summary .summary-sageata {
   margin-bottom: 14px;
 }
 
+/* Câmpurile de titlu: 10px între text și chenar (vizibil la scris); marginea negativă ține textul aliniat ca înainte */
 .plan-doc-title-input {
-  width: 100%;
+  width: calc(100% + 12px);
+  margin-inline: -6px;
   font-size: 1.6rem;
   font-weight: 700; /* câmp de scris: mai subțire decât titlurile mari (800) */
   letter-spacing: -0.5px;
   color: var(--text);
   border: 1px solid transparent;
   background: transparent;
-  padding: 0 4px;
-  border-radius: 6px;
+  padding: 2px 10px;
+  border-radius: 10px;
   outline: none;
   font-family: inherit;
   /* Câmp pe mai multe rânduri (titlurile lungi trec pe rândul următor) */
@@ -8280,15 +8293,15 @@ details[open] > summary .summary-sageata {
 }
 
 .plan-doc-subtitle-input {
-  width: 100%;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-muted);
   border: 1px solid transparent;
   background: transparent;
-  padding: 2px 4px;
-  margin-top: 2px;
-  border-radius: 6px;
+  width: calc(100% + 12px);
+  padding: 2px 10px;
+  margin: 2px -6px 0;
+  border-radius: 10px;
   outline: none;
   font-family: inherit;
 }
@@ -8605,9 +8618,6 @@ details[open] > summary .summary-sageata {
 }
 
 /* Fișa clientului › Plan: nivelul (pastile) și ce înseamnă pentru greutatea propusă */
-.fisa-nivel {
-  margin-top: 10px;
-}
 
 .fisa-nivel small {
   display: block;
@@ -8617,10 +8627,176 @@ details[open] > summary .summary-sageata {
   color: var(--m-muted);
 }
 
-/* Fișa clientului: planurile mai vechi decât cel curent */
-.plan-fisa-vechi {
+/* Fișa clientului › Plan de antrenament: cifrele planului curent, cardul lui și recomandarea */
+.orar-cifre.plan-fisa-cifre {
+  margin-bottom: 10px;
+}
+
+.plan-fisa-curent,
+.plan-rec {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+
+.plan-fisa-curent > *,
+.plan-rec > * {
+  position: relative;
+}
+
+.plan-rec {
+  border-color: var(--m-accent-text);
+}
+
+.plan-fisa-pas {
+  font-size: 0.7rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--m-accent-text);
+}
+
+.plan-fisa-curent-titlu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-fisa-curent-titlu b,
+.plan-rec-titlu {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--m-text);
+}
+
+.plan-fisa-curent-titlu .plan-btn-svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+}
+
+/* Săptămâna din ciclu: trecute, acum, următoare */
+.plan-fisa-ciclu {
+  display: flex;
+  gap: 3px;
+  margin: 4px 0 2px;
+}
+
+.plan-fisa-ciclu i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--m-divider);
+}
+
+.plan-fisa-ciclu i.gata {
+  background: var(--m-accent-text);
+  opacity: 0.45;
+}
+
+.plan-fisa-ciclu i.acum {
+  background: var(--m-accent-text);
+}
+
+/* Zilele planului ca pastile, cu bulina tipului din Orar */
+.plan-fisa-zile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.plan-fisa-zi {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--m-border);
+  border-radius: 999px;
+  background: var(--m-btn);
+  box-shadow: var(--m-float-sm);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--m-text);
+  cursor: pointer;
+}
+
+.plan-fisa-zi.gata {
+  color: #15803d;
+}
+
+[data-theme="dark"] .plan-fisa-zi.gata {
+  color: #4ade80;
+}
+
+.plan-fisa-zi.urmeaza {
+  border-color: var(--m-accent-text);
+}
+
+.plan-rec-atentie {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-absenta);
+}
+
+.plan-rec-nota {
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--m-muted);
+}
+
+.plan-rec-actiune {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--m-accent-text);
+}
+
+/* Planurile anterioare și nivelul: câte un rând care se deschide */
+.plan-fisa-anterioare > summary,
+.fisa-nivel-alege > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 4px;
+  list-style: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--m-text);
+  cursor: pointer;
+}
+
+.plan-fisa-anterioare > summary {
+  color: var(--m-muted);
+}
+
+.plan-fisa-anterioare > summary::-webkit-details-marker,
+.fisa-nivel-alege > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fisa-nivel-alege .pastile-egale {
+  margin-bottom: 4px;
+}
+
+/* Fișa: propunerea de nivel după 2 cicluri ca începător */
+.fisa-nivel-urca {
+  display: block;
+  margin: 6px 4px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--m-accent-text);
+  text-align: left;
+  cursor: pointer;
 }
 
 /* Biblioteca de planuri (pagina de pornire a planului de antrenament) */
@@ -8654,6 +8830,71 @@ details[open] > summary .summary-sageata {
 .banda-filtre .plan-chip {
   flex: 1 0 auto;
   padding: 6px 9px;
+}
+
+/* Când banda derulează, marginea dinspre filtrele ascunse se estompează în loc să taie pastila; la capăt dispare.
+   Fără derulare (totul încape) animația nu pornește și banda rămâne întreagă */
+@property --banda-st {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --banda-dr {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes banda-estompare {
+  0% { --banda-st: 0px; --banda-dr: 32px; }
+  8% { --banda-st: 32px; }
+  92% { --banda-dr: 32px; }
+  100% { --banda-st: 32px; --banda-dr: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .banda-filtre {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--banda-st), #000 calc(100% - var(--banda-dr)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--banda-st), #000 calc(100% - var(--banda-dr)), transparent);
+    animation: banda-estompare linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+/* Săgețile benzilor derulabile, doar pe desktop cu mouse (app.js le poziționează peste marginea benzii de sub mouse) */
+.banda-sageata {
+  position: fixed;
+  z-index: 2000;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--m-text);
+  cursor: pointer;
+}
+
+.banda-sageata[hidden] {
+  display: none;
+}
+
+.banda-sageata svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .plan-zi-nav {
@@ -8821,6 +9062,67 @@ details[open] > summary .summary-sageata {
 
 .biblioteca-gol {
   padding: 18px 6px;
+}
+
+/* Ce e un program / un antrenament: „i” într-o bulă mov, titlul scurt și o propoziție, într-un card mic de sticlă deasupra listei */
+.biblioteca-ajutor {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+}
+
+.biblioteca-ajutor-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(139, 92, 246, 0.16);
+}
+
+.biblioteca-ajutor-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--m-accent-text);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.biblioteca-ajutor p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--m-muted);
+}
+
+/* Programul recomandat, sub cardul cu motivele */
+#bibliotecaLista .biblioteca-ajutor + .lista-sticla {
+  margin-top: 10px;
+}
+
+.biblioteca-ajutor b {
+  display: block;
+  margin-bottom: 1px;
+  font-size: 0.88rem;
+  color: var(--m-text);
+}
+
+/* Săptămâna din ciclu (la client): numărul săptămânii în bulă; săptămâna de descărcare în portocaliul Hold */
+.saptamana-ciclu .biblioteca-ajutor-icon {
+  color: var(--m-accent-text);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.saptamana-ciclu.is-usoara .biblioteca-ajutor-icon {
+  background: rgba(245, 176, 65, 0.22);
+  color: #c27c0e;
 }
 
 .plan-chips {
@@ -9025,6 +9327,16 @@ input.bifa-sticla:checked,
   padding: 0 14px 12px;
 }
 
+/* Ziua dintr-o săptămână trecută: exercițiile cu seriile notate, unul sub altul */
+.plan-nota-corp > .progres-ex-text + .progres-ex-text {
+  margin-top: 8px;
+}
+
+.plan-nota-corp > .progres-ex-text b {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
 .plan-nota + .biblioteca-rand,
 .lista-sticla > :not(:first-child):is(.plan-nota, .plan-nota-subsol) {
   border-top: 1px solid var(--m-divider);
@@ -9116,9 +9428,6 @@ input.bifa-sticla:checked,
   gap: 18px;
   margin: 4px 0 2px;
   padding: 10px 0;
-  border-radius: 18px;
-  background: var(--m-btn);
-  border: 1px solid var(--m-border);
 }
 
 .harta-muschi svg {
@@ -9304,6 +9613,12 @@ input.bifa-sticla:checked,
   text-align: center;
 }
 
+/* Fereastra exercițiului fără chenare: pastilele, seriile și câmpul rămân doar cu umplerea; „Altele” își păstrează conturul punctat */
+#setariFoaieContinut .plan-chip:not(.plan-chip-alt) {
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .plan-chip-alt {
   border-style: dashed;
   text-align: center;
@@ -9328,8 +9643,6 @@ input.bifa-sticla:checked,
   height: 40px;
   border-radius: 20px;
   background: var(--m-btn);
-  border: 1px solid var(--m-border);
-  box-shadow: var(--m-float-sm);
 }
 
 .plan-stepper button {
@@ -9357,10 +9670,34 @@ input.bifa-sticla:checked,
 .ex-foaie-actiuni {
   flex-shrink: 0; /* în coloana flex a ferestrei, lista (overflow: hidden) s-ar strânge */
   margin-top: 14px;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 
-.ex-foaie-cum {
-  margin-top: 6px;
+.ex-foaie-actiuni::before {
+  content: none;
+}
+
+.ex-foaie-actiuni .biblioteca-rand {
+  padding-inline: 0;
+}
+
+/* „Cum se execută”: text direct pe fundal (se editează pe loc), cât de înalt e textul (fără field-sizing: potrivesteInaltimeNotita);
+   flex-shrink: 0, ca în coloana flex a ferestrei să nu se strângă */
+.ex-foaie-cum,
+.ex-foaie-cum:focus {
+  margin-top: 2px;
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  resize: none;
+  field-sizing: content;
+  min-height: 3em;
+  flex-shrink: 0;
+  overflow: hidden;
+  font-size: 0.86rem;
 }
 
 .biblioteca-rand.rand-sterge {
@@ -9668,17 +10005,6 @@ input.bifa-sticla:checked,
 }
 
 /* Săptămâna mai ușoară (deload) în planul clientului */
-.saptamana-usoara {
-  margin: 8px 0;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(245, 176, 65, 0.16);
-  color: var(--text);
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
 .serie-rand {
   display: flex;
   align-items: center;
@@ -10051,7 +10377,6 @@ select.plan-ex-input {
   #authScreenOverlay,
   #customToast,
   #customModalBackdrop,
-  #modalSharePlanBackdrop,
   #modalEditareIncasareBackdrop,
   .no-print {
     display: none !important;

@@ -2082,6 +2082,49 @@ document.addEventListener('scroll', e => {
   if (ecran && !ecran.classList.contains('antet-fix')) ecran.classList.toggle('titlu-strans', titluStransLaDerulare(el));
 }, { capture: true, passive: true });
 
+// Benzile care derulează în lateral (filtre, zile): pe telefon se trag cu degetul. Pe desktop cu mouse, rotița le derulează
+// în lateral, iar sub mouse apar săgeți pe marginile unde mai e conținut (bara de derulare e ascunsă)
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const BENZI = '.plan-chips, .zile-clienta, .day-selector';
+  let banda = null;
+  const sageti = [-1, 1].map(dir => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'banda-sageata';
+    b.hidden = true;
+    b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${dir < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}"/></svg>`;
+    b.onclick = () => banda && banda.scrollBy({ left: dir * banda.clientWidth * 0.7, behavior: 'smooth' });
+    document.body.appendChild(b);
+    return b;
+  });
+  const arataSageti = () => {
+    const r = banda && banda.isConnected ? banda.getBoundingClientRect() : null;
+    sageti.forEach((b, i) => {
+      b.hidden = !r || (i ? banda.scrollLeft + banda.clientWidth >= banda.scrollWidth - 1 : banda.scrollLeft <= 1);
+      if (b.hidden) return;
+      b.style.top = `${r.top + r.height / 2}px`;
+      b.style.left = `${i ? r.right - b.offsetWidth - 4 : r.left + 4}px`;
+      b.setAttribute('aria-label', i ? tr('Înainte', 'Forward') : tr('Înapoi', 'Back'));
+    });
+  };
+  document.addEventListener('mouseover', e => {
+    if (e.target.closest('.banda-sageata')) return;
+    const b = e.target.closest(BENZI);
+    if (b !== banda) { banda = b; arataSageti(); }
+  });
+  document.addEventListener('scroll', () => { if (banda) arataSageti(); }, { capture: true, passive: true });
+  window.addEventListener('resize', () => { if (banda) arataSageti(); });
+  // Rotița pe bandă o derulează în lateral; la capăt lasă pagina să deruleze mai departe
+  document.addEventListener('wheel', e => {
+    const b = e.target.closest && e.target.closest(BENZI);
+    if (!b || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    const max = b.scrollWidth - b.clientWidth;
+    if (max <= 1 || (e.deltaY < 0 ? b.scrollLeft <= 0 : b.scrollLeft >= max - 1)) return;
+    e.preventDefault();
+    b.scrollLeft += e.deltaY;
+  }, { passive: false });
+}
+
 // Service worker: pagina se ia mereu de pe internet (versiunea nouă apare la deschidere), fișierele merg și offline
 // Local (127.0.0.1 / localhost) fără service worker, ca modificările să se vadă imediat la testare
 if ('serviceWorker' in navigator) {
@@ -4197,11 +4240,11 @@ function htmlAntrenamentAcasa() {
   const exZi = s => (s.exercitii || []).filter(x => (x.exercitiu || '').trim());
   const idx = sesiuni.findIndex(s => exZi(s).some(x => x.status !== 'Finalizat'));
   // Planul din care vine antrenamentul, cu săptămâna lui și legătura spre toate zilele
-  const nrSapt = (Array.isArray(p.continut_json.istoric_saptamani) ? p.continut_json.istoric_saptamani.length : 0) + 1;
+  const nrSapt = nrSaptamanaPlan(p);
   const antetPlan = `<div class="acasa-plan" onclick="deschidePlanClienta(0)">
       <span>${escAttr(p.titlu || tr('Plan de antrenament', 'Workout plan'))}${nrSapt > 1 ? ` · ${tr('Săptămâna', 'Week')} ${nrSapt}` : ''}</span>
       <b>${tr('Toate zilele', 'All days')} ›</b>
-    </div>${htmlSaptamanaUsoara(nrSapt)}`;
+    </div>${htmlSaptamanaCiclu(nrSapt)}`;
   if (idx === -1) {
     return `<div class="acasa-antrenament gata">${antetPlan}
       <div class="acasa-antrenament-titlu">${tr('Ai terminat săptămâna!', 'You finished the week!')}</div>
@@ -4664,26 +4707,26 @@ function randeazaPlanClienta() {
   const paginaZi = zi !== null && sesiuni.length > 1;
 
   let html = '';
-  const nrSaptamana = (Array.isArray(cj.istoric_saptamani) ? cj.istoric_saptamani.length : 0) + 1;
+  const nrSaptamana = nrSaptamanaPlan(p);
   if (!paginaZi) {
     html += `<div class="orar-titlu-mare"><div class="orar-titlu-text">${p.subtitlu ? `<span>${escAttr(p.subtitlu)}</span>` : ''}<h1>${escAttr(titluPlan)}</h1></div></div>
       <div class="orar-cifre">${cifra(sesiuni.length, sesiuni.length === 1 ? tr('Zi', 'Day') : tr('Zile', 'Days'))}${cifra(rezumatPlan(cj).exercitii, tr('Exerciții', 'Exercises'))}${cifra(nrSaptamana, tr('Săptămâna', 'Week'), ' orar-cifra-accent')}</div>
-      ${htmlSaptamanaUsoara(nrSaptamana)}${note(cj.sectiuni_inceput || [])}`;
-    if (zi === null) html += `<div class="lista-titlu">${tr('Zile', 'Days')}</div>
-      <div class="lista-sticla">${sesiuni.map((ses, s) => htmlCardZiPlan(ses, s, `deschideZiClienta(${s})`, true)).join('')}</div>`;
+      ${note(cj.sectiuni_inceput || [])}`;
+    if (zi === null) html += htmlSaptamaniPlan(p, true, nrSaptamana, dateClienta.acasa?.sedinteViitoare);
   }
   if (zi !== null) {
     const ses = sesiuni[zi], s = zi;
-    if (paginaZi) html += `<div class="orar-titlu-mare"><div class="orar-titlu-text">${htmlNavZi(ses, s, sesiuni.length, 'deschideZiClienta')}
+    if (paginaZi) html += `<div class="orar-titlu-mare"><div class="orar-titlu-text">${htmlNavZi(sesiuni, s, 'deschideZiClienta')}
       <h1>${escAttr(faraPrefixZi(ses.titlu) || numeZiImplicit(ses, s))}</h1></div></div>`;
     html += `<div class="lista-titlu">${tr('Exerciții', 'Exercises')} · <span id="progresSesClienta${s}">${textProgresSesiune(ses)}</span></div><div class="lista-sticla">`;
     (ses.exercitii || []).forEach((ex, e) => {
       html += `<div class="plan-ex-client">
         <div class="plan-ex-client-sus">${htmlIconitaEx(ex.exercitiu)}
           <span class="progres-ex-text"><button type="button" class="progres-ex-nume" data-ex="${escAttr(ex.exercitiu)}" onclick="deschideProgresExercitiuDupaNume(this.dataset.ex)">${escAttr(ex.exercitiu)}${ICON_PROGRES_EX}</button>
-          <small>${escAttr(textRezumatEx(ex))}</small></span></div>
+          <small>${escAttr(textRezumatEx(ex, eSaptamanaDescarcare(nrSaptamana)))}</small></span></div>
         ${ex.indicatii || ex.muschi ? `<details class="plan-ex-cum"><summary>${tr('Cum se execută', 'How to do it')}</summary>
-          ${htmlHartaMuschi(ex.muschi)}${ex.muschi ? `<div class="plan-ex-muschi">${escAttr(ex.muschi)}</div>` : ''}${ex.indicatii ? `<div>${escAttr(ex.indicatii)}</div>` : ''}</details>` : ''}
+          ${htmlHartaMuschi(ex.muschi, dateClienta?.fisa?.fisa_inscriere?.sex)}${ex.muschi ? `<div class="plan-ex-muschi">${escAttr(ex.muschi)}</div>` : ''}${ex.indicatii ? `<div>${escAttr(ex.indicatii)}</div>` : ''}</details>` : ''}
+        ${htmlNotaDataTrecuta(notaDataTrecuta(p, ex.exercitiu))}
         ${htmlSeriiClienta(ex, s, e, p.id)}
         <details class="nota-client"${ex.nota_client ? ' open' : ''}>
           <summary>${tr('+ Notiță', '+ Note')}</summary>
@@ -13237,18 +13280,15 @@ async function trimiteCumparaturi() {
 
 // Rândul unei zile (antrenor, client, link partajat), ca în bibliotecă: numărul zilei în bulină, numele cu culoarea tipului
 // din Orar, dedesubt doar cifrele. cuProgres: „3/8 făcute”, iar ziua terminată are bulina verde cu ✓. Stă într-un .lista-sticla.
-function htmlCardZiPlan(ses, idx, laClick, cuProgres) {
+function htmlCardZiPlan(ses, idx, laClick, cuProgres, nr = idx + 1, extra = '') {
   const r = rezumatPlan({ sesiuni: [ses] });
-  const titlu = String(ses.titlu || '');
-  const nr = (titlu.match(/(?:ziua|day)\s*(\d+)/i) || [])[1] || idx + 1;
-  const sapt = (titlu.match(/^(s[ăa]pt\.?|week)\s*\d+/i) || [''])[0];
-  const nume = faraPrefixZi(titlu) || numeZiImplicit(ses, idx);
+  const nume = faraPrefixZi(ses.titlu) || numeZiImplicit(ses, idx);
   const tip = tipuriOrarPlan({ sesiuni: [ses] })[0];
   const lista = (ses.exercitii || []).filter(ex => (ex.exercitiu || '').trim());
   const facute = lista.filter(ex => ex.status === 'Finalizat').length;
   const gata = cuProgres && lista.length > 0 && facute === lista.length;
-  const detalii = r.exercitii ? [sapt, cuProgres ? tr(`${facute}/${lista.length} făcute`, `${facute}/${lista.length} done`) : textNrExercitii(r.exercitii),
-    r.minute ? `~${r.minute} min` : ''].filter(Boolean).join(' · ') : tr('Niciun exercițiu încă', 'No exercises yet');
+  const detalii = r.exercitii ? [cuProgres ? tr(`${facute}/${lista.length} făcute`, `${facute}/${lista.length} done`) : textNrExercitii(r.exercitii),
+    r.minute ? `~${r.minute} min` : '', extra].filter(Boolean).join(' · ') : tr('Niciun exercițiu încă', 'No exercises yet');
   return `<button type="button" class="biblioteca-rand" id="planZiCard${idx}" onclick="${laClick}">
       <span class="biblioteca-bulina${gata ? ' is-gata' : ''}"><b>${gata ? '✓' : nr}</b>${gata ? tr('gata', 'done') : tr('ziua', 'day')}</span>
       <span class="progres-ex-text"><b class="biblioteca-titlu">${tip ? htmlTipOrar({ ...tip, text: nume }) : escAttr(nume)}</b>
@@ -13278,17 +13318,18 @@ function ultimaGreutateClienta(nume, idPlan) {
 // ---- Notarea pe serii (clientul): câte un rând pe serie, cu bifă; exercițiul e „Făcut” când toate seriile sunt bifate ----
 
 // „4 × 10-12” → 4 serii și ținta „10-12”; fără număr de serii (ex. „15-20 min”) → o singură serie
-function seriiPlanificate(ex) {
+function seriiPlanificate(ex, descarcare = false) {
   const text = (ex.seturi_repetari || '').trim();
   const m = text.match(/^(\d+)\s*(?:[×x*]|circuit)/i);
   const tinta = text.includes('×') || /\d\s*x\s*\d/i.test(text) ? text.split(/[×x]/i).slice(1).join('×').trim() : '';
-  return { nr: m ? Math.min(Math.max(+m[1], 1), 10) : (text ? 1 : 3), tinta };
+  const nr = m ? Math.min(Math.max(+m[1], 1), 10) : (text ? 1 : 3);
+  return { nr: descarcare ? Math.ceil(nr / 2) : nr, tinta };
 }
 
 // Seriile exercițiului, completate până la numărul planificat (cele notate deja rămân)
 function seriiExercitiu(ex) {
   if (!Array.isArray(ex.serii)) ex.serii = [];
-  const nr = seriiPlanificate(ex).nr;
+  const nr = seriiPlanificate(ex, eSaptamanaDescarcare(nrSaptamanaPlan(dateClienta.planCurent))).nr;
   // Exercițiile bifate „Făcut” înainte de notarea pe serii apar cu toate seriile bifate, cu greutatea notată atunci
   const faraSerii = ex.serii.length === 0 && ex.status === 'Finalizat';
   while (ex.serii.length < nr) ex.serii.push({ kg: faraSerii ? String(ex.greutate_kg || '').trim() : '', rep: '', gata: faraSerii });
@@ -13318,6 +13359,18 @@ function seriiDataTrecuta(nume, idPlan) {
   return [];
 }
 
+// Notița clientului la același exercițiu din săptămâna trecută a planului (incepe_saptamana_noua o păstrează în istoric)
+function notaDataTrecuta(plan, nume) {
+  const cheie = cheieNume(nume);
+  const sapt = (plan?.continut_json?.istoric_saptamani || []).slice(-1)[0];
+  for (const ses of sapt?.sesiuni || []) {
+    const ex = (ses.exercitii || []).find(x => cheieNume(x.exercitiu) === cheie && (x.nota_client || '').trim());
+    if (ex) return ex.nota_client.trim();
+  }
+  return '';
+}
+const htmlNotaDataTrecuta = text => text ? `<div class="plan-nota-client"><b>${tr('Data trecută', 'Last time')}:</b> ${escAttr(text)}</div>` : '';
+
 // Recordul personal la un exercițiu: cea mai mare greutate notată vreodată înainte (săptămânile trecute, celelalte planuri,
 // celelalte zile din planul curent), fără exercițiul de acum. 0 = încă nimic notat, deci nici record.
 const numarKg = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
@@ -13342,10 +13395,14 @@ function recordAnteriorKg(ex, idPlan) {
   return max;
 }
 
-// Săptămâna mai ușoară (deload): la fiecare a SAPTAMANA_USOARA_LA-a săptămână din plan, după numărul săptămânii
-function htmlSaptamanaUsoara(nrSaptamana) {
-  if (!OPTIUNI_SABLOANE.saptamanaUsoara || !nrSaptamana || nrSaptamana % SAPTAMANA_USOARA_LA !== 0) return '';
-  return `<div class="saptamana-usoara">${tr(`Săptămâna ${nrSaptamana}: săptămână mai ușoară. Fă jumătate din serii la fiecare exercițiu, cu aceeași greutate, ca să te recuperezi.`, `Week ${nrSaptamana}: lighter week. Do half the sets on each exercise, at the same weight, to recover.`)}</div>`;
+// Săptămâna din ciclu, după numărul săptămânii planului: „Săptămâna 3 din 6 · Progresie” și ținta ei.
+// Ultima din ciclu e mai ușoară (deload); după ea ciclul se reia („ciclul 2”)
+function htmlSaptamanaCiclu(nrSaptamana) {
+  if (!OPTIUNI_SABLOANE.saptamanaUsoara || !nrSaptamana) return '';
+  const n = CICLU_SAPTAMANI.length, k = (nrSaptamana - 1) % n, ciclu = Math.floor((nrSaptamana - 1) / n) + 1;
+  const [rol, tinta] = CICLU_SAPTAMANI[k];
+  return `<div class="lista-sticla biblioteca-ajutor saptamana-ciclu${k === n - 1 ? ' is-usoara' : ''}"><span class="biblioteca-ajutor-icon">${k + 1}</span>
+    <p><b>${tr(`Săptămâna ${k + 1} din ${n}`, `Week ${k + 1} of ${n}`)} · ${tr(...rol)}${ciclu > 1 ? ` · ${tr(`ciclul ${ciclu}`, `cycle ${ciclu}`)}` : ''}</b>${tr(...tinta)}</p></div>`;
 }
 
 // Exercițiile ca familii: un nume curat + variantele de echipament, de la cea mai ușoară la cea mai grea (ca la Hevy).
@@ -13483,7 +13540,7 @@ function echipamentExercitiu(nume) {
 
 function echipamentDinText(text) {
   const n = cheieNume(text);
-  const gasite = [['bara', /halter|\bbara\b|smith|barbell/], ['gantere', /gantere|gantera|goblet|kettlebell|dumbbell/],
+  const gasite = [['bara', /halter|\bbara\b|smith|barbell|\bbar\b/], ['gantere', /gantere|gantera|goblet|kettlebell|dumbbell/],
     ['aparat', /aparat|helcometru|pulldown|cablu|scripete|presa|machine|cable|leg press/]]
     .map(([tip, re]) => [tip, n.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]);
   return gasite.length ? gasite[0][0] : '';
@@ -13528,7 +13585,13 @@ const ICONITE_EX = {
 };
 // Ordinea contează: „Flexii femurali” înainte de „curl”, „Flexii biceps (bancă înclinată)” înainte de „înclinat”
 const REGULI_ICONITE_EX = [['gantera', /ridicari de umeri|shrug|mers cu greutati|farmer|pallof/], ['pushdown', /flotari la paralele|\bdips\b/],
-  ['plank', /plank|flotari|push.?up|dead bug|bird dog/], ['hipthrust', /hip thrust|glute bridge|pod fesier/],
+  ['cardio', /genunchi sus|high knees|patinator|skater/], ['lateral', /desfaceri|pull.?apart|rotatii cu bratele|arm circle/], ['squat', /mers lateral|band walk/],
+  ['plank', /y-t-w|pozitia copilului|child.?s pose|renegade/], ['bench', /pullover \((gantera|dumbbell)\)/], ['crunch', /hollow|figura 4|figure.?4/], ['ohp', /ingeri la perete|wall angel/], ['squat', /thruster|wall sit/],
+  ['curl', /chin tuck|barbiei|intinderea (pectoral|cvadriceps)|chest stretch|quad stretch/], ['deadlift', /intinderea femural|hamstring stretch/],
+  ['lunge', /intinderea gambe|calf stretch/], ['bench', /floor press/],
+  ['plank', /plank|flotari|push.?up|dead bug|bird dog|superman|mountain climber|rollout|ab wheel|pisica|cat.?cow|rotatii toracice|thoracic/],
+  ['cardio', /jumping jack|burpee|coarda|jump rope/], ['lunge', /greatest stretch/], ['lateral', /ridicari frontale|front raise/],
+  ['curl', /echilibru|balance/], ['legraise', /ridicari de genunchi|knee raise/], ['hipthrust', /hip thrust|glute bridge|pod fesier/],
   ['deadlift', /indreptar|deadlift|\brdl\b|good morning|pull.?through|swing|hiperextensi|back extension/],
   ['legpress', /presa de picioare|leg press/], ['legext', /extensii picioare|leg extension/], ['legcurl', /femural|leg curl/],
   ['calf', /varfuri|calf|gamb/], ['abduct', /abduct|adduct/], ['pushdown', /triceps|pushdown/], ['kickback', /kickback/],
@@ -13540,25 +13603,49 @@ const REGULI_ICONITE_EX = [['gantera', /ridicari de umeri|shrug|mers cu greutati
   ['cardio', /cardio|banda|bicicleta|alerg|treadmill|bike|stair|\brun/]];
 
 // Harta mușchilor (corp.js): din textul „muschi” al exercițiului; primul găsit e cel principal (plin), restul mai deschise
-const REGULI_MUSCHI = [['gluteal', /fesier|glute/], ['hamstring', /femural|hamstring/], ['quadriceps', /cvadriceps|quadriceps|vastus|rectus femoris/],
-  ['calves', /gamb|calf|calves|gastrocnem|solear|soleus/], ['adductors', /adductor/], ['lower-back', /erector|lombar|spinal/],
-  ['upper-back', /dorsal|\blats?\b|spate|back|romboid|rhomboid/], ['trapezius', /trapez|traps/], ['chest', /pectoral|piept|chest/],
+// Mușchii fără zonă pe hartă merg la cea mai apropiată: abductorii și rotatorii șoldului la fesieri, flexorii șoldului la cvadriceps
+// (dreptul femural), rotatorii externi ai umărului la spatele de sus (sunt pe omoplat)
+const REGULI_MUSCHI = [['gluteal', /fesier|glute|abductor|rotatorii soldului|hip rotator/], ['hamstring', /femural|hamstring/],
+  ['quadriceps', /cvadriceps|quadriceps|vastus|rectus femoris|flexorii soldului|hip flexor|iliopsoas/],
+  ['calves', /gamb|calf|calves|gastrocnem|solear|soleus/], ['adductors', /adductor/], ['lower-back', /erector|lombar|spinal|lower back/],
+  ['upper-back', /dorsal|\blats?\b|spate|(?<!lower )back|romboi|rhomboid|rotatori extern|external rotator/], ['trapezius', /trapez|traps/], ['chest', /pectoral|piept|chest/],
   ['deltoids', /deltoid|\bdelts?\b|umer|shoulder/], ['biceps', /biceps|brahial|brachialis/], ['triceps', /triceps/],
   ['forearm', /antebrat|forearm/], ['obliques', /oblic|oblique/], ['abs', /abdomin|abdomen|core|\babs\b/], ['lant', /lant posterior|posterior chain/]];
 
-function muschiHarta(text) {
-  const n = cheieNume(text).replace(/biceps femural/g, 'femural');
-  const gasiti = REGULI_MUSCHI.map(([s, re]) => [s, n.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]);
-  return [...new Set(gasiti.flatMap(([s]) => s === 'lant' ? ['gluteal', 'hamstring', 'lower-back'] : [s]))];
+// Deltoidul și trapezul au câte o parte pe fiecare vedere: „deltoid anterior” se colorează doar în față, „posterior” / „trapez mediu”
+// doar pe spate; lateral, superior sau fără precizare, pe amândouă (v: null)
+function vedereMuschi(s, parte) {
+  if (s === 'deltoids') {
+    const fata = /anterior|\bfront\b|\bant\b/.test(parte), spate = /posterior|\brear\b/.test(parte);
+    return /lateral|\bside\b/.test(parte) || fata === spate ? null : fata ? 'fata' : 'spate';
+  }
+  if (s === 'trapezius') return /mediu|mijlociu|middle|\bmid\b|inferior|lower/.test(parte) && !/superior|upper/.test(parte) ? 'spate' : null;
+  return null;
 }
 
-function htmlHartaMuschi(text) {
+// Mușchii din text, în ordine ({ s: zona din corp.js, v: vederea sau null }); părțile sunt despărțite de virgulele din afara parantezelor
+function muschiHarta(text) {
+  // „Biceps femural” e femural, „triceps brahial” e triceps, „drept femural” e cvadriceps
+  const n = cheieNume(text).replace(/biceps fem(ural|oris)/g, 'femural').replace(/triceps (brahial|brachii)/g, 'triceps').replace(/drept femural/g, 'cvadriceps');
+  const rez = [];
+  (n.match(/(?:\([^)]*\)|[^,(])+/g) || []).forEach(parte => REGULI_MUSCHI.map(([s, re]) => [s, parte.search(re)]).filter(([, i]) => i >= 0)
+    .sort((a, b) => a[1] - b[1]).forEach(([s]) => (s === 'lant' ? ['gluteal', 'hamstring', 'lower-back'] : [s]).forEach(z => {
+      const v = vedereMuschi(z, parte);
+      if (!rez.some(x => x.s === z && x.v === v)) rez.push({ s: z, v });
+    })));
+  return rez;
+}
+
+// sex: 'm' = corp de bărbat; altfel (femeie, nespus, fără client) corp de femeie
+function htmlHartaMuschi(text, sex) {
   const lista = muschiHarta(text);
   if (!lista.length || typeof HARTA_CORP === 'undefined') return '';
+  const corp = HARTA_CORP[sex === 'm' ? 'm' : 'f'];
+  const lucrat = (x, s, v) => x.s === s && (!x.v || x.v === v);
   const vedere = v => {
-    const c = HARTA_CORP[v];
+    const c = corp[v];
     return `<svg viewBox="${c.vb}" aria-hidden="true"><path class="corp-rest" d="${c.rest}"/>${Object.entries(c.muschi).map(([s, d]) =>
-      `<path class="${s === lista[0] ? 'corp-principal' : lista.includes(s) ? 'corp-secundar' : 'corp-muschi'}" d="${d}"/>`).join('')}<path class="corp-contur" d="${c.contur}"/></svg>`;
+      `<path class="${lucrat(lista[0], s, v) ? 'corp-principal' : lista.some(x => lucrat(x, s, v)) ? 'corp-secundar' : 'corp-muschi'}" d="${d}"/>`).join('')}<path class="corp-contur" d="${c.contur}"/></svg>`;
   };
   return `<div class="harta-muschi">${vedere('fata')}${vedere('spate')}</div>`;
 }
@@ -13566,9 +13653,11 @@ function htmlHartaMuschi(text) {
 // Echipamentul din varianta din paranteză („Hip thrust (Smith)”), altfel din nume; null = iconița își alege singură
 function echipamentIconita(nume) {
   const v = cheieNume((String(nume || '').match(/\(([^)]*)\)\s*$/) || [])[1] || nume);
+  // Întinderile, echilibrul și ramatul inversat sunt fără greutăți, orice ar fi în paranteză
+  if (/intinder|stretch|echilibru|balance|chin tuck|rotatii cu bratele|arm circle|ramat inversat|inverted row/.test(cheieNume(nume))) return 'corp';
   if (/smith/.test(v)) return 'smith';
   if (/cablu|cable|helcometru|pulldown|scripete/.test(v)) return 'cablu';
-  if (/greutatea corpului|bodyweight|la sol|floor|paralele|atarnat|hanging|banda elastica|band\b/.test(v)) return 'corp';
+  if (/greutatea corpului|bodyweight|la sol|floor|paralele|atarnat|hanging|banda elastica|band\b|perete|wall|parallel|scaun|chair|^la banca$|^bench$|^unilateral$|^single-leg$/.test(v)) return 'corp';
   return echipamentDinText(v) || null;
 }
 
@@ -13634,15 +13723,16 @@ function sugestieGreutate(ex, idPlan) {
   if (!OPTIUNI_SABLOANE.greutateSugerata || (ex.tip || 'kg') !== 'kg') return null;
   // În săptămâna ușoară nu se propune greutate mai mare
   const plan = dateClienta.planCurent && dateClienta.planCurent.id === idPlan ? dateClienta.planCurent : (dateClienta.planuri || []).find(p => p.id === idPlan);
-  const nrSapt = (plan?.continut_json?.istoric_saptamani || []).length + 1;
-  if (OPTIUNI_SABLOANE.saptamanaUsoara && plan && nrSapt % SAPTAMANA_USOARA_LA === 0) return null;
+  const nrSapt = nrSaptamanaPlan(plan);
+  if (plan && eSaptamanaDescarcare(nrSapt)) return null;
   const trecut = seriiDataTrecuta(ex.exercitiu, idPlan).filter(r => r.gata);
   const kg = Math.max(0, ...trecut.map(r => numarKg(r.kg)));
   const sus = Math.max(0, ...((seriiPlanificate(ex).tinta || '').match(/\d+/g) || []).map(Number));
   if (!trecut.length || !kg || !sus) return null;
   // Seriile urcă în aceeași zi: contează repetările la toate seriile, iar greutatea doar la cea mai grea
+  // După săptămâna de descărcare, data trecută a avut jumătate din serii
   const nr = seriiPlanificate(ex).nr;
-  const complet = trecut.length >= nr && trecut.every(r => numarKg(r.rep) >= sus);
+  const complet = trecut.length >= seriiPlanificate(ex, eSaptamanaDescarcare(nrSapt - 1)).nr && trecut.every(r => numarKg(r.rep) >= sus);
   if (!complet) return { urca: false, kg };
   const nou = Math.round((kg + pasGreutate(ex.exercitiu, kg, dateClienta.fisa?.nivel)) * 10) / 10;
   return { urca: true, kg: nou, vechi: kg, serii: seriiCrescatoare(ex.exercitiu, nou, nr) };
@@ -15445,8 +15535,9 @@ async function incarcaRezumatAcasa() {
   const cuProprii = lista.concat(zileAntrPers());
   const acum = new Date();
   const saptamana = lunaSaptamanii(acum);
-  const urm = (resOrar.data || []).filter(o => !o.bifat).map(o => ({ data: dataSlot(o.ziRaw, o.ora), antrenament: o.antrenament || '', row: o.row, online: !!o.rezervat_online }))
-    .filter(o => o.data && o.data > acum).sort((a, b) => a.data - b.data)[0];
+  const viitoare = (resOrar.data || []).filter(o => !o.bifat).map(o => ({ data: dataSlot(o.ziRaw, o.ora), antrenament: o.antrenament || '', row: o.row, online: !!o.rezervat_online }))
+    .filter(o => o.data && o.data > acum).sort((a, b) => a.data - b.data);
+  const urm = viitoare[0];
   dateClienta.acasa = {
     saptamana: lista.filter(p => lunaSaptamanii(p.d) === saptamana).length,
     serie: calculeazaSerie(cuProprii).serie,
@@ -15454,6 +15545,7 @@ async function incarcaRezumatAcasa() {
     urmatoareaAntrenament: urm ? urm.antrenament : '',
     urmatoareaRow: urm ? urm.row : null,
     urmatoareaOnline: urm ? urm.online : false,
+    sedinteViitoare: viitoare.map(o => ({ t: +o.data, antrenament: o.antrenament })),
     // null = necunoscut (eroare la citire): cardul de check-in nu apare
     checkinFacut: resCheckin.error ? null : (resCheckin.data || []).length > 0,
     checkinSaptamana: lunaSaptamaniiCurente(),
@@ -15544,6 +15636,22 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 279, data: '2026-12-05',
+    client: [
+      ['La fiecare exercițiu vezi „Data trecută”: notița ta de săptămâna trecută la același exercițiu.', 'Each exercise shows “Last time”: your note from last week on the same exercise.'],
+      ['Planul arată săptămâna în care ești din ciclul de 6: cinci de progresie și una mai ușoară, la final.', 'Your plan shows which week of the 6-week cycle you are in: five of progression and an easier one at the end.'],
+      ['Harta mușchilor și iconițele exercițiilor sunt mai precise.', 'The muscle map and exercise icons are more accurate.']
+    ],
+    antrenor: [
+      ['Biblioteca are 12 programe și 9 antrenamente noi, cu filtrul Sală / Acasă. Antrenamentele care se repetau apar o singură dată.', 'The library has 12 new programs and 9 new workouts, with a Gym / Home filter. Repeated workouts now show only once.'],
+      ['Recomandarea de program ține cont și de Orar: ce tipuri face clientul des și de câte ori vine de fapt pe săptămână. Vezi și 2 variante în plus, avertismentul de sănătate din fișă și motivele ca pastile.', 'The program suggestion also uses the Schedule: the workout types the client does most and how often they actually come. You also see 2 more options, the health warning from the profile and the reasons as tags.'],
+      ['Fișă › Plan de antrenament: săptămâna din ciclu, zilele făcute și ultima prezență dintr-o privire; atingi o zi și o deschizi direct. Când clientul n-are plan sau a încheiat ciclul, apare pasul următor propus.', 'Profile › Workout plan: cycle week, days done and last visit at a glance; tap a day to open it. When the client has no plan or has finished the cycle, the suggested next step appears.'],
+      ['Notificare nouă când un client termină un ciclu de 6 săptămâni; o atingi și vezi programul propus. După 2 cicluri ca începător, fișa îți propune trecerea la Intermediar.', 'New notification when a client finishes a 6-week cycle; tap it to see the suggested program. After 2 cycles as a beginner, the profile suggests moving to Intermediate.'],
+      ['Pe calculator, benzile care se derulează pe orizontală au săgeți și merg cu rotița mouse-ului.', 'On a computer, horizontal bands have arrows and scroll with the mouse wheel.'],
+      ['De verificat: programele noi (Bandă elastică acasă, Acasă cu gantere, Upper/Lower, Calistenie acasă, Fesieri acasă, Forță + cardio, Push-Pull-Legs, Upper/Lower avansat, Full body avansat, Forță avansat, Push-Pull-Legs + Upper/Lower, Acasă cu gantere, avansat, Calistenie avansat) și antrenamentele noi (Postural, Cardio + Abdomen, Încălzire, Revenire și stretching, Full body cu bandă elastică, Fesieri cu bandă elastică, Circuit în deplasare, Full body cu kettlebell, Full body la sală). Regula recomandării: nivelul și zilele din fișă cântăresc cel mai mult; începătorii cu probleme de sănătate primesc programe ghidate pe aparate; un program terminat nu se mai propune primul; după 2 cicluri ca începător se propune intermediar.',
+        'To review: the new programs (Home Resistance Bands, Home Dumbbells Upper/Lower, Home Calisthenics, Glutes at Home, Strength + Cardio, Push-Pull-Legs, Advanced Upper/Lower, Advanced Full Body, Advanced Strength, Push-Pull-Legs + Upper/Lower, Advanced Home Dumbbells, Advanced Calisthenics) and new workouts (Posture, Cardio + Abs, Warm-up, Cool-down & Stretching, Full Body with Bands, Glutes with Bands, Travel Circuit, Kettlebell Full Body, Gym Full Body). Suggestion rule: level and days from the profile weigh most; beginners with health issues get guided machine programs; a finished program is not suggested first; after 2 cycles as a beginner, intermediate is suggested.']
+    ]
+  },
   { v: 278, data: '2026-12-03',
     client: [
       ['Fiecare exercițiu din plan are acum o iconiță cu mișcarea și echipamentul lui. La „Cum se execută” vezi pe corp mușchii lucrați.', 'Each exercise in your plan now has an icon showing the move and the equipment. Under “How to do it” you see the worked muscles on a body map.']
@@ -16467,7 +16575,6 @@ document.addEventListener('visibilitychange', () => {
 const MODALE_INAPOI = [
   ['modalInlocuiesteBackdrop', () => inchideInlocuiesteExercitiu()],
   ['modalTrimitePlanBackdrop', () => inchideTrimitePlan()],
-  ['modalSharePlanBackdrop', () => inchideModalSharePlan()],
   ['modalQrBackdrop', () => inchideModalQr()],
   ['modalFinalBackdrop', () => inchideFinalAntrenament()],
   ['modalEditareIncasareBackdrop', () => inchideModalEditareIncasare()],
@@ -17598,7 +17705,7 @@ function urmaresteVitezaTragere() {
     },
     // Închide și dă ferestrei viteza degetului, ca coborârea să continue cu ea (coboaraFereastra)
     inchide(dy, prag, foaie, inchide) {
-      if (!(dy > prag || (dy > 12 && v > 0.35))) return false;
+      if (!(dy > prag || (dy > 30 && v > 0.35))) return false;
       foaie._vitezaInchidere = Math.max(0, v);
       inchide();
       return true;
@@ -17653,8 +17760,11 @@ function trageInJosDinConținut(foaie, inchide, zona) {
     if (y0 === null) return;
     const dy = e.touches[0].clientY - y0;
     if (!trage) {
-      // Doar în jos și mai mult vertical decât lateral (o glisare laterală în fereastră nu o mișcă)
-      if ((!dinZona && foaie.scrollTop > 0) || dy <= 0 || Math.abs(e.touches[0].clientX - x0) > dy) { y0 = null; return; }
+      // Decide după primii 10 px (tremuratul degetului nu blochează derularea): doar în jos și mai mult vertical decât lateral;
+      // dacă derularea a pornit deja (touchmove necancelabil), rămâne derulare
+      const dx = Math.abs(e.touches[0].clientX - x0);
+      if (Math.max(dx, Math.abs(dy)) < 10 && e.cancelable) return;
+      if ((!dinZona && foaie.scrollTop > 0) || dy <= 0 || dx > dy || !e.cancelable) { y0 = null; return; }
       trage = true;
       foaie.style.animation = 'none'; foaie.style.transition = 'none';
     }
@@ -18139,10 +18249,10 @@ function randeazaOrarInstant() {
 // Notița orei blocate crește cu textul. Unde CSS nu are `field-sizing` (Safari mai vechi), înălțimea se pune din JS,
 // imediat după randare, ca să fie măsurată corect de calibreazaLayoutEcran
 const ARE_FIELD_SIZING = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('field-sizing', 'content');
-function potrivesteInaltimeNotita(el) {
+function potrivesteInaltimeNotita(el, max = 120) {
   if (ARE_FIELD_SIZING || !el) return;
   el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight + 2, 120) + 'px';
+  el.style.height = Math.min(el.scrollHeight + 2, max) + 'px';
 }
 
 // Deschide/închide un loc liber pentru rezervările clientelor. Locul se creează în baza de date dacă nu există încă.
@@ -19679,23 +19789,51 @@ function randeazaPlanFisa(client) {
   randeazaNivelFisa(client);
   const planuri = (DB.planuri || []).filter(p => randulClientei(p, client, p.clienta))
     .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
-  if (!planuri.length) {
-    cont.innerHTML = `<div class="plan-picker-empty">${tr('Niciun plan încă.', 'No plan yet.')}</div>`;
+  const p = planuri[0];
+  const nr = p ? nrSaptamanaPlan(p) : 0, k = (nr - 1) % SAPTAMANA_USOARA_LA + 1, cicluri = OPTIUNI_SABLOANE.saptamanaUsoara;
+  // Pasul următor: fără plan sau în prima săptămână după un ciclu încheiat; deschide biblioteca cu recomandarea sus
+  const rec = (!p || (nr > 1 && k === 1)) && recomandareProgram(client, elementeBiblioteca().filter(el => el.tip === 'program' && el.sablon));
+  const pas = rec ? htmlCardRecomandare(rec, p ? tr('Ciclu încheiat · pasul următor', 'Cycle done · next step') : tr('Recomandat', 'Recommended'),
+    'adaugaPlanDinFisa()', tr('Vezi propunerea', 'See the suggestion')) : '';
+  if (!p) {
+    cont.innerHTML = pas || `<div class="plan-picker-empty">${tr('Niciun plan încă.', 'No plan yet.')}</div>`;
     return;
   }
-  cont.innerHTML = planuri.map((p, i) => {
-    const ex = (p.continut_json?.sesiuni || []).flatMap(s => (s.exercitii || []).filter(x => (x.exercitiu || '').trim()));
-    const facute = ex.filter(x => x.status === 'Finalizat').length;
-    const note = (p.continut_json?.sesiuni || []).flatMap(s => [s.nota_client, ...(s.exercitii || []).map(x => x.nota_client)]).filter(n => (n || '').trim());
-    const data = p.updated_at ? new Date(p.updated_at).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO') : '';
-    return `<button type="button" class="plan-zi-card" onclick="deschidePlanDinFisa('${escAttr(p.id)}')">
+  // Planul curent: cifrele (săptămâna din ciclu, zilele făcute, zilele de la ultima prezență), bara ciclului și zilele ca pastile
+  const sesiuni = p.continut_json?.sesiuni || [];
+  const facuta = ses => (ses.exercitii || []).some(x => x.status === 'Finalizat');
+  const zileFacute = sesiuni.filter(facuta).length, urmatoarea = sesiuni.findIndex(ses => !facuta(ses));
+  const ultima = zileDeLaUltimaPrezenta(client);
+  const descarcare = eSaptamanaDescarcare(nr);
+  const cifre = `<div class="orar-cifre plan-fisa-cifre">
+    ${cicluri ? htmlCifra(`${k}/${SAPTAMANA_USOARA_LA}`, tr(...CICLU_SAPTAMANI[k - 1][0]), descarcare ? 'portocaliu' : 'accent') : htmlCifra(nr, tr('săptămâna', 'week'), 'accent')}
+    ${htmlCifra(`${zileFacute}/${sesiuni.length}`, tr('zile făcute', 'days done'), sesiuni.length && zileFacute === sesiuni.length ? 'verde' : '')}
+    ${ultima === null ? htmlCifra('–', tr('prezențe', 'check-ins'))
+      : htmlCifra(ultima === 0 ? tr('azi', 'today') : ultima === 1 ? tr('ieri', 'yday') : ultima, ultima > 1 ? tr('zile pauză', 'days off') : tr('la sală', 'trained'), ultima > 7 ? 'rosu' : ultima <= 2 ? 'verde' : '')}
+  </div>`;
+  const tipZi = ses => setariStudio.antrenamente.find(a => a.text === tipOrarZi(ses));
+  const zile = sesiuni.map((ses, i) => {
+    const a = tipZi(ses);
+    const nume = a ? htmlTipOrar(a) : escAttr(faraPrefixZi(ses.titlu) || ses.titlu || tr(`Ziua ${i + 1}`, `Day ${i + 1}`));
+    return `<button type="button" class="plan-fisa-zi${facuta(ses) ? ' gata' : i === urmatoarea ? ' urmeaza' : ''}" onclick="event.stopPropagation(); deschideZiDinFisa('${escAttr(p.id)}', ${i})">${nume}${facuta(ses) ? ' ✓' : ''}</button>`;
+  }).join('');
+  const note = sesiuni.flatMap(ses => [ses.nota_client, ...(ses.exercitii || []).map(x => x.nota_client)]).filter(n => (n || '').trim()).length;
+  const curent = `<div class="lista-sticla plan-fisa-curent" role="button" tabindex="0" onclick="deschidePlanDinFisa('${escAttr(p.id)}')">
+    <span class="plan-fisa-pas">${cicluri && nr > SAPTAMANA_USOARA_LA ? tr(`Ciclul ${Math.ceil(nr / SAPTAMANA_USOARA_LA)}`, `Cycle ${Math.ceil(nr / SAPTAMANA_USOARA_LA)}`) : tr('Planul curent', 'Current plan')}${note ? ` · ${note} ${note === 1 ? tr('notiță', 'note') : tr('notițe', 'notes')}` : ''}</span>
+    <span class="plan-fisa-curent-titlu"><b>${escAttr(p.titlu)}</b><svg class="plan-btn-svg" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></span>
+    ${cicluri ? `<span class="plan-fisa-ciclu">${CICLU_SAPTAMANI.map((_, j) => `<i class="${j + 1 < k ? 'gata' : j + 1 === k ? 'acum' : ''}"></i>`).join('')}</span>` : ''}
+    ${zile ? `<span class="plan-fisa-zile">${zile}</span>` : ''}
+  </div>`;
+  // Planurile anterioare: strânse într-un rând
+  const vechi = planuri.slice(1).map(v => `<button type="button" class="plan-zi-card" onclick="deschidePlanDinFisa('${escAttr(v.id)}')">
       <span class="plan-zi-card-text">
-        <span class="plan-zi-card-titlu">${i === 0 ? '' : `<span class="plan-fisa-vechi">${tr('Anterior', 'Earlier')} · </span>`}${escAttr(p.titlu)}</span>
-        <span class="plan-zi-card-detalii">${data ? `${tr('Actualizat', 'Updated')} ${data} · ` : ''}${facute}/${ex.length} ${tr('exerciții făcute', 'exercises done')}${note.length ? ` · ${note.length} ${note.length === 1 ? tr('notiță', 'note') : tr('notițe', 'notes')}` : ''}</span>
+        <span class="plan-zi-card-titlu">${escAttr(v.titlu)}</span>
+        <span class="plan-zi-card-detalii">${v.updated_at ? `${tr('Actualizat', 'Updated')} ${new Date(v.updated_at).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO')}` : ''}</span>
       </span>
       <svg class="plan-btn-svg plan-zi-card-sageata" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-    </button>`;
-  }).join('');
+    </button>`).join('');
+  cont.innerHTML = pas + cifre + curent + (vechi ? `<details class="plan-fisa-anterioare">
+      <summary>${tr(`Planuri anterioare (${planuri.length - 1})`, `Earlier plans (${planuri.length - 1})`)}<svg class="summary-sageata" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>${vechi}</details>` : '');
 }
 
 // Nivelul clientului (gol = începător): hotărăște cât crește greutatea propusă la bară; nu ține de numărul de zile
@@ -19705,10 +19843,17 @@ function randeazaNivelFisa(client) {
   if (!el) return;
   const ales = client.nivel || 'incepator';
   const [mare, rest] = PAS_BARA[ales];
-  el.innerHTML = `<div class="pastile-egale">${NIVELURI.map(([id, ro, en]) =>
-      `<button type="button"${id === ales ? ' class="active"' : ''} onclick="seteazaNivelClient('${id}')">${tr(ro, en)}</button>`).join('')}</div>
-    <small>${tr(`Greutatea propusă la bară crește cu +${formatKg(mare)} kg la exercițiile mari și +${formatKg(rest)} kg la rest. Ganterele și aparatele urcă la greutatea următoare.`,
-      `The suggested barbell weight goes up by +${formatKg(mare)} kg on big lifts and +${formatKg(rest)} kg on the rest. Dumbbells and machines go to the next weight.`)}</small>`;
+  // După 2 cicluri întregi ca începător: propunerea de a trece la intermediar (schimbă antrenorul, cu un tap)
+  const cicluri = cicluriTerminate(client);
+  const urca = ales === 'incepator' && cicluri >= 2;
+  // Un rând „Nivel: Începător ›”; atins, arată cele trei niveluri
+  el.innerHTML = `<details class="fisa-nivel-alege">
+      <summary><span>${tr('Nivel', 'Level')}: <b>${textNivel(ales)}</b></span><svg class="summary-sageata" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="pastile-egale">${NIVELURI.map(([id, ro, en]) =>
+        `<button type="button"${id === ales ? ' class="active"' : ''} onclick="seteazaNivelClient('${id}')">${tr(ro, en)}</button>`).join('')}</div>
+    </details>
+    <small>${tr(`Bară: +${formatKg(mare)} kg la exercițiile mari, +${formatKg(rest)} kg la rest`, `Barbell: +${formatKg(mare)} kg on big lifts, +${formatKg(rest)} kg on the rest`)}</small>
+    ${urca ? `<button type="button" class="fisa-nivel-urca" onclick="seteazaNivelClient('intermediar')">${tr(`${cicluri} cicluri terminate: treci la Intermediar?`, `${cicluri} cycles done: move to Intermediate?`)}</button>` : ''}`;
 }
 
 async function seteazaNivelClient(nivel) {
@@ -19726,6 +19871,12 @@ async function deschidePlanDinFisa(idPlan) {
   await deschideSectiunePlanAntrenamentDinMeniu();
   planDeschisDinFisa = true;
   selecteazaPlanDinLista(idPlan);
+}
+
+// Pastila unei zile din fișă: planul clientului deschis direct pe ziua aleasă
+async function deschideZiDinFisa(idPlan, idx) {
+  await deschidePlanDinFisa(idPlan);
+  deschideZiPlan(idx);
 }
 
 // Fișă › „Adaugă plan de antrenament”: biblioteca se deschide pentru client; planul ales (gol, șablon, Ale mele)
@@ -22246,6 +22397,7 @@ const TIPURI_NOTIFICARI = {
     [['rezervare', 'anulare'], ['Rezervări și anulări', 'Bookings and cancellations'], ['Când un client rezervă sau anulează', 'When a client books or cancels']],
     [['checkin_nou'], ['Check-in nou', 'New check-in'], ['Când un client trimite check-in-ul', 'When a client sends a check-in']],
     [['fisa_modificata'], ['Fișe de obiective', 'Goal-setting forms'], ['Când un client își modifică fișa', 'When a client changes their form']],
+    [['ciclu_terminat'], ['Cicluri terminate', 'Completed cycles'], ['Când un client termină un ciclu de 6 săptămâni', 'When a client finishes a 6-week cycle']],
     [['ziua_maine'], ['Ziua de mâine', 'Tomorrow'], ['Seara la 20: câți clienți ai programați mâine', 'At 8 pm: how many clients you have booked tomorrow']],
     [['programari_lipsa'], ['Clienți neprogramați', 'Clients not booked'], ['Marți și joi dimineața: cine nu și-a programat ședințele săptămânii', 'Tuesday and Thursday morning: who hasn’t booked this week’s sessions']],
     [['lipsa_checkin'], ['Check-in-uri lipsă', 'Missing check-ins'], ['Clienții care n-au trimis check-in-ul', 'Clients who didn’t send the check-in']],
@@ -22401,6 +22553,8 @@ function textNotificare(n) {
     lipsa_checkin: [tr('Check-in-uri lipsă', 'Missing check-ins'), tr(`${d.nr} ${plural(d.nr, 'client n-a', 'clienți n-au')} trimis check-in-ul săptămânii trecute. Trimite-le un memento.`, `${d.nr} ${plural(d.nr, 'client', 'clients')} didn’t send last week’s check-in. Send them a reminder.`)],
     abonamente_expira: [tr('Abonamente care expiră', 'Subscriptions ending'), tr(`${d.nr} ${plural(d.nr, 'abonament expiră', 'abonamente expiră')} săptămâna asta: ${listaNume}${d.nr > 3 ? '…' : ''}`, `${d.nr} ${plural(d.nr, 'subscription ends', 'subscriptions end')} this week: ${listaNume}${d.nr > 3 ? '…' : ''}`)],
     plan_nou: [tr('Plan nou de antrenament', 'New workout plan'), tr(`Antrenorul ți-a trimis „${d.titlu || ''}”.`, `Your trainer sent you “${d.titlu || ''}”.`)],
+    ciclu_terminat: [tr(`${d.nume || 'Clientul'} a terminat ciclul ${d.ciclu || ''}`, `${d.nume || 'The client'} finished cycle ${d.ciclu || ''}`),
+      tr(`„${d.titlu || ''}”: poate relua ciclul cu greutăți mai mari sau trece la alt program. Atinge ca să vezi propunerea.`, `“${d.titlu || ''}”: they can repeat the cycle with heavier weights or move to another program. Tap to see the suggestion.`)],
     plan_alimentar_nou: [tr('Plan alimentar nou', 'New meal plan'), tr(`Antrenorul ți-a trimis „${d.titlu || ''}”. Îl găsești în Nutriție.`, `Your trainer sent you “${d.titlu || ''}”. You’ll find it in Nutrition.`)],
     checkin_memento: [tr('Check-in săptămânal', 'Weekly check-in'), tr('E timpul pentru check-in-ul săptămânal. Durează un minut.', 'Time for your weekly check-in. It takes a minute.')],
     abonament_expira: d.zile === 1
@@ -22533,7 +22687,7 @@ const SECTIUNE_NOTIFICARE = {
   incasari: ['abonament_expira', 'abonamente_expira', 'sedinte_putine'],
   mesaje: ['mesaj_nou', 'nota_noua'],
   progres: ['checkin_nou', 'checkin_memento', 'lipsa_checkin'],
-  plan: ['plan_nou'],
+  plan: ['plan_nou', 'ciclu_terminat'],
   nutritie: ['plan_alimentar_nou', 'masa_nenotata'],
   fisa: ['fisa_modificata'],
   clienti: ['cerere_noua'],
@@ -22635,7 +22789,7 @@ function stergeToateNotificarile() {
 function areDestinatieNotificare(n) {
   const d = n.date || {};
   if (rolUtilizator === 'clienta') return ['plan_nou', 'plan_alimentar_nou', 'checkin_memento', 'abonament_expira', 'sedinte_putine', 'programare_maine', 'nota_noua', 'loc_liber', 'mesaj_nou', 'obiectiv_saptamana', 'serie_pericol', 'masa_nenotata', 'programari_saptamana', 'fisa_modificata'].includes(n.tip);
-  if (n.tip === 'checkin_nou' || n.tip === 'mesaj_nou' || n.tip === 'fisa_modificata') return (DB.clienti || []).some(c => c.id === d.client_id);
+  if (['checkin_nou', 'mesaj_nou', 'fisa_modificata', 'ciclu_terminat'].includes(n.tip)) return (DB.clienti || []).some(c => c.id === d.client_id);
   return ['cerere_noua', 'rezervare', 'anulare', 'lipsa_checkin', 'abonamente_expira', 'programari_lipsa', 'ziua_maine'].includes(n.tip);
 }
 
@@ -22688,6 +22842,12 @@ function deschideNotificare(id) {
   if (n.tip === 'mesaj_nou') {
     const client = (DB.clienti || []).find(c => c.id === n.date.client_id);
     if (client) { deschideClientaDinLista(client.nume); deschideMesajeAntrenor(); }
+    return;
+  }
+  // Ciclu terminat: biblioteca deschisă pentru client, cu programul recomandat sus
+  if (n.tip === 'ciclu_terminat') {
+    const client = (DB.clienti || []).find(c => c.id === n.date.client_id);
+    if (client) deschideSectiunePlanAntrenamentDinMeniu(client.nume);
     return;
   }
   if (n.tip === 'fisa_modificata') {
@@ -24047,18 +24207,38 @@ function escAttr(str) {
 // - sablon6Zile: programul Push-Pull-Legs de 6 zile (id bfit-6-zile din sabloane.js)
 // - incalzireSiIntensitate: secțiunile „Încălzire” și „Intensitate și progresie”, adăugate la rulare (sabloane.js nu e modificat)
 // - greutateSugerata: la client, greutatea propusă din ce a făcut data trecută (progresie dublă)
-// - saptamanaUsoara: la client, la fiecare a 6-a săptămână din plan, mesajul de săptămână mai ușoară (deload)
+// - saptamanaUsoara: ciclul de săptămâni (CICLU_SAPTAMANI) la client și pe pagina programului; ultima e mai ușoară (deload)
 const OPTIUNI_SABLOANE = { sablon6Zile: true, incalzireSiIntensitate: true, greutateSugerata: true, saptamanaUsoara: true };
-const SAPTAMANA_USOARA_LA = 6;
+// Ciclul de săptămâni: progresie, apoi o săptămână de descărcare. Zilele rămân aceleași, doar ținta se schimbă.
+// ACSM 2026: epuizarea nu e necesară, contează creșterea treptată a greutății, iar ținte exacte de repetări în rezervă
+// nu au dovezi suficiente. Consensul Delphi (Bell 2023): descărcare la 4-6 săptămâni, ~7 zile, cu mai puține serii.
+// Fazele, în ordine: [săptămâni, rol, țintă], rolul și ținta [ro, en]
+const ETAPE_CICLU = [
+  [5, ['Progresie', 'Progression'], ['Termini seriile cu 1-3 repetări în rezervă, fără epuizare. Când faci capătul de sus al intervalului la toate seriile, crește greutatea.',
+    'End your sets with 1-3 reps in reserve, not to failure. When you hit the top of the range on every set, add weight.']],
+  [1, ['Descărcare', 'Deload'], ['Jumătate din serii la fiecare exercițiu, cu aceeași greutate, ca să te recuperezi.', 'Half the sets on each exercise, at the same weight, to recover.']]
+];
+// Câte o intrare pe săptămână: [rol, țintă]
+const CICLU_SAPTAMANI = ETAPE_CICLU.flatMap(([n, rol, tinta]) => Array.from({ length: n }, () => [rol, tinta]));
+const SAPTAMANA_USOARA_LA = CICLU_SAPTAMANI.length;
+// Săptămâna clientului în plan (1 = prima) și dacă e cea de descărcare (jumătate din serii, aceeași greutate).
+// Istoricul păstrează doar ultimele 26 de săptămâni: contorul saptamani_total (incepe_saptamana_noua) le numără pe toate
+const nrSaptamanaPlan = plan => (Number(plan?.continut_json?.saptamani_total) || (plan?.continut_json?.istoric_saptamani || []).length) + 1;
+// Cicluri întregi terminate de client, pe oricare plan al lui
+const cicluriTerminate = client => Math.max(0, ...(DB.planuri || []).filter(p => randulClientei(p, client, p.clienta))
+  .map(p => Math.floor((nrSaptamanaPlan(p) - 1) / SAPTAMANA_USOARA_LA)));
+const eSaptamanaDescarcare = nrSapt => OPTIUNI_SABLOANE.saptamanaUsoara && nrSapt > 0 && nrSapt % SAPTAMANA_USOARA_LA === 0;
 
 function sectiuniProgresie(en) {
   const L = (ro, eng) => en ? eng : ro;
   const progresie = [
-    L('- Lasă 1-2 repetări în rezervă la ultima serie (RIR 1-2), ca tehnica să rămână curată.', '- Leave 1-2 reps in reserve on the last set (RIR 1-2), so technique stays clean.'),
+    OPTIUNI_SABLOANE.saptamanaUsoara
+      ? L(`- Programul merge în cicluri de ${SAPTAMANA_USOARA_LA} săptămâni: săptămânile 1-${SAPTAMANA_USOARA_LA - 1} progresie, cu 1-3 repetări în rezervă (fără epuizare); săptămâna ${SAPTAMANA_USOARA_LA} descărcare, cu jumătate din serii. Apoi ciclul se reia cu greutăți mai mari.`,
+        `- The program runs in ${SAPTAMANA_USOARA_LA}-week cycles: weeks 1-${SAPTAMANA_USOARA_LA - 1} progression, with 1-3 reps in reserve (not to failure); week ${SAPTAMANA_USOARA_LA} deload, with half the sets. Then the cycle starts again with heavier weights.`)
+      : L('- Lasă 1-2 repetări în rezervă la ultima serie (RIR 1-2), ca tehnica să rămână curată.', '- Leave 1-2 reps in reserve on the last set (RIR 1-2), so technique stays clean.'),
     L('- Când faci capătul de sus al intervalului la toate seriile (ex. 3 × 12 la „10-12”), crește greutatea data viitoare.', '- When you hit the top of the range on every set (e.g. 3 × 12 at "10-12"), increase the weight next time.')
       + (OPTIUNI_SABLOANE.greutateSugerata ? L(' Aplicația îți propune singură greutatea.', ' The app suggests the weight for you.') : '')
   ];
-  if (OPTIUNI_SABLOANE.saptamanaUsoara) progresie.push(L(`- La fiecare a ${SAPTAMANA_USOARA_LA}-a săptămână: săptămână mai ușoară, cu jumătate din serii, pentru recuperare.`, `- Every ${SAPTAMANA_USOARA_LA}th week: a lighter week with half the sets, for recovery.`));
   return [
     { titlu: L('Încălzire', 'Warm-up'), continut: [
       L('- 5-8 minute de cardio ușor (bandă, bicicletă, stepper).', '- 5-8 minutes of light cardio (treadmill, bike, stepper).'),
@@ -24076,6 +24256,9 @@ const ZONE_ORAR = { F: /fesier|glute/, P: /femural|hamstring|lant posterior|post
 const zoneOrar = text => /full ?body/.test(cheieNume(text)) ? ['F', 'P', 'S', 'U'] : Object.keys(ZONE_ORAR).filter(z => ZONE_ORAR[z].test(cheieNume(text)));
 
 function tipOrarZi(ses) {
+  // Șabloanele pot fixa tipul unei zile pe care calculul pe serii n-o prinde (circuit, corp întreg cu mult abdomen)
+  const fixat = ses.tip_orar && setariStudio.antrenamente.find(a => cheieNume(a.text) === cheieNume(ses.tip_orar));
+  if (fixat) return fixat.text;
   const serii = {};
   let total = 0;
   rezumatPlan({ sesiuni: [ses] }).volum.forEach(([g, n]) => { const z = zoneOrar(g)[0]; if (z) { serii[z] = (serii[z] || 0) + n; total += n; } });
@@ -24117,6 +24300,7 @@ function sabloanePlan() {
       .filter(s => OPTIUNI_SABLOANE.sablon6Zile || s.id !== 'bfit-6-zile')
       .map(s => {
         const copie = JSON.parse(JSON.stringify(s));
+        if (copie.antrenament) return copie;
         numeZileCaOrar(copie.continut_json);
         if (OPTIUNI_SABLOANE.incalzireSiIntensitate) copie.continut_json.sectiuni_inceput = (copie.continut_json.sectiuni_inceput || []).concat(sectiuniProgresie(en));
         return copie;
@@ -24270,7 +24454,7 @@ function populeazaSelectorPlanuri() {
   if (sabloane.length) {
     const grup = document.createElement('optgroup');
     grup.label = tr('Șabloane B-Fit', 'B-Fit templates');
-    sabloane.forEach((s, i) => adaugaOptiune(grup, 'sablon:' + i, s.titlu));
+    sabloane.forEach((s, i) => { if (!s.antrenament) adaugaOptiune(grup, 'sablon:' + i, s.titlu); });
     sel.appendChild(grup);
   }
 
@@ -24556,12 +24740,11 @@ function incarcaPlanDinLista(idPlan) {
     randeazaPlanAntrenamentUI();
     return;
   }
-  // Plan gol după tab-ul din bibliotecă: o zi; pe Programe rămâne program (zilele se adaugă cu „Adaugă zi”)
+  // Plan gol după tab-ul din bibliotecă: antrenamentul cu o zi; programul fără zile, pe pagina lui (zilele se adaugă cu „Adaugă zi”)
   if (idPlan === 'gol') {
-    const program = filtruBiblioteca.tab === 'programe';
     const plan = construiesteSablonPlanDefault();
-    if (program) plan.continut_json.program = true;
-    pornestePlanNou(plan, program ? tr('✓ Program nou început', '✓ New program started') : tr('✓ Antrenament nou început', '✓ New workout started'));
+    if (filtruBiblioteca.tab === 'programe') Object.assign(plan.continut_json, { program: true, sesiuni: [] });
+    pornestePlanNou(plan);
     return;
   }
   if (String(idPlan).startsWith('sablon:')) {
@@ -24594,16 +24777,18 @@ function incarcaSablonPlan(idx) {
   const copie = JSON.parse(JSON.stringify(s));
   // Zilele pe săptămână rămân și în copie (ciclul de 2 săptămâni are 4 zile în plan, dar 2 pe săptămână)
   if (copie.nr_zile) copie.continut_json.zile_pe_saptamana = Number(copie.nr_zile);
+  if (copie.nivel) copie.continut_json.nivel = copie.nivel;
+  copie.continut_json.loc = copie.loc || 'sala';
   // Numele ca în bibliotecă: numele scurt al șablonului (zilele pe săptămână se văd în pastile)
   const titlu = String(copie.titlu).split(' · ')[0];
-  pornestePlanNou({ id: null, clienta: '', titlu, subtitlu: '', continut_json: copie.continut_json },
-    tr('✓ Șablon încărcat. Modifică-l și apasă Salvează.', '✓ Template loaded. Edit it and press Save.'));
+  pornestePlanNou({ id: null, clienta: '', titlu, subtitlu: '', continut_json: copie.continut_json });
 }
 
 // Progresul clientului nu se copiază: planul nou (variantă sau trimis) pornește curat
 function continutFaraProgres(cjson) {
   const continut = JSON.parse(JSON.stringify(cjson || {}));
   delete continut.istoric_saptamani;
+  delete continut.saptamani_total;
   (continut.sesiuni || []).forEach(ses => {
     delete ses.nota_client;
     (ses.exercitii || []).forEach(ex => {
@@ -24644,6 +24829,40 @@ async function salveazaPlanCaNou() {
 // ---- O singură zi din plan, ca antrenament separat (salvat în Ale mele sau trimis) ----
 // Titlul zilei fără prefixul „ZIUA 1:” / „DAY 1:”
 const PREFIX_ZI = /^((s[ăa]pt\.?|week)\s*\d+\s*·\s*)?(ziua|day)\s*\d+\s*[:\-–—.]\s*/i;
+// Programele pe mai multe săptămâni au săptămâna în numele zilei („Săpt. 2 · Ziua 1: …”); zilele se afișează numerotate 1..N,
+// iar săptămâna e titlul grupului (numele salvate nu se schimbă)
+const saptamanaZi = ses => +((String(ses.titlu || '').match(/^(?:s[ăa]pt\.?|week)\s*(\d+)/i) || [])[1]) || null;
+const textSaptamana = n => tr(`Săptămâna ${n}`, `Week ${n}`);
+// Ca în aplicațiile de antrenament („Week 1 · Day 1”): zilele se numără în săptămâna lor; fără săptămâni, pe tot planul
+const nrZiInSaptamana = (sesiuni, i) => {
+  const sapt = saptamanaZi(sesiuni[i]);
+  return sapt ? sesiuni.slice(0, i + 1).filter(x => saptamanaZi(x) === sapt).length : i + 1;
+};
+
+// „Săptămâna 2 · Ziua 1: Full body 3” (PDF, previzualizare, text)
+function titluZiAfisat(sesiuni, i) {
+  const ses = sesiuni[i], n = nrZiInSaptamana(sesiuni, i);
+  const zi = tr(`Ziua ${n}`, `Day ${n}`);
+  const nume = faraPrefixZi(ses.titlu) || numeZiImplicit(ses, i);
+  const sapt = saptamanaZi(ses);
+  return (sapt ? textSaptamana(sapt) + ' · ' : '') + (nume === zi ? zi : `${zi}: ${nume}`);
+}
+
+// Rândurile zilelor în liste de sticlă: câte una pe săptămână, cu „Săptămâna N” deasupra; fără săptămâni, o singură listă
+// (titlu = eticheta ei, dupa = rândul de la final, ex. „Adaugă zi”)
+function htmlZilePeSaptamani(sesiuni, randZi, titlu = '', dupa = '') {
+  const grupe = [];
+  sesiuni.forEach((ses, i) => {
+    const sapt = saptamanaZi(ses), ultima = grupe[grupe.length - 1];
+    const rand = randZi(ses, i, nrZiInSaptamana(sesiuni, i));
+    if (ultima && ultima.sapt === sapt) ultima.zile.push(rand);
+    else grupe.push({ sapt, zile: [rand] });
+  });
+  if (!grupe.length) grupe.push({ sapt: null, zile: [] });
+  return grupe.map((g, k) => `${g.sapt ? `<div class="lista-titlu">${textSaptamana(g.sapt)}</div>` : k ? '' : titlu}
+    <div class="lista-sticla">${g.zile.join('')}${k === grupe.length - 1 ? dupa : ''}</div>`).join('');
+}
+
 function faraPrefixZi(titlu) {
   return String(titlu || '').trim().replace(PREFIX_ZI, '').trim();
 }
@@ -24835,12 +25054,12 @@ async function trimitePlanLaClienti() {
   }
 }
 
-function pornestePlanNou(plan, mesaj) {
+function pornestePlanNou(plan) {
   planActiv = plan || construiesteSablonPlanDefault();
   // Pornit din fișă (Adaugă plan): planul e al clientului, se salvează direct la el
   if (planNouPentruClient) {
     planActiv.clienta = planNouPentruClient;
-    mesaj = tr(`✓ Plan pentru ${planNouPentruClient}. Modifică-l și apasă Salvează: îl primește clientul.`, `✓ Plan for ${planNouPentruClient}. Edit it and press Save: the client gets it.`);
+    showToast(tr(`✓ Plan pentru ${planNouPentruClient}. Modifică-l și apasă Salvează: îl primește clientul.`, `✓ Plan for ${planNouPentruClient}. Edit it and press Save: the client gets it.`));
   }
   bibliotecaPlanuri = false;
   retinePlanInitial();
@@ -24854,7 +25073,6 @@ function pornestePlanNou(plan, mesaj) {
     sincronizeazaListaPlanuri();
   }
   randeazaPlanAntrenamentUI();
-  showToast(mesaj || (currentLang === 'en' ? '✓ New plan started!' : '✓ Plan nou început!'));
 }
 
 function comutaModPrevizualizarePlan() {
@@ -24949,52 +25167,173 @@ function rezumatPlan(cjson) {
 
 // Biblioteca, ca în aplicațiile de profil: tab-uri Programe (2+ zile) | Antrenamente (o zi), fiecare cu ce ai creat tu
 // și cu șabloanele gata făcute. Zilele din programele-șablon apar și ca antrenamente separate (fără dubluri).
+// Programele B-Fit în bibliotecă: pe niveluri, apoi după zilele pe săptămână și de la ușor la greu. Nivelul (în sabloane.js)
+// urmează frecvența din ghidurile ACSM (2009) și NSCA: începător 2-3 zile pe corp întreg, intermediar 3-4 zile
+// (și împărțit sus / jos), avansat 4-6 zile pe grupe musculare
+const ORDINE_SABLOANE = ['bfit-aparate-2-zile', 'bfit-2-zile', 'bfit-fesieri-core-2-zile', 'bfit-50-plus-2-zile', 'bfit-2-zile-ciclu',
+  'bfit-banda-2-zile', 'bfit-incepator-3-zile', 'bfit-acasa-3-zile', 'bfit-corp-acasa-3-zile', 'bfit-hipertrofie-3-zile', 'bfit-glute-3-zile',
+  'bfit-express-3-zile', 'bfit-forta-cardio-3-zile', 'bfit-3-zile', 'bfit-ppl-3-zile', 'bfit-forta-3-zile', 'bfit-fesieri-acasa-3-zile', 'bfit-calistenie-3-zile',
+  'bfit-4-zile', 'bfit-gantere-acasa-4-zile', 'bfit-full-body-avansat-3-zile', 'bfit-calistenie-avansat-3-zile', 'bfit-upper-lower-avansat-4-zile',
+  'bfit-forta-avansat-4-zile', 'bfit-gantere-acasa-avansat-4-zile', 'bfit-5-zile', 'bfit-ppl-upper-lower-5-zile', 'bfit-6-zile'];
+const rangSablon = s => indexNivel(s.nivel) * 1000 + (Number(s.nr_zile) || 0) * 100 + (ORDINE_SABLOANE.indexOf(s.id) + 1 || 99);
+const indexNivel = n => NIVELURI.findIndex(x => x[0] === n);
+// Cui i se potrivește fiecare nivel (ACSM / NSCA: intermediar după 6 luni constante, avansat după cel puțin un an)
+const DESCRIERE_NIVEL = {
+  incepator: ['fără experiență sau după o pauză lungă', 'no experience or after a long break'],
+  intermediar: ['6-12 luni de antrenament constant', '6-12 months of consistent training'],
+  avansat: ['peste un an de antrenament constant', 'over a year of consistent training']
+};
+const textNivel = n => { const x = NIVELURI[indexNivel(n)]; return x ? tr(x[1], x[2]) : ''; };
+
+// Programele potrivite fiecărui obiectiv din fișa de obiective, de la cel mai potrivit
+const PROGRAME_PE_OBIECTIV = {
+  masaMusculara: ['bfit-hipertrofie-3-zile', 'bfit-4-zile', 'bfit-upper-lower-avansat-4-zile', 'bfit-ppl-upper-lower-5-zile', 'bfit-6-zile',
+    'bfit-ppl-3-zile', 'bfit-full-body-avansat-3-zile', 'bfit-3-zile', 'bfit-5-zile', 'bfit-2-zile'],
+  forta: ['bfit-forta-3-zile', 'bfit-4-zile', 'bfit-incepator-3-zile', 'bfit-2-zile', 'bfit-forta-avansat-4-zile', 'bfit-upper-lower-avansat-4-zile', 'bfit-full-body-avansat-3-zile'],
+  tonifiere: ['bfit-glute-3-zile', 'bfit-fesieri-core-2-zile', 'bfit-5-zile', 'bfit-hipertrofie-3-zile', 'bfit-3-zile'],
+  slabire: ['bfit-forta-cardio-3-zile', 'bfit-express-3-zile', 'bfit-hipertrofie-3-zile', 'bfit-incepator-3-zile', 'bfit-2-zile', 'bfit-4-zile'],
+  rezistenta: ['bfit-forta-cardio-3-zile', 'bfit-express-3-zile', 'bfit-incepator-3-zile'],
+  mobilitate: ['bfit-50-plus-2-zile', 'bfit-aparate-2-zile'],
+  stilSanatos: ['bfit-incepator-3-zile', 'bfit-2-zile', 'bfit-aparate-2-zile', 'bfit-50-plus-2-zile', 'bfit-forta-cardio-3-zile']
+};
+
+// Programul recomandat pentru client, din ce știm deja: nivelul din fișă, ședințele pe săptămână (setate în fișă sau
+// alese în fișa de obiective), obiectivul principal și cele secundare, vârsta, durerile / restricțiile și programele
+// pe care le-a terminat deja. Doar programele de sală (clientul vine la studio). Plus două variante, pentru alegere
+function recomandareProgram(client, programe) {
+  const f = client.fisaInscriere || {};
+  // Programele clientului; după 2 cicluri întregi ca începător, pasul următor e intermediar
+  const planuriClient = (DB.planuri || []).filter(p => randulClientei(p, client, p.clienta));
+  const cicluri = cicluriTerminate(client);
+  const urca = (client.nivel || 'incepator') === 'incepator' && cicluri >= 2;
+  const nivel = urca ? 'intermediar' : client.nivel || 'incepator';
+  // Tiparul din Orar: prezențele din ultimele 8 săptămâni (cât vine de fapt și ce tipuri face cel mai des)
+  const deLa = Date.now() - 56 * 86400000;
+  const prezente = (DB.prezente || []).filter(p => p && ((p.client_id && p.client_id === client.id) || (!p.client_id && randulClientei(p, client, p.clienta)))
+    && parseazaDataOraRo(p.data) >= deLa);
+  // Media pe săptămânile de la prima prezență din interval (un client nou nu e tras în jos de săptămânile dinaintea lui)
+  const saptamani = Math.min(8, Math.max(2, (Date.now() - Math.min(...prezente.map(p => parseazaDataOraRo(p.data)))) / 604800000));
+  const medie = prezente.length / saptamani;
+  const pePrezente = prezente.length >= 4 ? Math.max(1, Math.round(medie)) : 0;
+  const tipuri = {};
+  let cuTip = 0;
+  prezente.forEach(p => {
+    const tip = setariStudio.antrenamente.find(a => cheieNume(a.text) === cheieNume(p.antrenament || ''));
+    if (tip) { tipuri[tip.text] = (tipuri[tip.text] || 0) + 1; cuTip++; }
+  });
+  // Doar tipurile cu cel puțin un sfert din ședințe, și doar din minimum 4 ședințe notate
+  const tipuriDese = cuTip >= 4 ? Object.keys(tipuri).filter(t => tipuri[t] >= cuTip / 4).sort((a, b) => tipuri[b] - tipuri[a]) : [];
+  const planificate = client.sedinteSaptamana || Number(f.frecventa) || 0;
+  // Vine constant cu aproape o ședință mai puțin decât în fișă (de 4+ săptămâni): un program pe care chiar îl poate ține
+  const vineMaiPutin = planificate && pePrezente && saptamani >= 4 && medie <= planificate - 0.75;
+  const zile = vineMaiPutin ? pePrezente : planificate || pePrezente;
+  const obiectiv = OPTIUNI_OBIECTIVE.find(o => o.id === f.obiectivPrincipal);
+  const secundare = (Array.isArray(f.obiective) ? f.obiective : []).filter(id => id !== f.obiectivPrincipal);
+  const peste50 = Number(f.varsta) >= 50;
+  // Dureri, afecțiuni sau restricții: la început, aparatele ghidate (mișcarea e controlată, ușor de dozat)
+  const atentie = problemeSanatate(f);
+  const ghidat = atentie.length && nivel === 'incepator';
+  // Programele urmate deja cel puțin un ciclu întreg: următorul pas e altul (planul clientului poartă numele șablonului)
+  const facute = planuriClient.filter(p => nrSaptamanaPlan(p) > SAPTAMANA_USOARA_LA)
+    .map(p => cheieNume(p.titlu));
+  const numeScurt = el => cheieNume(String(el.titlu).split(' · ')[0]);
+  // Cât din ședințele lui obișnuite acoperă zilele programului (0–1)
+  const potrivireOrar = el => {
+    if (!tipuriDese.length) return 0;
+    const zileProgram = tipuriOrarPlan(el.plan.continut_json).map(a => a.text);
+    return tipuriDese.reduce((a, t) => a + (zileProgram.includes(t) ? tipuri[t] : 0), 0) / tipuriDese.reduce((a, t) => a + tipuri[t], 0);
+  };
+  const scor = el => {
+    const loc = obiectiv ? (PROGRAME_PE_OBIECTIV[obiectiv.id] || []).indexOf(el.plan.id) : -1;
+    const secundar = secundare.some(id => (PROGRAME_PE_OBIECTIV[id] || []).slice(0, 3).includes(el.plan.id));
+    // Un nivel mai jos cântărește mai puțin decât o zi în plus sau în minus (ex. avansat cu 3 ședințe: un program intermediar de 3 zile)
+    return -Math.abs(indexNivel(el.nivel) - indexNivel(nivel)) * 150 - (zile ? Math.abs(Math.max(2, zile) - el.zileSapt) * 100 : 0)
+      + (loc >= 0 ? 50 - loc : 0) + (secundar ? 15 : 0) + (peste50 && el.plan.id === 'bfit-50-plus-2-zile' ? 60 : 0)
+      + (ghidat && ['bfit-aparate-2-zile', 'bfit-50-plus-2-zile'].includes(el.plan.id) ? 40 : 0)
+      - (facute.includes(numeScurt(el)) ? 80 : 0) + Math.round(potrivireOrar(el) * 30);
+  };
+  const ordonate = programe.filter(el => el.sablon && el.loc !== 'acasa').map(el => [el, scor(el)]).sort((a, b) => b[1] - a[1]).map(([el]) => el);
+  if (!ordonate.length) return null;
+  const motive = [urca ? tr(`${cicluri} cicluri terminate ca începător: e timpul pentru intermediar`, `${cicluri} cycles completed as a beginner: time for intermediate`)
+    : tr(`nivel ${textNivel(nivel).toLowerCase()}`, `${textNivel(nivel).toLowerCase()} level`), vineMaiPutin ? tr(`vine în medie ${zile === 1 ? 'o dată' : `de ${zile} ori`} pe săptămână, din ${planificate} planificate`, `comes ${zile === 1 ? 'once' : `${zile} times`} a week on average, of ${planificate} planned`)
+    : zile && (zile === 1 ? tr('o ședință pe săptămână', 'one session a week') : tr(`${zile} ședințe pe săptămână`, `${zile} sessions a week`)),
+    obiectiv && tr(`obiectiv: ${obiectiv.ro.toLowerCase()}`, `goal: ${obiectiv.en.toLowerCase()}`), peste50 && tr(`${f.varsta} de ani`, `${f.varsta} years old`),
+    facute.length && tr('programele terminate deja', 'programs already completed'),
+    tipuriDese.length && tr(`din Orar: mai ales ${tipuriDese.map(traduceValoare).join(', ')}`, `from the schedule: mostly ${tipuriDese.map(traduceValoare).join(', ')}`),
+    pePrezente > zile && tr(`deși vine în medie ${pePrezente === 1 ? 'o dată' : `de ${pePrezente} ori`} pe săptămână`, `though they actually come ${pePrezente === 1 ? 'once' : `${pePrezente} times`} a week`)].filter(Boolean);
+  const textAtentie = atentie.map(id => textInscriere(ETICHETE_SCURTE_INSCRIERE[id]).toLowerCase() + (f[id + 'Detalii'] ? `: ${f[id + 'Detalii']}` : ''));
+  // Aceleași motive, scurte, ca pastile pe cardul recomandării
+  const pastile = [urca ? tr('Gata de intermediar', 'Ready for intermediate') : textNivel(nivel),
+    zile && tr(`${zile} ${zile === 1 ? 'zi' : 'zile'}/săpt.`, `${zile} ${zile === 1 ? 'day' : 'days'}/wk`), obiectiv && tr(obiectiv.ro, obiectiv.en),
+    peste50 && tr(`${f.varsta} ani`, `${f.varsta} y/o`), tipuriDese.length && tr(`Orar: ${tipuriDese.map(traduceValoare).join(', ')}`, `Schedule: ${tipuriDese.map(traduceValoare).join(', ')}`),
+    vineMaiPutin && tr(`vine ${pePrezente}×/săpt.`, `comes ${pePrezente}×/wk`), facute.length && tr('fără programe repetate', 'no repeats')].filter(Boolean);
+  return { el: ordonate[0], alternative: ordonate.slice(1, 3), motive, pastile, atentie: textAtentie, complet: !!(zile && obiectiv) };
+}
+
+// Cardul recomandării (fișa clientului și biblioteca): programul, motivele ca pastile, avertismentul de sănătate
+function htmlCardRecomandare(rec, eticheta, onclick, actiune, nota = '') {
+  const tipZi = a => setariStudio.antrenamente.find(x => x.text === a);
+  const zile = (rec.el.plan.continut_json?.sesiuni || []).map(ses => {
+    const a = tipZi(tipOrarZi(ses));
+    return `<span class="tip-bulina slot-input ${a?.cls || 'zi-fara-tip'}" title="${escAttr(traduceValoare(a?.text || ''))}"></span>`;
+  }).join('');
+  return `<div class="lista-sticla plan-rec" role="button" tabindex="0" onclick="${onclick}">
+    <span class="plan-fisa-pas">${eticheta}</span>
+    <b class="plan-rec-titlu">${escAttr(String(rec.el.titlu).split(' · ')[0])}</b>
+    <span class="tip-rand biblioteca-zile">${zile}</span>
+    <span class="plan-rec-nota">${tr(`${rec.el.zileSapt} zile pe săptămână`, `${rec.el.zileSapt} days a week`)}${rec.el.loc === 'acasa' ? ` · ${tr('Acasă', 'Home')}` : ''}</span>
+    <span class="plan-tags plan-rec-pastile">${rec.pastile.map(x => `<span class="plan-tag">${escAttr(x)}</span>`).join('')}</span>
+    ${rec.atentie.length ? `<span class="plan-rec-atentie">${tr('Atenție', 'Note')}: ${escAttr(rec.atentie.join('; '))}</span>` : ''}
+    ${nota ? `<small class="plan-rec-nota">${nota}</small>` : ''}
+    <span class="plan-rec-actiune">${actiune} ›</span>
+  </div>`;
+}
+
 function elementeBiblioteca() {
   const sabloane = sabloanePlan();
-  const program = (cheie, plan, zileSapt, sablon) => ({ cheie, tip: 'program', titlu: plan.titlu, detalii: sablon ? plan.focus : plan.subtitlu, zileSapt, sablon, plan });
-  const antrenament = (cheie, plan, detalii, sablon) => ({ cheie, tip: 'antrenament', titlu: plan.titlu, detalii, sablon, plan });
+  const program = (cheie, plan, zileSapt, sablon) => ({ cheie, tip: 'program', titlu: plan.titlu, detalii: sablon ? plan.focus : plan.subtitlu, zileSapt, sablon, plan,
+    nivel: plan.nivel || plan.continut_json?.nivel, loc: sablon ? (plan.loc || 'sala') : plan.continut_json?.loc });
+  const antrenament = (cheie, plan, detalii, sablon) => ({ cheie, tip: 'antrenament', titlu: plan.titlu, detalii, sablon, plan, loc: plan.loc });
 
   // Copiile făcute doar pentru linkul de Distribuie nu apar în bibliotecă
   const proprii = (DB.planuri || []).filter(p => !(p.clienta || '').trim() && !p.continut_json?.doar_link)
     .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))
     .map(p => {
+      // O singură zi e antrenament, chiar dacă a pornit ca program
       const zile = (p.continut_json?.sesiuni || []).length;
-      return esteAntrenament(p) ? antrenament(p.id, p, p.subtitlu, false) : program(p.id, p, Number(p.continut_json?.zile_pe_saptamana) || zile, false);
+      return zile === 1 ? antrenament(p.id, p, p.subtitlu, false) : program(p.id, p, Number(p.continut_json?.zile_pe_saptamana) || zile, false);
     });
 
-  const programe = sabloane.map((s, i) => program('sablon:' + i, s, Number(s.nr_zile) || (s.continut_json?.sesiuni || []).length, true));
+  const ordine = sabloane.map((s, i) => i).sort((a, b) => rangSablon(sabloane[a]) - rangSablon(sabloane[b]));
+  const programe = ordine.filter(i => !sabloane[i].antrenament).map(i => program('sablon:' + i, sabloane[i], Number(sabloane[i].nr_zile) || (sabloane[i].continut_json?.sesiuni || []).length, true));
 
-  // Aceeași zi în mai multe programe apare o singură dată; la nume identic cu conținut diferit se vede programul sursă
+  // Șabloanele-antrenament cu numele lor, apoi zilele din programe cu numele din Orar ca în program („Full body 2”)
+  // și programul sursă dedesubt („din Full body rapid”); un nume sau un set de exerciții apare o singură dată (prima zi cu el)
   const zile = [];
-  sabloane.forEach((s, i) => (s.continut_json?.sesiuni || []).forEach((ses, z) => {
-    const titlu = faraPrefixZi(ses.titlu) || ses.titlu;
-    const amprenta = JSON.stringify((ses.exercitii || []).map(ex => [ex.exercitiu, ex.seturi_repetari]));
-    if (zile.some(x => x.titlu === titlu && x.amprenta === amprenta)) return;
-    zile.push({ i, z, titlu, amprenta, sursa: s.titlu });
+  ordine.forEach(i => (sabloane[i].continut_json?.sesiuni || []).forEach((ses, z) => {
+    const s = sabloane[i], titlu = s.antrenament ? s.titlu : faraPrefixZi(ses.titlu) || ses.titlu;
+    const exercitii = (ses.exercitii || []).map(e => cheieNume(e.exercitiu)).sort().join('|');
+    if (zile.some(x => cheieNume(x.titlu) === cheieNume(titlu) || x.exercitii === exercitii)) return;
+    zile.push({ i, z, titlu, exercitii, sursa: s.antrenament ? '' : s.titlu, loc: s.loc });
   }));
-  // Numerotate pe toată lista, ca în Orar: „Fesieri + Picioare 1”, „… 2”, …
-  const tip = x => x.titlu.replace(/\s+\d+$/, '');
-  const vazute = {};
-  zile.forEach(x => { const b = tip(x); if (zile.filter(y => tip(y) === b).length > 1) x.titlu = b + ' ' + (vazute[b] = (vazute[b] || 0) + 1); });
   const antrenamente = zile.map(x => {
-    const plan = { titlu: x.titlu, subtitlu: x.sursa, continut_json: { sesiuni: [sabloane[x.i].continut_json.sesiuni[x.z]] } };
+    const plan = { titlu: x.titlu, subtitlu: x.sursa, loc: x.loc, continut_json: { sesiuni: [sabloane[x.i].continut_json.sesiuni[x.z]] } };
     return antrenament(`sablonzi:${x.i}:${x.z}`, plan, x.sursa, true);
   });
 
   return proprii.concat(programe, antrenamente);
 }
 
-// Ziua dintr-un program-șablon, încărcată ca antrenament nou (copie fără progres)
+// Un antrenament-șablon sau o zi dintr-un program-șablon, încărcată ca antrenament nou (copie fără progres)
 function incarcaZiSablon(i, z) {
   const s = sabloanePlan()[i];
   const ses = s && s.continut_json?.sesiuni?.[z];
   if (!ses) { pornestePlanNou(); return; }
   const continut = caAntrenamentSeparat(continutFaraProgres({ sectiuni_inceput: s.continut_json.sectiuni_inceput || [], sesiuni: [ses], sectiuni_final: s.continut_json.sectiuni_final || [], nota_subsol: '' }));
-  // Titlul numerotat din bibliotecă („Fesieri + Picioare 3”), ca ziua să se recunoască după ce o deschizi
-  const titlu = elementeBiblioteca().find(e => e.cheie === `sablonzi:${i}:${z}`)?.titlu || faraPrefixZi(ses.titlu) || ses.titlu;
+  // Titlul din bibliotecă (numele antrenamentului sau al zilei din Orar), ca să se recunoască după ce îl deschizi
+  const titlu = s.antrenament ? s.titlu : faraPrefixZi(ses.titlu) || ses.titlu;
   continut.sesiuni[0].titlu = titlu;
-  pornestePlanNou({ id: null, clienta: '', titlu, subtitlu: '', continut_json: continut },
-    tr('✓ Antrenament încărcat. Modifică-l și apasă Salvează.', '✓ Workout loaded. Edit it and press Save.'));
+  pornestePlanNou({ id: null, clienta: '', titlu, subtitlu: '', continut_json: continut });
 }
 
 // Stilul nou: titlul mare, Programe / Antrenamente ca pastile-filtru cu lupa lângă ele (câmpul apare la atingere),
@@ -25057,9 +25396,12 @@ function etichetePlan(plan) {
   return Array.isArray(e) ? e.filter(x => String(x || '').trim()) : [];
 }
 
-// Filtrele unui element: automat (zile pe săptămână la programe, tipul din Orar la antrenamente) + etichetele proprii
+// Filtrele unui element: automat (locul, zile pe săptămână la programe, tipul din Orar la antrenamente) + etichetele proprii.
+// Șabloanele fără loc sunt de sală; planurile proprii au loc doar dacă l-a ales antrenorul
 function cheiFiltruBiblioteca(el) {
   const chei = [];
+  const loc = el.loc || (el.sablon ? 'sala' : '');
+  if (loc) chei.push('loc:' + loc);
   if (el.tip === 'program') { if (el.zileSapt) chei.push('zile:' + el.zileSapt); }
   else tipuriOrarPlan(el.plan.continut_json).forEach(a => chei.push('tip:' + a.text));
   etichetePlan(el.plan).forEach(e => chei.push('et:' + e.trim()));
@@ -25069,6 +25411,7 @@ function cheiFiltruBiblioteca(el) {
 function textFiltruBiblioteca(cheie) {
   const [fel, ...rest] = cheie.split(':');
   const val = rest.join(':');
+  if (fel === 'loc') return val === 'acasa' ? tr('Acasă', 'Home') : tr('Sală', 'Gym');
   if (fel === 'zile') return tr(`${val} zile`, `${val} days`);
   if (fel === 'tip') return traduceValoare(val);
   return val;
@@ -25081,11 +25424,11 @@ function actualizeazaListaBiblioteca() {
   const dinTab = elementeBiblioteca().filter(el => el.tip === (peProgram ? 'program' : 'antrenament'));
 
   // Pastilele apar doar pentru ce există în tab (ex. „4 zile/săpt” doar dacă ai un program de 4 zile)
-  // Ordinea: întâi filtrele automate (zile crescător / tipurile zilei în ordinea fixă), apoi etichetele proprii alfabetic
+  // Ordinea: întâi filtrele automate (Sală, Acasă, zile crescător / tipurile zilei în ordinea fixă), apoi etichetele proprii alfabetic
   const numar = {};
   dinTab.forEach(el => cheiFiltruBiblioteca(el).forEach(k => { numar[k] = (numar[k] || 0) + 1; }));
   const ordineTip = setariStudio.antrenamente.map(a => a.text);
-  const rang = k => k.startsWith('zile:') ? Number(k.slice(5)) : k.startsWith('tip:') ? 100 + ordineTip.indexOf(k.slice(4)) : 1000;
+  const rang = k => k.startsWith('loc:') ? (k === 'loc:sala' ? -2 : -1) : k.startsWith('zile:') ? Number(k.slice(5)) : k.startsWith('tip:') ? 100 + ordineTip.indexOf(k.slice(4)) : 1000;
   const chei = Object.keys(numar).sort((a, b) => (rang(a) - rang(b)) || a.localeCompare(b, 'ro'));
   if (filtruBiblioteca.filtru !== 'toate' && !numar[filtruBiblioteca.filtru]) filtruBiblioteca.filtru = 'toate';
   const chip = (k, text) => `<button type="button" class="plan-chip${filtruBiblioteca.filtru === k ? ' is-activ' : ''}" data-k="${escAttr(k)}" onclick="filtreazaBiblioteca(this.dataset.k)">${escAttr(text)}</button>`;
@@ -25104,7 +25447,7 @@ function actualizeazaListaBiblioteca() {
 
   const rand = el => {
     const r = rezumatPlan(el.plan.continut_json);
-    // Șabloanele: numele scurt („Upper-Lower Split”, fără „· 4 zile pe săptămână”), iar zilele ca bară în culorile tipurilor din Orar
+    // Șabloanele: numele scurt („Upper/Lower”, fără „· 4 zile pe săptămână”), iar zilele ca bară în culorile tipurilor din Orar
     const tipuri = tipuriOrarPlan(el.plan.continut_json);
     const titlu = el.tip === 'antrenament' && tipuri.length ? htmlTipOrar({ ...tipuri[0], text: el.titlu })
       : escAttr((el.sablon ? String(el.titlu).split(' · ')[0] : el.titlu) || tr('Fără titlu', 'Untitled'));
@@ -25114,8 +25457,12 @@ function actualizeazaListaBiblioteca() {
       return `<span class="tip-bulina slot-input ${a?.cls || 'zi-fara-tip'}" title="${escAttr(traduceValoare(a?.text || ''))}"></span>`;
     }).join('')}</span>` : '';
     // Un program început (fără durată, vezi rezumatPlan) arată câte exerciții are
-    const rezumat = el.tip === 'program' ? (r.minute ? `~${r.minute} min/${tr('zi', 'day')}` : textNrExercitii(r.exercitii))
-      : r.volum.slice(0, 3).map(([g]) => g).join(', ');
+    const nrSapt = el.tip === 'program' && el.zileSapt ? Math.ceil(r.zile / el.zileSapt) : 1;
+    const rezumat = el.tip === 'program'
+      ? [nrSapt > 1 && tr(`ciclu de ${nrSapt} săpt.`, `${nrSapt}-week cycle`),
+        r.minute ? `~${r.minute} min/${tr('zi', 'day')}` : textNrExercitii(r.exercitii), el.loc && (el.loc === 'acasa' ? tr('Acasă', 'Home') : tr('Sală', 'Gym'))].filter(Boolean).join(' · ')
+      : [el.sablon && el.detalii && tr(`din ${String(el.detalii).split(' · ')[0]}`, `from ${String(el.detalii).split(' · ')[0]}`), r.volum.slice(0, 3).map(([g]) => g).join(', '),
+        el.loc === 'acasa' && tr('Acasă', 'Home')].filter(Boolean).join(' · ');
     // Bulina din stânga: zilele pe săptămână la programe, minutele la antrenamente
     const bulina = el.tip === 'program' ? [el.zileSapt, tr('zile', 'days')] : [r.minute || r.exercitii, r.minute ? 'min' : 'ex.'];
     const etichete = etichetePlan(el.plan).map(e => `<span class="plan-tag plan-eticheta-card">${escAttr(e)}</span>`).join('');
@@ -25132,8 +25479,28 @@ function actualizeazaListaBiblioteca() {
   const sectiune = (titlu, el) => el.length ? `<div class="lista-titlu">${titlu}</div><div class="lista-sticla">${el.map(rand).join('')}</div>` : '';
   const proprii = potriviri.filter(el => !el.sablon);
   const sabloane = potriviri.filter(el => el.sablon);
+  // Șabloanele pe grupe: programele pe niveluri, antrenamentele pe tipurile din Orar (ordinea din bibliotecă rămâne în grupă)
+  const grupe = peProgram
+    ? NIVELURI.map(([n]) => [`${textNivel(n)} · ${tr(...DESCRIERE_NIVEL[n])}`, sabloane.filter(el => el.nivel === n)])
+    : setariStudio.antrenamente.map(a => [traduceValoare(a.text), sabloane.filter(el => tipuriOrarPlan(el.plan.continut_json)[0]?.text === a.text)])
+      .concat([[tr('Altele', 'Other'), sabloane.filter(el => !tipuriOrarPlan(el.plan.continut_json).length)]]);
+  // Planul se alege din fișa unui client (fără căutare / filtru): sus, programul recomandat pentru el și de ce
+  const client = peProgram && planNouPentruClient && !cautat && filtruBiblioteca.filtru === 'toate' && gasesteClientaValida(planNouPentruClient);
+  const rec = client && recomandareProgram(client, sabloane);
+  // Programele: ce înseamnă un program (antrenamentele n-au nevoie de explicație: sunt o singură ședință)
+  const [ajutorTitlu, ajutor] = rec ? []
+    : peProgram
+    ? [tr(`Zilele se repetă ${SAPTAMANA_USOARA_LA} săptămâni`, `Days repeat for ${SAPTAMANA_USOARA_LA} weeks`),
+      tr(`${SAPTAMANA_USOARA_LA - 1} de progresie, apoi una ușoară, și ciclul se reia.`, `${SAPTAMANA_USOARA_LA - 1} of progression, then an easy one, and the cycle repeats.`)]
+    : [];
   lista.innerHTML = potriviri.length
-    ? sectiune(peProgram ? tr('Programele mele', 'My programs') : tr('Antrenamentele mele', 'My workouts'), proprii) + sectiune(tr('Șabloane', 'Templates'), sabloane)
+    ? (ajutorTitlu ? `<div class="lista-sticla biblioteca-ajutor"><span class="biblioteca-ajutor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v5M12 7.5v.5"/></svg></span><p><b>${ajutorTitlu}</b>${ajutor}</p></div>` : '')
+      + (rec ? htmlCardRecomandare(rec, escAttr(tr(`Recomandat pentru ${client.nume.trim().split(/\s+/)[0]}`, `Recommended for ${client.nume.trim().split(/\s+/)[0]}`)),
+        `incarcaPlanDinLista('${escAttr(rec.el.cheie)}')`, tr('Alege programul', 'Pick this program'),
+        (rec.atentie.length ? tr('Verifică exercițiile înainte să-l trimiți.', 'Check the exercises before sending it.') + ' ' : '')
+        + (rec.complet ? '' : tr('Cu ședințele pe săptămână și obiectivul din fișă, recomandarea e mai precisă.', 'With sessions per week and the goal from the profile, the pick gets more precise.'))) : '')
+      + (rec && rec.alternative.length ? sectiune(tr('Alte variante potrivite', 'Other good options'), rec.alternative) : '')
+      + sectiune(peProgram ? tr('Programele mele', 'My programs') : tr('Antrenamentele mele', 'My workouts'), proprii) + grupe.map(([titlu, el]) => sectiune(escAttr(titlu), el)).join('')
     : `<div class="plan-picker-empty biblioteca-gol">${peProgram ? tr('Niciun program nu se potrivește.', 'No program matches.') : tr('Niciun antrenament nu se potrivește.', 'No workout matches.')}</div>`;
 }
 
@@ -25193,25 +25560,103 @@ function numeZiImplicit(ses, idx) {
 function htmlPaginaPlan(cjson) {
   const pentru = (planActiv.clienta || '').trim();
   const client = pentru && gasesteClientaValida(pentru);
-  // Sub titlu doar etichetele planului; zilele și durata lor se văd în listă
-  const etichete = pentru ? [] : etichetePlan(planActiv);
+  // Sub titlu etichetele puse de antrenor (nivelul și locul se văd în bibliotecă, unde se alege programul)
+  const meta = (pentru ? [] : etichetePlan(planActiv)).map(e => `<span class="plan-meta-pastila">#${escAttr(e)}</span>`);
   return `
     <div class="orar-titlu-mare plan-titlu-mare"><div class="orar-titlu-text">
         ${pentru ? `<span>${tr('Pentru', 'For')} ${escAttr(pentru)}</span>` : ''}
-        <span class="titlu-camp"><textarea class="plan-doc-title-input" rows="1" placeholder="${tr('Numele planului', 'Plan name')}" oninput="planActiv.titlu = potrivesteInaltimeTitlu(this); titluAntetPlan()" onkeydown="if (event.key === 'Enter') event.preventDefault()">${escAttr(planActiv.titlu)}</textarea>${htmlGolesteTitlu()}</span>
+        <span class="titlu-camp"><textarea class="plan-doc-title-input" rows="1" placeholder="${cjson.program ? tr('Numele programului', 'Program name') : tr('Numele planului', 'Plan name')}" oninput="planActiv.titlu = potrivesteInaltimeTitlu(this); titluAntetPlan()" onkeydown="if (event.key === 'Enter') event.preventDefault()">${escAttr(planActiv.titlu)}</textarea>${htmlGolesteTitlu()}</span>
         ${planActiv.subtitlu ? `<input type="text" class="plan-doc-subtitle-input" value="${escAttr(planActiv.subtitlu)}" oninput="planActiv.subtitlu = this.value">` : ''}
       </div>
       ${client ? `<button type="button" class="slot-num biblioteca-pentru" onclick="arataFisaScurta('${escAttr(client.id)}')" title="${escAttr(client.nume)}">${avatarSlotHtml(client)}</button>` : ''}</div>
-    ${etichete.length ? `<div class="plan-meta">${etichete.map(e => `<span class="plan-meta-pastila">#${escAttr(e)}</span>`).join('')}</div>` : ''}
-    <div class="lista-sticla">${cjson.sesiuni.map((ses, i) => htmlCardZiPlan(ses, i, `deschideZiPlan(${i})`, false)).join('')}${htmlRandActiune(tr('Adaugă zi', 'Add day'), 'adaugaSesiunePlan()', CALE_ZI_NOUA)}</div>`;
+    ${meta.length ? `<div class="plan-meta">${meta.join('')}</div>` : ''}
+    ${htmlSaptamaniPlan(planActiv, false, pentru ? nrSaptamanaPlan(planActiv) : 0, pentru ? sedinteOrarClient(pentru) : [],
+      htmlRandActiune(tr('Adaugă zi', 'Add day'), 'adaugaSesiunePlan()', CALE_ZI_NOUA))}`;
 }
+
+// Săptămânile programului, ca zilele din Orar: butoanele 1-6 ale ciclului (cea de acum marcată), iar sub ele zilele săptămânii alese.
+// Trecute: ce a notat clientul atunci (istoricul); de acum: zilele cu data din Orar; viitoare: aceleași zile, a 6-a cu jumătate din serii.
+// acum: săptămâna clientului (0 = șablon, fără client); sedinte: ședințele lui din Orar, [{ t, antrenament }]
+let saptamanaVazuta = { plan: null, nr: 0 };
+function alegeSaptamanaPlan(nr, laClient) {
+  saptamanaVazuta = { plan: laClient ? dateClienta.planCurent : planActiv, nr };
+  if (laClient) randeazaPlanClienta(); else randeazaPlanAntrenamentUI();
+}
+
+function htmlSaptamaniPlan(plan, laClient, acum, sedinte, dupa = '') {
+  const sesiuni = plan.continut_json?.sesiuni || [];
+  const zi = (ses, i, nr, extra) => htmlCardZiPlan(ses, i, laClient ? `deschideZiClienta(${i})` : `deschideZiPlan(${i})`, laClient, nr, extra);
+  if (!OPTIUNI_SABLOANE.saptamanaUsoara || sesiuni.length < 2) return htmlZilePeSaptamani(sesiuni, zi, '', dupa);
+  const n = SAPTAMANA_USOARA_LA, kAcum = acum ? (acum - 1) % n + 1 : 0;
+  const k = saptamanaVazuta.plan === plan && saptamanaVazuta.nr ? saptamanaVazuta.nr : kAcum || 1;
+  const abs = (acum ? acum - kAcum : 0) + k;
+  const sub = x => x < kAcum ? tr('trecută', 'past') : x === kAcum ? tr('acum', 'now') : x === n ? tr('ușoară', 'easy') : tr('săpt.', 'wk');
+  const bara = `<div class="zile-clienta">${Array.from({ length: n }, (_, j) => j + 1).map(x =>
+    `<button type="button" class="day-btn${x === k ? ' active' : ''}" onclick="alegeSaptamanaPlan(${x}, ${laClient})">${x}<span class="day-date-sub">${sub(x)}</span></button>`).join('')}</div>`;
+  let zile;
+  if (acum && abs < acum) {
+    // Săptămâna abs în istoric (din care s-au putut scoate săptămânile cele mai vechi)
+    const istoric = plan.continut_json?.istoric_saptamani || [];
+    const w = istoric[abs - nrSaptamanaPlan(plan) + istoric.length];
+    zile = w ? htmlZilePeSaptamani(w.sesiuni || [], (ses, i, nr) => htmlZiTrecuta(ses, nr, sesiuni[i])) : '';
+  } else {
+    const viitoare = acum && abs > acum, descarcare = eSaptamanaDescarcare(abs);
+    const date = abs === acum ? dateZileDinOrar(sesiuni, sedinte) : {};
+    zile = htmlZilePeSaptamani(sesiuni, (ses, i, nr) => {
+      const extra = [descarcare && textSeriiDescarcare(ses), date[i] && textDataOrar(date[i])].filter(Boolean).join(' · ');
+      // Clientul notează doar în săptămâna de acum: zilele viitoare sunt de văzut
+      return viitoare && laClient ? htmlCardZiPlan(ses, i, '', false, nr, extra) : zi(ses, i, nr, extra);
+    }, '', laClient ? '' : dupa);
+  }
+  return bara + zile;
+}
+
+// O zi dintr-o săptămână trecută: cât s-a făcut și când; deschisă, seriile notate la fiecare exercițiu (azi: ziua din plan, pentru culoarea tipului)
+function htmlZiTrecuta(ses, nr, azi) {
+  const lista = (ses.exercitii || []).filter(x => (x.exercitiu || '').trim());
+  const facute = lista.filter(x => x.status === 'Finalizat').length, gata = lista.length > 0 && facute === lista.length;
+  const nume = faraPrefixZi(ses.titlu) || String(ses.titlu || '');
+  const tip = azi && tipuriOrarPlan({ sesiuni: [azi] })[0];
+  const detalii = [tr(`${facute}/${lista.length} făcute`, `${facute}/${lista.length} done`), etichetaDataAntrPers(String(ses.data_client || '').slice(0, 10))].filter(Boolean).join(' · ');
+  const notat = x => (x.serii || []).some(r => r.gata) ? detaliuSerii(x.serii.filter(r => r.gata)) : x.greutate_kg ? `${x.greutate_kg} kg` : tr('nefăcut', 'not done');
+  return `<details class="plan-nota"><summary class="biblioteca-rand">
+      <span class="biblioteca-bulina${gata ? ' is-gata' : ''}"><b>${gata ? '✓' : nr}</b>${gata ? tr('gata', 'done') : tr('ziua', 'day')}</span>
+      <span class="progres-ex-text"><b class="biblioteca-titlu">${tip ? htmlTipOrar({ ...tip, text: nume }) : escAttr(nume)}</b><small>${escAttr(detalii)}</small></span>
+      <svg class="biblioteca-sageata" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></summary>
+    <div class="plan-nota-corp">${lista.map(x => `<span class="progres-ex-text"><b>${escAttr(x.exercitiu)}</b><small>${escAttr(notat(x))}</small></span>`).join('')}</div></details>`;
+}
+
+// În săptămâna de descărcare: „7 serii în loc de 14”
+function textSeriiDescarcare(ses) {
+  const lista = (ses.exercitii || []).filter(x => (x.exercitiu || '').trim());
+  const tot = lista.reduce((t, x) => t + seriiPlanificate(x).nr, 0), jum = lista.reduce((t, x) => t + seriiPlanificate(x, true).nr, 0);
+  return jum < tot ? tr(`${jum} serii în loc de ${tot}`, `${jum} sets instead of ${tot}`) : '';
+}
+
+// Zilele rămase din săptămână primesc ședințele viitoare din Orar: fiecare zi, prima ședință liberă cu același tip de antrenament
+function dateZileDinOrar(sesiuni, sedinte) {
+  const libere = (sedinte || []).filter(x => x.t > Date.now()).sort((a, b) => a.t - b.t), date = {};
+  sesiuni.forEach((ses, i) => {
+    const lista = (ses.exercitii || []).filter(x => (x.exercitiu || '').trim());
+    const tip = tipuriOrarPlan({ sesiuni: [ses] })[0];
+    if (!tip || (lista.length && lista.every(x => x.status === 'Finalizat'))) return;
+    const j = libere.findIndex(x => cheieNume(x.antrenament) === cheieNume(tip.text));
+    if (j >= 0) date[i] = libere.splice(j, 1)[0].t;
+  });
+  return date;
+}
+const textDataOrar = t => { const d = new Date(t); return `${etichetaDataAntrPers(isoDinData(d))}, ${oraSlot(d)}`; };
+
+// Ședințele clientului din Orar (antrenor), ca la client: [{ t, antrenament }]
+const sedinteOrarClient = nume => (DB.orarSloturi || []).filter(x => !x.bifat && !x.blocat && cheieNume(x.clienta) === cheieNume(nume))
+  .map(x => ({ t: +dataSlot(x.ziRaw, x.ora) || 0, antrenament: x.antrenament }));
 
 // ---- Fereastra de jos a planului (un exercițiu, notele, volumul, etichetele): cea comună din Setări, refăcută la fiecare randare ----
 let foaiePlan = null; // { titlu, continut }: funcții, ca fereastra să urmeze planul după orice schimbare
 
-function deschideFoaiePlan(titlu, continut, nume = null) {
+function deschideFoaiePlan(titlu, continut, nume = null, laInchidere = null) {
   deschideFoaieSetari();
-  foaiePlan = { titlu, continut, nume };
+  foaiePlan = { titlu, continut, nume, laInchidere };
   umpleFoaiePlan();
 }
 
@@ -25225,7 +25670,9 @@ function titluFoaiePlan() {
 function umpleFoaiePlan() {
   if (!foaiePlan) return;
   titluFoaiePlan();
-  document.getElementById('setariFoaieContinut').innerHTML = foaiePlan.continut();
+  const continut = document.getElementById('setariFoaieContinut');
+  continut.innerHTML = foaiePlan.continut();
+  continut.querySelectorAll('.ex-foaie-cum').forEach(el => potrivesteInaltimeNotita(el, Infinity));
 }
 document.getElementById('cardSetari')?.addEventListener('scroll', () => { if (foaiePlan) titluFoaiePlan(); }, { passive: true });
 
@@ -25234,12 +25681,12 @@ function deschideActiuniPlan() {
   const cj = planActiv.continut_json;
   const zi = indexZiDeschisaPlan();
   const pentru = (planActiv.clienta || '').trim();
-  const note = cj.sectiuni_inceput.length + cj.sectiuni_final.length;
   const volum = rezumatPlan(cj).volum;
   const c = cuvantPlan();
   arataFoaieActiuni(tr(c.Ro, c.En), [
     zi !== null && !esteModPrevizualizarePdf && [tr('Șterge ziua', 'Delete the day'), () => stergeSesiunePlan(zi), true],
-    !esteModPrevizualizarePdf && [tr('Note pentru client', 'Notes for the client') + (note ? ` (${note})` : ''), () => deschideFoaiePlan(() => tr('Note pentru client', 'Notes for the client'), htmlFoaieNotePlan)],
+    antrenamentPeExercitii() && !esteModPrevizualizarePdf && [tr('Adaugă zi (devine program)', 'Add day (becomes a program)'), () => adaugaSesiunePlan()],
+    !esteModPrevizualizarePdf && [tr('Note pentru client', 'Notes for the client'), () => deschideFoaiePlan(() => tr('Note pentru client', 'Notes for the client'), htmlFoaieNotePlan)],
     volum.length && [tr('Serii pe mușchi', 'Sets per muscle'), () => deschideFoaiePlan(() => tr('Serii pe mușchi', 'Sets per muscle'), htmlFoaieVolumPlan)],
     !pentru && !esteModPrevizualizarePdf && [tr('Etichete', 'Tags'), () => deschideFoaiePlan(() => tr('Etichete', 'Tags'), () => `<p class="foaie-ajutor">${tr(`Te ajută să găsești ${c.ro} în bibliotecă.`, `They help you find the ${c.en} in the library.`)}</p>${htmlEtichetePlan()}`)],
     [esteModPrevizualizarePdf ? tr('Înapoi la editare', 'Back to editing') : tr('Vezi ca PDF', 'View as PDF'), () => comutaModPrevizualizarePlan()],
@@ -25291,8 +25738,9 @@ function pauzaScurta(pauza) {
   return m[2] ? `${n}${m[2].replace(/\s/g, '')} s` : n >= 120 && n % 60 === 0 ? `${n / 60} min` : `${n} s`;
 }
 
-function textRezumatEx(ex) {
-  return [ex.seturi_repetari, ex.pauza ? `${tr('pauză', 'rest')} ${pauzaScurta(ex.pauza)}` : ''].filter(Boolean).join(' · ');
+function textRezumatEx(ex, descarcare = false) {
+  const serii = descarcare ? String(ex.seturi_repetari || '').replace(/^\d+(?=\s*(?:[×x*]|circuit))/i, n => Math.ceil(n / 2)) : ex.seturi_repetari;
+  return [serii, ex.pauza ? `${tr('pauză', 'rest')} ${pauzaScurta(ex.pauza)}` : ''].filter(Boolean).join(' · ');
 }
 
 // Rândul exercițiului: iconița, numele de bază și, dedesubt, varianta, seriile și pauza
@@ -25323,7 +25771,29 @@ function deschideFoaieEx(s, e) {
       : n > 1 ? tr(`Exercițiul ${exFoaie.e + 1} din ${n}`, `Exercise ${exFoaie.e + 1} of ${n}`) : tr('Exercițiu', 'Exercise');
   },
     () => htmlFoaieEx(exFoaie.s, exFoaie.e),
-    () => (planActiv.continut_json.sesiuni[exFoaie.s].exercitii[exFoaie.e]?.exercitiu || '').trim() || tr('Alege exercițiul', 'Choose the exercise'));
+    () => (planActiv.continut_json.sesiuni[exFoaie.s].exercitii[exFoaie.e]?.exercitiu || '').trim() || tr('Alege exercițiul', 'Choose the exercise'),
+    // Închis fără nume: exercițiul nou nu rămâne în zi ca „Alege exercițiul” (dacă nu s-a trecut la lista de exerciții);
+    // cu nume, exercițiul nou își primește acum rândul
+    () => {
+      if (document.getElementById('modalInlocuiesteBackdrop').style.display === 'flex') return;
+      if (!renuntaExercitiuGol(exFoaie.s, exFoaie.e) && !document.getElementById(`planEx${exFoaie.s}_${exFoaie.e}`)) randeazaPlanAntrenamentUI();
+    });
+}
+
+// Exercițiul adăugat și lăsat fără nume se scoate din zi
+function renuntaExercitiuGol(s, e) {
+  const lista = planActiv?.continut_json?.sesiuni?.[s]?.exercitii;
+  if (!lista?.[e] || (lista[e].exercitiu || '').trim()) return false;
+  lista.splice(e, 1);
+  lista.forEach((x, i) => { x.nr = i + 1; });
+  randeazaPlanAntrenamentUI();
+  return true;
+}
+
+function stergeDinFoaieEx(s, e) {
+  const gol = !(planActiv.continut_json.sesiuni[s].exercitii[e]?.exercitiu || '').trim();
+  inchideFoaieSetari();
+  if (!gol) stergeExercitiuPlan(s, e);
 }
 
 // Pastilele (repetări, pauză): o valoare scrisă altfel apare prima, aleasă
@@ -25360,8 +25830,9 @@ function htmlFoaieEx(s, e) {
           oninput="${cale}.exercitiu = this.value; actualizeazaRandEx(${s}, ${e})" onchange="completeazaExercitiuCunoscut(${s}, ${e}); umpleFoaiePlan()">
         ${ex.muschi ? `<small>${escAttr(ex.muschi)}</small>` : ''}
       </div></div>
-    ${htmlHartaMuschi(ex.muschi)}
+    ${htmlHartaMuschi(ex.muschi, gasesteClientaValida((planActiv.clienta || '').trim())?.fisaInscriere?.sex)}
     ${htmlVarianteEx(ex, s, e)}
+    ${htmlNotaDataTrecuta(notaDataTrecuta(planActiv, nume))}
     ${ex.nota_client ? `<div class="plan-nota-client"><b>${tr('Clientul', 'Client')}:</b> ${escAttr(ex.nota_client)}</div>` : ''}
     ${htmlSeriiEx(ex, s, e) || camp('seturi_repetari', tr('Serii × repetări', 'Sets × reps'))}
     <div class="ex-foaie-eticheta">${tr('Pauză', 'Rest')}</div>
@@ -25371,10 +25842,10 @@ function htmlFoaieEx(s, e) {
         ${[['', 'Status'], ['În așteptare'], ['Finalizat'], ['Sărit']].map(([v, text]) => `<option value="${v}"${stVal === v ? ' selected' : ''}>${text || traduceValoare(v)}</option>`).join('')}
       </select>` : ''}
     <div class="ex-foaie-eticheta">${tr('Cum se execută', 'How to do it')}</div>
-    <textarea class="plan-info-textarea ex-foaie-cum" placeholder="${tr('Ex.: spatele drept, cobori controlat', 'E.g. back straight, lower slowly')}" oninput="${cale}.indicatii = this.value">${escAttr(ex.indicatii)}</textarea>
+    <textarea class="plan-info-textarea ex-foaie-cum" placeholder="${tr('Ex.: spatele drept, cobori controlat', 'E.g. back straight, lower slowly')}" oninput="${cale}.indicatii = this.value; potrivesteInaltimeNotita(this, Infinity)">${escAttr(ex.indicatii)}</textarea>
     <div class="lista-sticla ex-foaie-actiuni">
-      ${htmlRandActiune(nume ? tr('Înlocuiește exercițiul', 'Swap exercise') : tr('Alege din listă', 'Pick from list'), `inchideFoaieSetari(); deschideInlocuiesteExercitiu(${s}, ${e})`, '<path d="M4 8h13l-3-3M20 16H7l3 3"/>')}
-      ${htmlRandActiune(tr('Șterge exercițiul', 'Delete exercise'), `inchideFoaieSetari(); stergeExercitiuPlan(${s}, ${e})`, '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>', ' rand-sterge')}
+      ${htmlRandActiune(nume ? tr('Înlocuiește exercițiul', 'Swap exercise') : tr('Alege din listă', 'Pick from list'), `deschideInlocuiesteExercitiu(${s}, ${e}); inchideFoaieSetari()`, '<path d="M4 8h13l-3-3M20 16H7l3 3"/>')}
+      ${htmlRandActiune(tr('Șterge exercițiul', 'Delete exercise'), `stergeDinFoaieEx(${s}, ${e})`, '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>', ' rand-sterge')}
     </div>`;
 }
 
@@ -25423,27 +25894,40 @@ function schimbaSeriiEx(btn, s, e, delta) {
   actualizeazaRandEx(s, e);
 }
 
-// Deasupra titlului zilei: zilele planului ca bandă (1 2 3, ziua deschisă e bula), apoi detaliile; „Ziua 1” doar fără bandă,
-// „Săpt. 1” rămâne la ciclurile pe săptămâni (antrenor și client; deschide = funcția care deschide ziua)
-function htmlNavZi(ses, s, total, deschide, detalii = '') {
-  const prefix = (String(ses.titlu || '').match(PREFIX_ZI) || [''])[0];
-  const ziua = prefix.replace(/\s*[:\-–—.]\s*$/, '') || tr(`Ziua ${s + 1}`, `Day ${s + 1}`);
-  const eticheta = total > 1 ? ziua.split(' · ').filter(x => !/^(ziua|day)\b/i.test(x)).join(' · ') : ziua;
-  const zile = total > 1 ? `<div class="plan-chips banda-filtre plan-zi-nav">${Array.from({ length: total }, (_, i) =>
-    `<button type="button" class="plan-chip${i === s ? ' is-activ' : ''}" onclick="${deschide}(${i})" aria-label="${tr(`Ziua ${i + 1}`, `Day ${i + 1}`)}">${i + 1}</button>`).join('')}</div>` : '';
+// Deasupra titlului zilei: zilele ca bandă (Ziua 1 Ziua 2…, ziua deschisă e bula), apoi detaliile; „Ziua 1” doar fără bandă.
+// La programele pe săptămâni, banda are zilele săptămânii deschise, iar fiecare altă săptămână e o pastilă („Săpt. 2”)
+// care îi deschide prima zi; sub bandă scrie „Săptămâna 2” (antrenor și client; deschide = funcția care deschide ziua)
+function htmlNavZi(sesiuni, s, deschide, detalii = '') {
+  const sapt = saptamanaZi(sesiuni[s]), total = sesiuni.length;
+  const eticheta = total > 1 ? (sapt ? textSaptamana(sapt) : '') : tr('Ziua 1', 'Day 1');
+  const pastila = (i, text) => `<button type="button" class="plan-chip${i === s ? ' is-activ' : ''}" onclick="${deschide}(${i})">${text}</button>`;
+  const pastile = sesiuni.map((x, i) => {
+    const sx = saptamanaZi(x);
+    if (!sapt || sx === sapt) { const n = nrZiInSaptamana(sesiuni, i); return pastila(i, tr(`Ziua ${n}`, `Day ${n}`)); }
+    return sx && saptamanaZi(sesiuni[i - 1] || {}) !== sx ? pastila(i, tr(`Săpt. ${sx}`, `Week ${sx}`)) : '';
+  });
+  const zile = total > 1 ? `<div class="plan-chips banda-filtre plan-zi-nav">${pastile.join('')}</div>` : '';
   const info = [eticheta, detalii].filter(Boolean).join(' · ');
   return `${zile}${info ? `<span class="plan-zi-info">${escAttr(info)}</span>` : ''}`;
 }
 
 function htmlPaginaZi(ses, s) {
-  const total = planActiv.continut_json.sesiuni.length;
   const nrEx = (ses.exercitii || []).filter(ex => (ex.exercitiu || '').trim()).length;
-  // În titlu se scrie doar numele; prefixul „Săpt. 1 · Ziua 1:” stă deasupra (htmlNavZi) și se păstrează la salvare
+  const detalii = nrEx ? `${textNrExercitii(nrEx)} · ~${durataZiMin(ses)} min` : '';
+  // În titlu se scrie doar numele; prefixul „Săpt. 1 · Ziua 1:” stă deasupra (htmlNavZi) și se păstrează la salvare.
+  // Antrenamentul are o singură zi: titlul e numele antrenamentului (și al zilei), fără „Ziua 1” deasupra
   const prefix = (String(ses.titlu || '').match(PREFIX_ZI) || [''])[0];
+  const camp = antrenamentPeExercitii()
+    ? { sus: detalii ? `<span class="plan-zi-info">${escAttr(detalii)}</span>` : '', placeholder: tr('Numele antrenamentului', 'Workout name'),
+        valoare: planActiv.titlu || faraPrefixZi(ses.titlu), scrie: `planActiv.titlu = planActiv.continut_json.sesiuni[${s}].titlu = potrivesteInaltimeTitlu(this)` }
+    // Ziua fără nume și fără exerciții: „Numele zilei” (ziua e scrisă deja deasupra); cu exerciții, tipul din Orar
+    : { sus: htmlNavZi(planActiv.continut_json.sesiuni, s, 'deschideZiPlan', detalii),
+        placeholder: tipuriOrarPlan({ sesiuni: [ses] }).length ? numeZiImplicit(ses, s) : tr('Numele zilei', 'Day name'),
+        valoare: faraPrefixZi(ses.titlu), scrie: `planActiv.continut_json.sesiuni[${s}].titlu = this.dataset.prefix + potrivesteInaltimeTitlu(this)` };
   return `
     <div class="orar-titlu-mare plan-titlu-mare"><div class="orar-titlu-text">
-      ${htmlNavZi(ses, s, total, 'deschideZiPlan', nrEx ? `${textNrExercitii(nrEx)} · ~${durataZiMin(ses)} min` : '')}
-      <span class="titlu-camp"><textarea class="plan-doc-title-input" rows="1" placeholder="${escAttr(numeZiImplicit(ses, s))}" data-prefix="${escAttr(prefix)}" oninput="planActiv.continut_json.sesiuni[${s}].titlu = this.dataset.prefix + potrivesteInaltimeTitlu(this); titluAntetPlan()" onkeydown="if (event.key === 'Enter') event.preventDefault()">${escAttr(faraPrefixZi(ses.titlu) || '')}</textarea>${htmlGolesteTitlu()}</span>
+      ${camp.sus}
+      <span class="titlu-camp"><textarea class="plan-doc-title-input" rows="1" placeholder="${escAttr(camp.placeholder)}" data-prefix="${escAttr(prefix)}" oninput="${camp.scrie}; titluAntetPlan()" onkeydown="if (event.key === 'Enter') event.preventDefault()">${escAttr(camp.valoare || '')}</textarea>${htmlGolesteTitlu()}</span>
     </div></div>
     ${ses.nota_client ? `<div class="plan-nota-client plan-nota-sesiune"><b>${tr('Clientul despre antrenament', 'Client about the workout')}:</b> ${escAttr(ses.nota_client)}</div>` : ''}
     <div class="lista-sticla">
@@ -25492,8 +25976,8 @@ function titluAntetPlan() {
   if (!el || tipTabCurent !== 'plan' || esteModClientaShare) return;
   const z = bibliotecaPlanuri || esteModPrevizualizarePdf ? null : indexZiDeschisaPlan();
   const ses = z !== null ? planActiv.continut_json.sesiuni[z] : null;
-  el.textContent = bibliotecaPlanuri || esteModPrevizualizarePdf ? t('workoutPlanTitle')
-    : ses ? (faraPrefixZi(ses.titlu) || numeZiImplicit(ses, z)) : ((planActiv.titlu || '').trim() || tr('Plan nou', 'New plan'));
+  el.textContent = bibliotecaPlanuri ? t('workoutPlanTitle')
+    : ses ? (faraPrefixZi(ses.titlu) || numeZiImplicit(ses, z)) : ((planActiv.titlu || '').trim() || titluPlanNou());
 }
 
 function randeazaPlanAntrenamentUI() {
@@ -25505,9 +25989,9 @@ function randeazaPlanAntrenamentUI() {
   const baraVeche = document.getElementById('planCoachToolbar');
   if (baraVeche && !esteModClientaShare) baraVeche.style.display = 'none';
   // Biblioteca, pagina planului și pagina zilei sunt pe stilul nou (titlu mare, liste de sticlă, fără foaia planului);
-  // Mod PDF și linkul clientului păstrează foaia și titlul fix în antet
+  // Linkul clientului păstrează foaia și titlul fix în antet
   const eBiblioteca = bibliotecaPlanuri && !esteModClientaShare;
-  const foaie = !eBiblioteca && (esteModPrevizualizarePdf || esteModClientaShare);
+  const foaie = !eBiblioteca && esteModClientaShare;
   container.classList.toggle('plan-pdf-sheet', foaie);
   document.getElementById('mainAppHeader').classList.toggle('titlu-fix', foaie);
   titluAntetPlan();
@@ -25522,14 +26006,19 @@ function randeazaPlanAntrenamentUI() {
   if (!Array.isArray(cjson.sectiuni_inceput)) cjson.sectiuni_inceput = [];
   if (!Array.isArray(cjson.sesiuni)) cjson.sesiuni = [];
   if (!Array.isArray(cjson.sectiuni_final)) cjson.sectiuni_final = [];
+  if (esteModPrevizualizarePdf) {
+    container.innerHTML = htmlPrevizualizarePlan(cjson);
+    if (foaiePlan && document.getElementById('modalSetariBackdrop').style.display === 'flex') umpleFoaiePlan();
+    return;
+  }
 
-  const doarCitireStructura = esteModPrevizualizarePdf || esteModClientaShare;
+  const doarCitireStructura = esteModClientaShare;
   // Statusul exercițiilor ține de planul unui client; în șabloane / Ale mele nu are sens
   const cuStatus = esteModClientaShare || !!(planActiv.clienta || '').trim();
   if (!doarCitireStructura) actualizeazaListaExercitii();
-  // Lista zilelor la editare și pe linkul clientului (dacă are mai multe zile); în Mod PDF rămâne tot planul pe o pagină
-  const cuListaZile = !esteModPrevizualizarePdf && (!esteModClientaShare || cjson.sesiuni.length > 1);
-  const ziIdx = cuListaZile ? indexZiDeschisaPlan() : null;
+  // Lista zilelor la editare și pe linkul clientului (dacă are mai multe zile)
+  const cuListaZile = !esteModClientaShare || cjson.sesiuni.length > 1;
+  const ziIdx = !cuListaZile ? null : antrenamentPeExercitii() ? 0 : indexZiDeschisaPlan();
   const peZi = ziIdx !== null;
 
   let html = '';
@@ -25563,17 +26052,13 @@ function randeazaPlanAntrenamentUI() {
   `;
   if (doarCitireStructura && !peZi) cjson.sectiuni_inceput.forEach(sec => { html += htmlSectiuneCitire(sec); });
 
-  // Pe linkul partajat, rândurile zilelor stau într-o listă de sticlă
-  const listaZileShare = esteModClientaShare && cuListaZile && !peZi;
-  if (listaZileShare) html += '<div class="lista-sticla">';
+  // Pe linkul partajat, rândurile zilelor stau în liste de sticlă (pe săptămâni)
+  if (esteModClientaShare && cuListaZile && !peZi) html += htmlZilePeSaptamani(cjson.sesiuni, (ses, i, nr) => htmlCardZiPlan(ses, i, `deschideZiPlan(${i})`, true, nr));
   cjson.sesiuni.forEach((ses, sesIdx) => {
     const listaEx = ses.exercitii || [];
 
     if (peZi && sesIdx !== ziIdx) return;
-    if (cuListaZile && !peZi) {
-      if (esteModClientaShare) html += htmlCardZiPlan(ses, sesIdx, `deschideZiPlan(${sesIdx})`, true);
-      return;
-    }
+    if (cuListaZile && !peZi) return;
     if (!doarCitireStructura) {
       html += htmlPaginaZi(ses, sesIdx);
       return;
@@ -25606,19 +26091,7 @@ function randeazaPlanAntrenamentUI() {
       const stVal = ex.status || '';
       const pillCls = getPillClass(stVal);
 
-      if (esteModPrevizualizarePdf) {
-        html += `
-          <tr>
-            <td style="font-weight:700;">${nrAfisat}. ${escAttr(ex.exercitiu)}</td>
-            <td style="font-weight:700; white-space:nowrap;" data-eticheta="${tr('Serii × repetări', 'Sets × reps')}">${escAttr(ex.seturi_repetari)}</td>
-            <td style="white-space:nowrap;" data-eticheta="${tr('Pauză', 'Rest')}">${escAttr(ex.pauza || '-')}</td>
-            <td data-eticheta="${tr('Indicații', 'Notes')}">${escAttr(ex.indicatii)}</td>
-            <td style="text-align:center; font-weight:700;" data-eticheta="${tr('Greutate (kg)', 'Weight (kg)')}">${escAttr(ex.greutate_kg || '')}</td>
-            <td style="text-align:center; font-weight:700;" data-eticheta="${tr('Serii făcute', 'Sets done')}">${escAttr(ex.seturi_finalizate || '')}</td>
-            ${cuStatus ? `<td style="text-align:center; font-weight:700;">${escAttr(traduceValoare(stVal))}</td>` : ''}
-          </tr>
-        `;
-      } else if (esteModClientaShare) {
+      if (esteModClientaShare) {
         html += `
           <tr>
             <td>
@@ -25659,7 +26132,6 @@ function randeazaPlanAntrenamentUI() {
       </div>
     `;
   });
-  if (listaZileShare) html += '</div>';
 
   if (doarCitireStructura && !peZi) {
     cjson.sectiuni_final.forEach(sec => { html += htmlSectiuneCitire(sec); });
@@ -25670,6 +26142,27 @@ function randeazaPlanAntrenamentUI() {
   container.querySelectorAll('textarea.plan-doc-title-input').forEach(potrivesteInaltimeTitlu);
   actualizeazaButonStergePlan();
   if (foaiePlan && document.getElementById('modalSetariBackdrop').style.display === 'flex') umpleFoaiePlan();
+}
+
+// Vezi ca PDF: tot planul pe o pagină, doar de citit, pe stilul nou (titlu mare, notele și zilele în liste de sticlă)
+function htmlPrevizualizarePlan(cjson) {
+  const pentru = (planActiv.clienta || '').trim();
+  const nota = sec => `${sec.titlu ? `<div class="lista-titlu">${escAttr(sec.titlu)}</div>` : ''}<div class="lista-sticla plan-pdf-nota">${htmlTextPlan(sec.continut)}</div>`;
+  const rand = ex => {
+    const nume = ex.exercitiu.trim();
+    const detalii = [textRezumatEx(ex), ex.greutate_kg ? `${ex.greutate_kg} kg` : ''].filter(Boolean).join(' · ');
+    return `<div class="biblioteca-rand">${htmlIconitaEx(nume)}<span class="progres-ex-text"><b>${escAttr(nume)}</b>${detalii ? `<small>${escAttr(detalii)}</small>` : ''}${ex.indicatii ? `<small class="plan-pdf-indicatii">${escAttr(ex.indicatii)}</small>` : ''}</span></div>`;
+  };
+  return `
+    <div class="orar-titlu-mare plan-titlu-mare"><div class="orar-titlu-text">
+      ${pentru ? `<span>${tr('Pentru', 'For')} ${escAttr(pentru)}</span>` : ''}
+      <h1>${escAttr((planActiv.titlu || '').trim() || tr('Plan nou', 'New plan'))}</h1>
+    </div></div>
+    ${cjson.sectiuni_inceput.map(nota).join('')}
+    ${cjson.sesiuni.map((ses, i) => `<div class="lista-titlu">${escAttr(titluZiAfisat(cjson.sesiuni, i))}</div>
+      <div class="lista-sticla">${(ses.exercitii || []).filter(ex => (ex.exercitiu || '').trim()).map(rand).join('')}</div>`).join('')}
+    ${cjson.sectiuni_final.map(nota).join('')}
+    ${cjson.nota_subsol ? `<p class="foaie-ajutor">${escAttr(cjson.nota_subsol)}</p>` : ''}`;
 }
 
 function adaugaSectiuneTextPlan(cheieLista) {
@@ -25719,7 +26212,7 @@ function adaugaExercitiuPlan(sesIdx) {
     seturi_finalizate: "",
     status: ""
   });
-  randeazaPlanAntrenamentUI();
+  // Rândul apare în zi abia la închiderea ferestrei, cu numele ales (nu „Alege exercițiul” cât se deschide)
   deschideFoaieEx(sesIdx, ses.exercitii.length - 1);
 }
 
@@ -25850,6 +26343,7 @@ function randeazaListaInlocuieste(text) {
 
 function inchideInlocuiesteExercitiu() {
   document.getElementById('modalInlocuiesteBackdrop').style.display = 'none';
+  if (exercitiuDeInlocuit) renuntaExercitiuGol(exercitiuDeInlocuit.sesIdx, exercitiuDeInlocuit.exIdx);
 }
 
 // Exercițiul nou își aduce numele, mușchii, tipul notării și indicațiile; seriile și pauza din plan rămân
@@ -25909,6 +26403,12 @@ async function integreazaProgresClientei() {
   });
   // Istoricul săptămânilor îl scrie doar clientul (incepe_saptamana_noua): se ia mereu din bază
   const istoricBaza = proaspat.continut_json?.istoric_saptamani;
+  const totalBaza = proaspat.continut_json?.saptamani_total;
+  if (planActiv.continut_json && totalBaza !== planActiv.continut_json.saptamani_total) {
+    if (totalBaza === undefined) delete planActiv.continut_json.saptamani_total;
+    else planActiv.continut_json.saptamani_total = totalBaza;
+    preluat = true;
+  }
   if (planActiv.continut_json && JSON.stringify(istoricBaza ?? null) !== JSON.stringify(planActiv.continut_json.istoric_saptamani ?? null)) {
     if (istoricBaza === undefined) delete planActiv.continut_json.istoric_saptamani;
     else planActiv.continut_json.istoric_saptamani = JSON.parse(JSON.stringify(istoricBaza));
@@ -25922,6 +26422,8 @@ async function salveazaPlanCurentInBaza(silent = false) {
   if (!supabaseClient || !planActiv) return null;
   const progresPreluat = await integreazaProgresClientei().catch(() => false);
 
+  // Programul salvat cu o singură zi devine antrenament (Antrenamentele mele)
+  if (planActiv.continut_json?.sesiuni?.length === 1) delete planActiv.continut_json.program;
   const uid = utilizatorCurent ? utilizatorCurent.id : (planActiv.user_id || null);
   const payload = {
     clienta: (planActiv.clienta || "").trim(),
@@ -25997,6 +26499,14 @@ document.addEventListener('input', (e) => {
 });
 
 // Cum se numește planul deschis în texte: al unui client e „planul”; în bibliotecă, antrenament (o zi) sau program
+// Antrenamentul din bibliotecă (o zi, fără client) se deschide direct pe exercițiile lui, fără lista zilelor
+const antrenamentPeExercitii = () => esteAntrenament(planActiv) && !(planActiv.clienta || '').trim() && !esteModClientaShare;
+
+function titluPlanNou() {
+  const c = cuvantPlan();
+  return tr(c.roNou[0].toUpperCase() + c.roNou.slice(1) + ' nou', 'New ' + c.en);
+}
+
 function cuvantPlan() {
   const k = (planActiv?.clienta || '').trim() ? 'plan' : esteAntrenament(planActiv) ? 'antrenament' : 'program';
   const ro = { plan: 'planul', antrenament: 'antrenamentul', program: 'programul' }[k];
@@ -26132,10 +26642,10 @@ function construiestePdfPlan(plan, culoare, logo) {
   continut.push({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1.2, lineColor: culoare }], margin: [0, 7, 0, 2] });
   continut.push(...sectiuni(cj.sectiuni_inceput));
 
-  sesiuni.forEach(ses => {
+  sesiuni.forEach((ses, i) => {
     const exercitii = (ses.exercitii || []).filter(ex => (ex.exercitiu || '').trim() || (ex.seturi_repetari || '').trim());
     if (!exercitii.length) return;
-    const titluSes = (ses.titlu || '').trim();
+    const titluSes = sesiuni.length === 1 ? (ses.titlu || '').trim() : titluZiAfisat(sesiuni, i);
     // Un plan de o zi are adesea ziua cu același nume ca planul: nu-l repetăm
     if (titluSes && !(sesiuni.length === 1 && titluSes.toLowerCase() === titluPlan.toLowerCase())) continut.push(titluSectiune(titluSes));
     else continut.push({ text: '', margin: [0, 8, 0, 0] });
@@ -26286,30 +26796,30 @@ async function deschideModalSharePlan() {
   }
 
   // Mereu adresa de producție, chiar dacă planul e trimis din testarea locală
-  const shareUrl = `${URL_APLICATIE}?plan=${idPlan}`;
-  const inp = document.getElementById('inputSharePlanUrl');
-  if (inp) inp.value = shareUrl;
-
-  const modal = document.getElementById('modalSharePlanBackdrop');
-  if (modal) modal.style.display = 'flex';
+  linkSharePlan = `${URL_APLICATIE}?plan=${idPlan}`;
+  deschideFoaiePlan(() => tr('Distribuie', 'Share'), htmlFoaieSharePlan);
 }
 
-function inchideModalSharePlan() {
-  const modal = document.getElementById('modalSharePlanBackdrop');
-  if (modal) modal.style.display = 'none';
+let linkSharePlan = '';
+function htmlFoaieSharePlan() {
+  const rand = (et, fn) => `<button type="button" class="profil-rand" onclick="${fn}"><span class="profil-rand-eticheta">${et}</span></button>`;
+  return `<p class="foaie-ajutor">${tr('Clientul deschide linkul fără cont și își vede exercițiile.', 'The client opens the link without an account and sees their exercises.')}</p>
+    <div class="lista-sticla">
+      ${rand(tr('Trimite linkul', 'Send the link'), 'trimiteShareNativPlan()')}
+      ${rand(tr('Copiază linkul', 'Copy the link'), 'copiazaLinkSharePlan()')}
+      ${rand(tr('Copiază ca text', 'Copy as text'), 'copiazaTextFormatatPlan()')}
+      ${rand(tr('Trimite ca PDF', 'Send as PDF'), 'inchideFoaieSetari(); exportaPlanCurentPDF()')}
+    </div>`;
 }
 
 function copiazaLinkSharePlan() {
-  const inp = document.getElementById('inputSharePlanUrl');
-  if (!inp || !inp.value) return;
-  navigator.clipboard.writeText(inp.value).then(() => {
+  navigator.clipboard.writeText(linkSharePlan).then(() => {
     showToast(t('toastLinkCopied'));
   });
 }
 
 async function trimiteShareNativPlan() {
-  const inp = document.getElementById('inputSharePlanUrl');
-  const url = inp ? inp.value : window.location.href;
+  const url = linkSharePlan;
   const titlu = planActiv ? planActiv.titlu : 'Plan de Antrenament B-Fit';
 
   if (navigator.share) {
@@ -26330,8 +26840,8 @@ function copiazaTextFormatatPlan() {
   let txt = `🏋️‍♀️ ${planActiv.titlu}\n`;
   if (planActiv.subtitlu) txt += `${planActiv.subtitlu}\n\n`;
 
-  (planActiv.continut_json?.sesiuni || []).forEach(ses => {
-    txt += `📌 ${ses.titlu}\n`;
+  (planActiv.continut_json?.sesiuni || []).forEach((ses, s, toate) => {
+    txt += `📌 ${titluZiAfisat(toate, s)}\n`;
     (ses.exercitii || []).forEach((ex, i) => {
       txt += `${i + 1}. ${ex.exercitiu} — ${ex.seturi_repetari}`;
       if (ex.pauza) txt += ` (${tr('pauză', 'rest')} ${ex.pauza})`;
@@ -26341,10 +26851,7 @@ function copiazaTextFormatatPlan() {
     txt += `\n`;
   });
 
-  const inp = document.getElementById('inputSharePlanUrl');
-  if (inp && inp.value) {
-    txt += `🔗 ${tr('Fișa ta de antrenament', 'Your workout sheet')}:\n${inp.value}`;
-  }
+  if (linkSharePlan) txt += `🔗 ${tr('Fișa ta de antrenament', 'Your workout sheet')}:\n${linkSharePlan}`;
 
   navigator.clipboard.writeText(txt).then(() => {
     showToast(t('toastTextCopied'));
@@ -27297,6 +27804,10 @@ function deschideFoaieSetari() {
 }
 
 function inchideFoaieSetari() {
+  // Fereastra închisă nu se mai reface la randare; apoi ce trebuie făcut la închidere (ex. exercițiul gol)
+  const laInchidere = foaiePlan?.laInchidere;
+  foaiePlan = null;
+  laInchidere?.();
   inchideFoaieCuFundal(document.getElementById('modalSetariBackdrop'), document.getElementById('cardSetari'));
 }
 
