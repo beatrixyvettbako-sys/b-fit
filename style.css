@@ -8756,14 +8756,23 @@ details[open] > summary .summary-sageata {
   color: var(--m-accent-text);
 }
 
-/* Planurile anterioare și nivelul: câte un rând care se deschide */
+/* Planurile anterioare și nivelul: câte un rând care se deschide (cardul vine din stilul comun al lui details) */
+.plan-fisa-anterioare,
+.fisa-nivel-alege {
+  padding: 0 8px;
+}
+
+.plan-fisa-anterioare {
+  margin-bottom: 10px;
+}
+
 .plan-fisa-anterioare > summary,
 .fisa-nivel-alege > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 4px;
+  padding: 10px 4px;
   list-style: none;
   font-size: 0.85rem;
   font-weight: 700;
@@ -8781,7 +8790,86 @@ details[open] > summary .summary-sageata {
 }
 
 .fisa-nivel-alege .pastile-egale {
-  margin-bottom: 4px;
+  margin-bottom: 8px;
+}
+
+/* Fișa: butonul „Plan nou”, rând de sticlă cu „+” în bulă; discret lângă propunerea „Pasul următor” */
+.plan-fisa-nou {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-border);
+  border-radius: 16px;
+  background: var(--m-btn);
+  box-shadow: var(--m-float-sm);
+  font: inherit;
+  color: var(--m-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-fisa-nou:active {
+  transform: scale(0.99);
+}
+
+/* Iconița: bula din Meniu (.lista-sticla .drawer-nav-icon) cu o ganteră */
+.plan-fisa-nou-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plan-fisa-nou-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.plan-fisa-nou-text b {
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.plan-fisa-nou-text small {
+  font-size: 0.74rem;
+  color: var(--m-muted);
+}
+
+.plan-fisa-nou .plan-btn-svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+}
+
+.plan-fisa-nou.discret {
+  gap: 8px;
+  padding: 6px 10px;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.plan-fisa-nou.discret .plan-fisa-nou-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.plan-fisa-nou.discret .plan-fisa-nou-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.plan-fisa-nou.discret small,
+.plan-fisa-nou.discret .plan-btn-svg {
+  display: none;
 }
 
 /* Fișa: propunerea de nivel după 2 cicluri ca începător */

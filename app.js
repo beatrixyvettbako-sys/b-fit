@@ -19795,6 +19795,11 @@ function randeazaPlanFisa(client) {
   const rec = (!p || (nr > 1 && k === 1)) && recomandareProgram(client, elementeBiblioteca().filter(el => el.tip === 'program' && el.sablon));
   const pas = rec ? htmlCardRecomandare(rec, p ? tr('Ciclu încheiat · pasul următor', 'Cycle done · next step') : tr('Recomandat', 'Recommended'),
     'adaugaPlanDinFisa()', tr('Vezi propunerea', 'See the suggestion')) : '';
+  // Butonul de jos: „Plan nou” sau, lângă propunere, mai discret „Alt plan”
+  const btnNou = document.getElementById('btnAdaugaPlanFisa');
+  btnNou.classList.toggle('discret', !!pas);
+  btnNou.querySelector('b').textContent = pas ? tr('Alt plan', 'Another plan') : tr('Plan nou', 'New plan');
+  btnNou.querySelector('small').textContent = tr('Din bibliotecă sau gol', 'From the library or blank');
   if (!p) {
     cont.innerHTML = pas || `<div class="plan-picker-empty">${tr('Niciun plan încă.', 'No plan yet.')}</div>`;
     return;
