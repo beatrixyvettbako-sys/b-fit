@@ -2516,7 +2516,7 @@ function leagaAscultatoriCuratareErori() {
 function aplicaCuloareAntrenament(sel) {
   if (!sel || !sel.classList) return;
   actualizeazaStilSelect(sel);
-  sel.classList.remove(...CULORI_ANTRENAMENT);
+  sel.classList.remove('select-propus', ...CULORI_ANTRENAMENT);
   let cls = culoareAntrenament(sel.value);
   if (cls) sel.classList.add(cls);
 }
@@ -15914,6 +15914,13 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 282, data: '2026-12-07',
+    client: [],
+    antrenor: [
+      ['Orar: la fiecare client fără tip de antrenament apare, în gri, tipul propus din planul lui („Full body · Propus”). Apeși ✓ și se pune; nimic nu se schimbă singur.', 'Schedule: each client without a workout type shows the suggested type from their plan in grey (“Full body · Suggested”). Tap ✓ to set it; nothing changes on its own.'],
+      ['Când mai mulți clienți din aceeași oră au de făcut același tip, apare „Toată ora: Full body” cu „Pune la toți”. Te-ai răzgândit? Apeși „Anulează” în mesajul de jos.', 'When several clients in the same hour have the same type to do, “Whole hour: Full body” appears with “Set for all”. Changed your mind? Tap “Undo” in the message at the bottom.'],
+      ['Avatarul clientului apare în Orar imediat ce îl alegi, iar când ștergi numele se golește și tipul antrenamentului.', 'The client’s avatar appears in the Schedule as soon as you pick them, and clearing the name also clears the workout type.']
+    ] },
   { v: 281, data: '2026-12-07',
     client: [
       ['Ecranul antrenamentului e nou: sus vezi seriile făcute, durata și mușchii zilei. Apeși „Începe” și exercițiile stau toate deschise; la final, pagina coboară singură la următorul.', 'The workout screen is new: at the top you see sets done, duration and the muscles of the day. Tap “Start” and all exercises stay open; when one is done, the page scrolls to the next.'],
@@ -18432,6 +18439,14 @@ function randeazaOrarInstant() {
       badgeHtml = `<div class="hour-badge ${ocupate > 0 ? 'hour-badge-busy' : 'hour-badge-free'}">${textLocuriLibere(libere)}</div>`;
     }
 
+    // Tipul propus: pe fiecare loc fără tip și, de la două locuri, pentru toată ora (doar la orele neblocate)
+    const prop = esteBlocat ? { pelocuri: {} } : propuneriOra(sloturiOra, ora);
+    const nrPropuse = Object.keys(prop.pelocuri).length;
+    const randPropunere = nrPropuse >= 2 && prop.comun ? `<div class="ora-propunere">
+        <span class="ora-propunere-text">${tr('Toată ora', 'Whole hour')}: <b>${escAttr(traduceValoare(prop.comun))}</b> · ${prop.nr}/${prop.din}</span>
+        <button type="button" class="ora-propunere-btn" onclick="aplicaPropuneriOra('${ziCurentaCheie}', '${ora}')">${tr('Pune la toți', 'Set for all')}</button>
+      </div>` : '';
+
     let lockTitle = esteBlocat ? (currentLang === 'en' ? 'Unlock hour' : 'Deblochează ora') : (currentLang === 'en' ? 'Block hour' : 'Blochează ora');
     // Oră suplimentară: × o șterge cât e goală (stergeOraCustom); cu client pe ea, CSS-ul îl ascunde fără redesenare
     let stergeOraHtml = !oreStandard.includes(ora)
@@ -18455,6 +18470,7 @@ function randeazaOrarInstant() {
             ${stergeOraHtml}
           </div>
         </div>
+        ${randPropunere}
         <div class="hour-slots-wrapper" ${esteBlocat ? 'style="pointer-events: none; user-select: none;"' : ''}>
     `;
 
@@ -18481,7 +18497,8 @@ function randeazaOrarInstant() {
 
       let clientPlaceholder = currentLang === 'en' ? 'Choose client' : 'Alege client';
 
-      let selectAntHtml = htmlSelectAntrenament(`ant_${slotDomKey}`, antVal, `peSchimbareAntrenament('${ziCurentaCheie}', '${ora}', ${slotIdx})`);
+      const propus = prop.pelocuri[slotIdx];
+      let selectAntHtml = htmlSelectAntrenament(`ant_${slotDomKey}`, antVal, `peSchimbareAntrenament('${ziCurentaCheie}', '${ora}', ${slotIdx})`, propus?.tip);
 
       // Bifa verde (prezent) rămâne apăsabilă: atingerea ei anulează prezența, după confirmare
       let prezent = isOccupied && slot.bifat;
@@ -18507,13 +18524,19 @@ function randeazaOrarInstant() {
       // Loc ocupat: inițialele clientului sau poza de profil, dacă și-a pus una în cont
       if (isOccupied) {
         let titluLoc = escAttr(clientaValida.nume) + (slot.rezervatOnline ? ' · ' + tr('Rezervat de client', 'Booked by the client') : '');
-        slotNumHtml = `<div class="slot-num slot-num-client${slot.rezervatOnline ? ' slot-num-online' : ''}" role="button" tabindex="0" title="${titluLoc}" onclick="arataFisaScurta('${escAttr(clientaValida.id)}', '${ziCurentaCheie}', '${ora}', ${slotIdx})">${avatarSlotHtml(clientaValida)}</div>`;
+        slotNumHtml = `<div class="slot-num slot-num-client${slot.rezervatOnline ? ' slot-num-online' : ''}" data-client="${escAttr(clientaValida.id)}" role="button" tabindex="0" title="${titluLoc}" onclick="arataFisaScurta('${escAttr(clientaValida.id)}', '${ziCurentaCheie}', '${ora}', ${slotIdx})">${avatarSlotHtml(clientaValida)}</div>`;
       }
 
       // Etichete lângă tipul de antrenament: loc deschis rezervărilor; abonament aproape terminat (doar abonamente cu ședințe)
       let eticheteSlot = '';
       if (!isOccupied && !slot.bifat && slot.deschis) {
         eticheteSlot += `<span class="slot-eticheta slot-eticheta-deschis"><i></i>${tr('Deschis rezervărilor', 'Open for booking')}</span>`;
+      }
+      // Tipul propus, estompat în selector: ✓ îl pune; portocaliu când clientul nu are tipul orei de făcut
+      if (propus) {
+        eticheteSlot += `<span class="slot-propus-text">· ${tr('Propus', 'Suggested')}</span><button type="button" class="slot-propunere-ok${propus.altul ? ' is-altul' : ''}" data-slot="${slotIdx}" data-tip="${escAttr(propus.tip)}"
+          title="${propus.altul ? tr('Pune tipul propus (nu are tipul orei de făcut săptămâna asta)', 'Set the suggested type (the hour’s type is not left this week)') : tr('Pune tipul propus (din ce are de făcut săptămâna asta)', 'Set the suggested type (from what is left this week)')}"
+          aria-label="${tr('Pune tipul propus', 'Set the suggested type')}" onclick="aplicaPropunereSlot('${ziCurentaCheie}', '${ora}', ${slotIdx}, this.dataset.tip)">✓</button>`;
       }
       if (isOccupied && clientaValida.incluse > 0 && clientaValida.ramase <= 1) {
         eticheteSlot += clientaValida.ramase <= 0
@@ -18690,6 +18713,7 @@ function seteazaStilSlotOcupat(elCli, ocupat) {
   if (!rand) return;
   rand.classList.toggle('slot-occupied', ocupat);
   rand.classList.toggle('slot-free', !ocupat);
+  schimbaNumarSlot(rand, elCli, ocupat);
 
   let bloc = rand.closest('.hour-block');
   let badge = bloc ? bloc.querySelector('.hour-badge-busy, .hour-badge-free') : null;
@@ -18700,6 +18724,34 @@ function seteazaStilSlotOcupat(elCli, ocupat) {
   badge.textContent = textLocuriLibere(inputs.length - nr);
   badge.classList.toggle('hour-badge-busy', nr > 0);
   badge.classList.toggle('hour-badge-free', nr === 0);
+}
+
+// Cercul din stânga locului urmează numele pe loc: avatarul clientului (atins, fișa pe scurt) sau numărul locului
+// (atins, deschide / închide locul pentru rezervări), ca la redesenare
+function schimbaNumarSlot(rand, elCli, ocupat) {
+  const vechi = rand.querySelector('.slot-num');
+  const c = ocupat ? gasesteClientaValida(elCli.value.trim()) : null;
+  if (!vechi || (c ? vechi.dataset.client === c.id : !vechi.classList.contains('slot-num-client'))) return;
+  const [, hhmm, idx] = elCli.id.match(/^cli_(\d{4})_(\d+)$/) || [];
+  if (!hhmm) return;
+  const ora = hhmm.slice(0, 2) + ':' + hhmm.slice(2);
+  const nr = [...rand.parentElement.querySelectorAll('.slot-row')].indexOf(rand) + 1;
+  const nou = document.createElement(c ? 'div' : 'button');
+  if (c) {
+    nou.className = 'slot-num slot-num-client';
+    nou.dataset.client = c.id;
+    nou.setAttribute('role', 'button');
+    nou.title = c.nume;
+    nou.innerHTML = avatarSlotHtml(c);
+    nou.onclick = () => arataFisaScurta(c.id, ziCurentaCheie, ora, Number(idx));
+  } else {
+    nou.type = 'button';
+    nou.className = 'slot-num slot-num-btn';
+    nou.title = tr('Închis pentru rezervări (apasă ca să deschizi)', 'Closed for booking (tap to open)');
+    nou.textContent = nr;
+    nou.onclick = () => comutaSlotDeschis(ziCurentaCheie, ora, Number(idx));
+  }
+  vechi.replaceWith(nou);
 }
 
 function peSchimbareNumeClienta(zi, ora, slotIdx, ev) {
@@ -18755,6 +18807,12 @@ function peSchimbareNumeClienta(zi, ora, slotIdx, ev) {
     let rowNum = slotExistent ? slotExistent.row : null;
 
     if (!textIntrodus) {
+      // Fără client nu rămâne nici tipul de antrenament (în bază se golește mai jos; aici și pe ecran)
+      if (elAnt) {
+        elAnt.value = "";
+        aplicaCuloareAntrenament(elAnt);
+      }
+      elCli?.closest('.slot-row')?.querySelectorAll('.slot-propunere-ok, .slot-propus-text').forEach(el => el.remove());
       if (slotExistent) {
         slotExistent.clienta = "";
         slotExistent.antrenament = "";
@@ -18811,6 +18869,8 @@ function peSchimbareNumeClienta(zi, ora, slotIdx, ev) {
       });
     }
     try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch(e) {}
+    // Client nou pe loc, fără tip: Orarul se redesenează ca să apară tipul propus (doar după ce s-a ieșit din câmp)
+    if (!antrenament && document.activeElement !== elCli) randeazaOrarInstant();
 
     callBackend("salveazaSlotAuto", {
       row: rowNum, saptamanaCheie: saptamanaCheie, dataCalendar: dataCalendar, zi: zi, ora: oraNorm, clienta: numeExact, antrenament: antrenament, slotIndex: slotIdx
@@ -18836,14 +18896,94 @@ function mesajAntrenamentRepetat(numeExact, antrenament, saptamanaCheie, oraNorm
   return repetat ? tr(`${numeExact} are deja un antrenament de ${traduceValoare(antrenament)} în această săptămână.`, `${numeExact} already has a ${traduceValoare(antrenament)} workout this week.`) : '';
 }
 
+// ---- Tipul de antrenament propus în Orar (doar sugestie, se aplică la atingere și se poate anula) ----
+// Tipurile pe care clientul le are de făcut săptămâna asta: zilele nefăcute din planul lui, în ordine; fără plan, tipurile
+// din ultimele 8 săptămâni, cel făcut cel mai demult primul. Fiecare tip pus deja pe alt loc al lui din săptămână ține locul unei zile.
+function tipuriDeFacut(client, saptamanaCheie, tagZi, oraNorm, slotIdx) {
+  const plan = planuriClient(client)[0];
+  let tipuri = (plan?.continut_json?.sesiuni || []).filter(ses => !ziFacuta(ses)).map(tipOrarZi).filter(Boolean);
+  if (!plan) {
+    const ultim = {}, deLa = Date.now() - 56 * 86400000;
+    (DB.prezente || []).forEach(p => {
+      if (!p || !(p.client_id ? p.client_id === client.id : randulClientei(p, client, p.clienta))) return;
+      const tip = setariStudio.antrenamente.find(a => cheieNume(a.text) === cheieNume(p.antrenament || ''));
+      const t = parseazaDataOraRo(p.data);
+      if (tip && t >= deLa) ultim[tip.text] = Math.max(ultim[tip.text] || 0, t);
+    });
+    tipuri = Object.keys(ultim).sort((a, b) => ultim[a] - ultim[b]);
+  }
+  (DB.orarSloturi || []).forEach(x => {
+    if (!x || !String(x.ziRaw || '').startsWith(saptamanaCheie + '_') || cheieNume(x.clienta || '') !== cheieNume(client.nume) || !x.antrenament || x.antrenament === '-') return;
+    if (x.ziRaw === tagZi && normalizeazaOraUi(x.ora) === oraNorm && Number(x.slotIndex) === Number(slotIdx)) return;
+    const i = tipuri.findIndex(t => cheieNume(t) === cheieNume(x.antrenament));
+    if (i >= 0) tipuri.splice(i, 1);
+  });
+  return [...new Set(tipuri)];
+}
+
+// Propunerile unei ore: tipul comun (cel pe care îl au de făcut cei mai mulți clienți din oră; la egalitate, cel mai devreme
+// în planurile lor), apoi pe fiecare loc fără tip: tipul comun, dacă îl are de făcut, altfel primul lui
+function propuneriOra(sloturiOra, oraNorm) {
+  const saptamanaCheie = getSaptamanaCheie(), tagZi = saptamanaCheie + '_' + ziCurentaCheie;
+  const locuri = sloturiOra.map((slot, idx) => {
+    const c = gasesteClientaValida((slot.clienta || '').trim());
+    if (!c || slot.bifat) return null;
+    const slotIdx = typeof slot.slotIndex === 'number' ? slot.slotIndex : idx;
+    const ales = slot.antrenament && slot.antrenament !== '-' ? slot.antrenament : '';
+    return { slotIdx, ales, tipuri: ales ? [ales] : tipuriDeFacut(c, saptamanaCheie, tagZi, oraNorm, slotIdx) };
+  }).filter(Boolean);
+  const voturi = {};
+  locuri.forEach(l => l.tipuri.forEach((t, i) => { voturi[t] = voturi[t] || { n: 0, loc: 0 }; voturi[t].n++; voturi[t].loc += i; }));
+  const comun = Object.keys(voturi).sort((a, b) => voturi[b].n - voturi[a].n || voturi[a].loc - voturi[b].loc)[0] || '';
+  const areComun = !!comun && voturi[comun].n >= 2;
+  const pelocuri = {};
+  locuri.filter(l => !l.ales && l.tipuri.length).forEach(l => {
+    pelocuri[l.slotIdx] = { tip: l.tipuri.includes(comun) ? comun : l.tipuri[0], altul: areComun && !l.tipuri.includes(comun) };
+  });
+  return { comun: areComun ? comun : '', nr: comun ? voturi[comun].n : 0, din: locuri.length, pelocuri };
+}
+
+// Pune tipurile pe locuri (fără redesenarea Orarului la fiecare), apoi un singur toast cu „Anulează”, care le pune la loc
+function aplicaTipuriOrar(zi, ora, schimbari) {
+  const sel = idx => document.getElementById(`ant_${normalizeazaOraUi(ora).replace(':', '')}_${idx}`);
+  const inainte = schimbari.map(x => ({ slotIdx: x.slotIdx, tip: sel(x.slotIdx)?.value || '' }));
+  const pune = lista => lista.forEach(x => {
+    const el = sel(x.slotIdx);
+    if (!el) return;
+    el.value = x.tip;
+    aplicaCuloareAntrenament(el);
+    peSchimbareAntrenament(zi, ora, x.slotIdx, true);
+  });
+  pune(schimbari);
+  randeazaOrarInstant();
+  // „Full body: Alex Dobre” / „Full body: 3 clienți” / „Tipuri puse: 3 clienți”
+  const nume = x => gasesteClientaValida(document.getElementById(`cli_${normalizeazaOraUi(ora).replace(':', '')}_${x.slotIdx}`)?.value || '')?.nume || '';
+  const unTip = schimbari.every(x => x.tip === schimbari[0].tip);
+  const cine = schimbari.length === 1 ? nume(schimbari[0]) : tr(`${schimbari.length} clienți`, `${schimbari.length} clients`);
+  showToast(unTip ? `${traduceValoare(schimbari[0].tip)}: ${cine}` : tr(`Tipuri puse: ${cine}`, `Types set: ${cine}`), 'success',
+    [{ text: tr('Anulează', 'Undo'), fn: () => { pune(inainte); randeazaOrarInstant(); showToast(tr('Anulat', 'Undone')); } }], 8000);
+}
+
+function aplicaPropunereSlot(zi, ora, slotIdx, tip) {
+  aplicaTipuriOrar(zi, ora, [{ slotIdx, tip }]);
+}
+
+function aplicaPropuneriOra(zi, ora) {
+  const oraNorm = normalizeazaOraUi(ora);
+  const sloturi = [...document.querySelectorAll(`#sloturiContainer .hour-block[data-ora="${oraNorm}"] .slot-propunere-ok`)];
+  aplicaTipuriOrar(zi, ora, sloturi.map(b => ({ slotIdx: Number(b.dataset.slot), tip: b.dataset.tip })));
+}
+
 // Selectorul tipului de antrenament de pe un loc din Orar (săptămâna curentă și cea trecută, ca să se poată completa ulterior)
-function htmlSelectAntrenament(id, antVal, laSchimbare) {
+// propus (opțional, doar fără tip ales): tipul propus apare în gri, cu „· Propus” lângă (în Orar); culoarea vine doar când e pus
+function htmlSelectAntrenament(id, antVal, laSchimbare, propus) {
   antVal = antVal && antVal !== '-' ? antVal : ''; // „-” = salvat la bifare fără tip
   // Tip șters sau redenumit între timp: rămâne în listă cât e salvat pe slot
   const tipuri = optiuniAntrenamentConfig.map(opt => opt.text);
   if (antVal && !tipuri.includes(antVal)) tipuri.push(antVal);
-  return `<select${id ? ` id="${id}"` : ''} class="slot-select-type ${antVal ? 'select-active ' + culoareAntrenament(antVal) : 'select-faded'}" onchange="aplicaCuloareAntrenament(this); ${laSchimbare}">`
-    + `<option value="" ${antVal ? '' : 'selected'}>${tr('Tip antrenament', 'Workout type')}</option>`
+  const propusAici = !antVal && propus;
+  return `<select${id ? ` id="${id}"` : ''} class="slot-select-type ${antVal ? 'select-active ' + culoareAntrenament(antVal) : propusAici ? 'select-propus' : 'select-faded'}" onchange="aplicaCuloareAntrenament(this); ${laSchimbare}">`
+    + `<option value="" ${antVal ? '' : 'selected'}>${propusAici ? escAttr(traduceValoare(propus)) : tr('Tip antrenament', 'Workout type')}</option>`
     + tipuri.map(text => `<option value="${escAttr(text)}" ${antVal === text ? 'selected' : ''}>${escAttr(traduceValoare(text))}</option>`).join('')
     + `</select>`;
 }
@@ -18855,7 +18995,7 @@ async function schimbaAntrenamentIstoric(data, ora, clienta, antrenament) {
   showToast(antrenament ? t('toastWorkoutSaved') : tr('✓ Antrenament scos', '✓ Workout removed'));
 }
 
-function peSchimbareAntrenament(zi, ora, slotIdx) {
+function peSchimbareAntrenament(zi, ora, slotIdx, faraToast) {
   let oraNorm = normalizeazaOraUi(ora);
   let slotDomKey = `${oraNorm.replace(':', '')}_${slotIdx}`;
   let elCli = document.getElementById('cli_' + slotDomKey);
@@ -18902,6 +19042,8 @@ function peSchimbareAntrenament(zi, ora, slotIdx) {
     // Locul e deja bifat: prezența din istoric primește și ea antrenamentul (altfel rămâne cel de la bifare, de obicei „-”)
     if (slotExistent.bifat) actualizeazaAntrenamentPrezenta(dataCalendar, oraNorm, numeExact, antrenament);
     try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch(e) {}
+    // Tip ales sau șters de mână: propunerile orei se recalculează pe loc (la „Pune” redesenează aplicaTipuriOrar)
+    if (!faraToast) randeazaOrarInstant();
   }
 
   callBackend("salveazaSlotAuto", {
@@ -18911,6 +19053,7 @@ function peSchimbareAntrenament(zi, ora, slotIdx) {
       slotExistent.row = res.row;
       try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch(e) {}
     }
+    if (faraToast) return;
     if (avertizare) showToast('⚠ ' + avertizare, 'error');
     else showToast(antrenament ? t('toastWorkoutSaved') : tr('✓ Antrenament scos', '✓ Workout removed'));
   });

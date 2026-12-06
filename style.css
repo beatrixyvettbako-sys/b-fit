@@ -16335,6 +16335,84 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   background: #16a34a;
 }
 
+/* Tipul propus, în gri în selectorul locului (culoarea vine doar când e pus), cu ✓ mic de sticlă care îl pune;
+   ✓ portocaliu când clientul nu are tipul comun al orei de făcut */
+#tabOrar .slot-select-type.select-propus {
+  field-sizing: content;
+  padding-right: 0;
+  color: var(--m-muted);
+  font-weight: 600;
+}
+
+.slot-propus-text {
+  margin-left: -6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--m-muted);
+}
+
+.slot-propunere-ok {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-left: -2px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--m-border);
+  background: var(--m-btn);
+  box-shadow: var(--m-float-sm);
+  color: var(--m-accent-text);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.slot-propunere-ok.is-altul {
+  background: rgba(245, 176, 65, 0.2);
+  color: #9a5b00;
+}
+
+[data-theme="dark"] .slot-propunere-ok.is-altul {
+  color: #f5b041;
+}
+
+/* Tipul comun al orei, sub antetul ei: „Toată ora: Picioare · 3/3” și „Pune la toți” */
+.ora-propunere {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 10px 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 14px;
+  background: rgba(139, 92, 246, 0.08);
+  font-size: 0.76rem;
+  color: var(--m-text);
+}
+
+.ora-propunere-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ora-propunere-btn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--m-border);
+  background: var(--m-btn);
+  box-shadow: var(--m-float-sm);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--m-accent-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .slot-eticheta-ramas {
   background: rgba(245, 176, 65, 0.18);
   color: #9a5b00;
