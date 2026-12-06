@@ -59,7 +59,7 @@
   <link rel="preconnect" href="https://challenges.cloudflare.com">
   <link rel="preconnect" href="https://images.openfoodfacts.org" crossorigin>
   <link rel="preconnect" href="https://world.openfoodfacts.org" crossorigin>
-  <link rel="stylesheet" href="style.css?v=fitFinal280">
+  <link rel="stylesheet" href="style.css?v=fitFinal281">
 </head>
 <body>
   <!-- Pornirea: continuă splash-ul telefonului (același albastru, aceeași siglă, pe orice temă și paletă); la final sigla trece în logoul de pe login
@@ -237,6 +237,18 @@
       <span style="width:40px; flex-shrink:0;"></span>
     </header>
     <div class="clienta-body" id="panouPozeContinut"></div>
+  </div>
+
+  <!-- NOTAREA ANTRENAMENTULUI (antrenor, la sală): o zi din planul clientului, cu seriile ca la client (deschideNotareAntrenament) -->
+  <div id="panouNotare" class="clienta-app panou-notificari stil-nou-ecran auth-hidden">
+    <header class="clienta-header stil-nou-antet">
+      <button type="button" class="header-icon-bubble-btn" onclick="inchideNotareAntrenament()" title="Înapoi" data-en-title="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <div class="clienta-title" id="panouNotareTitlu"></div>
+      <span style="width:40px; flex-shrink:0;"></span>
+    </header>
+    <div class="clienta-body" id="panouNotareContinut"></div>
   </div>
 
   <!-- FORMULAR DE ÎNSCRIERE (?inscriere=<cod>): fără cont, pentru clientele noi -->
@@ -1883,7 +1895,7 @@
           <details class="lista-sticla fisa-sectiune" id="detailsPlanClienta">
             <summary class="summary-toggle-clean">
               <span class="icon-history-title">
-                <svg class="icon-history-svg" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11"/><path d="M3 9.5v5M21 9.5v5M6.5 4v16M17.5 4v16"/></svg>
+                <svg class="icon-history-svg" viewBox="0 0 24 24"><rect x="3.5" y="5" width="4" height="14" rx="1.5"/><rect x="16.5" y="5" width="4" height="14" rx="1.5"/><path d="M7.5 12h9M1.5 9v6M22.5 9v6"/></svg>
                 <span data-en="Workout plan">Plan de antrenament</span>
               </span>
               <svg class="summary-sageata" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
@@ -1893,7 +1905,7 @@
             <div id="fisaNivel" class="fisa-nivel"></div>
             <!-- Plan nou: textul îl pune randeazaPlanFisa (mai discret când e afișat „Pasul următor”) -->
             <button type="button" class="plan-fisa-nou" id="btnAdaugaPlanFisa" onclick="adaugaPlanDinFisa()">
-              <span class="drawer-nav-icon plan-fisa-nou-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="6.5" width="3" height="11" rx="1.2"/><rect x="16" y="6.5" width="3" height="11" rx="1.2"/><path d="M2.5 10v4M21.5 10v4M8 12h8"/></svg></span>
+              <span class="drawer-nav-icon plan-fisa-nou-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="4" height="14" rx="1.5"/><rect x="16.5" y="5" width="4" height="14" rx="1.5"/><path d="M7.5 12h9M1.5 9v6M22.5 9v6"/></svg></span>
               <span class="plan-fisa-nou-text"><b>Plan nou</b><small>Din bibliotecă sau gol</small></span>
               <svg class="plan-btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
             </button>
@@ -2196,10 +2208,11 @@
 
       <div id="planDocumentContainer" class="plan-pdf-sheet"></div>
 
-      <!-- BARA DE ACȚIUNI A PLANULUI (antrenor): Salvează și Trimite; restul e în ⋯ din antet (deschideActiuniPlan) -->
+      <!-- BARA DE ACȚIUNI A PLANULUI (antrenor): Salvează și Trimite (la planul nou al unui client: Pornește planul); restul e în ⋯ din antet (deschideActiuniPlan) -->
       <div id="planBaraActiuni" class="plan-bara-actiuni no-print" style="display:none;">
         <button type="button" class="fisa-scurta-actiune" id="btnPlanSalveaza" onclick="salveazaPlanDinBara()" data-en="Save">Salvează</button>
         <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnPlanTrimite" onclick="deschideTrimitePlan()"><svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg><span data-en="Send">Trimite</span></button>
+        <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnPlanPorneste" onclick="pornestePlanClient()" style="display:none;" data-en="Start plan">Pornește planul</button>
       </div>
 
     </div>
@@ -2257,8 +2270,8 @@
   </nav>
 
   <script src="vendor/supabase-2.118.0.js"></script>
-  <script src="corp.js?v=fitFinal280"></script>
-  <script src="sabloane.js?v=fitFinal280"></script>
-  <script src="app.js?v=fitFinal280"></script>
+  <script src="corp.js?v=fitFinal281"></script>
+  <script src="sabloane.js?v=fitFinal281"></script>
+  <script src="app.js?v=fitFinal281"></script>
 </body>
 </html>

@@ -9569,13 +9569,6 @@ input.bifa-sticla:checked,
   font-weight: 700;
 }
 
-.plan-ex-campuri {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
 .plan-ex-camp {
   display: flex;
   flex-direction: column;
@@ -9594,8 +9587,183 @@ input.bifa-sticla:checked,
   padding: 12px 14px;
 }
 
-.plan-ex-client + .plan-ex-client {
-  border-top: 1px solid var(--m-divider);
+/* Ziua de antrenament: un card pe exercițiu, toate deschise; cel de făcut acum are margine mov, cel terminat e mai discret */
+.plan-ex-card + .plan-ex-card {
+  margin-top: 10px;
+}
+
+.plan-ex-card.is-curent {
+  border-color: rgba(139, 92, 246, 0.55);
+  scroll-margin-top: 76px;
+}
+
+.plan-ex-card.is-facut .plan-ex-client-sus {
+  opacity: 0.8;
+}
+
+.plan-ex-card.is-facut .serie-rand {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Antetul zilei: cercul seriilor, durata, harta mușchilor zilei, „Începe antrenamentul” */
+.zi-antet {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+}
+
+.zi-antet-sus {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.zi-cerc {
+  position: relative;
+  flex-shrink: 0;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.zi-cerc::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#15803d var(--p, 0deg), rgba(var(--primary-rgb), 0.14) 0);
+  -webkit-mask: radial-gradient(circle, transparent 31px, #000 32px);
+  mask: radial-gradient(circle, transparent 31px, #000 32px);
+}
+
+.zi-cerc b {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zi-cerc span,
+.zi-antet-info span {
+  font-size: 0.7rem;
+  color: var(--m-muted);
+}
+
+.zi-antet-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.zi-antet-info b {
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+}
+
+.zi-antet .harta-muschi {
+  flex-shrink: 0;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+.zi-antet .harta-muschi svg {
+  height: 78px;
+}
+
+.zi-antet .zi-incepe {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.plan-ex-bifat {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #15803d;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.plan-ex-contor {
+  flex-shrink: 0;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--m-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bara zilei: durata, seriile bifate, salvarea și „Termină”; lipită jos cât derulezi */
+.notare-bara {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 22px;
+  background: var(--m-card);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* La client, deasupra meniului de jos (62px, la 10px de margine) */
+#clientaScreen .notare-bara {
+  bottom: 84px;
+}
+
+.notare-bara-progres {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 3px;
+  background: #15803d;
+  transition: width 0.3s;
+}
+
+.notare-bara-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.notare-bara-info b {
+  font-size: 0.86rem;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.notare-bara-info small {
+  font-size: 0.7rem;
+}
+
+.notare-bara .fisa-scurta-actiune {
+  order: 0;
+  flex-shrink: 0;
+  width: auto;
+  padding-left: 20px;
+  padding-right: 20px;
 }
 
 .plan-ex-client-sus {
@@ -9894,6 +10062,15 @@ input.bifa-sticla:checked,
   gap: 10px;
 }
 
+/* Planul nou al unui client: un singur buton pe toată lățimea, iar sub titlu nota „încă nesalvat” */
+#btnPlanPorneste {
+  grid-column: 1 / -1;
+}
+
+.foaie-ajutor.plan-nou-nota {
+  margin: 0 6px 12px;
+}
+
 .plan-bara-actiuni > .fisa-scurta-actiune {
   order: 0;
   height: 48px;
@@ -10116,7 +10293,7 @@ input.bifa-sticla:checked,
 }
 
 .serie-nr {
-  width: 38px;
+  width: 30px;
   flex-shrink: 0;
   text-align: center;
   font-size: 0.8rem;
@@ -10127,6 +10304,59 @@ input.bifa-sticla:checked,
 .serie-cap .serie-nr {
   font-size: 0.66rem;
   color: var(--text-muted);
+}
+
+/* Ce s-a făcut data trecută la seria asta („40×12”); atins, se copiază în serie */
+.serie-trecut {
+  width: 62px;
+  flex-shrink: 0;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+button.serie-trecut {
+  cursor: pointer;
+}
+
+.serie-cap .serie-trecut {
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+button.serie-sterge {
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 1.05rem;
+  color: #b91c1c;
+  cursor: pointer;
+}
+
+.serie-adauga {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--m-accent-text);
+  cursor: pointer;
 }
 
 /* Record personal: seria cu cea mai mare greutate ridicată vreodată la exercițiu */
@@ -10147,6 +10377,77 @@ input.bifa-sticla:checked,
   flex: 1;
   min-width: 0;
   text-align: center;
+}
+
+/* Seria bifată, ca text (atinsă, redevine câmp) */
+.serie-valoare {
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--m-text);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* Rândul tocmai bifat se umple de verde; recordul sclipește auriu cu eticheta lui */
+.serie-rand.is-tocmai {
+  animation: serie-bifata 0.45s ease-out;
+}
+
+@keyframes serie-bifata {
+  from { background-size: 0% 100%; }
+  to { background-size: 100% 100%; }
+}
+
+.serie-rand.is-tocmai.is-gata {
+  background-image: linear-gradient(rgba(21, 128, 61, 0.12), rgba(21, 128, 61, 0.12));
+  background-repeat: no-repeat;
+  background-color: transparent;
+}
+
+.serie-rand.is-tocmai .serie-bifa {
+  animation: bifa-salt 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes bifa-salt {
+  from { transform: scale(0.6); }
+  to { transform: scale(1); }
+}
+
+.serie-rand.is-record.is-tocmai {
+  position: relative;
+  animation: record-sclipire 1.2s ease-out;
+  background-image: none;
+  background-color: rgba(245, 176, 65, 0.18);
+}
+
+.serie-rand.is-record.is-tocmai::after {
+  content: "🏆 Record";
+  position: absolute;
+  right: 48px;
+  top: -12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f5b041;
+  color: #4a2f00;
+  font-size: 0.66rem;
+  font-weight: 800;
+  animation: record-eticheta 2.4s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes record-sclipire {
+  0% { box-shadow: 0 0 0 0 rgba(245, 176, 65, 0.7); }
+  100% { box-shadow: 0 0 0 14px rgba(245, 176, 65, 0); }
+}
+
+@keyframes record-eticheta {
+  0% { opacity: 0; transform: translateY(6px); }
+  15%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
 }
 
 input.serie-camp {
@@ -10201,7 +10502,7 @@ input.serie-camp {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
+  padding: 8px 8px 8px 10px;
   border-radius: 999px;
   background: var(--primary);
   color: #fff;
@@ -10223,6 +10524,84 @@ input.serie-camp {
   background: #15803d;
 }
 
+.timer-pauza-ceas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.timer-pauza-btns {
+  display: contents;
+}
+
+/* Atinsă, pauza se mărește pe mijlocul ecranului (telefonul pus pe aparat) */
+.timer-pauza.is-mare {
+  top: 50%;
+  bottom: auto;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px 22px 20px;
+  border-radius: 32px;
+}
+
+.timer-pauza.is-mare,
+.timer-pauza.is-mare.is-vizibil {
+  transform: translate(-50%, -50%);
+}
+
+.timer-pauza.is-mare .timer-pauza-ceas {
+  position: relative;
+}
+
+/* Timpul, în mijlocul cercului */
+.timer-pauza.is-mare .timer-pauza-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.timer-pauza.is-mare .timer-pauza-cerc {
+  width: 190px;
+  height: 190px;
+  -webkit-mask: radial-gradient(circle, transparent 84px, #000 86px);
+  mask: radial-gradient(circle, transparent 84px, #000 86px);
+}
+
+.timer-pauza.is-mare .timer-pauza-text {
+  font-size: 1.1rem;
+}
+
+.timer-pauza.is-mare .timer-pauza-text b {
+  display: block;
+  font-size: 2.6rem;
+  letter-spacing: -1px;
+  text-align: center;
+}
+
+.timer-pauza.is-mare .timer-pauza-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.timer-pauza-cerc {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(#fff var(--rest, 360deg), rgba(255, 255, 255, 0.25) 0);
+  -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px);
+  mask: radial-gradient(circle, transparent 6px, #000 7px);
+  transition: background 0.3s;
+}
+
 .timer-pauza-text {
   font-size: 0.85rem;
   font-weight: 700;
@@ -10236,7 +10615,7 @@ input.serie-camp {
 .timer-pauza-btn {
   border: none;
   border-radius: 999px;
-  padding: 6px 11px;
+  padding: 6px 9px;
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
   font-family: inherit;
@@ -14550,6 +14929,16 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .final-record b { display: block; font-size: 0.9rem; color: var(--m-text); }
 .final-record small { font-size: 0.78rem; color: var(--m-muted); }
 .final-serie { margin: 14px 0 4px; text-align: center; font-weight: 800; color: var(--m-text); }
+/* Graficul volumului în rezumat: bare care cresc, azi în accent */
+.final-grafic { display: flex; align-items: flex-end; justify-content: space-between; height: 64px; margin: 14px 4px 4px; }
+.final-grafic span { width: 14%; height: var(--h); border-radius: 6px; background: rgba(139, 92, 246, 0.25); transform-origin: bottom; animation: bara-creste 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.final-grafic span.azi { background: #8b5cf6; }
+.final-grafic-eticheta { display: flex; justify-content: space-between; margin: 0 4px; font-size: 0.7rem; color: var(--m-muted); }
+.final-grafic-eticheta b { color: var(--m-accent-text); }
+@keyframes bara-creste { from { transform: scaleY(0); } }
+/* Bifa de prezență în rezumat (antrenor), bifată din start */
+.final-prezenta { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; padding: 12px 14px; border-radius: 16px; background: rgba(21, 128, 61, 0.1); color: var(--m-text); font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+.final-prezenta input { flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: #15803d; }
 /* Programări (client): rânduri de sticlă (ora sau programarea, cu butoanele în dreapta); următoarea ședință evidențiată */
 .programare-rand { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--m-divider); }
 .programare-rand:last-child { border-bottom: 0; }
