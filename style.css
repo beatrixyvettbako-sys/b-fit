@@ -8793,6 +8793,15 @@ details[open] > summary .summary-sageata {
   margin-bottom: 8px;
 }
 
+/* Sexul lipsă din fișă: textul și pastilele, sub nivel */
+.fisa-sex {
+  padding: 4px 0 8px;
+}
+
+.fisa-sex .pastile-egale {
+  margin-top: 8px;
+}
+
 /* Fișa: butonul „Plan nou”, rând de sticlă cu „+” în bulă; discret lângă propunerea „Pasul următor” */
 .plan-fisa-nou {
   width: 100%;
@@ -8847,6 +8856,17 @@ details[open] > summary .summary-sageata {
   width: 18px;
   height: 18px;
   opacity: 0.55;
+}
+
+/* Fișa pe scurt › „Notează antrenamentul”: gantera în culoarea de accent, rândul de sub titlu pe o singură linie */
+.fisa-scurta-notare .plan-fisa-nou-icon {
+  color: var(--m-accent-text);
+}
+
+.fisa-scurta-notare .plan-fisa-nou-text small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .plan-fisa-nou.discret {
@@ -9766,9 +9786,10 @@ input.bifa-sticla:checked,
   padding-right: 20px;
 }
 
+/* Sus: iconița și contorul rămân lângă nume și când se deschide „Cum se execută” */
 .plan-ex-client-sus {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
 
@@ -9776,8 +9797,9 @@ input.bifa-sticla:checked,
   text-align: left;
 }
 
+/* Sub numele exercițiului, în aceeași coloană cu textul (nu sub iconiță), cu săgeată care se întoarce la deschidere */
 .plan-ex-cum {
-  margin-top: 6px;
+  margin-top: 2px;
   font-size: 0.76rem;
   line-height: 1.4;
   color: var(--m-muted);
@@ -9788,6 +9810,17 @@ input.bifa-sticla:checked,
   font-weight: 700;
   color: var(--m-accent-text);
   cursor: pointer;
+}
+
+.plan-ex-cum summary::after {
+  content: '›';
+  display: inline-block;
+  margin-left: 4px;
+  transition: transform 0.2s ease;
+}
+
+.plan-ex-cum[open] summary::after {
+  transform: rotate(90deg);
 }
 
 /* Fereastra exercițiului: iconița mare și numele, variantele, seriile − 4 +, repetările și pauza ca pastile */
@@ -16377,42 +16410,6 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   color: #f5b041;
 }
 
-/* Tipul comun al orei, sub antetul ei: „Toată ora: Picioare · 3/3” și „Pune la toți” */
-.ora-propunere {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 10px 8px;
-  padding: 6px 6px 6px 12px;
-  border-radius: 14px;
-  background: rgba(139, 92, 246, 0.08);
-  font-size: 0.76rem;
-  color: var(--m-text);
-}
-
-.ora-propunere-text {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ora-propunere-btn {
-  flex-shrink: 0;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--m-border);
-  background: var(--m-btn);
-  box-shadow: var(--m-float-sm);
-  font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 800;
-  color: var(--m-accent-text);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
 .slot-eticheta-ramas {
   background: rgba(245, 176, 65, 0.18);
   color: #9a5b00;
@@ -16958,6 +16955,38 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   border-color: rgba(255, 255, 255, 0.1);
   color: #4ade80;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Tipurile propuse pentru toată ora: sus pe card, ca „Bifează toți clienții”, dar mai discret (sticlă neutră, bifă gri) */
+#tabOrar .btn-bifeaza-ora.ora-propunere {
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  height: 36px;
+  margin: 0 auto 8px;
+  padding: 0 16px 0 8px;
+  background: var(--m-btn);
+  border-color: var(--m-border);
+  color: var(--m-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ora-propunere-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tabOrar .ora-propunere .btn-bifeaza-ora-bifa {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  font-size: 0.7rem;
+  color: var(--m-text);
+  background: var(--m-card);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
 }
 
 #tabOrar .hour-slots-wrapper {
