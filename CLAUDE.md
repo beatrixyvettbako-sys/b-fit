@@ -50,7 +50,8 @@ Comunică cu utilizatoarea în română, concis și tehnic, fără introduceri s
 
 ## Identitate vizuală
 
-- Primary `#5c4d7d` · Accent mov `#8b5cf6` · Verde (confirmări, sume) `#15803d` · Roșu (anulări, absențe) `#b91c1c` · Portocaliu (Hold) `#f5b041`.
+- Paleta implicită: primary petrol `#0f5e63`, accent turcoaz `#12a4ab`. Alte palete la alegere din Setări (`data-accent`: mov, blue, red, green, orange, graphite), deci în cod doar `var(--primary)` / `var(--accent-purple)`, niciodată culori fixe pentru ele.
+- Culori fixe, la fel în toate paletele: Verde (confirmări, sume) `#15803d` · Roșu (anulări, absențe) `#b91c1c` · Portocaliu (Hold) `#f5b041`.
 - Header: titlul paginii + trigger-ul sertarului de calendar pe tab-ul Orar (`comutaExpandareBaraCalendar`). Poate fi rearanjat la cerere, cu listenerii și ID-urile intacte.
 - Cardul „Finalul Programului” (`#endScheduleCard`): ilustrația cu ganteră și mesajele de final de zi.
 

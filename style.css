@@ -4024,8 +4024,9 @@ html:not([data-theme="dark"]) .lista-sticla::before {
   aspect-ratio: 3 / 4;
   margin-bottom: 4px;
   overflow: hidden;
-  border: 1.5px dashed var(--border);
+  border: 1px solid var(--border);
   border-radius: 10px;
+  background: rgba(var(--accent-rgb), 0.06);
   color: var(--accent-purple);
   cursor: pointer;
 }
@@ -5040,7 +5041,7 @@ nav button.active svg {
 /* Hold din Confirmări e și el un <details>, dar sticla o au antetul și cardul lui, nu cutia din jur;
    istoricele (Orar, Încasări) își au sticla lor, doar cât sunt închise; secțiunile fișei și notele planului sunt în .lista-sticla */
 .card,
-details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fisa-sectiune, .plan-nota, .plan-ex-cum)) {
+details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fisa-sectiune, .plan-nota, .comunitate-fir-item)) {
   background: var(--card-bg) !important;
   border-radius: var(--radius);
   border: 1px solid var(--glass-border) !important;
@@ -7978,7 +7979,8 @@ details[open] > summary .summary-sageata {
 #modalPlanAlimActiuniBackdrop,
 #modalObiceiBackdrop,
 #modalSetariBackdrop,
-#modalTrimitePlanBackdrop {
+#modalTrimitePlanBackdrop,
+#modalInlocuiesteBackdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.35);
@@ -8469,17 +8471,26 @@ details[open] > summary .summary-sageata {
 }
 
 
-/* Fereastra „Alege un șablon”: lista se derulează în fereastră pe ecranele mici */
+/* Fereastra de jos „Înlocuiește exercițiul”: căutarea rămâne sus, lista se derulează în fereastră */
 .sabloane-plan-card {
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .sabloane-plan-lista {
+  flex: 1 1 auto;
   overflow-y: auto;
   min-height: 0;
+}
+
+.inlocuieste-desc {
+  font-size: 0.8rem;
+  color: var(--m-muted);
+  margin: -4px 0 12px;
+  line-height: 1.4;
 }
 
 .sabloane-plan-lista .plan-zi-card-detalii,
@@ -8537,51 +8548,6 @@ details[open] > summary .summary-sageata {
 
 .plan-nota-sesiune {
   margin: 8px 10px 0;
-}
-
-.nota-client {
-  margin-top: 6px;
-  /* Fără stilul general de card al elementelor details: notița stă în chenarul exercițiului */
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none;
-  border-radius: 0;
-}
-
-.nota-client textarea {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.nota-client summary {
-  display: inline-block;
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--primary);
-  cursor: pointer;
-  list-style: none;
-}
-
-.nota-client summary::-webkit-details-marker {
-  display: none;
-}
-
-.nota-client[open] summary {
-  margin-bottom: 4px;
-}
-
-.nota-sesiune {
-  padding: 10px;
-  border-top: 1px solid var(--border);
-}
-
-.nota-sesiune label {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 800;
-  color: var(--primary);
-  margin-bottom: 4px;
 }
 
 .trimite-plan-rand {
@@ -8973,7 +8939,7 @@ details[open] > summary .summary-sageata {
 /* Săgețile benzilor derulabile, doar pe desktop cu mouse (app.js le poziționează peste marginea benzii de sub mouse) */
 .banda-sageata {
   position: fixed;
-  z-index: 2000;
+  z-index: 100000;
   width: 30px;
   height: 30px;
   padding: 0;
@@ -9190,7 +9156,7 @@ details[open] > summary .summary-sageata {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(139, 92, 246, 0.16);
+  background: rgba(var(--accent-rgb), 0.16);
 }
 
 .biblioteca-ajutor-icon svg {
@@ -9400,7 +9366,7 @@ input.bifa-sticla:checked,
   min-width: 0;
   height: 30px;
   padding: 0 12px;
-  border: 1px dashed var(--m-border);
+  border: 1px solid var(--m-border);
   border-radius: 16px;
   background: var(--m-btn);
   color: var(--m-text);
@@ -9416,7 +9382,6 @@ input.bifa-sticla:checked,
   list-style: none;
 }
 
-.plan-ex-cum summary::-webkit-details-marker,
 .plan-nota summary::-webkit-details-marker {
   display: none;
 }
@@ -9613,8 +9578,12 @@ input.bifa-sticla:checked,
 }
 
 .plan-ex-card.is-curent {
-  border-color: rgba(139, 92, 246, 0.55);
+  border-color: rgba(var(--accent-rgb), 0.55);
   scroll-margin-top: 76px;
+}
+
+.plan-ex-card.is-curent-nou {
+  animation: pulseOraCurenta 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
 .plan-ex-card.is-facut .plan-ex-client-sus {
@@ -9686,6 +9655,11 @@ input.bifa-sticla:checked,
   font-weight: 800;
   letter-spacing: -0.5px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.zi-antet-info small {
+  font-size: 0.7rem;
 }
 
 .zi-antet .harta-muschi {
@@ -9728,10 +9702,6 @@ input.bifa-sticla:checked,
 
 /* Bara zilei: durata, seriile bifate, salvarea și „Termină”; lipită jos cât derulezi */
 .notare-bara {
-  position: sticky;
-  bottom: 12px;
-  z-index: 5;
-  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -9741,22 +9711,37 @@ input.bifa-sticla:checked,
   background: var(--m-card);
   border: 1px solid var(--m-border);
   box-shadow: var(--m-float);
+}
+
+/* „Termină”: pastila care plutește jos, pe mijloc, deasupra meniului; se umple de la stânga cu seriile bifate (--p) */
+.fisa-scurta-actiune.termina-pastila {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  margin: 16px auto 0;
+  padding: 0 22px 0 18px;
+  min-height: 48px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.3) var(--p), transparent var(--p)), var(--m-card);
+  box-shadow: var(--m-float);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  white-space: nowrap;
 }
 
-/* La client, deasupra meniului de jos (62px, la 10px de margine) */
-#clientaScreen .notare-bara {
+.termina-pastila .plan-btn-svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.6;
+}
+
+#clientaScreen .termina-pastila {
   bottom: 84px;
-}
-
-.notare-bara-progres {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 3px;
-  background: #15803d;
-  transition: width 0.3s;
 }
 
 .notare-bara-info {
@@ -9778,14 +9763,6 @@ input.bifa-sticla:checked,
   font-size: 0.7rem;
 }
 
-.notare-bara .fisa-scurta-actiune {
-  order: 0;
-  flex-shrink: 0;
-  width: auto;
-  padding-left: 20px;
-  padding-right: 20px;
-}
-
 /* Sus: iconița și contorul rămân lângă nume și când se deschide „Cum se execută” */
 .plan-ex-client-sus {
   display: flex;
@@ -9798,29 +9775,188 @@ input.bifa-sticla:checked,
 }
 
 /* Sub numele exercițiului, în aceeași coloană cu textul (nu sub iconiță), cu săgeată care se întoarce la deschidere */
-.plan-ex-cum {
+/* „Cum se execută” și „Notă”: legături pe același rând; ce deschid apare sub antet, pe toată lățimea */
+.plan-ex-linkuri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
   margin-top: 2px;
-  font-size: 0.76rem;
-  line-height: 1.4;
-  color: var(--m-muted);
 }
 
-.plan-ex-cum summary {
-  list-style: none;
+.plan-ex-link {
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.76rem;
   font-weight: 700;
   color: var(--m-accent-text);
   cursor: pointer;
 }
 
-.plan-ex-cum summary::after {
+.plan-ex-link::after {
   content: '›';
   display: inline-block;
   margin-left: 4px;
   transition: transform 0.2s ease;
 }
 
-.plan-ex-cum[open] summary::after {
+.cum-deschis .plan-ex-link[data-tip="cum"]::after,
+.nota-deschisa .plan-ex-link[data-tip="nota"]::after {
   transform: rotate(90deg);
+}
+
+.plan-ex-cum,
+.plan-ex-nota {
+  display: none;
+  margin: 8px 0 4px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--m-muted);
+}
+
+.cum-deschis .plan-ex-cum,
+.nota-deschisa .plan-ex-nota {
+  display: block;
+}
+
+.plan-ex-nota textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* „Cum a mers?” în fereastra de la „Termină” */
+#finalContinut .final-nota {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--m-text);
+}
+
+.final-nota textarea {
+  font-weight: 500;
+}
+
+/* Ziua încheiată: bara de jos rămâne doar ca rând de stare, nu mai stă lipită */
+.notare-bara.is-incheiat {
+  padding: 12px 16px;
+}
+
+.notare-bara.is-incheiat b {
+  color: #15803d;
+}
+
+/* Rezumatul zilei din plan: efortul dintr-o atingere și ziua următoare */
+.final-efort-bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.final-efort-titlu {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--m-text);
+}
+
+.final-efort {
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.final-efort-bloc small {
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--m-muted);
+}
+
+.final-urmeaza {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  font-size: 0.86rem;
+  color: var(--m-text);
+}
+
+/* Preview-ul imaginii de distribuit (în fereastra rezumatului): restul rezumatului se ascunde cât e deschis */
+#cardFinal.is-preview #finalContinut > :not(.final-preview) {
+  display: none;
+}
+
+.final-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.final-format {
+  justify-content: center;
+  margin: 0;
+}
+
+.final-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 58dvh;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.45);
+}
+
+/* „+” desenat, nu caracter (caracterul stă mai sus decât textul): centrat pe rândul textului, oriunde apare */
+.ic-adauga {
+  width: 1.05em;
+  height: 1.05em;
+  stroke-width: 2.6;
+  vertical-align: -0.17em;
+  margin-right: 5px;
+}
+
+:is(.serie-adauga, .btn, .profil-rand-eticheta, .fisa-scurta-actiune, .antr-cauta-plus):has(> .ic-adauga) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+:is(.serie-adauga, .btn, .profil-rand-eticheta, .fisa-scurta-actiune, .antr-cauta-plus) > .ic-adauga {
+  margin-right: 0;
+  vertical-align: 0;
+}
+
+/* Iconița acțiunii în butoane (Distribuie, Copiază, PDF): aceeași peste tot */
+.btn.btn-cu-ic,
+#modalBtnConfirm:has(.plan-btn-svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Antrenamentul propriu: titlul, pozele și cine vede, după salvare (opțional) */
+.final-detalii {
+  margin-top: 12px;
+}
+
+.final-detalii .profil-rand-eticheta {
+  flex: 1;
+}
+
+.final-urmeaza span {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--m-muted);
 }
 
 /* Fereastra exercițiului: iconița mare și numele, variantele, seriile − 4 +, repetările și pauza ca pastile */
@@ -9909,7 +10045,6 @@ input.bifa-sticla:checked,
 }
 
 .plan-chip-alt {
-  border-style: dashed;
   text-align: center;
   cursor: text;
 }
@@ -10130,25 +10265,22 @@ input.bifa-sticla:checked,
 }
 
 .acasa-antrenament {
-  border: 1.5px solid rgba(var(--primary-rgb), 0.35) !important;
-  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.1), rgba(var(--accent-rgb), 0.06)) !important;
+  border: 1.5px solid rgba(var(--accent-light-rgb), 0.45) !important;
+  background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.3), rgba(var(--accent-rgb), 0.08) 60%), var(--m-card) !important;
 }
 
 .acasa-antrenament .acasa-eticheta {
   color: var(--m-accent-text);
 }
 
-/* Planul din care vine antrenamentul, sus pe card, cu legătura spre toate zilele */
+/* Rândul de sus al cardurilor de pe Acasă: eticheta în stânga, legătura sau cifra în dreapta */
 .acasa-plan {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding-bottom: 8px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--m-divider);
+  margin-bottom: 6px;
   font-size: 0.76rem;
-  cursor: pointer;
 }
 
 .acasa-plan span {
@@ -10241,22 +10373,50 @@ input.bifa-sticla:checked,
 .badge-curand { background: rgba(245, 176, 65, 0.22); color: #9a5b00; }
 
 /* Planul clientului: începe săptămâna nouă */
+/* Săptămâna e gata: titlul, ce face trecerea, butonul; neterminată: doar legătura */
 .saptamana-noua {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin: 14px 0 6px;
+  padding: 14px;
   text-align: center;
 }
 
-.saptamana-noua .btn {
-  width: 100%;
-  justify-content: center;
-  padding: 10px;
+.saptamana-noua b {
+  font-size: 1rem;
+  color: var(--m-text);
 }
 
-.saptamana-noua div {
-  font-size: 0.74rem;
-  color: var(--text-muted);
-  margin-top: 6px;
-  line-height: 1.35;
+.saptamana-noua span {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--m-muted);
+}
+
+.saptamana-noua .fisa-scurta-actiune {
+  order: 0;
+  width: 100%;
+  margin-top: 4px;
+  justify-content: center;
+}
+
+.saptamana-noua .fisa-scurta-actiune span {
+  font-size: inherit;
+  color: inherit;
+}
+
+.saptamana-noua-link {
+  display: block;
+  margin: 12px auto 4px;
+  padding: 6px 10px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--m-accent-text);
+  cursor: pointer;
 }
 
 /* Contururi gri cât se încarcă prima dată */
@@ -11537,13 +11697,45 @@ select.plan-ex-input {
 /* × de închidere în colțul din dreapta-sus; titlul și data se opresc înaintea lui */
 .card.nota-antrenor-card {
   position: relative;
-  padding-right: 36px;
+  cursor: pointer;
 }
 
-.nota-antrenor-card .nota-antrenor-x {
-  top: 6px;
-  bottom: auto;
-  padding: 0;
+/* Nota ca citat: bara de accent în stânga; strânsă = un rând, fără butoane; deschisă = tot textul și răspunsul */
+.nota-antrenor-card .nota-antrenor-text {
+  margin-top: 8px;
+  border-left: 3px solid var(--accent-purple);
+  padding-left: 10px;
+  font-style: italic;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.nota-antrenor-card.deschis .nota-antrenor-text {
+  display: block;
+  animation: acasaApare 0.3s ease both;
+}
+
+.nota-antrenor-card:not(.deschis) .nota-antrenor-butoane {
+  display: none;
+}
+
+.nota-antrenor-sageata {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--m-muted);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s;
+}
+
+.nota-antrenor-card.deschis .nota-antrenor-sageata {
+  transform: rotate(180deg);
 }
 
 .nota-antrenor-titlu {
@@ -13197,10 +13389,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   white-space: nowrap;
 }
 
-.antr-pers-sterge {
-  color: #b91c1c;
-}
-
 .antr-pers-sectiune {
   font-weight: 800;
   color: var(--primary);
@@ -13211,10 +13399,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   font-size: 0.82rem;
   color: var(--text-muted);
   padding: 2px 2px 8px;
-}
-
-.antr-pers-editor {
-  padding: 10px;
 }
 
 .antr-pers-activitati {
@@ -13309,37 +13493,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   padding-right: 32px;
 }
 
-.antr-pers-ex {
-  padding: 8px 10px 10px;
-}
-
-.antr-pers-ex-antet {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.antr-pers-ex-antet > div {
-  min-width: 0;
-}
-
-.antr-pers-ex-antet .notificare-x {
-  position: static;
-  flex-shrink: 0;
-}
-
-.antr-pers-serii-btn {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.antr-pers-serii-btn .btn {
-  padding: 5px 12px;
-  font-size: 0.78rem;
-}
-
 .antr-pers-adauga {
   display: flex;
   gap: 8px;
@@ -13348,11 +13501,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 
 .antr-pers-adauga .plan-ex-input {
   flex: 1;
-}
-
-.antr-pers-vizibil {
-  padding: 10px;
-  border-top: 1px solid var(--border);
 }
 
 .antr-pers-antrenor {
@@ -13379,11 +13527,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   line-height: 1.45;
 }
 
-/* Loc sub butoanele de salvare: timerul de pauză plutește deasupra meniului și nu le mai acoperă */
-.antr-pers-final {
-  margin-bottom: 64px;
-}
-
 /* Progres pe exerciții: numele exercițiului se atinge pentru grafic; lista din fișă; fereastra cu graficul */
 .progres-ex-nume {
   display: inline-flex;
@@ -13399,15 +13542,53 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   cursor: pointer;
 }
 
-.progres-ex-icon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
+/* Tendința pe cardul exercițiului: mini-grafic + diferența; verde când a urcat */
+.ex-tendinta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.12);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--m-accent-text);
+  font-variant-numeric: tabular-nums;
+  align-self: center;
+  cursor: pointer;
+}
+
+.ex-tendinta svg {
+  width: 30px;
+  height: 12px;
+  overflow: visible;
   fill: none;
-  stroke: var(--accent-purple, #8b5cf6);
-  stroke-width: 2.4;
+  stroke: currentColor;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.ex-tendinta circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.ex-tendinta.is-sus {
+  color: #15803d;
+  background: rgba(21, 128, 61, 0.12);
+}
+
+[data-theme="dark"] .ex-tendinta.is-sus {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.14);
+}
+
+.ex-tendinta:active {
+  transform: scale(0.95);
 }
 
 .progres-ex-dif {
@@ -13694,8 +13875,8 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border: 1.5px dashed var(--border);
-  background: transparent;
+  border: 1px solid var(--m-border);
+  background: var(--m-btn);
   color: var(--text-muted);
   font-size: 0.75rem;
   font-weight: 700;
@@ -13705,12 +13886,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .antr-poza-adauga svg {
   width: 24px;
   height: 24px;
-}
-
-.antr-poze-nota {
-  font-weight: 600;
-  font-size: 0.72rem;
-  color: var(--text-muted);
 }
 
 /* Programări (client): ziua aleasă în care clientul are deja programare, ca o confirmare (nu ca un blocaj) */
@@ -13811,20 +13986,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   border-color: rgba(21, 128, 61, 0.35);
 }
 
-.inca-putin {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  line-height: 1.35;
-}
-
-.inca-putin span {
-  color: var(--accent-purple, #8b5cf6);
-  font-weight: 800;
-}
-
 /* Obiectivele (stilul nou): rânduri de sticlă cu inelul de progres, titlul, cât mai e și „în ritmul ăsta” */
 .obiectiv-rand,
 .obiectiv-atins {
@@ -13899,13 +14060,18 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  border: 1.5px dashed var(--m-divider);
+  background: rgba(var(--accent-rgb), 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.4rem;
-  font-weight: 600;
   color: var(--m-accent-text);
+}
+
+.obiectiv-plus .ic-adauga {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  vertical-align: 0;
 }
 
 .obiectiv-nou .obiectiv-text b {
@@ -14410,40 +14576,217 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-taburi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
 .comunitate-taburi.comunitate-perioade { grid-template-columns: repeat(2, 1fr); }
 .comunitate-taburi .theme-option-btn { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Obiectivul comun al lunii: cifra mare, bara care se umple până la luna trecută */
-.comunitate-impreuna { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; margin-bottom: 12px; }
-.comunitate-impreuna-sus { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.comunitate-impreuna-sus span { font-size: 0.8rem; font-weight: 700; color: var(--m-muted); }
-.comunitate-impreuna-sus b { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; color: var(--m-text); white-space: nowrap; }
-.comunitate-impreuna-sus b small { font-size: 0.75rem; font-weight: 600; letter-spacing: 0; color: var(--m-muted); }
-.comunitate-impreuna-bara { height: 8px; border-radius: 999px; overflow: hidden; background: rgba(var(--accent-rgb), 0.14); }
-.comunitate-impreuna-bara i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-purple), #3b82f6); }
-.comunitate-impreuna > small { font-size: 0.78rem; color: var(--m-muted); }
-.comunitate-activitate { display: flex; flex-direction: column; gap: 3px; }
+/* Pulsul săptămânii: o coloană pe zi, cu avatarele celor activi stivuite de jos; ziua aleasă filtrează fluxul */
+.comunitate-puls { padding: 2px 2px 4px; margin-bottom: 8px; }
+.comunitate-puls-sus { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.comunitate-puls-sus b { font-size: 1rem; font-weight: 800; color: var(--m-text); white-space: nowrap; }
+.comunitate-puls-sus small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; color: var(--m-muted); }
+.comunitate-puls-zile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.comunitate-puls-zi { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 0 6px; border: 1px solid transparent; border-radius: 16px; background: none; font: inherit; color: var(--m-muted); cursor: pointer; }
+.comunitate-puls-zi small { font-size: 0.72rem; font-weight: 700; text-transform: capitalize; }
+.comunitate-puls-zi.azi small { color: var(--m-accent-text); font-weight: 800; }
+.comunitate-puls-zi.aleasa { background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-light-rgb), 0.4); }
+.comunitate-puls-zi:disabled { opacity: 0.45; cursor: default; }
+.comunitate-puls-stiva { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 104px; }
+.comunitate-puls-stiva > * + * { margin-top: -8px; }
+.comunitate-puls-stiva .mesaje-avatar, .comunitate-puls-plus { width: 28px; height: 28px; font-size: 0.62rem; border: 2px solid var(--m-card); flex-shrink: 0; }
+.comunitate-puls-plus { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--m-btn); color: var(--m-text); font-weight: 800; }
+/* Zi fără nimeni: un loc gol punctat */
+.comunitate-puls-stiva:empty::after { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1.5px dashed var(--m-muted); opacity: 0.6; }
+/* Azi, ultimul venit (jos în stivă) pulsează */
+.comunitate-puls-zi.azi .comunitate-puls-stiva .mesaje-avatar:last-child { animation: comunitate-puls 1.8s ease-in-out infinite; }
+@keyframes comunitate-puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.comunitate-filtru-zi { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 8px; font-weight: 800; color: var(--m-text); }
+.comunitate-filtru-zi .ciclu-simptom { padding: 6px 12px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font-weight: 700; }
+/* Îndemnul de încurajare: card în accent */
+.comunitate-indemn { display: flex; align-items: center; gap: 10px; background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-light-rgb), 0.4); }
+.comunitate-indemn .comunitate-autor b { white-space: normal; font-size: 0.9rem; }
+/* Cardul de activitate (Strava): antet, titlu, cifre pe coloane, realizări, cine a dat Bravo, bara de acțiuni */
+/* Fluxul ca fir (nu carduri): o linie verticală prin avatare, zilele ca titluri, activitatea lângă avatar */
+.comunitate-fir { position: relative; }
+.comunitate-fir::before { content: ""; position: absolute; left: 20px; top: 0; bottom: 12px; width: 2px; border-radius: 2px; background: var(--m-divider); }
+.comunitate-fir > :is(.comunitate-fir-zi, .comunitate-recap) { position: relative; margin-left: 52px; }
+.comunitate-fir-item { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 2px 0 18px; }
+.comunitate-fir-nod { position: relative; display: flex; justify-content: center; width: 42px; flex-shrink: 0; }
+.comunitate-fir-nod .mesaje-avatar { width: 42px; height: 42px; font-size: 0.85rem; box-shadow: 0 0 0 3px var(--m-card); }
+.comunitate-fir-corp { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.comunitate-fir-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; }
+.comunitate-fir-cap > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m-text); }
+.comunitate-fir-cap b { font-weight: 800; }
+.comunitate-fir-cap small { font-size: 0.76rem; color: var(--m-muted); }
+.comunitate-fir-corp .comunitate-titlu { margin-top: 0; }
+/* Harta mușchilor lângă cifre, ca harta traseului la Strava */
+.comunitate-fir-date { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.comunitate-fir-date .harta-muschi { flex-shrink: 0; gap: 4px; margin: 0; padding: 6px 8px; border-radius: 16px; background: var(--m-btn); border: 1px solid var(--m-border); }
+.comunitate-fir-date .harta-muschi svg { height: 92px; }
+.comunitate-fir-date .comunitate-statistici { flex: 1; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 0; }
+.comunitate-fir-date .comunitate-statistici div { padding: 0; border-left: 0; }
+.comunitate-fir-corp .comunitate-actiuni { padding-top: 0; border-top: 0; }
+.comunitate-fir-corp .comunitate-actiuni .ciclu-simptom { flex: 0 1 auto; }
+/* „S-au antrenat la sală”: pe fir e un punct; rândurile se deschid sub text */
+.comunitate-fir-punct::before { content: ""; width: 12px; height: 12px; margin-top: 2px; border-radius: 50%; background: var(--accent-purple); box-shadow: 0 0 0 4px var(--m-card); }
+.comunitate-fir-item.comunitate-grup { display: block; }
+.comunitate-fir-item.comunitate-grup > .comunitate-grup-rand { margin-left: 52px; }
 .comunitate-sus { display: flex; align-items: center; gap: 10px; }
+.comunitate-sus .mesaje-avatar { width: 42px; height: 42px; font-size: 0.85rem; }
+.comunitate-avatar-btn { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; flex-shrink: 0; }
 .comunitate-autor { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .comunitate-autor b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m-text); }
-.comunitate-autor small { font-size: 0.74rem; color: var(--m-muted); }
-.comunitate-titlu { margin-top: 6px; font-size: 1rem; font-weight: 800; color: var(--m-text); }
-/* Momentul calculat (provocare terminată, serie): pastilă de accent */
-.comunitate-moment { align-self: flex-start; margin-top: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-light-rgb), 0.4); font-size: 0.78rem; font-weight: 700; color: var(--m-accent-text); }
-.comunitate-bravo { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
-/* Reacția și „Cine vede”: pastile de sticlă; cea dată, în accent */
-.comunitate-bravo .ciclu-simptom { padding: 7px 12px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font-weight: 700; }
-.comunitate-bravo .ciclu-simptom.active { background: rgba(var(--accent-rgb), 0.2); border-color: rgba(var(--accent-light-rgb), 0.45); color: var(--m-accent-text); }
-.comunitate-bravo .ciclu-simptom:disabled { opacity: 0.55; cursor: default; }
+.comunitate-autor small { font-size: 0.74rem; color: var(--m-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comunitate-titlu { margin-top: 10px; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.3px; line-height: 1.25; color: var(--m-text); }
+.comunitate-statistici { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 10px; }
+.comunitate-statistici div { display: flex; flex-direction: column; min-width: 0; padding: 0 10px; border-left: 1px solid var(--m-divider); }
+.comunitate-statistici div:first-child { padding-left: 0; border-left: 0; }
+.comunitate-statistici small { font-size: 0.7rem; color: var(--m-muted); }
+.comunitate-statistici b { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.3px; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.comunitate-etichete { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.comunitate-etichete span { padding: 5px 10px; border-radius: 999px; background: rgba(245, 176, 65, 0.16); border: 1px solid rgba(245, 176, 65, 0.45); font-size: 0.78rem; font-weight: 700; color: #b45309; }
+[data-theme="dark"] .comunitate-etichete span { color: #fbbf24; }
+.comunitate-bravo-cine { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: var(--m-btn); border: 1px solid var(--m-border); font-size: 0.8rem; color: var(--m-text); }
+.comunitate-bravo-cine b { font-weight: 700; }
+.comunitate-bravo-cine.antrenor { background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-light-rgb), 0.4); }
+.comunitate-bravo-cine.antrenor b { color: var(--m-accent-text); }
+.comunitate-actiuni { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--m-divider); }
+.comunitate-actiuni .ciclu-simptom { display: inline-flex; align-items: center; gap: 6px; flex: 1; justify-content: center; }
+/* Butoanele mici: pastile de sticlă; Bravo dat, în accent */
+:is(.comunitate-actiuni, .comunitate-grup-rand, .comunitate-indemn) .ciclu-simptom { padding: 8px 12px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font-weight: 700; white-space: nowrap; }
+:is(.comunitate-actiuni, .comunitate-grup-rand, .comunitate-indemn) .ciclu-simptom.active { background: rgba(var(--accent-rgb), 0.2); border-color: rgba(var(--accent-light-rgb), 0.45); color: var(--m-accent-text); }
+.comunitate-grup-rand .ciclu-simptom { padding: 5px 10px; }
+/* Dubla atingere: palmele cresc și dispar în mijlocul cardului */
+.comunitate-pop { position: absolute; left: 50%; top: 50%; font-size: 4rem; pointer-events: none; animation: comunitate-pop 0.7s ease-out forwards; }
+@keyframes comunitate-pop {
+  0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+  30% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+  100% { transform: translate(-50%, -60%) scale(1); opacity: 0; }
+}
+/* Avatarele suprapuse (cine a reacționat, cine a fost la sală, participanții) */
+.comunitate-cine-avatare { display: flex; flex-shrink: 0; }
+.comunitate-cine-avatare .mesaje-avatar { width: 26px; height: 26px; font-size: 0.6rem; border: 2px solid var(--m-card); }
+.comunitate-cine-avatare .mesaje-avatar + .mesaje-avatar { margin-left: -9px; }
+.comunitate-sus .comunitate-cine-avatare .mesaje-avatar { width: 34px; height: 34px; font-size: 0.7rem; }
+.comunitate-sus .comunitate-cine-avatare .mesaje-avatar + .mesaje-avatar { margin-left: -12px; }
+/* „S-au antrenat la sală”: un rând compact care se deschide; câte un rând pe persoană, cu reacția mică la dreapta */
+.comunitate-grup > summary { list-style: none; cursor: pointer; }
+.comunitate-grup > summary::-webkit-details-marker { display: none; }
+.comunitate-sageata { color: var(--m-muted); font-size: 1.2rem; transition: transform 0.15s ease; }
+.comunitate-grup[open] .comunitate-sageata { transform: rotate(90deg); }
+.comunitate-grup-rand { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--m-divider); }
+.comunitate-grup > .comunitate-grup-rand:first-of-type { margin-top: 10px; }
+.lista-sticla > .comunitate-grup-rand { padding: 10px 4px; }
+.lista-sticla > .comunitate-grup-rand:first-child { border-top: 0; }
+.comunitate-grup-rand .mesaje-avatar { width: 32px; height: 32px; font-size: 0.7rem; }
+/* Săptămâna studioului */
+.comunitate-recap { display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.comunitate-recap > small { font-size: 0.74rem; font-weight: 700; color: var(--m-muted); }
+.comunitate-recap .orar-cifre { margin: 0; }
+.orar-titlu-mare.comunitate-profil-sus { align-items: center; justify-content: flex-start; }
+.comunitate-profil-sus > .mesaje-avatar { width: 56px; height: 56px; font-size: 1.1rem; flex-shrink: 0; }
+/* Ultimele 12 săptămâni: o coloană pe săptămână, luni sus */
+/* Profil: ultimele 12 săptămâni, o bară pe săptămână (zilele active), cifra deasupra, luna dedesubt */
+.comunitate-saptamani-sus { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.comunitate-saptamani-sus b { font-size: 1.15rem; font-weight: 800; color: var(--m-text); white-space: nowrap; }
+.comunitate-saptamani-sus small { min-width: 0; font-size: 0.76rem; color: var(--m-muted); text-align: right; }
+.comunitate-bare { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; height: 118px; }
+.comunitate-bara-sapt { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+.comunitate-bara-sapt small { font-size: 0.7rem; font-weight: 800; color: var(--m-text); line-height: 1; }
+.comunitate-bara-sapt i { display: block; width: 100%; max-width: 18px; min-height: 4px; border-radius: 6px 6px 3px 3px; background: rgba(var(--accent-rgb), 0.45); }
+.comunitate-bara-sapt i.gol { background: var(--m-divider); }
+.comunitate-bara-sapt.acum i:not(.gol) { background: var(--accent-purple); }
+.comunitate-bara-sapt span { height: 14px; font-size: 0.66rem; font-weight: 700; color: var(--m-muted); white-space: nowrap; }
+.comunitate-bara-sapt.acum span:empty::before { content: "•"; color: var(--m-accent-text); }
+/* Medaliile (Strava / Apple Fitness): cerc auriu cu emoji și eticheta dedesubt; neobținute, gri */
+.comunitate-medalii { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 8px; }
+.comunitate-medalie { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; flex-shrink: 0; }
+.comunitate-medalie span { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; font-size: 1.1rem; background: var(--m-btn); border: 2px solid var(--m-border); filter: grayscale(1); opacity: 0.45; }
+.comunitate-medalii .comunitate-medalie span { width: 58px; height: 58px; font-size: 1.6rem; }
+.comunitate-medalie.mare span { width: 64px; height: 64px; font-size: 1.7rem; }
+.comunitate-medalie.castigata span { background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.7), rgba(245, 176, 65, 0.35) 60%); border: 3px solid var(--color-hold); filter: none; opacity: 1; box-shadow: var(--m-float-sm); }
+.comunitate-medalie small { font-size: 0.72rem; font-weight: 700; line-height: 1.2; color: var(--m-text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.comunitate-medalie:not(.castigata) small { color: var(--m-muted); }
+/* Medaliile pe trepte: bronz, argint, aur (culoarea Hold), platină; sub fiecare, cât mai e până la treapta următoare */
+.comunitate-trepte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.comunitate-treapta { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; text-align: center; }
+.comunitate-treapta .comunitate-medalie { margin-bottom: 4px; }
+.comunitate-treapta b { font-size: 0.8rem; font-weight: 800; color: var(--m-text); }
+.comunitate-treapta small { font-size: 0.74rem; font-weight: 700; color: var(--m-muted); }
+.comunitate-treapta small.comunitate-treapta-urm { font-weight: 600; font-size: 0.68rem; }
+.treapta-bronz .comunitate-medalie.castigata span { border-color: #b87333; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.7), rgba(184, 115, 51, 0.35) 60%); }
+.treapta-argint .comunitate-medalie.castigata span { border-color: #94a3b8; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.8), rgba(148, 163, 184, 0.4) 60%); }
+.treapta-platina .comunitate-medalie.castigata span { border-color: #38bdf8; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.8), rgba(56, 189, 248, 0.3) 60%); }
+.treapta-bronz > small:not(.comunitate-treapta-urm) { color: #b87333; }
+.treapta-argint > small:not(.comunitate-treapta-urm) { color: #64748b; }
+.treapta-aur > small:not(.comunitate-treapta-urm) { color: #b45309; }
+.treapta-platina > small:not(.comunitate-treapta-urm) { color: #0284c7; }
+[data-theme="dark"] .treapta-argint > small:not(.comunitate-treapta-urm) { color: #cbd5e1; }
+[data-theme="dark"] .treapta-aur > small:not(.comunitate-treapta-urm) { color: #fbbf24; }
+[data-theme="dark"] .treapta-platina > small:not(.comunitate-treapta-urm) { color: #7dd3fc; }
+/* Pagina fără taburi: titlul secțiunii cu butonul lui (Creează), rândurile mici (Tot clasamentul, Provocări trecute) */
+.comunitate-sectiune { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.comunitate-sectiune-btn { padding: 6px 12px; border-radius: 999px; background: rgba(var(--accent-rgb), 0.2); border: 1px solid rgba(var(--accent-light-rgb), 0.45); box-shadow: var(--m-float-sm); color: var(--m-accent-text); font-weight: 800; white-space: nowrap; }
+.comunitate-rand-mic { margin-bottom: 10px; }
+/* Titlul „Activitatea studioului” nu ajunge sub antet când pagina derulează la el */
+.comunitate-activitatea-titlu { scroll-margin-top: calc(76px + env(safe-area-inset-top)); }
+.comunitate-harta-studio { display: flex; align-items: center; gap: 14px; }
+.comunitate-harta-studio .harta-muschi { flex-shrink: 0; gap: 6px; margin: 0; padding: 0; }
+.comunitate-harta-studio .harta-muschi svg { height: 110px; }
+.comunitate-harta-studio .comunitate-autor { gap: 2px; }
+.comunitate-harta-studio .comunitate-autor b { white-space: normal; font-size: 1rem; }
+.comunitate-eu-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 12px; }
+.comunitate-eu-btn .mesaje-avatar { width: 40px; height: 40px; font-size: 0.8rem; box-shadow: 0 0 0 2px var(--m-card), 0 0 0 4px var(--accent-purple); }
+.comunitate-eu-btn small { font-size: 0.68rem; font-weight: 700; color: var(--m-muted); }
+.comunitate-sus .comunitate-medalie small { font-size: 0.68rem; color: #b45309; }
+[data-theme="dark"] .comunitate-sus .comunitate-medalie small { color: #fbbf24; }
+.comunitate-sus .comunitate-medalie:not(.castigata) small { color: var(--m-muted); }
+/* Cardul clubului (antrenor): sigla, membrii, cifrele pe coloane */
+.comunitate-sigla { width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; }
+/* Butonul principal (Creează): sticla în accent, ca acțiunea principală din ferestrele de jos */
+.comunitate-cta { display: block; width: 100%; margin: 4px 0 6px; padding: 13px 16px; border-radius: 999px; border: 1px solid rgba(var(--accent-light-rgb), 0.38); background: rgba(var(--accent-rgb), 0.26); color: var(--primary-dark); font: inherit; font-weight: 800; font-size: 0.95rem; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2); cursor: pointer; }
+[data-theme="dark"] .comunitate-cta { color: var(--accent-purple-light); background: rgba(var(--accent-rgb), 0.24); border-color: rgba(var(--accent-pale-rgb), 0.35); }
+.comunitate-cta:disabled { opacity: 0.6; }
+/* Ferestrele de jos ale provocărilor: crearea (medalia în față, pastile) și detaliile (clasamentul) */
+.comunitate-foaie-medalie { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0 6px; text-align: center; }
+.comunitate-foaie-medalie b { margin-top: 6px; font-size: 1.15rem; font-weight: 800; color: var(--m-text); }
+.comunitate-foaie-medalie small { font-size: 0.8rem; color: var(--m-muted); }
+.comunitate-foaie-sus { margin-bottom: 4px; }
+.comunitate-foaie-sus .comunitate-autor b { font-size: 1.1rem; white-space: normal; }
+.comunitate-pastile { display: flex; flex-wrap: wrap; gap: 8px; }
+.comunitate-pastile .ciclu-simptom { padding: 9px 14px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font-weight: 700; }
+.comunitate-pastile .ciclu-simptom.active { background: rgba(var(--accent-rgb), 0.2); border-color: rgba(var(--accent-light-rgb), 0.45); color: var(--m-accent-text); }
+.comunitate-date { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.comunitate-date label { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; font-weight: 700; color: var(--m-muted); }
+.comunitate-nume-camp { width: 100%; height: 46px; margin-bottom: 14px; padding: 0 14px; border-radius: 14px; font-size: 1rem; font-weight: 600; }
+.comunitate-date .plan-ex-input { height: 42px; border-radius: 12px; }
+.comunitate-rand-sus { display: flex; justify-content: space-between; gap: 8px; }
+.comunitate-rand-sus small { flex-shrink: 0; font-weight: 700; color: var(--m-text); }
+.comunitate-bara.mica { display: block; height: 6px; margin-top: 5px; }
+.comunitate-sterge-text { display: block; margin: 16px auto 4px; padding: 8px 12px; border: 0; background: none; color: #b91c1c; font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+[data-theme="dark"] .comunitate-sterge-text { color: #f87171; }
+.comunitate-provocare, .comunitate-grup-rand[role="button"] { cursor: pointer; }
+/* Provocarea în curs: medalia mare, bara groasă, participanții */
+.comunitate-provocare .comunitate-sus { align-items: flex-start; gap: 14px; }
+.comunitate-provocare .comunitate-autor { padding-top: 6px; }
+.comunitate-provocare .comunitate-autor b { font-size: 1.1rem; white-space: normal; }
+.comunitate-bara { height: 10px; margin-top: 14px; border-radius: 999px; overflow: hidden; background: rgba(245, 176, 65, 0.18); }
+.comunitate-bara i { display: block; height: 100%; border-radius: inherit; background: var(--color-hold); }
+/* Pista: culoare cu linie, avatarul la distanța progresului, linia de sosire punctată cu medalia */
+.comunitate-pista { position: relative; margin-top: 14px; padding-right: 40px; }
+.comunitate-pista-culoar { position: relative; height: 36px; }
+.comunitate-pista-culoar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; border-radius: 2px; background: var(--m-divider); }
+.comunitate-pista-culoar .mesaje-avatar { position: absolute; top: 3px; width: 30px; height: 30px; font-size: 0.62rem; border: 2px solid var(--m-card); }
+.comunitate-pista-culoar.eu .mesaje-avatar { box-shadow: 0 0 0 2.5px var(--accent-purple); }
+.comunitate-pista-sosire { position: absolute; right: 0; top: 0; bottom: 0; width: 34px; display: flex; align-items: center; justify-content: center; border-left: 2px dashed var(--color-hold); font-size: 1.3rem; }
+.comunitate-pista-text { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: var(--m-btn); border: 1px solid var(--m-border); font-size: 0.82rem; color: var(--m-text); }
+.comunitate-pista-text b { font-weight: 800; }
 .comunitate-clasament { padding: 4px 10px; }
 .comunitate-loc { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--m-divider); }
 .comunitate-loc:last-child { border-bottom: none; }
-.comunitate-loc.eu { background: rgba(139, 92, 246, 0.1); border-radius: 12px; }
+.comunitate-loc.eu { background: rgba(var(--accent-rgb), 0.1); border-radius: 12px; }
 .comunitate-loc .mesaje-avatar { width: 30px; height: 30px; font-size: 0.7rem; }
 .comunitate-nr { width: 22px; text-align: center; font-weight: 800; color: var(--m-accent-text); flex-shrink: 0; }
 .comunitate-puncte { text-align: center; line-height: 1; padding: 2px 0; color: var(--m-muted); }
 .comunitate-pana { margin: 8px 4px 0; font-size: 0.8rem; font-weight: 700; color: var(--m-accent-text); }
 .comunitate-nume { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .comunitate-cifre { font-size: 0.85rem; white-space: nowrap; color: var(--text); }
-.comunitate-provocare { display: flex; flex-direction: column; gap: 4px; }
-.comunitate-provocare.gata { border-color: rgba(21, 128, 61, 0.45) !important; }
 .comunitate-ce-vad { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--input-glass-bg); border: 1px solid var(--border); font-size: 0.86rem; line-height: 1.35; color: var(--text); }
 .comunitate-ce-vad b { margin-bottom: 2px; }
 .comunitate-confidentialitate .checkin-eticheta { margin-top: 10px; font-size: 0.74rem; color: var(--m-muted); }
@@ -14905,16 +15248,38 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
    ========================================== */
 /* Sus, un singur card urgent: primul care are conținut; ceilalți își așteaptă rândul */
 .acasa-urgente > :not(:empty) ~ :not(:empty) { display: none; }
-.acasa-azi { display: flex; flex-direction: column; gap: 10px; border: 1.5px solid rgba(var(--accent-rgb), 0.35) !important; }
-.acasa-azi .acasa-antrenament { border: none !important; background: none !important; padding: 0; }
+/* Banda săptămânii: aceeași sticlă și aceeași bulă pentru azi ca bara de zile din Orar (#tabOrar .day-btn);
+   sub dată, un punct plin = zi activă, un cerc = ședință rezervată */
+.acasa-saptamana { margin-bottom: 12px; }
+.acasa-zile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 5px; border-radius: 22px; background: var(--lumina-sticla), var(--m-card); border: 1px solid var(--m-border); box-shadow: var(--m-shadow); }
+.acasa-zi { min-width: 0; height: 60px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 17px; border: 1px solid transparent; background: transparent; color: var(--m-muted); font-family: inherit; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+.acasa-zi b { font-size: 1.1rem; font-weight: 800; line-height: 1.1; color: var(--m-text); }
+.acasa-zi.trecut b { color: var(--m-muted); }
+.acasa-zi.azi b { color: var(--m-accent-text); }
+.acasa-zi.sel { background: rgba(var(--accent-rgb), 0.26); border-color: rgba(var(--accent-light-rgb), 0.38); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2); color: var(--m-text); }
+.acasa-zi i { width: 6px; height: 6px; margin-top: 4px; border-radius: 50%; }
+.acasa-zi i.activ { background: #15803d; animation: bifaPop 0.4s ease both; }
+.acasa-zi i.rezervat { border: 1.5px solid var(--accent-purple); }
+.acasa-saptamana-jos { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 8px 0; border: none; background: none; color: var(--m-muted); font-family: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+.acasa-saptamana-jos.atins .acasa-obiectiv b { color: #15803d; }
+/* Obiectivul săptămânii: textul și o bară subțire; seria în dreapta */
+.acasa-obiectiv { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; text-align: left; }
+.acasa-obiectiv b { color: var(--m-text); }
+.acasa-obiectiv i { height: 4px; border-radius: 9px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
+.acasa-obiectiv u { display: block; height: 100%; border-radius: inherit; background: var(--accent-purple); transform-origin: left; animation: baraUmple 0.8s 0.2s ease-out both; }
+.acasa-saptamana-jos.atins .acasa-obiectiv u { background: #15803d; }
+.acasa-serie { flex-shrink: 0; font-weight: 800; color: var(--m-text); }
+.acasa-ziua { display: flex; flex-direction: column; }
+.acasa-ziua > .acasa-rand.card { padding: 12px; border-top: 1px solid var(--m-border); }
 .acasa-rand { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); cursor: pointer; }
-.acasa-azi > .acasa-rand:first-child, .acasa-azi .acasa-antrenament + .acasa-rand { border-top: none; }
 /* „De făcut”: cerc gol cât e de făcut, bifă verde după */
 .acasa-bifa { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(var(--accent-light-rgb), 0.55); background: var(--m-btn); box-shadow: var(--m-float-sm); }
 .acasa-rand.facut .acasa-bifa { border-color: #15803d; background: #15803d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 16px no-repeat; }
 .acasa-rand.facut .acasa-rand-text { opacity: 0.6; }
 :is(.acasa-rand, .programare-rand) .btn-clear { padding: 8px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 800; }
-.acasa-azi .acasa-antrenament ~ .acasa-rand { border-top: 1px solid var(--border); }
+/* Ședința din ziua aleasă (sau „Ai fost azi”) urcă deasupra antrenamentului, cu ora mare */
+.acasa-sedinta-azi { order: -1; }
+.acasa-sedinta-azi .acasa-rand-text b { font-size: 1.15rem; }
 .acasa-rand.schelet { min-height: 40px; }
 .acasa-rand-text { flex: 1; min-width: 0; }
 .acasa-rand-text b { font-size: 0.9rem; }
@@ -14924,22 +15289,158 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .ciclu-acasa.faza-menstruala .acasa-rand-icon { background: rgba(185, 28, 28, 0.1); color: #b91c1c; }
 .ciclu-acasa.faza-foliculara .acasa-rand-icon { background: rgba(21, 128, 61, 0.1); color: #15803d; }
 .ciclu-acasa.faza-ovulatie .acasa-rand-icon { background: rgba(245, 176, 65, 0.15); color: #b7791f; }
-.acasa-tile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.acasa-tile { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
+.acasa-tile > :empty { display: none; }
 .acasa-tila { position: relative; min-width: 0; min-height: 92px; padding: 10px 6px 8px; border-radius: 20px; background: var(--lumina-sticla), var(--card-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; cursor: pointer; }
 .acasa-tila > span { font-size: 0.7rem; font-weight: 700; line-height: 1.2; color: var(--m-text); }
-/* Trei inele, câte o culoare: săptămâna mov, caloriile portocaliu, apa albastru; verde la țintă atinsă */
-.acasa-tila .inel-valoare { stroke: var(--accent-purple); }
-#cardNutritieAcasa .inel-valoare { stroke: #f5b041; }
-#cardApaAcasa .inel-progres:not(.atins) .inel-valoare { stroke: #3b82f6; }
-.acasa-tila .inel-text { fill: var(--m-text); }
-.acasa-tila.atins { border-color: rgba(21, 128, 61, 0.45); }
-.acasa-tila-inel .inel-progres { width: 46px; height: 46px; }
-.acasa-tila-serie { font-size: 0.68rem; color: var(--m-muted); }
-.acasa-tila-plus { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(var(--accent-light-rgb), 0.38); background: rgba(var(--accent-rgb), 0.26); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2); color: var(--m-accent-text); font-size: 1.05rem; font-weight: 800; line-height: 1; cursor: pointer; }
-#acasaCifre .inca-putin { margin: -2px 2px 10px; }
-.acasa-de-facut { display: flex; flex-direction: column; }
+/* Iconița din eticheta cardurilor */
+.acasa-eticheta:has(> .acasa-eticheta-ic) { display: flex; align-items: center; gap: 6px; }
+.acasa-eticheta-ic { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: var(--m-accent-text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* Cardurile de sub bandă apar pe rând; la schimbarea zilei intră din direcția ei (ca zilele din Orar) */
+#clientaContinut > :is(.acasa-ziua, .acasa-nutritie, .acasa-de-facut, .acasa-inca-putin) { animation: acasaApare 0.35s ease both; }
+#clientaContinut > .acasa-nutritie { animation-delay: 0.05s; }
+#clientaContinut > .acasa-de-facut { animation-delay: 0.1s; }
+#clientaContinut > .acasa-inca-putin { animation-delay: 0.15s; }
+/* Ziua schimbată din bandă (alegeZiAcasa): cardurile noi nu pornesc de la transparent și nu-și reumplu inelele, barele și
+   bifele (altfel clipesc); doar alunecă scurt dinspre ziua aleasă */
+#clientaContinut > .zi-noua, #clientaContinut > .zi-noua * { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #clientaContinut > .zi-noua.din-dreapta { animation: acasaGlisDreapta 0.25s ease-out; }
+  #clientaContinut > .zi-noua.din-stanga { animation: acasaGlisStanga 0.25s ease-out; }
+}
+@keyframes acasaGlisDreapta { from { transform: translateX(24px); } }
+@keyframes acasaGlisStanga { from { transform: translateX(-24px); } }
+@keyframes acasaApare { from { opacity: 0; transform: translateY(8px); } }
+/* Ce e făcut: bula verde cu bifă (sare o dată), titlul rămâne plin */
+.acasa-facut .acasa-rand-icon { background: #15803d; border-color: rgba(21, 128, 61, 0.6); color: #fff; animation: bifaPop 0.45s ease both; }
+.acasa-facut .acasa-rand-icon svg { stroke-width: 3; }
+.acasa-facute, .acasa-ziua > .acasa-facut { background: linear-gradient(150deg, rgba(21, 128, 61, 0.12), transparent 65%), var(--m-card); }
+/* „Încă puțin”: insigna și obiectivul cu bara lor */
+.acasa-inca-putin { cursor: pointer; }
+.acasa-tinta { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
+.acasa-tinta .acasa-rand-icon { width: 34px; height: 34px; }
+.acasa-tinta small { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; color: var(--m-muted); }
+.acasa-tinta-bara { height: 6px; margin-top: 6px; border-radius: 99px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
+.acasa-tinta-bara i { display: block; height: 100%; border-radius: inherit; background: var(--accent-purple); transform-origin: left; animation: baraUmple 0.8s 0.2s ease-out both; }
+@keyframes baraUmple { from { transform: scaleX(0); } }
+/* Cardul antrenamentului de azi: titlul mare, harta mușchilor zilei în dreapta, pastilele, un singur buton, dedesubt antrenamentul propriu */
+.acasa-erou { display: flex; gap: 8px; }
+.acasa-erou-text { flex: 1; min-width: 0; }
+.acasa-erou .acasa-antrenament-titlu { font-size: 1.45rem; line-height: 1.15; letter-spacing: -0.4px; }
+.acasa-erou-corp { width: 130px; flex-shrink: 0; margin: -4px -6px -4px 0; }
+.acasa-erou-corp > * { width: 100%; padding: 0; margin: 0; }
+.acasa-erou-corp svg { width: 100%; height: 132px; }
+.acasa-cipuri { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.acasa-plan-zile { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 0; border: none; background: none; font-family: inherit; font-size: 0.76rem; font-weight: 800; color: var(--m-accent-text); cursor: pointer; }
+.acasa-plan .acasa-plan-zile span { display: flex; gap: 3px; overflow: visible; }
+.acasa-plan-zile i { width: 7px; height: 7px; border-radius: 50%; background: rgba(var(--accent-rgb), 0.22); }
+.acasa-plan-zile i.gata { background: var(--accent-purple); }
+.acasa-plan-zile i.acum { background: transparent; box-shadow: 0 0 0 1.5px var(--accent-purple); }
+.acasa-cipuri span { padding: 5px 10px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); font-size: 0.75rem; font-weight: 700; color: var(--m-text); }
+.acasa-antrenament .acasa-incepe { min-height: 50px; margin-top: 14px; font-size: 1rem; }
+/* „Ai făcut și altceva?”: activitățile ca bule rotunde cu iconiță; o atingere deschide fereastra cu durata */
+.acasa-activitati { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--m-divider); }
+.acasa-activitati-bule { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.acasa-activitati-bule button { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: none; background: none; font-family: inherit; font-size: 0.66rem; font-weight: 700; color: var(--m-muted); cursor: pointer; }
+.acasa-activitati-bule svg { width: 40px; height: 40px; padding: 10px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--m-border); background: var(--m-btn); box-shadow: var(--m-float-sm); fill: none; stroke: var(--m-accent-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
+.acasa-activitati-bule button:active svg { transform: scale(0.9); }
+.acasa-activitati-bule span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.acasa-facute, .acasa-facute-sub) .acasa-eticheta + .acasa-rand { border-top: none; }
+.acasa-facute-sub { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--m-divider); }
+/* Nutriția zilei: inelul cu caloriile rămase (se umple la deschidere; roșu peste țintă), macronutrienții în culorile din
+   Nutriție, mesele ca pastile, apa ca pahare care se umplu */
+.acasa-nutritie { cursor: pointer; }
+.acasa-nutritie.schelet { min-height: 230px; }
+.acasa-scaneaza { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: -6px 0; padding: 0; border-radius: 50%; border: 1px solid var(--m-border); background: var(--m-btn); box-shadow: var(--m-float-sm); font-family: inherit; font-size: 0.75rem; font-weight: 800; color: var(--m-accent-text); cursor: pointer; }
+.acasa-scaneaza svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.acasa-nutritie-sus { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
+.acasa-nutritie-inel { position: relative; width: 112px; height: 112px; flex-shrink: 0; }
+.acasa-nutritie-inel .inel-progres { width: 100%; height: 100%; }
+.acasa-nutritie-inel .inel-fundal { stroke: rgba(var(--accent-rgb), 0.14); stroke-width: 6; }
+.acasa-nutritie-inel .inel-valoare { stroke: var(--accent-purple); stroke-width: 6; stroke-linecap: round; animation: inelUmple 0.9s ease-out both; }
+.acasa-nutritie-inel.peste .inel-valoare { stroke: #b91c1c; }
+@keyframes inelUmple { from { stroke-dashoffset: 150.8; } }
+.acasa-nutritie-inel > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.acasa-nutritie-inel b { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.6px; line-height: 1; color: var(--m-text); }
+.acasa-nutritie-inel span { margin-top: 3px; font-size: 0.68rem; font-weight: 700; color: var(--m-muted); }
+.acasa-macro { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.acasa-macro-rand { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-size: 0.74rem; font-weight: 700; color: var(--m-muted); }
+.acasa-macro-rand b { font-size: 0.85rem; color: var(--m-text); white-space: nowrap; }
+.acasa-macro-rand b small { font-size: 0.72rem; color: var(--m-muted); }
+.acasa-macro-rand i { grid-column: 1 / -1; height: 5px; margin-top: 4px; border-radius: 9px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
+.acasa-macro-rand u { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: baraUmple 0.8s 0.15s ease-out both; }
+.acasa-macro-rand.proteine u { background: #8b5cf6; }
+.acasa-macro-rand.carbo u { background: #f5b041; }
+.acasa-macro-rand.grasimi u { background: #15803d; }
+.acasa-mese { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.acasa-masa { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px; border-radius: 14px; border: 1px solid var(--m-border); background: var(--m-btn); box-shadow: var(--m-float-sm); font-family: inherit; color: var(--m-muted); cursor: pointer; }
+.acasa-masa span { max-width: 100%; font-size: 0.68rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acasa-masa b { font-size: 0.9rem; font-weight: 800; color: var(--m-accent-text); }
+.acasa-masa.notata { background: rgba(var(--accent-rgb), 0.16); border-color: rgba(var(--accent-light-rgb), 0.45); }
+.acasa-masa.notata b { color: var(--m-text); }
+.acasa-apa { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--m-divider); cursor: default; }
+/* Apa: paharul cu valul care urcă până la nivelul zilei, litrii, „−”, „+ recipient” și alegerea recipientului */
+.apa-val { width: 34px; height: 41px; flex-shrink: 0; overflow: visible; }
+.apa-contur { fill: none; stroke: #60a5fa; stroke-width: 2.2; stroke-linejoin: round; }
+.apa-dop { fill: #60a5fa; }
+.apa-nivel { transform: translateY(var(--la)); animation: apaUrca 0.7s ease-out both; }
+.apa-unda { fill: #60a5fa; opacity: 0.85; animation: apaUnda 2.4s linear infinite; }
+@keyframes apaUrca { from { transform: translateY(var(--de)); } }
+@keyframes apaUnda { to { transform: translateX(20px); } }
+.apa-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.apa-text span { font-size: 0.72rem; font-weight: 700; color: var(--m-muted); }
+.apa-text b { font-size: 1.05rem; font-weight: 800; color: var(--m-text); white-space: nowrap; }
+.apa-text small { font-size: 0.75rem; color: var(--m-muted); }
+.acasa-apa.atins .apa-text span { color: #15803d; }
+.acasa-apa .apa-btn { width: 34px; height: 34px; font-size: 1.1rem; }
+.apa-adauga { flex-shrink: 0; height: 34px; padding: 0 12px; border-radius: 999px 6px 6px 999px; border: 1px solid rgba(96, 165, 250, 0.5); background: rgba(59, 130, 246, 0.22); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(59, 130, 246, 0.18); font-family: inherit; font-size: 0.82rem; font-weight: 800; color: #2563eb; white-space: nowrap; cursor: pointer; }
+/* Lipită de „+” (gap-ul rândului e 8px; marginile se suprapun 1px), săgeata pe mijloc */
+.apa-recipient { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 30px; height: 34px; margin-left: -9px; padding: 0; border-radius: 6px 999px 999px 6px; border: 1px solid rgba(96, 165, 250, 0.5); background: rgba(59, 130, 246, 0.14); color: #2563eb; cursor: pointer; }
+.apa-recipient svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme="dark"] :is(.apa-adauga, .apa-recipient) { color: #93c5fd; }
+.apa-recipiente { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-bottom: 6px; }
+.apa-recipiente button { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 4px; border-radius: 18px; border: 1px solid var(--m-border); background: var(--m-btn); box-shadow: var(--m-float-sm); font-family: inherit; color: var(--m-text); cursor: pointer; }
+.apa-recipiente button.active { border-color: rgba(96, 165, 250, 0.7); background: rgba(59, 130, 246, 0.18); }
+.apa-recipiente svg { width: 40px; height: 48px; overflow: visible; }
+.apa-recipiente b { font-size: 0.9rem; }
+.apa-recipiente span { max-width: 100%; font-size: 0.68rem; font-weight: 700; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Obiceiurile de azi: cercuri pe un rând, cu inelul care se închide; bifate = pline, verzi; seria în colț */
+.acasa-obiceiuri { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 4px -4px 0; padding: 8px 4px 2px; border-top: 1px solid var(--border); }
+.acasa-obiceiuri::-webkit-scrollbar { display: none; }
+.acasa-obicei { flex: 0 0 64px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: none; background: none; font-family: inherit; cursor: pointer; }
+.acasa-obicei-cerc { position: relative; width: 52px; height: 52px; border-radius: 50%; background: var(--m-btn); box-shadow: var(--m-float-sm); transition: transform 0.15s; }
+.acasa-obicei:active .acasa-obicei-cerc { transform: scale(0.92); }
+.acasa-obicei-cerc .inel-progres { position: absolute; inset: 0; width: 100%; height: 100%; }
+.acasa-obicei-cerc .inel-fundal { stroke: rgba(var(--accent-rgb), 0.14); stroke-width: 4; }
+.acasa-obicei-cerc .inel-valoare { stroke: var(--accent-purple); stroke-width: 4; stroke-linecap: round; animation: inelUmple 0.8s ease-out both; }
+.acasa-obicei-ic { position: absolute; inset: 15px; width: 22px; height: 22px; fill: none; stroke: var(--m-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.acasa-obicei.facut .acasa-obicei-cerc { background: #15803d; box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3); }
+.acasa-obicei.facut .inel-progres { display: none; }
+.acasa-obicei.facut .acasa-obicei-ic { stroke: #fff; animation: bifaPop 0.45s ease both; }
+.acasa-obicei-cerc em { position: absolute; top: -4px; right: -6px; padding: 1px 5px; border-radius: 99px; background: var(--m-card); border: 1px solid var(--m-border); font-size: 0.62rem; font-style: normal; font-weight: 800; color: var(--m-text); }
+.acasa-obicei-cerc em::before { content: "🔥"; font-size: 0.58rem; }
+.acasa-obicei-nume { width: 100%; font-size: 0.66rem; font-weight: 700; line-height: 1.2; color: var(--m-muted); text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.acasa-obicei.facut .acasa-obicei-nume { color: #15803d; }
+.obiceiuri-toate .acasa-obicei-cerc { background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  #clientaContinut > *, .acasa-facut .acasa-rand-icon, .acasa-tinta-bara i, .acasa-nutritie-inel .inel-valoare, .acasa-macro-rand u, .apa-nivel, .apa-unda, .acasa-zi i, .acasa-obiectiv u, .acasa-obicei *, .nota-antrenor-text { animation: none; }
+}
+.acasa-de-facut { position: relative; display: flex; flex-direction: column; counter-reset: deFacut facute; }
 .acasa-de-facut .acasa-eticheta + .acasa-rand { border-top: none; }
-.acasa-de-facut:not(:has(.acasa-rand)) { display: none; }
+.acasa-de-facut:not(:has(.acasa-rand, .acasa-obicei)) { display: none; }
+/* Contorul „1 din 3” se numără din rânduri (CSS), așa rămâne corect când un rând se redesenează singur; stă după ele în pagină
+   (contoarele se citesc în ordinea paginii) și e așezat sus, în dreapta titlului */
+.acasa-de-facut :is(.acasa-rand, .acasa-obicei):not(.obiceiuri-toate) { counter-increment: deFacut; }
+.acasa-de-facut :is(.acasa-rand, .acasa-obicei).facut:not(.obiceiuri-toate) { counter-increment: deFacut facute; }
+.acasa-contor { position: absolute; top: 12px; right: 12px; font-size: 0.75rem; font-weight: 700; color: var(--m-muted); }
+.acasa-contor::after { content: counter(facute) " " attr(data-din) " " counter(deFacut); }
+.acasa-gata { display: none; }
+/* Totul bifat: rândurile se strâng sub „Gata pe azi”; o atingere pe titlu le arată din nou. Strânse cu înălțime 0, nu
+   display: none, care le-ar scoate din contor („0 din 0”) */
+.acasa-de-facut:not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) .acasa-eticheta { cursor: pointer; }
+.acasa-de-facut:not(.deschis):not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) :is(.acasa-rand, .acasa-obiceiuri) { height: 0; padding-block: 0; border: none; overflow: hidden; }
+.acasa-de-facut:not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) .acasa-eticheta > span:first-child { display: none; }
+.acasa-de-facut:not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) .acasa-gata { display: inline; color: #15803d; }
 .acasa-scurtaturi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
 .acasa-scurtatura { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border: none; background: none; color: var(--text); font-family: inherit; font-size: 0.72rem; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acasa-scurtatura > span { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: var(--lumina-sticla), var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-accent-text); }
@@ -14964,7 +15465,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .final-serie { margin: 14px 0 4px; text-align: center; font-weight: 800; color: var(--m-text); }
 /* Graficul volumului în rezumat: bare care cresc, azi în accent */
 .final-grafic { display: flex; align-items: flex-end; justify-content: space-between; height: 64px; margin: 14px 4px 4px; }
-.final-grafic span { width: 14%; height: var(--h); border-radius: 6px; background: rgba(139, 92, 246, 0.25); transform-origin: bottom; animation: bara-creste 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.final-grafic span { width: 14%; height: var(--h); border-radius: 6px; background: rgba(var(--accent-rgb), 0.25); transform-origin: bottom; animation: bara-creste 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .final-grafic span.azi { background: #8b5cf6; }
 .final-grafic-eticheta { display: flex; justify-content: space-between; margin: 0 4px; font-size: 0.7rem; color: var(--m-muted); }
 .final-grafic-eticheta b { color: var(--m-accent-text); }
@@ -15238,12 +15739,14 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 [data-theme="dark"] .plan-alim-var-sterge { color: #f87171; }
 /* Containerul e flex pe coloană cu înălțimea sertarului: cardurile de sticlă (overflow: hidden) nu se strâng, pagina derulează */
 #planuriAlimAntrenor > *,
-#reteteAntrenor > * { flex-shrink: 0; }
+#reteteAntrenor > *,
+#comunitateAntrenor > * { flex-shrink: 0; }
 /* Zona care derulează taie tot ce iese din ea: loc pe laterale (cât marginea sertarului), ca umbrele cardurilor și ale butoanelor să nu pară tăiate */
 /* Aici derulează containerul din interior: spațiul de sub antet e al lui (altfel rămâne o bandă goală sub antet) */
-:is(#drawerPlanuriAlimView, #drawerReteteView) > .drawer-body { padding-top: 0; }
+:is(#drawerPlanuriAlimView, #drawerReteteView, #drawerComunitateView) > .drawer-body { padding-top: 0; }
 #planuriAlimAntrenor,
-#reteteAntrenor { padding: calc(70px + env(safe-area-inset-top, 0px)) 12px 0; margin: 0 -12px; }
+#reteteAntrenor,
+#comunitateAntrenor { padding: calc(70px + env(safe-area-inset-top, 0px)) 12px 0; margin: 0 -12px; }
 .plan-alim-sticla + .plan-alim-sticla { margin-top: 10px; }
 /* Editorul planului: secțiuni pliate (rânduri ca în Setări), variante-rând care se deschid, „Mai mult” în fereastra de jos */
 .plan-alim-sageata { flex-shrink: 0; color: var(--m-muted); font-size: 1.1rem; transition: transform 0.15s ease; }
@@ -15319,7 +15822,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-necunoscut { margin-top: 8px; font-size: 0.85rem; color: var(--m-text); }
 /* Ce mănâncă: „Lipește lista” e o acțiune (culoarea de accent); pe rândurile închise se vede pe scurt ce e ales */
 /* Tip de alimentație și intoleranțe: „Toate ›” ca legătură discretă, grupele cu titlu mic */
-.plan-alim-mai-multe { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-style: dashed; background: transparent; box-shadow: none; color: var(--m-muted); }
+.plan-alim-mai-multe { display: inline-flex; align-items: center; justify-content: center; gap: 4px; color: var(--m-muted); }
 .plan-alim-mai-multe svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .plan-alim-obiective .plan-alim-mai-multe { flex-basis: 100%; }
 /* Intoleranțele: două coloane egale, ca tipurile; numele lungi trec pe al doilea rând în pastilă */
@@ -19038,3 +19541,163 @@ html:has(#customModalBackdrop.deschis) body {
   touch-action: pan-y;
   overscroll-behavior: contain;
 }
+/* ---- Antrenamentele mele (client): harta odihnei, pornirea, rutinele și istoricul pe săptămâni, ecranul ca ziua din plan ---- */
+.antr-odihna { margin-bottom: 12px; }
+.antr-odihna-sus { display: flex; align-items: center; gap: 12px; }
+.antr-odihna .harta-muschi { flex: 1; margin: 0; padding: 6px 0; gap: 12px; }
+.antr-odihna .harta-muschi svg { height: 132px; }
+.harta-muschi .odihna-gata { fill: #15803d; opacity: 0.75; }
+.harta-muschi .odihna-revine { fill: #f5b041; }
+.harta-muschi .odihna-obosit { fill: #b91c1c; opacity: 0.85; }
+.antr-odihna-legenda { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; font-size: 0.72rem; font-weight: 700; color: var(--m-muted); }
+.antr-odihna-legenda span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.antr-odihna-legenda span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; }
+.antr-odihna-legenda .odihna-gata::before { background: #15803d; }
+.antr-odihna-legenda .odihna-revine::before { background: #f5b041; }
+.antr-odihna-legenda .odihna-obosit::before { background: #b91c1c; }
+.antr-odihna p { margin: 6px 0 10px; font-size: 0.86rem; line-height: 1.4; color: var(--m-text); }
+.antr-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+.antr-start-btn { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: 20px; border: 1px solid var(--m-border); background: var(--lumina-sticla), var(--m-card); box-shadow: var(--m-float-sm); font-family: inherit; text-align: left; color: var(--m-text); cursor: pointer; transition: transform 0.15s; }
+.antr-start-btn:active { transform: scale(0.97); }
+.antr-start-btn svg { width: 30px; height: 30px; padding: 5px; box-sizing: border-box; border-radius: 50%; background: rgba(var(--accent-rgb), 0.16); fill: none; stroke: var(--m-accent-text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.antr-start-btn.principal { border-color: rgba(var(--accent-light-rgb), 0.45); background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.3), rgba(var(--accent-rgb), 0.08) 60%), var(--m-card); }
+.antr-start-btn b { font-size: 0.92rem; }
+.antr-start-btn.is-lat { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 1px; align-items: center; }
+.antr-start-btn.is-lat svg { grid-row: span 2; }
+.acasa-start { grid-template-columns: 1fr; margin-bottom: 14px; }
+.activ-km { width: 100%; margin-top: 6px; }
+.antr-sugestii-titlu small { display: block; margin-top: 2px; font-weight: 500; }
+.antr-start-btn span { max-width: 100%; font-size: 0.72rem; font-weight: 600; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.antr-titlu { display: flex; align-items: center; justify-content: space-between; }
+.antr-rand { display: flex; align-items: center; gap: 10px; padding: 8px 12px; cursor: pointer; }
+.antr-rand + .antr-rand { border-top: 1px solid var(--m-divider); }
+.antr-rand .harta-muschi { flex-shrink: 0; gap: 2px; margin: 0; padding: 0; }
+.antr-rand .harta-muschi svg { height: 46px; }
+.antr-rand-gol { flex-shrink: 0; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--accent-rgb), 0.12); }
+.antr-rand-gol svg { width: 22px; height: 22px; fill: none; stroke: var(--m-accent-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.antr-rand-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.antr-rand-text b { font-size: 0.92rem; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.antr-rand-text small { font-size: 0.74rem; color: var(--m-muted); }
+.antr-rand-incepe { flex-shrink: 0; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(var(--accent-light-rgb), 0.45); background: rgba(var(--accent-rgb), 0.18); font-family: inherit; font-size: 0.8rem; font-weight: 800; color: var(--m-accent-text); cursor: pointer; }
+.antr-sus { display: block; font-size: 0.8rem; font-weight: 700; color: var(--m-muted); }
+.antr-sus + h1 { cursor: pointer; }
+.antr-adauga-ex { width: 100%; margin-top: 10px; }
+.plan-ex-client-sus .notificare-x { position: static; transform: none; flex-shrink: 0; margin-left: auto; }
+.plan-ex-client-sus .notificare-x:active { transform: scale(0.9); }
+/* „Adaugă exercițiu”: căutarea, grupele ca pastile care se derulează, lista */
+.antr-cauta { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.antr-cauta-lista { max-height: 56vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.antr-ex-rand .antr-cauta-plus { flex-shrink: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--accent-rgb), 0.16); font-weight: 800; color: var(--m-accent-text); }
+.antr-ex-rand.adaugat .antr-cauta-plus { background: #15803d; color: #fff; animation: bifaPop 0.4s ease both; }
+.antr-gol { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 18px 18px; text-align: center; }
+.antr-gol-ic { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--accent-rgb), 0.16); }
+.antr-gol-ic svg, .antr-btn-ic { width: 28px; height: 28px; fill: none; stroke: var(--m-accent-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.antr-btn-ic { width: 20px; height: 20px; stroke: currentColor; }
+.antr-gol b { font-size: 1.05rem; color: var(--m-text); }
+.antr-gol p { margin: 0 0 8px; font-size: 0.84rem; line-height: 1.4; color: var(--m-muted); }
+.antr-gol .fisa-scurta-actiune, .antr-odihna .fisa-scurta-actiune { order: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.antr-final .lista-titlu { margin: 6px 6px -2px; }
+.antr-final-titlu { width: 100%; }
+.antr-final .plan-ex-textarea { min-height: 84px; padding: 12px 14px; border: 1px solid var(--m-border); border-radius: 22px; background: var(--m-card); box-shadow: var(--m-shadow); font-size: 0.92rem; color: var(--m-text); resize: none; }
+.antr-final-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.antr-final-meta .plan-chip { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; font-size: 0.82rem; }
+.antr-final-meta .plan-btn-svg { width: 15px; height: 15px; }
+.antr-final-zile { display: contents; }
+.antr-final-zi { position: relative; }
+.antr-final-zi input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.antr-final-durata { display: inline-flex; align-items: center; height: 34px; border: 1px solid var(--m-border); border-radius: 999px; background: var(--m-btn); box-shadow: var(--m-float-sm); color: var(--m-text); }
+.antr-final-durata button { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; font: inherit; font-size: 1.1rem; font-weight: 700; line-height: 1; color: var(--m-accent-text); cursor: pointer; }
+.antr-final-durata button:active { background: var(--m-divider); }
+.antr-final-durata label { display: flex; align-items: baseline; gap: 3px; font-size: 0.82rem; font-weight: 700; cursor: text; }
+.antr-final-durata input { width: 3ch; padding: 0; border: 0; background: transparent; font: inherit; text-align: right; color: inherit; outline: none; }
+.antr-final-durata input::placeholder { color: inherit; }
+.antr-final-secundare { display: flex; gap: 8px; }
+.antr-final-secundare > * { flex: 1; min-width: 0; }
+/* Antrenamentul propriu început (sus în listă) */
+.antr-ciorna { margin-bottom: 12px; display: flex; flex-direction: column; gap: 12px; border-color: rgba(var(--accent-light-rgb), 0.45); }
+.antr-ciorna-sus { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.antr-ciorna .zi-cerc { flex-shrink: 0; }
+.antr-ciorna-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.antr-ciorna-btn .fisa-scurta-actiune { width: 100%; }
+
+/* „Alta” activitate: plăcuțele cu iconiță pe grupe, apoi activitatea aleasă mare, sus */
+.activ-alege { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.activ-lista { max-height: 60vh; overflow-y: auto; margin: 0 -4px; padding: 0 4px 6px; }
+.activ-grila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 0 8px; }
+.activ-placuta { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: 18px; border: 1px solid var(--m-border); background: var(--lumina-sticla), var(--m-card); box-shadow: var(--m-float-sm); font-family: inherit; font-size: 0.74rem; font-weight: 700; line-height: 1.2; color: var(--m-text); text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: transform 0.15s; }
+.activ-placuta:active { transform: scale(0.95); }
+.activ-placuta span, .activ-erou > span { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--accent-rgb), 0.16); }
+.activ-placuta svg, .activ-erou svg { width: 22px; height: 22px; fill: none; stroke: var(--m-accent-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.activ-erou { display: flex; align-items: center; gap: 12px; padding: 4px 0 6px; }
+.activ-erou > span { width: 56px; height: 56px; flex-shrink: 0; background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0.1)); }
+.activ-erou svg { width: 30px; height: 30px; }
+.activ-erou div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.activ-erou b { font-size: 1.2rem; color: var(--m-text); overflow-wrap: anywhere; }
+.activ-erou small { font-size: 0.78rem; color: var(--m-muted); }
+.activ-schimba { flex-shrink: 0; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--m-border); background: var(--m-btn); font-family: inherit; font-size: 0.78rem; font-weight: 800; color: var(--m-accent-text); cursor: pointer; }
+
+/* Descarcă PDF: bulă rotundă lângă titlul planului */
+.orar-titlu-mare .plan-pdf-btn { flex-shrink: 0; align-self: flex-end; }
+
+/* ---- Confirmările (customConfirm / customAlegere): fereastră de jos, ca restul ferestrelor din stilul nou ----
+   Mânerul, titlul și textul la stânga, butoanele unul sub altul pe toată lățimea: principalul sus, Renunță ultimul */
+#customModalBackdrop {
+  align-items: flex-end;
+  padding: 0;
+  /* Fundalul ca la celelalte ferestre de jos: doar umbrit */
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#customModalBackdrop .custom-modal-card {
+  max-width: 560px;
+  box-sizing: border-box;
+  padding: 0 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 30px 30px 0 0;
+  border-bottom: 0;
+  text-align: left;
+  animation: fisaIntra 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+#customModalBackdrop .fisa-scurta-maner {
+  cursor: default;
+  margin-bottom: 6px;
+}
+
+#customModalBackdrop .custom-modal-title {
+  margin: 0 0 6px;
+}
+
+#customModalBackdrop .custom-modal-text {
+  margin-bottom: 18px;
+}
+
+#customModalBackdrop .custom-modal-actions {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+#customModalBackdrop :is(#modalBtnConfirm, #modalBtnCancel, #modalBtnAlt) {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+#customModalBackdrop #modalBtnConfirm { order: -2; }
+#customModalBackdrop #modalBtnAlt { order: -1; }
+
+/* Renunță: ultimul, ca text, fără să concureze cu alegerea */
+#customModalBackdrop #modalBtnCancel {
+  height: 40px;
+  background: none;
+  border: 0;
+  box-shadow: none !important; /* peste umbra generală a butoanelor .btn-clear */
+  color: var(--m-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #customModalBackdrop .custom-modal-card { animation: none; }
+}
+/* Două variante egale (customAlegere): în ordinea în care sunt date */
+#customModalBackdrop .alegere #modalBtnAlt { order: -3; }
