@@ -9241,7 +9241,8 @@ details[open] > summary .summary-sageata {
 .poze-comp-unghiuri .inscriere-chip,
 .progres-ex-masuri button,
 .obiectiv-pastile button,
-.pastile-egale button {
+.pastile-egale button,
+.plan-ex-link {
   border-radius: 16px;
   border: 1px solid var(--glass-border);
   background: var(--card-bg);
@@ -9257,7 +9258,8 @@ details[open] > summary .summary-sageata {
 .poze-comp-unghiuri .inscriere-chip:active,
 .progres-ex-masuri button:active,
 .obiectiv-pastile button:active,
-.pastile-egale button:active {
+.pastile-egale button:active,
+.plan-ex-link:active {
   transform: scale(0.96);
 }
 
@@ -9775,18 +9777,17 @@ input.bifa-sticla:checked,
 }
 
 /* Sub numele exercițiului, în aceeași coloană cu textul (nu sub iconiță), cu săgeată care se întoarce la deschidere */
-/* „Cum se execută” și „Notă”: legături pe același rând; ce deschid apare sub antet, pe toată lățimea */
+/* „Cum se execută” și „Notă”: pastile de sticlă pe același rând; ce deschid apare sub antet, pe toată lățimea.
+   „Cum se execută” e nuanțată în accent, ca să se vadă prima */
 .plan-ex-linkuri {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
-  margin-top: 2px;
+  gap: 6px;
+  margin-top: 6px;
 }
 
 .plan-ex-link {
-  padding: 2px 0;
-  border: none;
-  background: none;
+  padding: 4px 11px;
   font-family: inherit;
   font-size: 0.76rem;
   font-weight: 700;
@@ -9794,7 +9795,12 @@ input.bifa-sticla:checked,
   cursor: pointer;
 }
 
-.plan-ex-link::after {
+.plan-ex-link[data-tip="cum"] {
+  background: rgba(var(--accent-rgb), 0.1);
+  border-color: rgba(var(--accent-rgb), 0.3);
+}
+
+.plan-ex-link[data-tip]::after {
   content: '›';
   display: inline-block;
   margin-left: 4px;
@@ -10535,6 +10541,33 @@ button.serie-sterge {
   font-size: 1.05rem;
   color: #b91c1c;
   cursor: pointer;
+}
+
+/* Rândul de sub serii: „+ Serie” în stânga, „Sari peste” / „Șterge” discret în dreapta */
+.serii-jos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.serie-sari {
+  margin-left: auto;
+  padding: 7px 2px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--m-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.plan-ex-client-sus > .serie-sari {
+  flex-shrink: 0;
+  padding: 0 2px;
+  color: var(--m-accent-text);
 }
 
 .serie-adauga {
