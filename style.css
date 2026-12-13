@@ -3044,13 +3044,13 @@ html[data-rol="clienta"] #bottomNav {
   display: none;
 }
 
-/* Lângă clopoțel, burgerul nu mai împarte spațiul liber (ambele aveau margin-left: auto) */
+/* Clopoțel, mesaje, burger: doar primul împarte spațiul liber (toate au margin-left: auto) */
 .btn-notificari:not([hidden]) + #headerBurgerBtn,
-.btn-mesaje:not([hidden]) + .btn-notificari {
+.btn-notificari:not([hidden]) + .btn-notificari {
   margin-left: 8px !important;
 }
 
-/* Antetul clientului: Înapoi | titlu | Mesaje, notificări, meniu. Coloanele laterale egale țin titlul la mijlocul
+/* Antetul clientului: Înapoi | titlu | Notificări, mesaje, meniu. Coloanele laterale egale țin titlul la mijlocul
    ecranului; un titlu prea lung pentru spațiul simetric se mută spre stânga, nu peste butoane. */
 .clienta-header.clienta-header-centrat {
   display: grid;
@@ -3075,6 +3075,12 @@ html[data-rol="clienta"] #bottomNav {
 
 .clienta-header-dreapta .btn-notificari:not([hidden]) {
   margin: 0 !important;
+}
+
+/* În antrenament și în formulare (clasa pusă din app.js): fără clopoțel, mesaje și meniu; coloanele egale țin titlul
+   la mijloc, iar un titlu lung are mai mult loc */
+.ecran-sarcina .clienta-header-dreapta > * {
+  display: none;
 }
 
 .notificari-bulina {
@@ -4991,6 +4997,18 @@ nav button.active svg {
   min-width: 50px;
 }
 
+.zile-clienta .zi-locuri {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--m-muted);
+  white-space: nowrap;
+}
+
+.zile-clienta .zi-locuri.a-mea {
+  color: #15803d;
+  font-weight: 800;
+}
+
 .zile-clienta .day-btn.zi-fara-locuri:not(.active) {
   opacity: 0.45;
 }
@@ -6154,7 +6172,8 @@ select.form-control {
   margin-bottom: 8px;
 }
 
-.nutritie-ziua .drawer-nav-btn:disabled {
+.nutritie-ziua .drawer-nav-btn:disabled,
+#cardSaptamanaAcasa .drawer-nav-btn:disabled {
   opacity: 0.35;
 }
 
@@ -11861,6 +11880,8 @@ select.plan-ex-input {
   line-height: 1.4;
   padding: 0 20px;
 }
+.mesaje-sugestii { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.mesaje-sugestii .antr-pers-activitate { flex: 0 0 auto; }
 
 /* Ziua: pastilă de sticlă la mijloc („Azi”, „Ieri”, „5 nov.”) */
 .mesaje-zi {
@@ -13922,37 +13943,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 }
 
 /* Programări (client): ziua aleasă în care clientul are deja programare, ca o confirmare (nu ca un blocaj) */
-.programare-zi-confirmata {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  border-color: rgba(21, 128, 61, 0.35);
-}
-
-.programare-zi-icon {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #15803d;
-  color: #fff;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.programare-zi-confirmata > div:last-child {
-  min-width: 0;
-}
-
-.programare-zi-nota {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  line-height: 1.4;
-  margin-top: 4px;
-}
-
 /* Obiective și motivație: inelul săptămânii pe Acasă, „încă puțin până la...”, lista și formularul de obiective */
 .saptamana-acasa .saptamana-sus {
   display: flex;
@@ -14609,35 +14599,30 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-taburi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
 .comunitate-taburi.comunitate-perioade { grid-template-columns: repeat(2, 1fr); }
 .comunitate-taburi .theme-option-btn { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Pulsul săptămânii: o coloană pe zi, cu avatarele celor activi stivuite de jos; ziua aleasă filtrează fluxul */
-.comunitate-puls { padding: 2px 2px 4px; margin-bottom: 8px; }
-.comunitate-puls-sus { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.comunitate-puls-sus b { font-size: 1rem; font-weight: 800; color: var(--m-text); white-space: nowrap; }
-.comunitate-puls-sus small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; color: var(--m-muted); }
-.comunitate-puls-zile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
-.comunitate-puls-zi { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 0 6px; border: 1px solid transparent; border-radius: 16px; background: none; font: inherit; color: var(--m-muted); cursor: pointer; }
-.comunitate-puls-zi small { font-size: 0.72rem; font-weight: 700; text-transform: capitalize; }
-.comunitate-puls-zi.azi small { color: var(--m-accent-text); font-weight: 800; }
-.comunitate-puls-zi.aleasa { background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-light-rgb), 0.4); }
-.comunitate-puls-zi:disabled { opacity: 0.45; cursor: default; }
-.comunitate-puls-stiva { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 104px; }
-.comunitate-puls-stiva > * + * { margin-top: -8px; }
-.comunitate-puls-stiva .mesaje-avatar, .comunitate-puls-plus { width: 28px; height: 28px; font-size: 0.62rem; border: 2px solid var(--m-card); flex-shrink: 0; }
-.comunitate-puls-plus { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--m-btn); color: var(--m-text); font-weight: 800; }
-/* Zi fără nimeni: un loc gol punctat */
-.comunitate-puls-stiva:empty::after { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1.5px dashed var(--m-muted); opacity: 0.6; }
-/* Azi, ultimul venit (jos în stivă) pulsează */
-.comunitate-puls-zi.azi .comunitate-puls-stiva .mesaje-avatar:last-child { animation: comunitate-puls 1.8s ease-in-out infinite; }
-@keyframes comunitate-puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
-.comunitate-filtru-zi { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 8px; font-weight: 800; color: var(--m-text); }
-.comunitate-filtru-zi .ciclu-simptom { padding: 6px 12px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font-weight: 700; }
+/* Sus în Comunitate, același card ca banda de pe Acasă (.acasa-saptamana): obiectivul comun al studioului, sub o linie
+   zilele (.acasa-zi), cu avatarele celor activi unul lângă altul sau „N vin” în zilele care urmează; ziua aleasă filtrează fluxul */
+.comunitate-cursa { margin-bottom: 0; }
+.comunitate-cursa-sus { display: flex; justify-content: space-between; gap: 8px; padding: 8px 4px 4px; font-size: 0.76rem; font-weight: 700; color: var(--m-muted); }
+.comunitate-cursa .comunitate-loc[role="button"] { cursor: pointer; }
+.comunitate-cursa .comunitate-nume { display: flex; flex-direction: column; gap: 5px; }
+.comunitate-cursa-linii { display: flex; gap: 3px; }
+.comunitate-cursa-linii i { width: 12px; height: 4px; border-radius: 2px; background: rgba(var(--accent-rgb), 0.16); }
+.comunitate-cursa-linii i.on { background: var(--accent-purple); }
+.comunitate-cursa .comunitate-pana { margin: 4px 4px 8px; }
+.comunitate-cursa-vin { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0 0 8px; padding: 10px 12px; border-radius: 14px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+.comunitate-cursa-vin span { color: var(--m-muted); font-size: 1.1rem; }
 /* Îndemnul de încurajare: card în accent */
 .comunitate-indemn { display: flex; align-items: center; gap: 10px; background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-light-rgb), 0.4); }
 .comunitate-indemn .comunitate-autor b { white-space: normal; font-size: 0.9rem; }
 /* Cardul de activitate (Strava): antet, titlu, cifre pe coloane, realizări, cine a dat Bravo, bara de acțiuni */
 /* Fluxul ca fir (nu carduri): o linie verticală prin avatare, zilele ca titluri, activitatea lângă avatar */
 .comunitate-fir { position: relative; }
-.comunitate-fir::before { content: ""; position: absolute; left: 20px; top: 0; bottom: 12px; width: 2px; border-radius: 2px; background: var(--m-divider); }
+/* Firul trece printre avatare, nu prin ele (avatarele sunt de sticlă): o bucată pe fiecare rând, sub avatar */
+.comunitate-fir > ::after { content: ""; position: absolute; left: -32px; top: 0; bottom: 0; width: 2px; background: var(--m-divider); pointer-events: none; }
+.comunitate-fir > .comunitate-fir-item::after { left: 20px; }
+.comunitate-fir > .comunitate-fir-zi::after { top: -16px; bottom: -8px; }
+.comunitate-fir > .comunitate-activitate::after { top: 50px; }
+.comunitate-fir > :last-child::after { content: none; }
 .comunitate-fir > :is(.comunitate-fir-zi, .comunitate-recap) { position: relative; margin-left: 52px; }
 .comunitate-fir-item { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 2px 0 18px; }
 .comunitate-fir-nod { position: relative; display: flex; justify-content: center; width: 42px; flex-shrink: 0; }
@@ -14764,9 +14749,9 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-harta-studio .harta-muschi svg { height: 110px; }
 .comunitate-harta-studio .comunitate-autor { gap: 2px; }
 .comunitate-harta-studio .comunitate-autor b { white-space: normal; font-size: 1rem; }
-.comunitate-eu-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 12px; }
+.comunitate-harta-studio .comunitate-autor small { white-space: normal; }
+.comunitate-eu-btn { align-self: center; }
 .comunitate-eu-btn .mesaje-avatar { width: 40px; height: 40px; font-size: 0.8rem; box-shadow: 0 0 0 2px var(--m-card), 0 0 0 4px var(--accent-purple); }
-.comunitate-eu-btn small { font-size: 0.68rem; font-weight: 700; color: var(--m-muted); }
 .comunitate-sus .comunitate-medalie small { font-size: 0.68rem; color: #b45309; }
 [data-theme="dark"] .comunitate-sus .comunitate-medalie small { color: #fbbf24; }
 .comunitate-sus .comunitate-medalie:not(.castigata) small { color: var(--m-muted); }
@@ -14803,8 +14788,8 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-bara i { display: block; height: 100%; border-radius: inherit; background: var(--color-hold); }
 /* Pista: culoare cu linie, avatarul la distanța progresului, linia de sosire punctată cu medalia */
 .comunitate-pista { position: relative; margin-top: 14px; padding-right: 40px; }
-.comunitate-pista-culoar { position: relative; height: 36px; }
-.comunitate-pista-culoar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; border-radius: 2px; background: var(--m-divider); }
+.comunitate-pista-culoar { position: relative; height: 38px; }
+.comunitate-pista-culoar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--m-divider); }
 .comunitate-pista-culoar .mesaje-avatar { position: absolute; top: 3px; width: 30px; height: 30px; font-size: 0.62rem; border: 2px solid var(--m-card); }
 .comunitate-pista-culoar.eu .mesaje-avatar { box-shadow: 0 0 0 2.5px var(--accent-purple); }
 .comunitate-pista-sosire { position: absolute; right: 0; top: 0; bottom: 0; width: 34px; display: flex; align-items: center; justify-content: center; border-left: 2px dashed var(--color-hold); font-size: 1.3rem; }
@@ -14813,7 +14798,10 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-clasament { padding: 4px 10px; }
 .comunitate-loc { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--m-divider); }
 .comunitate-loc:last-child { border-bottom: none; }
-.comunitate-loc.eu { background: rgba(var(--accent-rgb), 0.1); border-radius: 12px; }
+/* Rândul tău: numele în culoarea aplicației, fără chenar în card */
+.comunitate-loc.eu .comunitate-nume { font-weight: 800; color: var(--m-accent-text); }
+/* „Tot clasamentul” sub clasament (sau sub „Încă N zile...”), cu spațiu între carduri */
+:is(.comunitate-clasament, .comunitate-pana) + .comunitate-rand-mic { margin-top: 10px; }
 .comunitate-loc .mesaje-avatar { width: 30px; height: 30px; font-size: 0.7rem; }
 .comunitate-nr { width: 22px; text-align: center; font-weight: 800; color: var(--m-accent-text); flex-shrink: 0; }
 .comunitate-puncte { text-align: center; line-height: 1; padding: 2px 0; color: var(--m-muted); }
@@ -14822,8 +14810,10 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-cifre { font-size: 0.85rem; white-space: nowrap; color: var(--text); }
 .comunitate-ce-vad { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--input-glass-bg); border: 1px solid var(--border); font-size: 0.86rem; line-height: 1.35; color: var(--text); }
 .comunitate-ce-vad b { margin-bottom: 2px; }
-.comunitate-confidentialitate .checkin-eticheta { margin-top: 10px; font-size: 0.74rem; color: var(--m-muted); }
-.comunitate-confidentialitate .checkin-eticheta:first-child { margin-top: 0; }
+.comunitate-profil-setari { margin-top: 12px; }
+.comunitate-conf-grup { padding: 0 14px; }
+.comunitate-ca-altii { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 10px 10px 14px; border-radius: 18px; background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.25); font-size: 0.86rem; font-weight: 700; color: var(--m-accent-text); }
+.comunitate-ca-altii .ciclu-simptom { padding: 6px 14px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font-weight: 700; }
 .comunitate-cine { font-size: 0.8rem; padding: 5px 10px; }
 
 /* ==========================================
@@ -15282,9 +15272,14 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 /* Sus, un singur card urgent: primul care are conținut; ceilalți își așteaptă rândul */
 .acasa-urgente > :not(:empty) ~ :not(:empty) { display: none; }
 /* Banda săptămânii: aceeași sticlă și aceeași bulă pentru azi ca bara de zile din Orar (#tabOrar .day-btn);
-   sub dată, un punct plin = zi activă, un cerc = ședință rezervată */
-.acasa-saptamana { margin-bottom: 12px; }
-.acasa-zile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 5px; border-radius: 22px; background: var(--lumina-sticla), var(--m-card); border: 1px solid var(--m-border); box-shadow: var(--m-shadow); }
+   sub dată, un punct plin = zi activă, un cerc = ședință rezervată. Obiectivul săptămânii stă în același card, sub o linie */
+.acasa-saptamana { margin-bottom: 10px; padding: 5px; border-radius: 22px; background: var(--lumina-sticla), var(--m-card); border: 1px solid var(--m-border); box-shadow: var(--m-shadow); }
+/* Bara de selecție a săptămânii de pe Acasă: deschisă din calendarul din antet (în locul lui Înapoi), cu aceleași clase
+   și reguli ca sertarul din Orar (#cardSaptamanaAcasa e adăugat lângă #tabOrar în regulile lui) */
+#clientaBtnSaptamana { display: none; }
+.clienta-header:has(~ #clientaContinut .acasa-zile) #clientaBtnSaptamana { display: flex; }
+.clienta-header:has(~ #clientaContinut .acasa-zile) #clientaBtnInapoi { display: none; }
+.acasa-zile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .acasa-zi { min-width: 0; height: 60px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 17px; border: 1px solid transparent; background: transparent; color: var(--m-muted); font-family: inherit; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
 .acasa-zi b { font-size: 1.1rem; font-weight: 800; line-height: 1.1; color: var(--m-text); }
 .acasa-zi.trecut b { color: var(--m-muted); }
@@ -15293,12 +15288,23 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .acasa-zi i { width: 6px; height: 6px; margin-top: 4px; border-radius: 50%; }
 .acasa-zi i.activ { background: #15803d; animation: bifaPop 0.4s ease both; }
 .acasa-zi i.rezervat { border: 1.5px solid var(--accent-purple); }
-.acasa-saptamana-jos { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 8px 0; border: none; background: none; color: var(--m-muted); font-family: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+.acasa-saptamana-jos { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 5px; padding: 10px 10px 7px; border: none; border-top: 1px solid var(--m-divider); background: none; color: var(--m-muted); font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
 .acasa-saptamana-jos.atins .acasa-obiectiv b { color: #15803d; }
+/* „Ținta săptămânii”: ultimele săptămâni ca bare, linia punctată = ținta */
+.obiectiv-sapt-istoric { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; padding: 12px 10px 10px; border-radius: 18px; background: var(--m-btn); border: 1px solid var(--m-border); }
+.obiectiv-sapt-bare { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; height: 110px; }
+.obiectiv-sapt-bare::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(15px + (110px - 29px) * var(--tinta)); border-top: 1.5px dashed rgba(var(--accent-rgb), 0.5); pointer-events: none; }
+.obiectiv-sapt-bare button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; padding: 0; border: none; background: none; color: var(--m-muted); font-family: inherit; cursor: pointer; }
+.obiectiv-sapt-bare b { font-size: 0.7rem; font-weight: 800; line-height: 1; color: var(--m-text); }
+.obiectiv-sapt-bare i { width: 70%; max-width: 26px; border-radius: 6px 6px 3px 3px; background: rgba(var(--accent-rgb), 0.28); }
+.obiectiv-sapt-bare .atins i { background: var(--accent-purple); }
+.obiectiv-sapt-bare span { font-size: 0.6rem; font-weight: 700; white-space: nowrap; height: 12px; }
+.obiectiv-sapt-bare .aleasa span { color: var(--m-accent-text); }
+.obiectiv-sapt-istoric small { font-size: 0.78rem; font-weight: 700; color: var(--m-muted); text-align: center; }
 /* Obiectivul săptămânii: textul și o bară subțire; seria în dreapta */
-.acasa-obiectiv { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; text-align: left; }
+.acasa-obiectiv { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; text-align: left; }
 .acasa-obiectiv b { color: var(--m-text); }
-.acasa-obiectiv i { height: 4px; border-radius: 9px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
+.acasa-obiectiv i { height: 6px; border-radius: 9px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
 .acasa-obiectiv u { display: block; height: 100%; border-radius: inherit; background: var(--accent-purple); transform-origin: left; animation: baraUmple 0.8s 0.2s ease-out both; }
 .acasa-saptamana-jos.atins .acasa-obiectiv u { background: #15803d; }
 .acasa-serie { flex-shrink: 0; font-weight: 800; color: var(--m-text); }
@@ -15514,10 +15520,16 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .programare-rand.principal b { font-size: 1.1rem; }
 .programare-urmatoare { border: 1.5px solid rgba(var(--accent-rgb), 0.35); }
 .programare-nota { margin-top: 3px; font-size: 0.72rem; line-height: 1.35; color: var(--m-muted); }
-.programare-butoane { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.programare-butoane { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.programare-rand .programare-calendar { display: flex; align-items: center; justify-content: center; width: 38px; height: 36px; padding: 0; margin-left: auto; }
+.programare-calendar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .programare-ora { flex: 1; font-size: 1.05rem; color: var(--m-text); }
 .programare-rezerva { padding: 9px 16px; border-radius: 12px; font-weight: 800; white-space: nowrap; }
 .programare-gol { padding: 14px 16px; font-size: 0.85rem; color: var(--m-muted); }
+.programare-gol p { margin: 0; }
+.programare-tinta { margin: -4px 4px 14px; font-size: 0.78rem; line-height: 1.4; color: var(--m-muted); }
+.orar-cifra b small { font-size: 0.6em; font-weight: 700; letter-spacing: 0; }
+.programare-salt { display: block; margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-weight: 800; text-align: left; color: var(--m-accent-text); cursor: pointer; }
 .programare-subsol { margin-top: 14px; font-size: 0.72rem; line-height: 1.4; text-align: center; color: var(--m-muted); }
 /* Progres (client): cifrele duc la Istoric */
 .progres-cifre { cursor: pointer; }
@@ -15906,8 +15918,35 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .plan-alim-tinte-rez b { color: var(--m-text); font-weight: 700; white-space: nowrap; }
 .plan-alim-jurnal { align-self: flex-start; padding: 4px 0 0; }
 /* Obiceiurile: ecranul clientului (7 zile ca pastile) și rândurile din fișa antrenorului */
-.obicei-card { display: flex; flex-direction: column; gap: 6px; }
-.obicei-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.obicei-rand { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--m-divider); }
+.obicei-rand-sus, .obicei-rand-format { flex-direction: row; display: flex; align-items: center; gap: 12px; }
+.obicei-ic { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); }
+.obicei-ic svg { width: 20px; height: 20px; fill: none; stroke: var(--m-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.obicei-ic-mare { width: 52px; height: 52px; }
+.obicei-ic-mare svg { width: 26px; height: 26px; }
+.obicei-rand-nume { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.obicei-rand-nume b { font-size: 0.95rem; color: var(--m-text); }
+.obicei-rand-nume small { font-size: 0.74rem; color: var(--m-muted); }
+.obicei-rand-btn { flex: 1; min-width: 0; display: flex; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.obicei-rand-cifra { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px; color: var(--m-text); white-space: nowrap; }
+.obicei-rand-cifra small { font-size: 0.7rem; font-weight: 600; letter-spacing: 0; color: var(--m-muted); }
+.obicei-rand-cifra.reusita { color: #15803d; }
+[data-theme="dark"] .obicei-rand-cifra.reusita { color: #4ade80; }
+.obicei-zi.azi { border-color: var(--accent-purple); }
+.obicei-sapt { display: flex; align-items: center; justify-content: space-between; }
+.obicei-sapt-btn { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--m-border); background: var(--m-btn); box-shadow: var(--m-float-sm); color: var(--m-text); cursor: pointer; }
+.obicei-sapt-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.obicei-sapt-btn:disabled { opacity: 0.35; cursor: default; }
+.obicei-gol { padding: 18px 16px; text-align: center; }
+.obicei-nota { margin: 8px 6px 14px; font-size: 0.76rem; color: var(--m-muted); }
+.obicei-format { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 16px; margin-bottom: 14px; text-align: center; }
+.obicei-format b { font-size: 1rem; color: var(--m-text); }
+.obicei-format p { margin: 0; font-size: 0.82rem; color: var(--m-muted); }
+.obicei-format .programare-butoane { width: 100%; }
+.obicei-format .programare-butoane .btn { flex: 1; }
+.obicei-rand-format .obicei-ic svg { stroke: #15803d; }
+.obicei-fisa-ic { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; fill: none; stroke: #15803d; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.obiceiuri-toate.are-noutate .acasa-obicei-cerc::after { content: ""; position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: #15803d; border: 2px solid var(--m-card); }
 .obicei-zile { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
 .obicei-zi { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: 1px solid var(--m-border); border-radius: 12px; background: var(--m-btn); box-shadow: var(--m-float-sm); color: var(--m-text); font: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
 .obicei-zi small { font-size: 0.65rem; font-weight: 600; color: var(--m-muted); }
@@ -16659,7 +16698,7 @@ button.orar-cifra:disabled {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px -14px rgba(0, 0, 0, 0.6);
 }
 
-[data-theme="dark"] .orar-cifra-verde b {
+[data-theme="dark"] :is(.orar-cifra-verde b, .zile-clienta .zi-locuri.a-mea) {
   color: #4ade80;
 }
 
@@ -17871,14 +17910,14 @@ body.stil-nou #mainAppHeader #headerIconOrarBtn {
 .orar-cifra,
 #tabOrar .extra-hour-card,
 :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari),
-#tabOrar .calendar-expandable-card,
+:is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card,
 #tabOrar .btn-save-check,
 #tabOrar .btn-clear,
 :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour,
 #tabOrar .slot-num-btn,
 #tabOrar .btn-bifeaza-ora,
 #tabOrar #btnAddOraCustomAction,
-:is(#tabOrar, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn,
+:is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn,
 :is(body.stil-nou #mainAppHeader, .stil-nou-antet) .header-icon-bubble-btn {
   position: relative;
   isolation: isolate;
@@ -17894,14 +17933,14 @@ body.stil-nou #mainAppHeader #headerIconOrarBtn {
 #tabOrar .day-selector::before,
 #tabOrar .extra-hour-card::before,
 :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari):not([open])::before, /* deschis: cardurile din el au lumina lor; a lui s-ar întinde pe tot istoricul */
-#tabOrar .calendar-expandable-card.is-expanded::before,
+:is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card.is-expanded::before,
 #tabOrar .btn-save-check::before,
 #tabOrar .btn-clear::before,
 :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour::before,
 #tabOrar .slot-num-btn::before,
 #tabOrar .btn-bifeaza-ora::before,
 #tabOrar #btnAddOraCustomAction::before,
-:is(#tabOrar, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn::before,
+:is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn::before,
 .final-orb::before,
 :is(body.stil-nou #mainAppHeader, .stil-nou-antet) .header-icon-bubble-btn::before,
 :is(body.stil-nou #bottomNav, #clientaNav)::before {
@@ -17937,7 +17976,7 @@ body.stil-nou #pageTitle {
 }
 
 /* Selectorul de săptămână ca în machetă: ‹  9 – 13 noiembrie / Săptămâna curentă  Azi  › */
-#tabOrar .calendar-expandable-card.is-expanded {
+:is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card.is-expanded {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto 44px;
   grid-template-areas: "inapoi interval azi inainte";
@@ -17954,22 +17993,22 @@ body.stil-nou #pageTitle {
   -webkit-backdrop-filter: blur(24px) saturate(185%);
 }
 
-#tabOrar .calendar-expandable-card .calendar-drawer-content,
-#tabOrar .calendar-expandable-card .drawer-nav-actions {
+:is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card .calendar-drawer-content,
+:is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card .drawer-nav-actions {
   display: contents;
 }
 
-#tabOrar .calendar-expandable-card .calendar-header-info {
+:is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card .calendar-header-info {
   grid-area: interval;
   padding: 0;
 }
 
-#tabOrar .calendar-title-text {
+:is(#tabOrar, #cardSaptamanaAcasa) .calendar-title-text {
   font-size: 1rem;
   color: var(--m-text);
 }
 
-#tabOrar #subLabelStareSaptamana {
+:is(#tabOrar #subLabelStareSaptamana, .acasa-sapt-stare) {
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--m-accent-text);
@@ -17977,20 +18016,23 @@ body.stil-nou #pageTitle {
   padding: 0;
 }
 
-#tabOrar #btnPastWeek {
+#tabOrar #btnPastWeek,
+.acasa-sapt-inapoi {
   grid-area: inapoi;
 }
 
-#tabOrar #btnNextWeek {
+#tabOrar #btnNextWeek,
+.acasa-sapt-inainte {
   grid-area: inainte;
 }
 
-#tabOrar #btnRevinoAzi {
+#tabOrar #btnRevinoAzi,
+.acasa-sapt-azi {
   grid-area: azi;
 }
 
-:is(#tabOrar, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn,
-[data-theme="light"] :is(#tabOrar, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn {
+:is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn,
+[data-theme="light"] :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn {
   flex: none;
   width: 44px;
   height: 44px;
@@ -18002,7 +18044,7 @@ body.stil-nou #pageTitle {
   box-shadow: var(--m-float-sm);
 }
 
-:is(#tabOrar, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn svg {
+:is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn svg {
   width: 18px;
   height: 18px;
 }
@@ -18016,8 +18058,8 @@ body.stil-nou #pageTitle {
   stroke-linejoin: round;
 }
 
-#tabOrar .drawer-btn-today,
-[data-theme="light"] #tabOrar .drawer-btn-today {
+:is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today,
+[data-theme="light"] :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today {
   font-size: 0.82rem;
 }
 
@@ -18262,23 +18304,23 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 }
 
 /* Starea săptămânii sub interval: text colorat, fără fundal */
-#tabOrar #subLabelStareSaptamana.stare-trecuta {
+:is(#tabOrar #subLabelStareSaptamana, .acasa-sapt-stare).stare-trecuta {
   color: #b45309;
 }
 
-#tabOrar #subLabelStareSaptamana.stare-viitoare {
+:is(#tabOrar #subLabelStareSaptamana, .acasa-sapt-stare).stare-viitoare {
   color: #15803d;
 }
 
-[data-theme="dark"] #tabOrar #subLabelStareSaptamana.stare-trecuta {
+[data-theme="dark"] :is(#tabOrar #subLabelStareSaptamana, .acasa-sapt-stare).stare-trecuta {
   color: #fcd38d;
 }
 
-[data-theme="dark"] #tabOrar #subLabelStareSaptamana.stare-viitoare {
+[data-theme="dark"] :is(#tabOrar #subLabelStareSaptamana, .acasa-sapt-stare).stare-viitoare {
   color: #4ade80;
 }
 
-#tabOrar .calendar-title-container {
+:is(#tabOrar, #cardSaptamanaAcasa) .calendar-title-container {
   gap: 2px;
 }
 
@@ -18342,14 +18384,14 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 }
 
 /* Butonul „Azi” din selectorul de săptămână: sticlă albastră plutitoare */
-#tabOrar .drawer-btn-today,
-[data-theme="light"] #tabOrar .drawer-btn-today {
+:is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today,
+[data-theme="light"] :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today {
   border-radius: 14px;
   position: relative;
   isolation: isolate;
 }
 
-#tabOrar .drawer-btn-today::before {
+:is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -18360,7 +18402,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
   mix-blend-mode: soft-light;
 }
 
-#tabOrar .drawer-btn-today:active {
+:is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today:active {
   transform: scale(0.94);
 }
 
@@ -18410,8 +18452,8 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 }
 
 /* „Azi” și „Anulează”: aceeași bulă de mercur ca ziua aleasă și tab-ul activ */
-#tabOrar .drawer-btn-today,
-[data-theme="light"] #tabOrar .drawer-btn-today {
+:is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today,
+[data-theme="light"] :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today {
   height: 38px;
   padding: 0 16px;
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
@@ -18424,7 +18466,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
   -webkit-backdrop-filter: blur(12px);
 }
 
-[data-theme="dark"] #tabOrar .drawer-btn-today {
+[data-theme="dark"] :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today {
   color: var(--accent-purple-light);
   background: rgba(var(--accent-rgb), 0.24);
   border-color: rgba(var(--accent-pale-rgb), 0.35);
@@ -18530,7 +18572,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 
 /* Confirmă: bula de mercur */
 #modalBtnConfirm,
-#clientaScreen :is(.acasa-incepe, #btnOnboardParola, .card-push .btn, .nota-antrenor-raspuns:not(.nota-antrenor-whatsapp), .reinnoire-btn:not(.reinnoire-whatsapp), .programare-rezerva, .client-sticla .nutritie-adauga-btn) {
+#clientaScreen :is(.acasa-incepe, #btnOnboardParola, .card-push .btn, .nota-antrenor-raspuns:not(.nota-antrenor-whatsapp), .reinnoire-btn:not(.reinnoire-whatsapp), .programare-rezerva, .client-sticla .nutritie-adauga-btn, .obicei-format .btn:not(.btn-clear)) {
   color: var(--primary-dark);
   background: rgba(var(--accent-rgb), 0.26);
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
@@ -18563,7 +18605,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 }
 
 [data-theme="dark"] #modalBtnConfirm,
-[data-theme="dark"] #clientaScreen :is(.acasa-incepe, #btnOnboardParola, .card-push .btn, .nota-antrenor-raspuns:not(.nota-antrenor-whatsapp), .reinnoire-btn:not(.reinnoire-whatsapp), .programare-rezerva, .client-sticla .nutritie-adauga-btn) {
+[data-theme="dark"] #clientaScreen :is(.acasa-incepe, #btnOnboardParola, .card-push .btn, .nota-antrenor-raspuns:not(.nota-antrenor-whatsapp), .reinnoire-btn:not(.reinnoire-whatsapp), .programare-rezerva, .client-sticla .nutritie-adauga-btn, .obicei-format .btn:not(.btn-clear)) {
   color: var(--accent-purple-light);
   background: rgba(var(--accent-rgb), 0.24);
   border-color: rgba(var(--accent-pale-rgb), 0.35);
@@ -18700,7 +18742,7 @@ body.stil-nou,
 }
 
 /* Tema deschisă: lumina din stânga-sus vizibilă (pe alb, „soft-light” nu se vede) */
-html:not([data-theme="dark"]) :is( #tabOrar .hour-block, .orar-cifra, #tabOrar .extra-hour-card, :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari), #tabOrar .calendar-expandable-card.is-expanded, #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn, #tabOrar .btn-bifeaza-ora, #tabOrar #btnAddOraCustomAction, :is(#tabOrar, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn, #tabOrar .drawer-btn-today, #tabOrar .btn-sterge-ora, #tabOrar .btn-adauga-loc, .final-orb, :is(body.stil-nou #mainAppHeader, .stil-nou-antet) .header-icon-bubble-btn, body.stil-nou #bottomNav, #clientaNav, .custom-modal-card )::before {
+html:not([data-theme="dark"]) :is( #tabOrar .hour-block, .orar-cifra, #tabOrar .extra-hour-card, :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari), :is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card.is-expanded, #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn, #tabOrar .btn-bifeaza-ora, #tabOrar #btnAddOraCustomAction, :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn, :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today, #tabOrar .btn-sterge-ora, #tabOrar .btn-adauga-loc, .final-orb, :is(body.stil-nou #mainAppHeader, .stil-nou-antet) .header-icon-bubble-btn, body.stil-nou #bottomNav, #clientaNav, .custom-modal-card )::before {
   mix-blend-mode: normal;
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.12) 30%, rgba(255, 255, 255, 0) 48%);
 }
@@ -18711,7 +18753,7 @@ html:not([data-theme="dark"]) :is(#customToast, .mesaje-notif-toast)::after {
 }
 
 /* Butoanele de sticlă pe tema deschisă: margine luminoasă și umbră moale, ca reflexia de pe tema întunecată */
-html:not([data-theme="dark"]) body.pe-orar :is( #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn:not(.slot-deschis), :is(#tabOrar, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn, #tabOrar .btn-adauga-loc, #mainAppHeader .header-icon-bubble-btn ) {
+html:not([data-theme="dark"]) body.pe-orar :is( #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn:not(.slot-deschis), :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn, #tabOrar .btn-adauga-loc, #mainAppHeader .header-icon-bubble-btn ) {
   border-color: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
@@ -18725,6 +18767,7 @@ html:not([data-theme="dark"]) body.pe-orar :is(#tabOrar, #detailsIstoricIncasari
 
 /* Conținutul cardurilor stă deasupra luminii de sticlă, ca textul (ora, cifrele) să nu pară șters */
 #tabOrar :is(.hour-block, .extra-hour-card, #detailsIstoricOrar, .calendar-expandable-card) > *,
+#cardSaptamanaAcasa .calendar-expandable-card > *,
 :is(#detailsIstoricIncasari, .prog-hold) > *,
 .orar-cifra > * {
   position: relative;
@@ -18763,6 +18806,7 @@ html:not([data-theme="dark"]) body.pe-orar #tabOrar .hour-block-blocked .btn-loc
 /* ===================== Fluiditate: mai puțină muncă la scroll ===================== */
 /* Cardurile stau peste un fundal care nu se mișcă: estomparea din spatele lor nu se vede, dar costă la fiecare cadru.
    Rămâne doar pe ce plutește peste conținut (antet, bara de zile, bara de jos, ferestre). */
+#cardSaptamanaAcasa :is(.calendar-expandable-card, .drawer-nav-btn, .drawer-btn-today),
 #tabOrar :is(.hour-block, .extra-hour-card, #detailsIstoricOrar, .calendar-expandable-card, .btn-save-check, .btn-clear, .btn-lock-hour, .slot-num-btn, .btn-sterge-ora, .drawer-nav-btn, .drawer-btn-today),
 .orar-cifra,
 html:not([data-theme="dark"]) body.pe-orar #tabOrar :is(.btn-save-check, .btn-clear, .btn-lock-hour, .slot-num-btn, .drawer-nav-btn, .btn-sterge-ora),
@@ -19289,14 +19333,14 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 /* Lumina de sticlă pe tema întunecată: aceeași intensitate, fără amestec de culori */
-[data-theme="dark"] :is(#tabOrar .hour-block, .orar-cifra, #tabOrar .extra-hour-card, :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari), #tabOrar .calendar-expandable-card, #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn, #tabOrar .btn-bifeaza-ora, #tabOrar #btnAddOraCustomAction, :is(#tabOrar, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn, #tabOrar .drawer-btn-today, #tabOrar .btn-sterge-ora, #tabOrar .btn-adauga-loc, #tabOrar .orar-cauta-btn, #mainAppHeader .header-icon-bubble-btn, #bottomNav, #clientaNav, .custom-modal-card, .final-orb)::before {
+[data-theme="dark"] :is(#tabOrar .hour-block, .orar-cifra, #tabOrar .extra-hour-card, :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari), :is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card, #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn, #tabOrar .btn-bifeaza-ora, #tabOrar #btnAddOraCustomAction, :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus) .drawer-nav-btn, :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today, #tabOrar .btn-sterge-ora, #tabOrar .btn-adauga-loc, #tabOrar .orar-cauta-btn, #mainAppHeader .header-icon-bubble-btn, #bottomNav, #clientaNav, .custom-modal-card, .final-orb)::before {
   mix-blend-mode: normal;
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 42%);
 }
 
 [data-theme="dark"] .final-orb::before,
 [data-theme="dark"] #tabOrar #btnAddOraCustomAction::before,
-[data-theme="dark"] #tabOrar .drawer-btn-today::before {
+[data-theme="dark"] :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today::before {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 32%);
 }
 
