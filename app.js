@@ -5090,7 +5090,7 @@ function htmlExercitiiZiClienta(p, s, nrSaptamana) {
       ${cuCum ? `<div class="plan-ex-cum">${htmlHartaMuschi(ex.muschi, sex)}${ex.muschi ? `<div class="plan-ex-muschi">${escAttr(ex.muschi)}</div>` : ''}${ex.indicatii ? `<div>${escAttr(ex.indicatii)}</div>` : ''}</div>` : ''}
       ${cuNota ? `<div class="plan-ex-nota"><textarea class="plan-ex-textarea" maxlength="300" placeholder="${tr('Ex: am simțit genunchiul, am scăzut greutatea', 'E.g. knee felt off, lowered the weight')}" oninput="peModificareProgresClienta(${s}, ${e}, 'nota_client', this.value)" onchange="trimiteNotaInConversatie(${s}, ${e}, this.value)">${escAttr(ex.nota_client)}</textarea></div>` : ''}
       ${gata || sarit ? '' : htmlNotaDataTrecuta(notaDataTrecuta(p, ex.exercitiu))}
-      ${sarit ? '' : htmlSeriiClienta(ex, s, e, p.id, cuScoate ? `<button type="button" class="serie-sari" onclick="scoateExZi(${s}, ${e})">${exDeSters(p, ex) ? tr('Șterge', 'Delete') : tr('Sari peste', 'Skip')}</button>` : '')}
+      ${sarit ? '' : htmlSeriiClienta(ex, s, e, p.id, cuScoate ? `<button type="button" class="serie-sari" onclick="scoateExZi(${s}, ${e})">${exDeSters(p, s, ex) ? tr('Șterge', 'Delete') : tr('Sari peste', 'Skip')}</button>` : '')}
       ${notareAntrenor && ex.nota_client ? `<div class="plan-nota-client"><b>${tr('Clientul', 'Client')}:</b> ${escAttr(ex.nota_client)}</div>` : ''}
     </div>`;
   });
@@ -5121,8 +5121,8 @@ function htmlAntetZi(p, s, sex) {
   return `<div class="lista-sticla zi-antet">
     <div class="zi-antet-sus">
       <div class="zi-cerc" style="--p:${serii.length ? Math.round(bifate / serii.length * 360) : 0}deg"><b>${bifate}/${serii.length}</b><span>${tr('serii', 'sets')}</span></div>
-      <div class="zi-antet-info">${start && !incheiat ? `<b id="notareDurata" data-start="${start}">${textDurataNotare(start)}</b><span>${tr(`din ~${durataZiMin(ses)} · ${exZi.length} exerciții`, `of ~${durataZiMin(ses)} · ${exZi.length} exercises`)}</span>`
-        : `<b>~${durataZiMin(ses)} min</b><span>${exZi.length} ${tr('exerciții', 'exercises')}</span>`}<small id="clientaStareSalvare"></small></div>
+      <div class="zi-antet-info">${start && !incheiat ? `<b id="notareDurata" data-start="${start}">${textDurataNotare(start)}</b><span>${tr(`din ~${durataZiMin(ses)} · ${exZi.length} ${exZi.length === 1 ? 'exercițiu' : 'exerciții'}`, `of ~${durataZiMin(ses)} · ${exZi.length} ${exZi.length === 1 ? 'exercise' : 'exercises'}`)}</span>`
+        : `<b>~${durataZiMin(ses)} min</b><span>${exZi.length} ${exZi.length === 1 ? tr('exercițiu', 'exercise') : tr('exerciții', 'exercises')}</span>`}<small id="clientaStareSalvare"></small></div>
       ${htmlHartaMuschi(exZi.map(x => x.muschi).filter(Boolean).join(', '), sex, true)}
     </div>
     ${pornit ? '' : `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala zi-incepe" onclick="incepeAntrenamentul(${s})">${tr('Începe antrenamentul', 'Start workout')}</button>`}
@@ -16252,6 +16252,15 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+// Planul curent al clientului urmează calendarul, ca la notarea antrenorului (saptamanaPlanVeche): o zi începută sau încheiată
+// înainte de lunea asta pornește singură săptămâna nouă la încărcare. Cu bife netrimise sau fără internet rămâne cum e
+async function saptamanaCalendarClienta(planuri) {
+  const p = planuri[0];
+  if (!p || progresNetrimis()[p.id] || !saptamanaPlanVeche(p.continut_json || {})) return planuri;
+  const { data, error } = await supabaseClient.rpc('incepe_saptamana_noua', { p_id: p.id });
+  return error || !data ? planuri : [Object.assign({}, p, { continut_json: data })].concat(planuri.slice(1));
+}
+
 // Abonamentul și planurile clientului, recitite fără repornirea aplicației (plan nou, notă, reînnoire)
 async function reincarcaDateClienta() {
   if (rolUtilizator !== 'clienta' || !dateClienta.fisa || !supabaseClient || !utilizatorCurent) return;
@@ -16263,7 +16272,7 @@ async function reincarcaDateClienta() {
   const c = resFisa.data && resFisa.data[0];
   if (resFisa.error || resPlanuri.error || !c) return;
   dateClienta.fisa = c;
-  dateClienta.planuri = pastreazaPlanuriNetrimise(resPlanuri.data || []);
+  dateClienta.planuri = await saptamanaCalendarClienta(pastreazaPlanuriNetrimise(resPlanuri.data || []));
   // Doar Acasă se redesenează, și nu cât e deschis un plan: progresul bifat acolo nu se pierde
   if (clientaTabCurent === 'acasa' && !dateClienta.planCurent && !antrPers.ecran) randeazaHomeClienta();
   salveazaCacheClienta();
@@ -17679,7 +17688,7 @@ async function afiseazaEcranClienta() {
     salveazaCacheClienta();
   });
   const eraAfisat = !!salvat;
-  const planuriNoi = pastreazaPlanuriNetrimise(resPlanuri.data || []);
+  const planuriNoi = await saptamanaCalendarClienta(pastreazaPlanuriNetrimise(resPlanuri.data || []));
   const schimbat = !salvat || JSON.stringify([salvat.fisa, salvat.planuri]) !== JSON.stringify([c, planuriNoi]);
   dateClienta.fisa = c;
   dateClienta.planuri = planuriNoi;
@@ -17818,6 +17827,15 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 287, data: '2026-12-14',
+    client: [
+      ['Planul pornește singur săptămâna nouă în fiecare luni. Bifele se golesc, iar ce ai făcut apare la „Înainte”.', 'Your plan starts the new week on its own every Monday. Checkmarks are cleared and what you did shows under “Previous”.']
+    ],
+    antrenor: [
+      ['„Notează antrenamentul” caută ziua potrivită tipului din Orar în toate planurile clientului.', '“Log the workout” finds the day matching the Schedule type in all of the client’s plans.'],
+      ['Dacă tipul ales nu e în niciun plan, se adaugă o zi nouă cu numele lui, pe care o completezi la sală. Data viitoare o găsești pregătită.', 'If the chosen type is in no plan, a new day with its name is added for you to fill in at the gym. Next time it is ready.'],
+      ['Săptămâna planului urmează calendarul: zilele de săptămâna trecută se deschid goale, iar ce s-a făcut apare la „Înainte”.', 'The plan week follows the calendar: days from last week open empty, and what was done shows under “Previous”.']
+    ] },
   { v: 286, data: '2026-12-14',
     client: [
       ['Programări: vezi „Prima oră liberă”, poți muta o programare cu „Mută aici” și o poți pune în calendarul telefonului.', 'Bookings: see the “First open spot”, move a booking with “Move here” and add it to your phone calendar.'],
@@ -19754,20 +19772,28 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
       ? buton('btnFisaDoarClient', '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>', tr('Doar acest client', 'Only this client'))
       : buton('btnAdaugaAntrenament', ICON_ANTRENAMENT, tr('Adaugă antrenament', 'Add workout'));
 
-  // Planul curent: rândul care deschide notarea zilei potrivite (tipul din slotul Orarului, altfel următoarea zi nefăcută)
-  const planCurentC = actiuni.includes('btnAdaugaAntrenament') ? planuriClient(c)[0] : null;
-  const planNotare = planCurentC?.continut_json?.sesiuni?.length ? planCurentC : null;
+  // Rândul care deschide notarea: ziua potrivită tipului din slotul Orarului, căutată în toate planurile clientului (la egalitate,
+  // planul curent), altfel următoarea zi nefăcută din planul curent. Tipul care nu e în niciun plan devine o zi nouă (adaugaZiNotare)
   const antEl = dinSlot ? document.getElementById(`ant_${normalizeazaOraUi(ora).replace(':', '')}_${slotIdx}`) : null;
-  const tipSlot = antEl ? (antEl.dataset.valoare ?? antEl.value) : '';
-  // Săptămâna gata: „Notează” pornește singur săptămâna nouă, deci ziua se alege ca într-o săptămână goală
-  const saptGata = !!planNotare && saptamanaPlanGata(planNotare.continut_json);
-  const ziNotare = planNotare ? ziDeNotat(planNotare, tipSlot, saptGata) : -1;
-  const sesNotare = planNotare && planNotare.continut_json.sesiuni[ziNotare];
+  const tipSlot = (v => v && v !== '-' ? v : '')(antEl ? (antEl.dataset.valoare ?? antEl.value) : '');
+  const planuriC = actiuni.includes('btnAdaugaAntrenament') ? planuriClient(c).filter(p => p.continut_json?.sesiuni?.length) : [];
+  const potrivit = planuriC.reduce((cel, p) => {
+    const m = potrivireZiTip(p, tipSlot, saptamanaNouaDeNotat(p.continut_json));
+    return m.i >= 0 && m.v > (cel?.v || 0) ? { p, v: m.v } : cel;
+  }, null);
+  const planNotare = potrivit?.p || planuriC[0] || null;
+  const ziNoua = !!tipSlot && !!planNotare && !potrivit;
+  // Săptămâna gata sau din altă săptămână din calendar: „Notează” pornește singur săptămâna nouă, deci ziua se alege ca într-o săptămână goală
+  const saptGata = !!planNotare && saptamanaNouaDeNotat(planNotare.continut_json);
+  const ziNotare = planNotare ? (ziNoua ? planNotare.continut_json.sesiuni.length : ziDeNotat(planNotare, tipSlot, saptGata)) : -1;
+  const sesNotare = planNotare && !ziNoua && planNotare.continut_json.sesiuni[ziNotare];
   // Fără plan: rândul rămâne, cu un antrenament gol (incepeAntrenamentLiber)
-  const faraPlan = !planNotare && actiuni.includes('btnAdaugaAntrenament');
-  const randNotare = sesNotare || faraPlan ? `<button type="button" class="plan-fisa-nou fisa-scurta-notare" id="btnNoteazaAntrenament">
+  const faraPlan = !planuriC.length && actiuni.includes('btnAdaugaAntrenament');
+  const numeTip = traduceValoare(tipSlot);
+  const randNotare = sesNotare || ziNoua || faraPlan ? `<button type="button" class="plan-fisa-nou fisa-scurta-notare" id="btnNoteazaAntrenament">
       <span class="drawer-nav-icon plan-fisa-nou-icon" aria-hidden="true">${ICON_ANTRENAMENT}</span>
-      <span class="plan-fisa-nou-text"><b>${tr('Notează antrenamentul', 'Log the workout')}</b><small>${escAttr(faraPlan ? tr('Fără plan · începi cu un antrenament gol', 'No plan · start with an empty workout') : [saptGata && tr('Săptămână nouă', 'New week'), tr(`Ziua ${ziNotare + 1}`, `Day ${ziNotare + 1}`),
+      <span class="plan-fisa-nou-text"><b>${tr('Notează antrenamentul', 'Log the workout')}</b><small>${escAttr(faraPlan ? (tipSlot ? tr(`Fără plan · ${numeTip}, antrenament gol`, `No plan · ${numeTip}, empty workout`) : tr('Fără plan · începi cu un antrenament gol', 'No plan · start with an empty workout'))
+        : ziNoua ? tr(`${numeTip} · zi nouă în plan`, `${numeTip} · new day in the plan`) : [saptGata && tr('Săptămână nouă', 'New week'), tr(`Ziua ${ziNotare + 1}`, `Day ${ziNotare + 1}`),
         (n => tr(`${n} ${n === 1 ? 'exercițiu' : 'exerciții'}`, `${n} ${n === 1 ? 'exercise' : 'exercises'}`))((sesNotare.exercitii || []).filter(x => (x.exercitiu || '').trim()).length),
         faraPrefixZi(sesNotare.titlu)].filter(Boolean).join(' · '))}</small></span>
     </button>` : '';
@@ -19798,7 +19824,8 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
   };
   if (randNotare) foaie.querySelector('#btnNoteazaAntrenament').onclick = async () => {
     inchideFisaScurta();
-    if (faraPlan) return incepeAntrenamentLiber(c, dinSlot ? { zi, ora, slotIdx } : null);
+    if (faraPlan) return incepeAntrenamentLiber(c, dinSlot ? { zi, ora, slotIdx } : null, tipSlot);
+    if (ziNoua) return adaugaZiNotare(planNotare.id, tipSlot, dinSlot ? { zi, ora, slotIdx } : null);
     if (saptGata) await pornesteSaptamanaNouaNotare(planNotare.id);
     deschideNotareAntrenament(planNotare.id, ziNotare, dinSlot ? { zi, ora, slotIdx } : null);
   };
@@ -22247,7 +22274,7 @@ function randeazaPlanFisa(client) {
   const zile = sesiuni.map((ses, i) => {
     const a = tipZi(ses);
     const nume = a ? htmlTipOrar(a) : escAttr(faraPrefixZi(ses.titlu) || ses.titlu || tr(`Ziua ${i + 1}`, `Day ${i + 1}`));
-    return `<button type="button" class="plan-fisa-zi${ziFacuta(ses) ? ' gata' : i === urmatoarea ? ' urmeaza' : ''}" onclick="event.stopPropagation(); deschideNotareAntrenament('${escAttr(p.id)}', ${i})">${nume}${ziFacuta(ses) ? ' ✓' : ''}</button>`;
+    return `<button type="button" class="plan-fisa-zi${ziFacuta(ses) ? ' gata' : i === urmatoarea ? ' urmeaza' : ''}" onclick="event.stopPropagation(); deschideNotareDinFisa('${escAttr(p.id)}', ${i})">${nume}${ziFacuta(ses) ? ' ✓' : ''}</button>`;
   }).join('');
   const note = sesiuni.flatMap(ses => [ses.nota_client, ...(ses.exercitii || []).map(x => x.nota_client)]).filter(n => (n || '').trim()).length;
   const curent = `<div class="lista-sticla plan-fisa-curent" role="button" tabindex="0" onclick="deschidePlanDinFisa('${escAttr(p.id)}')">
@@ -22389,6 +22416,13 @@ async function inchideNotareAntrenament() {
     try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch (e) {}
     populeazaSelectorPlanuri();
     supabaseClient.from('planuri_antrenament').delete().eq('id', p.id).then(() => {});
+  } else if (p?.continut_json?.sesiuni?.[dateClienta.ziCurenta]?.liber && !(p.continut_json.sesiuni[dateClienta.ziCurenta].exercitii || []).length) {
+    const z = dateClienta.ziCurenta, titlu = p.continut_json.sesiuni[z].titlu;
+    modificaPlanNotare(p.id, json => {
+      const ses = json.sesiuni?.[z];
+      if (!ses?.liber || (ses.exercitii || []).length || ses.titlu !== titlu) return false;
+      json.sesiuni.splice(z, 1);
+    });
   }
   notareAntrenor = null;
   dateClienta.planCurent = null;
@@ -22422,9 +22456,9 @@ async function modificaPlanNotare(idPlan, modifica) {
       : tr('Nu s-a putut salva în plan. Reîncearcă.', 'Could not save to the plan. Try again.'), 'error');
     return false;
   }
-  const p = dateClienta.planCurent;
-  if (p && String(p.id) === String(idPlan)) modifica(p.continut_json);
-  actualizeazaPlanLocalAntrenor(p && String(p.id) === String(idPlan) ? p : { id: idPlan, continut_json: json });
+  const p = notareAntrenor && dateClienta.planCurent && String(dateClienta.planCurent.id) === String(idPlan) ? dateClienta.planCurent : null;
+  if (p) modifica(p.continut_json);
+  actualizeazaPlanLocalAntrenor(p || { id: idPlan, continut_json: json });
   return true;
 }
 
@@ -22437,7 +22471,7 @@ async function adaugaExNotare(nume) {
   const ex = {
     exercitiu: (cunoscut.exercitiu || nume).trim(), seturi_repetari: cunoscut.seturi_repetari || '', pauza: cunoscut.pauza || '',
     indicatii: cunoscut.indicatii || '', muschi: cunoscut.muschi || '', tip: cunoscut.tip || 'kg',
-    greutate_kg: '', seturi_finalizate: '', status: '', doar_azi: !p.continut_json.liber
+    greutate_kg: '', seturi_finalizate: '', status: '', doar_azi: !ziLibera(p, s)
   };
   const ok = await modificaPlanNotare(p.id, json => {
     const l = json.sesiuni?.[s]?.exercitii || [];
@@ -22452,12 +22486,13 @@ async function adaugaExNotare(nume) {
 
 // „Sari peste” / „Șterge”: exercițiul adăugat azi de antrenor se șterge din plan; cel din plan rămâne în plan, dar azi apare
 // „Sărit” (săptămâna nouă îl golește, ca pe orice progres), cu „Reia” pe card
-// Se șterge (nu se sare) la antrenor: exercițiul pus „doar azi” și orice exercițiu din antrenamentul liber
-const exDeSters = (p, ex) => !!notareAntrenor && (!!ex.doar_azi || !!p.continut_json.liber);
+// Se șterge (nu se sare) la antrenor: exercițiul pus „doar azi” și orice exercițiu din antrenamentul liber sau din ziua nouă
+const ziLibera = (p, s) => !!p.continut_json.liber || !!p.continut_json.sesiuni[s]?.liber;
+const exDeSters = (p, s, ex) => !!notareAntrenor && (!!ex.doar_azi || ziLibera(p, s));
 function scoateExZi(s, e) {
   const p = dateClienta.planCurent, ex = p?.continut_json.sesiuni[s]?.exercitii?.[e];
   if (!ex) return;
-  if (!exDeSters(p, ex)) {
+  if (!exDeSters(p, s, ex)) {
     peModificareProgresClienta(s, e, 'status', 'Sărit');
     return redeseneazaZiNotare();
   }
@@ -22481,7 +22516,7 @@ function readuExZi(s, e) {
 // Tipul din Orar se potrivește întâi exact cu tipul zilei, apoi după cuvinte comune cu tipul și titlul zilei
 // („Spate + Abdomen” → ziua „Spate + Brate”), ca să nu se deschidă altă grupă (Picioare) doar pentru că numele diferă.
 // Ziua potrivită deja făcută se redeschide, la egalitate câștigă cea nefăcută
-function ziDeNotat(plan, tipSlot, golita = false) {
+function potrivireZiTip(plan, tipSlot, golita = false) {
   const sesiuni = plan.continut_json?.sesiuni || [];
   const t = cheieNume(tipSlot || '');
   const libera = ses => golita || !ziFacuta(ses);
@@ -22494,17 +22529,56 @@ function ziDeNotat(plan, tipSlot, golita = false) {
   };
   let cuTip = -1, celMaiBun = 0;
   if (t) sesiuni.forEach((ses, i) => { const v = scor(ses) * 2 + (libera(ses) ? 1 : 0); if (v > 1 && v > celMaiBun) { celMaiBun = v; cuTip = i; } });
-  return cuTip >= 0 ? cuTip : Math.max(0, sesiuni.findIndex(libera));
+  return { i: cuTip, v: celMaiBun };
+}
+function ziDeNotat(plan, tipSlot, golita = false) {
+  const { i } = potrivireZiTip(plan, tipSlot, golita);
+  return i >= 0 ? i : Math.max(0, (plan.continut_json?.sesiuni || []).findIndex(ses => golita || !ziFacuta(ses)));
+}
+
+// Săptămâna planului urmează calendarul, ca la Hevy (fiecare antrenament pornește gol, ce s-a făcut apare la „Înainte”):
+// o zi începută (data_client, prima bifă) sau încheiată înainte de lunea asta înseamnă săptămână nouă la notare
+function saptamanaPlanVeche(cj) {
+  const luni = lunaSaptamaniiCurente();
+  return (cj.sesiuni || []).some(z => {
+    const d = [z.data_client || '', z.incheiat?.la ? isoDinData(new Date(z.incheiat.la)) : ''].sort().pop();
+    return d && d < luni;
+  });
+}
+const saptamanaNouaDeNotat = cj => saptamanaPlanGata(cj) || saptamanaPlanVeche(cj);
+
+// Înainte de notare: săptămâna gata sau din altă săptămână din calendar pornește singură pe cea nouă
+async function pregatesteSaptamanaNotare(idPlan) {
+  const p = (DB.planuri || []).find(x => String(x.id) === String(idPlan));
+  if (p && saptamanaNouaDeNotat(p.continut_json)) await pornesteSaptamanaNouaNotare(idPlan);
+}
+async function deschideNotareDinFisa(idPlan, s) {
+  await pregatesteSaptamanaNotare(idPlan);
+  deschideNotareAntrenament(idPlan, s);
+}
+
+// Tipul din Orar nu e în niciun plan al clientului: o zi nouă cu numele tipului în planul curent (tip_orar fixat, ca data
+// viitoare să fie găsită), goală, cu „Adaugă exercițiu”. Exercițiile din ea rămân (ses.liber). Închisă goală, se scoate
+async function adaugaZiNotare(idPlan, tip, slot) {
+  await pregatesteSaptamanaNotare(idPlan);
+  let s = -1;
+  const ok = await modificaPlanNotare(idPlan, json => {
+    json.sesiuni = (json.sesiuni || []).concat({ titlu: tip, tip_orar: tip, liber: true, exercitii: [] });
+    s = json.sesiuni.length - 1;
+  });
+  if (!ok) return;
+  deschideNotareAntrenament(idPlan, s, slot);
+  deschideAdaugaExAntrPers();
 }
 
 // Client fără plan: „Notează antrenamentul” îi face un antrenament gol (o zi, continut_json.liber: exercițiile adăugate rămân
 // în el, nu „doar azi”) și îl deschide cu „Adaugă exercițiu”. Data viitoare e planul lui: săptămâna nouă golește bifele, exercițiile
 // rămân. Închis fără niciun exercițiu, se șterge (inchideNotareAntrenament)
-async function incepeAntrenamentLiber(c, slot) {
+async function incepeAntrenamentLiber(c, slot, tip = '') {
   const titlu = tr('Antrenament', 'Workout');
   const { data, error } = await supabaseClient.from('planuri_antrenament').insert([{
     user_id: utilizatorCurent?.id, clienta: c.nume, client_id: c.id, titlu, subtitlu: '',
-    continut_json: { liber: true, sesiuni: [{ titlu, exercitii: [] }] }, updated_at: new Date().toISOString()
+    continut_json: { liber: true, sesiuni: [tip ? { titlu: tip, tip_orar: tip, exercitii: [] } : { titlu, exercitii: [] }] }, updated_at: new Date().toISOString()
   }]).select().single();
   if (error || !data) return showToast(eroareDeRetea(error)
     ? tr('Ai nevoie de internet ca să începi un antrenament.', 'You need internet to start a workout.')
