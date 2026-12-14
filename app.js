@@ -4221,7 +4221,9 @@ function htmlZiAcasa() {
   const eAzi = ziAcasa() === aziIsoAntrPers();
   return `<div class="acasa-ziua">${htmlAntrenamentAcasa()}${htmlSedintaAcasa()}</div>`
     + htmlNutritieAcasa()
-    + (eAzi ? `<div class="card acasa-de-facut"><div class="acasa-eticheta" onclick="this.parentElement.classList.toggle('deschis')"><span>${tr('De făcut azi', 'To do today')}</span><span class="acasa-gata">${tr('Gata pe azi', 'All done today')}</span></div>${htmlCheckinAcasa()}${htmlObiceiuriAcasa()}${htmlCicluAcasa()}<span class="acasa-contor" data-din="${tr('din', 'of')}"></span></div>`
+    + (eAzi ? `<div class="card acasa-de-facut"><div class="acasa-eticheta" onclick="this.parentElement.classList.toggle('deschis')"><span>${tr('De făcut azi', 'To do today')}</span><span class="acasa-gata"><span class="acasa-gata-bifa"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span class="acasa-gata-text"><b>${tr('Ai bifat tot pe azi', 'All ticked off today')}</b><small><i class="gata-checkin">${tr('Check-in', 'Check-in')}</i><i class="gata-obiceiuri">${tr('Obiceiuri', 'Habits')}</i><i class="gata-ciclu">${tr('Ciclu', 'Cycle')}</i></small></span>
+        <svg class="acasa-gata-sageata" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></div>${htmlCheckinAcasa()}${htmlObiceiuriAcasa()}${htmlCicluAcasa()}<span class="acasa-contor" data-din="${tr('din', 'of')}"></span></div>`
       + htmlCifreAcasa() : '');
 }
 
@@ -4513,11 +4515,14 @@ function htmlCheckinAcasa() {
 
 // ---- Obiceiuri zilnice (sql/2026-11-21_obiceiuri.sql), ca „Habit Coaching” la Trainerize / Everfit ----
 // Antrenorul le dă din fișa clientului (din bibliotecă sau scrise de mână, cu zilele lor, unuia sau mai multor clienți);
-// clientul le bifează pe Acasă › De făcut azi și, pe ecranul lor, și zilele din urmă (7 zile). Cele cu tip se bifează singure.
+// clientul le bifează pe Acasă › De făcut azi și, pe ecranul lor, și zilele din urmă (7 zile). Cele cu tip se bifează singure:
+// apa, mesele și proteinele din jurnal, plimbarea și mișcarea din activitățile notate (sql/2026-12-14_obicei_miscare.sql).
 const BIBLIOTECA_OBICEIURI = [
   ['apa', 'Bea apa din țintă', 'Drink your water target'],
   ['mese', 'Notează toate mesele', 'Log all your meals'],
   ['proteine', 'Proteinele din țintă', 'Hit your protein target'],
+  ['plimbare', 'O plimbare pe zi', 'A walk a day'],
+  ['miscare', 'Mișcare în afara sălii', 'Movement outside the gym'],
   ['manual', 'Legume la fiecare masă', 'Vegetables at every meal'],
   ['manual', 'Somn 7–8 ore', 'Sleep 7–8 hours'],
   ['manual', '8.000 de pași', '8,000 steps'],
@@ -4539,15 +4544,18 @@ async function incarcaObiceiuri(clientId, zile) {
   const de = isoDinData(new Date(Date.now() - (zile - 1) * 86400000));
   const { data: lista, error } = await supabaseClient.from('obiceiuri').select('*').eq('client_id', clientId).eq('activ', true).order('created_at');
   if (error) return null;
-  const automate = lista.some(o => o.tip !== 'manual'), gol = { data: [] };
-  const [b, j, a, st, f] = await Promise.all([
+  const automate = lista.some(o => ['apa', 'mese', 'proteine'].includes(o.tip)), gol = { data: [] };
+  const cuActivitati = lista.some(o => ['plimbare', 'miscare'].includes(o.tip));
+  const [b, j, a, st, f, act] = await Promise.all([
     lista.length ? supabaseClient.from('obiceiuri_bife').select('obicei_id, data').eq('client_id', clientId).gte('data', de) : gol,
     automate ? supabaseClient.from('jurnal_alimente').select('data, masa, proteine').eq('client_id', clientId).gte('data', de) : gol,
     automate ? supabaseClient.from('apa_zilnica').select('data, pahare').eq('client_id', clientId).gte('data', de) : gol,
     automate ? supabaseClient.from('setari_nutritie').select('proteine, apa_tinta').eq('client_id', clientId).maybeSingle() : { data: null },
-    supabaseClient.from('obiceiuri').select('id, titlu, format_la').eq('client_id', clientId).not('format_la', 'is', null).order('format_la', { ascending: false })
+    supabaseClient.from('obiceiuri').select('id, titlu, format_la').eq('client_id', clientId).not('format_la', 'is', null).order('format_la', { ascending: false }),
+    cuActivitati ? supabaseClient.from('antrenamente_personale').select('data, activitate').eq('client_id', clientId).eq('fel', 'antrenament').gte('data', de) : gol
   ]);
-  return { clientId, zile, lista, bife: new Set((b.data || []).map(x => x.obicei_id + '|' + x.data)), jurnal: j.data || [], apa: a.data || [], setari: st.data || {}, formate: f.data || [] };
+  return { clientId, zile, lista, bife: new Set((b.data || []).map(x => x.obicei_id + '|' + x.data)), jurnal: j.data || [], apa: a.data || [], setari: st.data || {}, formate: f.data || [],
+    activitati: act.data || [] };
 }
 
 function ziObicei(o, iso) {
@@ -4557,6 +4565,8 @@ function ziObicei(o, iso) {
 function obiceiFacut(d, o, iso) {
   if (o.tip === 'manual') return d.bife.has(o.id + '|' + iso);
   if (o.tip === 'apa') { const r = d.apa.find(x => x.data === iso); return !!r && r.pahare >= (d.setari.apa_tinta || 8); }
+  // Plimbarea: o plimbare notată în ziua aceea. Mișcarea: orice activitate sau antrenament propriu notat
+  if (o.tip === 'plimbare' || o.tip === 'miscare') return (d.activitati || []).some(x => String(x.data).slice(0, 10) === iso && (o.tip === 'miscare' || x.activitate === 'plimbare'));
   const zi = d.jurnal.filter(x => x.data === iso);
   if (o.tip === 'mese') return ['mic_dejun', 'pranz', 'cina'].every(m => zi.some(x => x.masa === m));
   return !!d.setari.proteine && zi.reduce((t, x) => t + Number(x.proteine || 0), 0) >= d.setari.proteine * 0.9;
@@ -4602,7 +4612,14 @@ function textZileObicei(o) {
 
 function iconitaObicei(o) {
   return { apa: '<path d="M12 2.7C9 7 6 10.3 6 14a6 6 0 0 0 12 0c0-3.7-3-7-6-11.3z"/>', mese: '<path d="M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 2-3 5-3 8h3v10"/>',
-    proteine: '<path d="M6.5 6.5h11M6.5 17.5h11M3 9.5v5M21 9.5v5M6.5 4v16M17.5 4v16"/>' }[o.tip] || '<path d="m5 12 5 5L20 7"/>';
+    proteine: '<path d="M6.5 6.5h11M6.5 17.5h11M3 9.5v5M21 9.5v5M6.5 4v16M17.5 4v16"/>', plimbare: ICONITE_ACTIVITATI.plimbare, miscare: ICONITE_ACTIVITATI.alergare }[o.tip] || '<path d="m5 12 5 5L20 7"/>';
+}
+
+// De unde se bifează singur un obicei automat (fereastra de obicei, la client și la antrenor)
+function textObiceiAutomat(tip) {
+  return tip === 'plimbare' ? tr('Se bifează singur când notezi o plimbare la „Ai făcut și altceva?”.', 'Ticks itself when you log a walk under “Did something else?”.')
+    : tip === 'miscare' ? tr('Se bifează singur când notezi o activitate sau un antrenament propriu.', 'Ticks itself when you log an activity or your own workout.')
+    : tr('Se bifează singur din jurnal (apă, mese, proteine).', 'Ticks itself from the log (water, meals, protein).');
 }
 
 // ---- Clientul: Acasă › De făcut azi: obiceiurile ca cercuri care se închid ----
@@ -4623,7 +4640,9 @@ function htmlObiceiuriAcasa() {
   const azi = aziIsoAntrPers(), deAzi = d.lista.filter(o => ziObicei(o, azi));
   return `<div class="acasa-obiceiuri" id="acasaObiceiuri">${deAzi.map(o => {
     const pr = Math.min(1, progresObiceiAzi(d, o, azi)), st = statisticiObicei(d, o);
-    const onclick = o.tip === 'manual' ? `comutaBifaObicei('${o.id}', '${azi}')` : 'deschideNutritie()';
+    // De mână: bifa. Plimbarea: fereastra plimbării. Mișcarea: activitățile de pe Acasă. Celelalte: Nutriția
+    const onclick = o.tip === 'manual' ? `comutaBifaObicei('${o.id}', '${azi}')` : o.tip === 'plimbare' ? `deschideActivitateRapida('plimbare', '${azi}')`
+      : o.tip === 'miscare' ? "document.getElementById('cardAntrPersAcasa')?.scrollIntoView({ behavior: 'smooth', block: 'center' })" : 'deschideNutritie()';
     return `<button type="button" class="acasa-obicei${pr >= 1 ? ' facut' : ''}" onclick="${onclick}" aria-label="${escAttr(o.titlu)}">
       <span class="acasa-obicei-cerc">${htmlInelProgres(pr * 100, '')}${o.tip === 'manual' && pr < 1 ? '' : `<svg class="acasa-obicei-ic" viewBox="0 0 24 24">${iconitaObicei(o)}</svg>`}${st.serie > 1 ? `<em>${st.serie}</em>` : ''}</span>
       <span class="acasa-obicei-nume">${escAttr(o.titlu)}</span></button>`;
@@ -4706,7 +4725,7 @@ function randeazaObiceiuriClient() {
   html += `<div class="lista-titlu obicei-sapt">${sageata(1, 'M15 5l-7 7 7 7', k < 9)}<span>${eticheta}</span>${sageata(-1, 'M9 5l7 7-7 7', k > 0)}</div>
     <div class="lista-sticla">${randuri || `<div class="progres-gol obicei-gol">${tr('Încă niciun obicei. Adaugă unul al tău.', 'No habits yet. Add one of your own.')}</div>`}
       <button type="button" class="profil-rand plan-alim-adauga" onclick="deschideObiceiNouClient()"><span class="profil-rand-eticheta">${icActiune('adauga')}${tr('Obiceiul tău', 'Your own habit')}</span></button></div>
-    <p class="obicei-nota">${tr('O săptămână e reușită când îl faci în cel puțin 5 din 7 zile, așa că o zi ratată nu strică seria.', 'A week counts when you do it on at least 5 of 7 days, so one missed day won’t break your streak.')}${stat.some(([o]) => o.tip !== 'manual') ? tr(' Apa, mesele și proteinele se bifează singure din jurnal.', ' Water, meals and protein tick themselves from your log.') : ''}</p>`;
+    <p class="obicei-nota">${tr('O săptămână e reușită când îl faci în cel puțin 5 din 7 zile, așa că o zi ratată nu strică seria.', 'A week counts when you do it on at least 5 of 7 days, so one missed day won’t break your streak.')}${stat.some(([o]) => o.tip !== 'manual') ? tr(' Cele care „se bifează singur” urmăresc jurnalul și activitățile pe care le notezi.', ' The ones that tick themselves follow your log and the activities you note.') : ''}</p>`;
 
   // Obiceiurile formate
   if ((d.formate || []).length) html += `<div class="lista-titlu">${tr('Obiceiuri formate', 'Habits you’ve built')}</div>
@@ -4722,24 +4741,52 @@ function schimbaSaptamanaObiceiuri(pas) {
 }
 
 // Obiceiul tău: fereastra de jos (aceeași ca la antrenor), zilnic
+// Obiceiul clientului, în fereastra de jos ca activitățile: din bibliotecă sau scris de mână, cu zilele lui
+let obiceiNou = null;
 function deschideObiceiNouClient() {
-  document.getElementById('obiceiTitlu').textContent = tr('Obiceiul tău', 'Your own habit');
-  document.getElementById('obiceiContinut').innerHTML = `<div class="obiectiv-form"><input type="text" id="obiceiNouClient" class="plan-ex-input" maxlength="80" placeholder="${tr('ex. Mers pe jos 30 de minute', 'e.g. Walk 30 minutes')}">
-    <p class="obicei-nota">${tr('Îl bifezi în fiecare zi, pe Acasă.', 'You tick it every day, on Home.')}</p>
-    <button type="button" class="btn" onclick="adaugaObiceiulMeu(this)">${tr('Adaugă', 'Add')}</button></div>`;
+  obiceiNou = { titlu: '', tip: 'manual', zile: [1, 2, 3, 4, 5, 6, 7] };
+  randeazaObiceiNouClient();
   deschideFoaieCuFundal(document.getElementById('modalObiceiBackdrop'), document.getElementById('cardObicei'));
-  setTimeout(() => document.getElementById('obiceiNouClient').focus(), 250);
+}
+
+function randeazaObiceiNouClient() {
+  const e = obiceiNou;
+  const pastila = (activ, onclick, et) => `<button type="button" class="${activ ? 'active' : ''}" onclick="${onclick}">${et}</button>`;
+  document.getElementById('obiceiTitlu').textContent = tr('Obiceiul tău', 'Your own habit');
+  document.getElementById('obiceiContinut').innerHTML = `<div class="obiectiv-form">
+    <div class="lista-titlu">${tr('Alege unul', 'Pick one')}</div>
+    <div class="obiectiv-pastile obicei-biblioteca">${BIBLIOTECA_OBICEIURI.map(([tip, ro, en], k) => pastila(e.titlu === tr(ro, en), `alegeObiceiNouBiblioteca(${k})`, tr(ro, en))).join('')}</div>
+    <label class="obiectiv-camp">${tr('Sau scrie-l tu', 'Or write your own')}<input type="text" class="cautare-client-camp" maxlength="80" value="${escAttr(e.titlu)}" placeholder="${tr('ex. Culcare înainte de 23:00', 'e.g. In bed before 11 pm')}" oninput="obiceiNou.titlu = this.value; obiceiNou.tip = 'manual'; this.closest('.obiectiv-form').querySelectorAll('.obicei-biblioteca button').forEach(b => b.classList.remove('active'))"></label>
+    ${e.tip !== 'manual' ? `<p class="obicei-nota">${textObiceiAutomat(e.tip)}</p>` : ''}
+    <div class="lista-titlu">${tr('În ce zile', 'Which days')}</div>
+    <div class="obiectiv-pastile obicei-zile-noi">${ZILE_OBICEI.map(([z, ro, en]) => pastila(e.zile.includes(z), `comutaZiObiceiNou(${z})`, tr(ro, en))).join('')}</div>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="adaugaObiceiulMeu(this)"><span>${tr('Adaugă', 'Add')}</span></button></div>`;
+}
+
+function alegeObiceiNouBiblioteca(k) {
+  const [tip, ro, en] = BIBLIOTECA_OBICEIURI[k];
+  Object.assign(obiceiNou, { titlu: tr(ro, en), tip });
+  randeazaObiceiNouClient();
+}
+
+function comutaZiObiceiNou(z) {
+  const zile = obiceiNou.zile, i = zile.indexOf(z);
+  if (i >= 0) { if (zile.length > 1) zile.splice(i, 1); } else zile.push(z);
+  zile.sort((a, b) => a - b);
+  randeazaObiceiNouClient();
 }
 
 async function adaugaObiceiulMeu(btn) {
-  const titlu = (document.getElementById('obiceiNouClient').value || '').trim().slice(0, 80);
-  if (!titlu) return showToast(tr('Scrie obiceiul.', 'Write the habit.'), 'error');
+  const titlu = (obiceiNou.titlu || '').trim().slice(0, 80);
+  if (!titlu) return showToast(tr('Alege sau scrie obiceiul.', 'Pick or write the habit.'), 'error');
   btn.disabled = true;
-  const { data, error } = await supabaseClient.from('obiceiuri').insert({ user_id: dateClienta.fisa.user_id, client_id: dateClienta.fisa.id, titlu, tip: 'manual' }).select().single();
+  const { data, error } = await supabaseClient.from('obiceiuri').insert({ user_id: dateClienta.fisa.user_id, client_id: dateClienta.fisa.id, titlu, tip: obiceiNou.tip, zile: obiceiNou.zile }).select().single();
   btn.disabled = false;
   if (error || !data) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
-  dateClienta.obiceiuri.lista.push(data);
   inchideFoaieObicei();
+  // Cele care se bifează singure au nevoie de jurnal, apă sau activități, deci se reîncarcă; cele de mână intră direct
+  if (data.tip !== 'manual') return reincarcaObiceiuriClient();
+  dateClienta.obiceiuri.lista.push(data);
   randeazaObiceiuriClient();
 }
 
@@ -4824,7 +4871,7 @@ function randeazaFoaieObicei() {
       <div class="antr-pers-activitati">${BIBLIOTECA_OBICEIURI.map(([tip, ro, en], k) => pastila(e.titlu === tr(ro, en), `alegeObiceiBiblioteca(${k})`, tr(ro, en))).join('')}</div>`}
     <div class="checkin-eticheta">${tr('Obiceiul', 'The habit')}</div>
     <input type="text" class="plan-ex-input" maxlength="80" value="${escAttr(e.titlu)}" placeholder="${tr('sau scrie-l tu', 'or write your own')}" oninput="obiceiEditor.titlu = this.value; obiceiEditor.tip = 'manual'">
-    ${e.tip !== 'manual' ? `<div class="acasa-antrenament-detalii">${tr('Se bifează singur din jurnalul clientului (apă, mese, proteine).', 'Ticks itself from the client’s log (water, meals, protein).')}</div>` : ''}
+    ${e.tip !== 'manual' ? `<div class="acasa-antrenament-detalii">${textObiceiAutomat(e.tip)}</div>` : ''}
     <div class="checkin-eticheta">${tr('În ce zile', 'Which days')}</div>
     <div class="antr-pers-activitati obicei-zile-alegere">${ZILE_OBICEI.map(([z, ro, en]) => pastila(e.zile.includes(z), `comutaZiObicei(${z})`, tr(ro, en))).join('')}</div>
     ${e.id ? '' : `<label class="setare-notificare"><span><b>${tr('Și pentru alți clienți', 'For other clients too')}</b><small>${tr('Același obicei, la mai mulți deodată', 'The same habit, for several at once')}</small></span>
@@ -4893,6 +4940,20 @@ function htmlCifreAcasa() {
 // Programarea la sală în ziua aleasă, card separat de antrenament. Azi, fără ședință azi: următoarea; o zi viitoare
 // fără ședință: „Rezervă” deschide Programări pe ziua ei; o zi trecută: doar dacă ai fost. Ședința din ziua aleasă
 // (sau „Ai fost azi”) urcă deasupra antrenamentului (CSS .acasa-sedinta-azi). Anularea direct de aici, când e permisă.
+// Bula de calendar cu ziua în interior (ca în bara de jos): programările de pe Acasă și din Programări
+function iconCalendarZi(d) {
+  return `<span class="acasa-rand-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="4.5"/><path d="M16 2v4M8 2v4M3 9h18"/><text class="cal-zi-fix" x="12" y="18.3" font-size="8.5" font-weight="900" font-family="-apple-system, sans-serif" text-anchor="middle" fill="currentColor" stroke="none">${d.getDate()}</text></svg></span>`;
+}
+
+// Cât mai e până la ședință: „azi, peste 2 ore”, „mâine”, „peste 3 zile”
+function textPanaLaSedinta(d) {
+  const acum = new Date(), zile = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(acum).setHours(0, 0, 0, 0)) / 86400000);
+  if (zile > 1) return tr(`peste ${zile} zile`, `in ${zile} days`);
+  if (zile === 1) return tr('mâine', 'tomorrow');
+  const ore = Math.round((d - acum) / 3600000);
+  return ore >= 2 ? tr(`azi, peste ${ore} ore`, `today, in ${ore} hours`) : ore === 1 ? tr('azi, peste o oră', 'today, in an hour') : tr('azi, în curând', 'today, soon');
+}
+
 function htmlSedintaAcasa() {
   const a = dateClienta.acasa;
   if (!a) return `<div class="card acasa-rand schelet" id="acasaSedinta"></div>`;
@@ -4902,7 +4963,7 @@ function htmlSedintaAcasa() {
   const textRamase = ramase === null ? '' : ramase === 1 ? tr('1 ședință rămasă', '1 session left') : tr(`${ramase} ședințe rămase`, `${ramase} sessions left`);
   const fost = a.checkinSaptamana === lunaSaptamaniiCurente() && (a.zilePrezenteSapt || []).includes(k);
   // Calendarul cu ziua în interior, ca în bara de jos: ziua ședinței arătate, altfel a următoarei ședințe, altfel azi
-  const icon = (d = (dateClienta.acasa.sedinteViitoare || [])[0] ? new Date(dateClienta.acasa.sedinteViitoare[0].t) : new Date()) => `<span class="acasa-rand-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="4.5"/><path d="M16 2v4M8 2v4M3 9h18"/><text class="cal-zi-fix" x="12" y="18.3" font-size="8.5" font-weight="900" font-family="-apple-system, sans-serif" text-anchor="middle" fill="currentColor" stroke="none">${d.getDate()}</text></svg></span>`;
+  const icon = (d = (dateClienta.acasa.sedinteViitoare || [])[0] ? new Date(dateClienta.acasa.sedinteViitoare[0].t) : new Date()) => iconCalendarZi(d);
   if (zi < azi) {
     return fost ? `<div class="card acasa-rand acasa-sedinta-azi acasa-facut" id="acasaSedinta" onclick="clientaTab('orar')"><span class="acasa-rand-icon">${ICONITA_ACASA.facut}</span>
       <div class="acasa-rand-text"><div class="acasa-eticheta">${tr('Programarea ta', 'Your booking')}</div><b>${tr('Ai fost la sală', 'You trained at the gym')}</b></div></div>` : '<div id="acasaSedinta"></div>';
@@ -4939,7 +5000,7 @@ function htmlSedintaAcasa() {
       <button type="button" class="btn btn-clear" style="white-space:nowrap;" onclick="event.stopPropagation(); deschideMesajeClienta()">${tr('Contactează', 'Contact')}</button>
     </div>`;
   }
-  const detalii = [textRamase, libere ? (libere === 1 ? tr('o oră liberă', '1 open hour') : tr(`${libere} ore libere`, `${libere} open hours`)) : libere === 0 && zi !== azi ? tr('nicio oră liberă', 'no open hours') : ''].filter(Boolean).join(' · ');
+  const detalii = [textRamase, libere === 0 && zi !== azi ? tr('nicio oră liberă', 'no open hours') : ''].filter(Boolean).join(' · ');
   return `<div class="card acasa-rand${fost ? ' acasa-sedinta-azi' : ''}" id="acasaSedinta" onclick="deschideZiDinAcasa('${k}')">${icon()}
       <div class="acasa-rand-text"><div class="acasa-eticheta">${eticheta}</div><b>${tr('Nicio oră rezervată', 'Nothing booked')}</b>
       ${detalii ? `<div class="acasa-antrenament-detalii">${detalii}</div>` : ''}</div>
@@ -6344,6 +6405,8 @@ async function scrieAntrPers(rand, id) {
   antrPers.lista.sort((a, b) => String(b.data).localeCompare(String(a.data)) || String(b.created_at).localeCompare(String(a.created_at)));
   // Ziua devine zi de antrenament și pentru țintele din Nutriție
   if (data.fel === 'antrenament' && data.data && nutritie.zileAntr) nutritie.zileAntr.add(String(data.data).slice(0, 10));
+  // Și obiceiurile de plimbare / mișcare se bifează pe loc
+  if (data.fel === 'antrenament' && dateClienta.obiceiuri && dateClienta.obiceiuri.activitati) dateClienta.obiceiuri.activitati.push({ data: data.data, activitate: data.activitate });
   return data;
 }
 
@@ -6445,7 +6508,7 @@ function inapoiAntrPers() {
   if (String(antrPers.ecran).startsWith('nutritie')) return inapoiNutritie();
   if (antrPers.ecran === 'comunitate' && comunitate.profil) { comunitate.profil = null; return randeazaComunitate(); }
   if (antrPers.ecran === 'ciclu' || antrPers.ecran === 'comunitate') { antrPers.ecran = null; return randeazaHomeClienta(); }
-  if (antrPers.ecran === 'istoric') return clientaTab('fisa');
+  if (antrPers.ecran === 'istoric' || (antrPers.ecran === 'obiceiuri' && clientaTabCurent === 'fisa')) return clientaTab(clientaTabCurent);
   if (antrPers.ecran === 'cont') return clientaTab(clientaTabCurent);
   if (antrPers.ecran === 'editor') {
     if (antrPers.curent && antrPers.curent.id) { if ((citesteCiornaAntrPers()?.curent || {}).id === antrPers.curent.id) stergeCiornaAntrPers(); }
@@ -16500,6 +16563,9 @@ function deschideCheckinDinAcasa() {
 }
 
 // Rândul de listă de sticlă (ca în meniu): iconița în bulă, titlu, descriere, ›
+// Ceasul cu săgeată înapoi: istoricul (Progres și Programări, ca „Istoric prezențe” de pe Orar)
+const ICON_ISTORIC = '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>';
+
 function htmlRandSticla(onclick, svg, titlu, desc) {
   return `<div class="drawer-nav-card" onclick="${onclick}">
       <div class="drawer-nav-card-left"><div class="drawer-nav-icon"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${svg}</svg></div>
@@ -16520,7 +16586,8 @@ function afiseazaFisaMeaClienta() {
   let html = `<div class="orar-titlu-mare"><div class="orar-titlu-text"><h1>${tr('Progres', 'Progress')}</h1></div></div>
     <div class="orar-cifre progres-cifre" role="button" onclick="deschideIstoricClienta()">${htmlCifra(`🔥 ${nr(a.serie)}`, tr('săpt. la rând', 'weeks in a row'), 'accent')}${htmlCifra(nr(a.nrSedinte), tr('ședințe', 'sessions'))}${htmlCifra(checkinuriClienta.length, tr('check-in-uri', 'check-ins'))}</div>
     ${htmlPauzaSerie()}
-    <div class="lista-sticla">${htmlRandSticla('deschideIstoricClienta()', '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>', tr('Istoric și insigne', 'History and badges'), tr('Calendarul, seria de săptămâni și insignele', 'Calendar, weekly streak and badges'))}
+    <div class="lista-sticla">${htmlRandSticla('deschideIstoricClienta()', ICON_ISTORIC, tr('Istoric și insigne', 'History and badges'), tr('Calendarul, seria de săptămâni și insignele', 'Calendar, weekly streak and badges'))}
+      ${htmlRandSticla('deschideObiceiuriClient()', ICON_OBICEI, tr('Obiceiurile tale', 'Your habits'), tr('Ce bifezi zilnic și seria pe săptămâni', 'What you tick daily and your weekly streak'))}
       ${htmlRandSticla('deschideLunaTa(0)', '<path d="M3 3v18h18"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/>', tr('Luna ta', 'Your month'), tr('Rezumatul lunii, de trimis mai departe', 'This month in short, ready to share'))}</div>`;
   html += titlu(tr('Săptămâna asta', 'This week')) + `<div class="lista-sticla checkin-card">${htmlCheckinClienta()}</div>`;
   obiectiveUI = { rol: 'client', clientId: dateClienta.fisa.id, userId: dateClienta.fisa.user_id, lista: (dateClienta.obiective || []).slice(),
@@ -16561,6 +16628,7 @@ function htmlCheckinClienta() {
   const facut = checkinuriClienta.find(c => c.saptamana === saptamana);
   const antet = `<div class="checkin-titlu">${tr('Check-in-ul săptămânii', 'This week’s check-in')}</div>`;
   if (!checkinFormular) {
+    if (facut && facut.raspunsuri) return htmlCheckinFinal(facut);
     if (facut) {
       return `${antet}<div class="checkin-facut">✓ ${tr('Făcut. Antrenorul tău îl vede în fișa ta.', 'Done. Your trainer can see it in your profile.')}</div>
         <button type="button" class="fisa-scurta-actiune checkin-btn" onclick="deschideCheckin()">${tr('Modifică', 'Edit')}</button>`;
@@ -16607,6 +16675,32 @@ function htmlCheckinClienta() {
       <button type="button" class="fisa-scurta-actiune" onclick="${pas ? 'pasFormularCheckin(-1)' : 'checkinFormular = null; afiseazaFisaMeaClienta()'}">${pas ? tr('Înapoi', 'Back') : tr('Renunță', 'Cancel')}</button>
       <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnSalveazaCheckin" onclick="${ultim ? 'salveazaCheckinClienta()' : 'pasFormularCheckin(1)'}">${ultim ? tr('Trimite', 'Send') : tr('Continuă', 'Continue')}</button>
     </div>`;
+}
+
+// Check-in-ul trimis, ca recompensă: energia, somnul și greutatea față de săptămâna trecută, victoria scrisă de client
+// și câte săptămâni la rând l-a trimis. Le vede doar clientul
+function htmlCheckinFinal(c) {
+  const lista = checkinuriClienta.slice().sort((x, y) => y.saptamana.localeCompare(x.saptamana));
+  const prec = lista.find(k => k.saptamana < c.saptamana);
+  const scor = (k, id) => { if (!k) return null; const r = k.raspunsuri; const v = r ? r[id] : k[id]; return v || v === 0 ? Number(v) * (r ? 1 : 2) : null; };
+  const kg = k => k && k.greutate != null ? Number(k.greutate) : null;
+  // Cifra mare, eticheta și, dedesubt, eticheta colorată față de săptămâna trecută: la energie și somn sus e bine,
+  // la greutate binele depinde de obiectiv, deci rămâne neutră
+  const cifra = (v, inainte, text, unitate, neutru, fmt = x => x) => {
+    const d = v === null || inainte === null ? null : Math.round((v - inainte) * 10) / 10;
+    const dif = d === null ? '' : `<i class="checkin-final-dif ${!d || neutru ? 'neutru' : d > 0 ? 'sus' : 'jos'}">${!d ? tr('la fel', 'same') : `${d > 0 ? (neutru ? '+' : '↑') : (neutru ? '−' : '↓')}${fmt(Math.abs(d))}`}</i>`;
+    return `<div class="orar-cifra"><b>${v === null ? '–' : fmt(v)}<small>${unitate}</small></b><span>${text}</span>${dif}</div>`;
+  };
+  // Seria: săptămâni consecutive cu check-in, de la cea curentă înapoi
+  const trimise = new Set(lista.map(k => k.saptamana));
+  let serie = 0;
+  for (const d = dataDinIso(c.saptamana); trimise.has(isoDinData(d)); d.setDate(d.getDate() - 7)) serie++;
+  const victorie = String((c.raspunsuri || {}).victorie || '').trim();
+  return `<div class="checkin-form-sus"><div><div class="checkin-titlu">${tr('Check-in-ul săptămânii', 'This week’s check-in')}</div><small>${intervalSaptamana(c.saptamana)}${serie > 1 ? ` · 🔥 ${tr(`${serie} săpt. la rând`, `${serie} weeks in a row`)}` : prec ? '' : ` · ${tr('primul tău check-in', 'your first check-in')}`}</small></div></div>
+    <div class="orar-cifre checkin-final-cifre">${cifra(scor(c, 'energie'), scor(prec, 'energie'), tr('energie', 'energy'), '/10')}${cifra(scor(c, 'somn'), scor(prec, 'somn'), tr('somn', 'sleep'), '/10')}${cifra(kg(c), kg(prec), 'kg', '', true, formatKg)}</div>
+    ${victorie ? `<div class="checkin-victorie"><span>🏆 ${tr('Victoria săptămânii', 'Win of the week')}</span>${escAttr(victorie)}</div>` : ''}
+    <div class="checkin-final-jos"><span><b class="checkin-facut">✓ ${tr('Trimis.', 'Sent.')}</b> ${tr('Antrenorul tău îl vede în fișa ta.', 'Your trainer can see it in your profile.')}</span>
+      <span class="checkin-final-butoane">${htmlButonPozeCheckin(c.saptamana)}<button type="button" class="btn btn-clear" onclick="deschideCheckin()">${tr('Modifică', 'Edit')}</button></span></div>`;
 }
 
 // Check-in-ul pe 3 pași scurți, cu aceleași întrebări: corpul, cum te-ai simțit, săptămâna ta
@@ -16972,7 +17066,8 @@ async function salveazaCheckinClienta() {
     afiseazaCheckinLink();
     return;
   }
-  randeazaFisaMeaClienta();
+  await randeazaFisaMeaClienta();
+  document.querySelector('.checkin-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // ---- Pagina publică ?checkin=<cod>: check-in-ul săptămânal fără cont, prin link-ul personal al clientului ----
@@ -17097,17 +17192,17 @@ function htmlProgramareClienta(o, eticheta) {
     else if (currentLang !== 'en') zi = zi.charAt(0).toLowerCase() + zi.slice(1);
     nota = tr(`Poți muta sau anula până ${zi}, ${oraSlot(termen)}`, `You can move or cancel until ${zi}, ${oraSlot(termen)}`);
   }
+  // Ziua în bula din stânga (ca pe Acasă), „În calendar” sus în dreapta; Mută / Anulează doar când se poate, altfel cardul se oprește la notă
   return `<div class="programare-rand${eticheta ? ' principal' : ''}">
-    <div class="programare-rand-text">${eticheta ? `<div class="acasa-eticheta">${eticheta}</div>` : ''}
+    ${iconCalendarZi(o.data)}
+    <div class="programare-rand-text">${eticheta ? `<div class="acasa-eticheta">${eticheta} · ${textPanaLaSedinta(o.data)}</div>` : ''}
       <b>${escAttr(etichetaZiSlot(o.data))}, ${oraSlot(o.data)}</b>
       ${o.antrenament ? `<div class="acasa-antrenament-detalii">${escAttr(traduceValoare(o.antrenament))}</div>` : ''}
       <div class="programare-nota">${nota}</div>
-      <div class="programare-butoane">
-        ${poateAnula ? `<button type="button" class="btn btn-clear" onclick="incepeMutareClienta(${o.row})">${tr('Mută', 'Move')}</button>
-        <button type="button" class="btn btn-clear" onclick="anuleazaRezervareClienta(${o.row})">${tr('Anulează', 'Cancel')}</button>` : ''}
-        <button type="button" class="btn btn-clear programare-calendar" onclick="adaugaInCalendarClienta(${o.row})" title="${tr('Adaugă în calendar', 'Add to calendar')}" aria-label="${tr('Adaugă în calendar', 'Add to calendar')}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="4.5"/><path d="M3 9h18M8 2v4M16 2v4M12 12.5v6M9 15.5h6"/></svg></button>
-      </div>
+      ${poateAnula ? `<div class="programare-butoane"><button type="button" class="btn btn-clear" onclick="incepeMutareClienta(${o.row})">${tr('Mută', 'Move')}</button>
+        <button type="button" class="btn btn-clear" onclick="anuleazaRezervareClienta(${o.row})">${tr('Anulează', 'Cancel')}</button></div>` : ''}
     </div>
+    <button type="button" class="btn btn-clear programare-calendar" onclick="adaugaInCalendarClienta(${o.row})" title="${tr('Adaugă în calendar', 'Add to calendar')}" aria-label="${tr('Adaugă în calendar', 'Add to calendar')}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="4.5"/><path d="M3 9h18M8 2v4M16 2v4M12 12.5v6M9 15.5h6"/></svg></button>
   </div>`;
 }
 
@@ -17140,6 +17235,7 @@ async function mutaRezervareClienta(i) {
   const g = dateClienta.grupuri && dateClienta.grupuri[i];
   if (!g || !dateClienta.mutare || rezervareInCurs) return;
   rezervareInCurs = true;
+  dateClienta.oraAleasa = null;
   let rezultat = 'ocupat';
   for (const r of g.randuri) {
     const { data, error } = await supabaseClient.rpc('muta_rezervare', { p_vechi: dateClienta.mutare, p_nou: r.row });
@@ -17150,6 +17246,7 @@ async function mutaRezervareClienta(i) {
   rezervareInCurs = false;
   if (rezultat === 'ok') {
     dateClienta.mutare = null;
+    dateClienta.programareNoua = true;
     anuntaSchimbareOrar();
     showToast(tr(`Mutată: ${etichetaZiSlot(g.data)}, ${oraSlot(g.data)} ✓`, `Moved: ${etichetaZiSlot(g.data)}, ${oraSlot(g.data)} ✓`));
   } else showToast(rezultat === 'prea_tarziu' ? tr('Prea târziu pentru mutare. Contactează antrenorul.', 'Too late to move. Contact your trainer.') : mesajRezervare(rezultat), 'error');
@@ -17183,11 +17280,12 @@ async function randeazaOrarClienta(faraIncarcare = false) {
   document.getElementById('clientaTitlu').innerText = tr('Programări', 'Bookings');
   const corp = document.getElementById('clientaContinut');
   if (!faraIncarcare) corp.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">${tr('Se încarcă...', 'Loading...')}</div>`;
-  const [resDeschise, resRezervari] = await Promise.all([
+  const [resDeschise, resRezervari, resPrezente] = await Promise.all([
     supabaseClient.rpc('sloturi_deschise'),
-    supabaseClient.from('orar').select('*').eq('client_id', dateClienta.fisa.id)
+    supabaseClient.from('orar').select('*').eq('client_id', dateClienta.fisa.id),
+    supabaseClient.from('prezente').select('data, ora, antrenament').eq('client_id', dateClienta.fisa.id)
   ]);
-  if (clientaTabCurent !== 'orar') return;
+  if (clientaTabCurent !== 'orar' || antrPers.ecran) return;
   if (resDeschise.error) {
     corp.innerText = tr('Nu am putut încărca orarul.', 'Could not load the schedule.');
     return;
@@ -17205,6 +17303,11 @@ async function randeazaOrarClienta(faraIncarcare = false) {
   dateClienta.zileProgramate = programariPeZiClienta((resRezervari.data || []).filter(o => o.row !== dateClienta.mutare));
   const grupuri = grupeazaSloturiDeschise(resDeschise.data, dateClienta.zileProgramate);
   dateClienta.grupuri = grupuri;
+  // „Ora ta”: ora la care vine cel mai des (din ultimele 20 de ședințe, de cel puțin 3 ori), marcată în grila de ore
+  const frecventa = {};
+  prezenteClienta(resPrezente.data).sort((a, b) => b.d - a.d).slice(0, 20).forEach(p => { const o = oraSlot(p.d); frecventa[o] = (frecventa[o] || 0) + 1; });
+  const [oraDes, nrDes] = Object.entries(frecventa).sort((a, b) => b[1] - a[1])[0] || [];
+  dateClienta.oraObisnuita = nrDes >= 3 ? oraDes : null;
   seteazaLocuriLibere(grupuri.length);
 
   const titlu = txt => `<div class="lista-titlu">${txt}</div>`;
@@ -17242,16 +17345,28 @@ async function randeazaOrarClienta(faraIncarcare = false) {
       <div class="programare-nota">${tr('Alege noua oră mai jos. Până atunci, programarea rămâne cum e.', 'Pick the new time below. Until then, your booking stays as it is.')}</div>
       <div class="programare-butoane"><button type="button" class="btn btn-clear" onclick="renuntaMutareClienta()">${tr('Renunță', 'Cancel')}</button></div>
     </div></div></div>`;
-  } else if (mele.length) html += `<div class="lista-sticla programare-urmatoare">${htmlProgramareClienta(mele[0], tr('Următoarea ședință', 'Next session'))}</div>`;
+  } else if (mele.length) html += `<div class="lista-sticla programare-urmatoare${dateClienta.programareNoua ? ' pop-nou' : ''}">${htmlProgramareClienta(mele[0], tr('Următoarea ședință', 'Next session'))}</div>`;
+  dateClienta.programareNoua = false;
   // Abonament expirat: în loc de ore (orice rezervare ar fi refuzată), ce are de făcut
-  html += titlu(mutata ? tr('Alege noua oră', 'Pick the new time') : tr('Programează-te', 'Book a session')) + (zileValabil < 0 && !mutata
+  html += `<h2 class="programare-sectiune">${mutata ? tr('Alege noua oră', 'Pick the new time') : tr('Rezervă o oră', 'Book a time')}</h2>` + (zileValabil < 0 && !mutata
     ? `<div class="lista-sticla programare-gol"><p>${tr(`Abonamentul tău a expirat pe ${valabil}. Ca să te poți programa din nou, antrenorul trebuie să ți-l reînnoiască.`, `Your subscription expired on ${valabil}. To book again, your trainer needs to renew it.`)}</p>
       <button type="button" class="programare-salt" onclick="deschideMesajeClienta()">${tr('Contactează antrenorul', 'Contact your trainer')} ›</button></div>`
     : htmlZileSiOreClienta(grupuri));
   if (mele.length > 1 && !mutata) html += titlu(tr('Celelalte programări', 'Other bookings')) + `<div class="lista-sticla">${mele.slice(1).map(o => htmlProgramareClienta(o)).join('')}</div>`;
+  // Ultimele 3 ședințe trecute, cu starea lor (inclusiv cele nebifate de antrenor), și drumul spre tot istoricul
+  const ultime = prezenteClienta(resPrezente.data).concat(nebifateClienta(resRezervari.data)).sort((a, b) => b.d - a.d).slice(0, 3);
+  if (ultime.length && !mutata) {
+    html += titlu(tr('Ultimele ședințe', 'Recent sessions')) + `<div class="lista-sticla istoric-fir">${ultime.map(p => htmlRandIstoricClienta(p, true)).join('')}</div>
+      <div class="lista-sticla programare-istoric">${htmlRandSticla('deschideIstoricClienta()', ICON_ISTORIC, tr('Tot istoricul', 'Full history'), tr('Ședințele pe luni, seria și insignele', 'Sessions by month, streak and badges'))}</div>`;
+  }
   const deschidere = textDeschidereSaptamana();
   if (deschidere && !(zileValabil < 0)) html += `<div class="programare-subsol">${deschidere}</div>`;
   corp.innerHTML = html;
+  // Graficele mici din cifre: ședințele rămase din abonament (bară), săptămâna spre țintă (inel), cât a trecut din abonament (bară)
+  const start = parseazaDataOraRo(fisa.dataStart);
+  adaugaGraficeCifre(corp, [Number(fisa.incluse) > 0 ? (Number(fisa.ramase) || 0) / Number(fisa.incluse) : null,
+    tinta ? inSaptamana / tinta : null, exp && start && exp > start ? (acum - start) / (exp - start) : null], 1);
+  if (!faraIncarcare) { animaIntrare(corp); numaraCifre(corp); }
   scurteazaEticheteCifre(corp);
   ajusteazaNumeZile(document.getElementById('clientaZile'));
   document.querySelector('#clientaZile .day-btn.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -17278,7 +17393,49 @@ function cheieZiClienta(d) {
   return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
 }
 
+// Ora atinsă în grilă (momentul ei, ca alegerea să rămână și când lista se reîncarcă în timp real)
+function alegeOraClienta(t) {
+  dateClienta.oraAleasa = dateClienta.oraAleasa === t ? null : t;
+  dateClienta.oraAnim = true;
+  selecteazaZiClienta(dateClienta.ziSelectata);
+}
+
+// Graficul mic dintr-o cifră de sus: bară (cât din total) sau inel (spre țintă, la poziția `inelLa`); null = fără grafic
+function adaugaGraficeCifre(container, valori, inelLa) {
+  container.querySelectorAll('.orar-cifre > .orar-cifra').forEach((c, i) => {
+    const p = valori[i];
+    if (p === null || p === undefined || isNaN(p)) return;
+    const v = Math.max(0, Math.min(1, p));
+    c.classList.add('cifra-cu-grafic');
+    c.insertAdjacentHTML('beforeend', i === inelLa
+      ? `<svg class="cifra-inel" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24"/><circle cx="28" cy="28" r="24" style="stroke-dashoffset:${(150.8 * (1 - v)).toFixed(1)}"/></svg>`
+      : `<div class="acasa-tinta-bara" aria-hidden="true"><i style="transform:scaleX(${v.toFixed(3)})"></i></div>`);
+  });
+}
+
+// Intrarea ecranului: blocurile urcă pe rând (doar la deschidere, nu la reîncărcările în timp real, ca pagina să nu sară)
+function animaIntrare(corp) {
+  [...corp.children].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 10)));
+  corp.classList.add('intra-pagina');
+  clearTimeout(corp.intraTimer);
+  corp.intraTimer = setTimeout(() => corp.classList.remove('intra-pagina'), 1000);
+}
+
+// Cifrele întregi de sus cresc de la 0 la deschidere (datele, ca „13.01”, rămân cum sunt)
+function numaraCifre(container) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  container.querySelectorAll('.orar-cifra b').forEach(b => {
+    const nod = b.firstChild, text = nod && nod.nodeType === 3 ? nod.textContent.trim() : '';
+    const tinta = /^\d+$/.test(text) ? Number(text) : 0;
+    if (!tinta) return;
+    const t0 = performance.now();
+    const pas = t => { const k = Math.min(1, (t - t0) / 600); nod.textContent = Math.round(tinta * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(pas); };
+    requestAnimationFrame(pas);
+  });
+}
+
 function selecteazaZiClienta(cheie) {
+  if (cheie !== dateClienta.ziSelectata) dateClienta.oraAleasa = null;
   dateClienta.ziSelectata = cheie;
   const corp = document.getElementById('clientaZileSiOre');
   if (corp) corp.outerHTML = htmlZileSiOreClienta(dateClienta.grupuri || []);
@@ -17304,7 +17461,8 @@ function htmlZileSiOreClienta(grupuri) {
     const mare = s => s.charAt(0).toUpperCase() + s.slice(1);
     const aMea = dateClienta.zileProgramate && dateClienta.zileProgramate.get(cheie);
     const libere = (peZi[cheie] || []).length;
-    const stare = aMea ? `✓ ${oraSlot(aMea.data)}` : libere ? (currentLang === 'en' ? `${libere} open` : `${libere} ${libere === 1 ? 'liberă' : 'libere'}`) : '';
+    // Doar ziua în care e programat își arată ora; zilele fără ore libere sunt estompate (câte ore sunt libere nu contează)
+    const stare = aMea ? `✓ ${oraSlot(aMea.data)}` : '';
     html += `<button type="button" class="day-btn ${cheie === dateClienta.ziSelectata ? 'active' : ''} ${libere || aMea ? '' : 'zi-fara-locuri'}" onclick="selecteazaZiClienta('${cheie}')">
       <span data-nume-lung="${escAttr(mare(numeLung))}" data-nume-scurt="${escAttr(mare(numeScurt))}">${escAttr(mare(numeLung))}</span>
       <span class="day-date-sub">${d.getDate()} ${escAttr(d.toLocaleDateString(locale, { month: 'short' }).replace('.', ''))}</span>
@@ -17333,11 +17491,26 @@ function htmlZileSiOreClienta(grupuri) {
     const salt = prima ? `<button type="button" class="programare-salt" onclick="selecteazaZiClienta('${cheieZiClienta(prima.data)}')">${tr('Prima oră liberă', 'First open spot')}: ${escAttr(etichetaZiSlot(prima.data))}, ${oraSlot(prima.data)} ›</button>` : '';
     html += `<div class="lista-sticla programare-gol"><p>${grupuri.length ? tr('Nicio oră liberă în această zi.', 'No open spots on this day.') : tr('Momentan nu sunt locuri deschise pentru programări.', 'There are no open spots right now.')}</p>${salt}</div>`;
   } else {
+    // Orele ca pastile (3 pe rând), „ora ta” marcată; atingi una, apoi un singur buton rezervă (doi pași, ca la ClassPass)
     const muta = !!dateClienta.mutare;
-    html += `<div class="lista-sticla">${indici.map(i => `<div class="programare-rand">
-        <b class="programare-ora">${oraSlot(grupuri[i].data)}</b>
-        <button type="button" class="btn programare-rezerva" onclick="${muta ? 'mutaRezervareClienta' : 'rezervaClienta'}(${i})">${muta ? tr('Mută aici', 'Move here') : tr('Programează-te', 'Book')}</button>
-      </div>`).join('')}</div>`;
+    const ales = indici.find(i => grupuri[i].data.getTime() === dateClienta.oraAleasa);
+    const anim = dateClienta.oraAnim && ales !== undefined;
+    dateClienta.oraAnim = false;
+    const ziua = grupuri[indici[0]].data;
+    html += `<div class="lista-titlu">${escAttr(etichetaZiSlot(ziua))}</div>
+      <div class="ore-grila">${indici.map(i => {
+        const ora = oraSlot(grupuri[i].data), aTa = ora === dateClienta.oraObisnuita;
+        return `<button type="button" class="day-btn ora-pastila${i === ales ? ' active' + (anim ? ' pop' : '') : ''}${aTa ? ' ora-ta' : ''}" onclick="alegeOraClienta(${grupuri[i].data.getTime()})">
+          <b>${ora}</b>${aTa ? `<span class="day-date-sub">${tr('ora ta', 'your time')}</span>` : ''}</button>`;
+      }).join('')}</div>`;
+    if (ales === undefined) html += `<button type="button" class="btn programare-rezerva programare-confirma" disabled>${tr('Alege o oră', 'Pick a time')}</button>`;
+    else {
+      const d = grupuri[ales].data, k = cheieZiClienta(d);
+      const zi = k === cheieZiClienta(new Date()) ? tr('azi', 'today') : k === cheieZiClienta(new Date(Date.now() + 86400000)) ? tr('mâine', 'tomorrow')
+        : d.toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { weekday: 'long' });
+      html += `<button type="button" class="btn programare-rezerva programare-confirma${anim ? ' intra-jos' : ''}" onclick="${muta ? 'mutaRezervareClienta' : 'rezervaClienta'}(${ales})">${muta
+        ? tr(`Mută ${zi} la ${oraSlot(d)}`, `Move to ${zi} at ${oraSlot(d)}`) : tr(`Rezervă ${zi} la ${oraSlot(d)}`, `Book ${zi} at ${oraSlot(d)}`)}</button>`;
+    }
   }
   return html + `</div>`;
 }
@@ -17346,6 +17519,7 @@ async function rezervaClienta(i) {
   const g = dateClienta.grupuri && dateClienta.grupuri[i];
   if (!g || rezervareInCurs) return;
   rezervareInCurs = true;
+  dateClienta.oraAleasa = null;
   let rezultat = 'ocupat';
   for (const r of g.randuri) {
     const { data, error } = await supabaseClient.rpc('rezerva_slot', { p_row: r.row });
@@ -17354,7 +17528,7 @@ async function rezervaClienta(i) {
     if (data !== 'ocupat') break;
   }
   rezervareInCurs = false;
-  if (rezultat === 'ok') anuntaSchimbareOrar();
+  if (rezultat === 'ok') { dateClienta.programareNoua = true; anuntaSchimbareOrar(); }
   if (rezultat === 'ok') showToast(tr('Te-ai programat ✓', 'Booked ✓'));
   else showToast(mesajRezervare(rezultat), 'error');
   if (clientaTabCurent === 'orar') randeazaOrarClienta();
@@ -17506,8 +17680,7 @@ function htmlCalendarPrezente() {
   const luna = dateClienta.lunaCalendar;
   const an = luna.getFullYear(), l = luna.getMonth();
   const azi = new Date();
-  const cuSedinta = new Set((dateClienta.istoric || []).filter(p => p.d.getFullYear() === an && p.d.getMonth() === l).map(p => p.d.getDate()));
-  const numeLuna = luna.toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { month: 'long', year: 'numeric' });
+  const cuSedinta = new Set((dateClienta.istoric || []).filter(p => !p.nebifat && p.d.getFullYear() === an && p.d.getMonth() === l).map(p => p.d.getDate()));
   const zileSapt = currentLang === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'];
   const primaZi = (new Date(an, l, 1).getDay() + 6) % 7;
   const nrZile = new Date(an, l + 1, 0).getDate();
@@ -17518,21 +17691,16 @@ function htmlCalendarPrezente() {
     const clase = [cuSedinta.has(z) ? 'cu-sedinta' : '', esteLunaCurenta && z === azi.getDate() ? 'azi' : ''].join(' ').trim();
     celule += `<span class="${clase}">${z}</span>`;
   }
-  const n = cuSedinta.size;
-  return `<div class="cal-antet">
-      <button type="button" class="cal-nav" onclick="schimbaLunaCalendar(-1)" aria-label="${tr('Luna anterioară', 'Previous month')}"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
-      <b>${numeLuna.charAt(0).toUpperCase() + numeLuna.slice(1)}</b>
-      <button type="button" class="cal-nav" onclick="schimbaLunaCalendar(1)" ${esteLunaCurenta ? 'disabled' : ''} aria-label="${tr('Luna următoare', 'Next month')}"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
-    </div>
-    <div class="cal-grila cal-zile-sapt">${zileSapt.map(z => `<span>${z}</span>`).join('')}</div>
-    <div class="cal-grila">${celule}</div>
-    <div class="cal-total">${n === 0 ? tr('Nicio zi de antrenament în luna asta', 'No training days this month') : n === 1 ? tr('1 zi de antrenament', '1 training day') : tr(`${n} zile de antrenament`, `${n} training days`)}</div>`;
+  return `<div class="cal-grila cal-zile-sapt">${zileSapt.map(z => `<span>${z}</span>`).join('')}</div>
+    <div class="cal-grila">${celule}</div>`;
 }
 
 function schimbaLunaCalendar(directie) {
   const l = dateClienta.lunaCalendar;
   dateClienta.lunaCalendar = new Date(l.getFullYear(), l.getMonth() + directie, 1);
-  document.getElementById('calendarPrezente').innerHTML = htmlCalendarPrezente();
+  const el = document.getElementById('istoricLunaClient');
+  el.innerHTML = htmlLunaIstoricClienta();
+  scurteazaEticheteCifre(el);
 }
 
 // Istoricul (calendar, serie, insigne): din Fișa mea, cu Înapoi
@@ -17546,9 +17714,10 @@ async function randeazaIstoricClienta() {
   document.getElementById('clientaTitlu').innerText = tr('Istoric', 'History');
   const corp = document.getElementById('clientaContinut');
   corp.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">${tr('Se încarcă...', 'Loading...')}</div>`;
-  const [{ data, error }, { count: nrCheckin }] = await Promise.all([
+  const [{ data, error }, { count: nrCheckin }, resOrar] = await Promise.all([
     supabaseClient.from('prezente').select('*').eq('client_id', dateClienta.fisa.id),
     supabaseClient.from('checkin_saptamanal').select('saptamana', { count: 'exact', head: true }).eq('client_id', dateClienta.fisa.id),
+    supabaseClient.from('orar').select('ziRaw, ora, antrenament, bifat, clienta').eq('client_id', dateClienta.fisa.id),
     antrPers.lista === null ? incarcaAntrPersUsor() : null,
     incarcaObiectiveClient()
   ]);
@@ -17557,49 +17726,78 @@ async function randeazaIstoricClienta() {
     corp.innerText = tr('Nu am putut încărca istoricul.', 'Could not load the history.');
     return;
   }
-  const luniRo = ['Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie', 'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie'];
-  const luniEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const lista = (data || []).map(p => {
-    const [z, l, a] = (p.data || '').split('.').map(Number);
-    return { ...p, d: new Date(a, (l || 1) - 1, z || 1) };
-  }).filter(p => !isNaN(p.d)).sort((x, y) => y.d - x.d || (y.ora || '').localeCompare(x.ora || ''));
-
+  const lista = prezenteClienta(data);
+  // Seria și insignele: ședințele de la sală și antrenamentele proprii; lista și calendarul: plus programările trecute nebifate
+  const facute = lista.concat(zileAntrPers());
+  dateClienta.istoric = facute.concat(nebifateClienta((resOrar || {}).data)).sort((x, y) => y.d - x.d);
   const acum = new Date();
-  const lunaAceasta = lista.filter(p => p.d.getMonth() === acum.getMonth() && p.d.getFullYear() === acum.getFullYear()).length;
-  const metrica = (valoare, eticheta) => `<div class="metric-box"><div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">${eticheta}</div><div class="metric-val">${valoare}</div></div>`;
-  let html = `<div class="metric-grid" style="grid-template-columns:repeat(3, 1fr);">${metrica(lunaAceasta, tr('Luna aceasta', 'This month'))}${metrica(lista.length, tr('Total ședințe', 'Total sessions'))}${metrica(dateClienta.fisa.ramase ?? '-', tr('Rămase', 'Left'))}</div>`;
-
-  // Seria, calendarul și lista includ și antrenamentele proprii; cifrele de sus și insignele de ședințe rămân pe cele de la sală
-  const toate = lista.concat(zileAntrPers()).sort((x, y) => y.d - x.d || (y.ora || '').localeCompare(x.ora || ''));
-  dateClienta.istoric = toate;
   dateClienta.lunaCalendar = new Date(acum.getFullYear(), acum.getMonth(), 1);
-  html += htmlSerieClienta(toate) + htmlInsigne(lista.length, calculeazaSerie(toate).record, nrCheckin || 0, toate.length - lista.length, obiectiveAtinse().length)
-    + `<div class="card calendar-prezente" id="calendarPrezente">${htmlCalendarPrezente()}</div>`;
+  corp.innerHTML = `<div class="client-sticla"><div class="orar-titlu-mare"><div class="orar-titlu-text"><h1>${tr('Istoric', 'History')}</h1></div></div>
+    ${htmlSerieClienta(facute)}
+    <div id="istoricLunaClient">${htmlLunaIstoricClienta()}</div>
+    ${htmlInsigne(lista.length, calculeazaSerie(facute).record, nrCheckin || 0, facute.length - lista.length, obiectiveAtinse().length)}</div>`;
+  scurteazaEticheteCifre(corp);
+}
 
-  if (toate.length === 0) {
-    html += `<div class="card" style="color:var(--text-muted); font-size:0.85rem; margin-top:10px;">${tr('Încă nu ai ședințe înregistrate.', 'No sessions recorded yet.')}</div>`;
-  }
-  let lunaCurenta = '';
-  toate.forEach(p => {
-    const luna = (currentLang === 'en' ? luniEn : luniRo)[p.d.getMonth()] + ' ' + p.d.getFullYear();
-    if (luna !== lunaCurenta) {
-      lunaCurenta = luna;
-      html += `<div style="font-weight:800; color:var(--primary); margin:14px 2px 6px;">${luna}</div>`;
-    }
-    if (p.propriu) {
-      const detalii = [p.distanta_km ? `${formatKg(Number(p.distanta_km))} km` : '', p.durata_min ? `${p.durata_min} min` : ''].filter(Boolean).join(' · ');
-      html += `<div class="card istoric-propriu" onclick="deschideAntrPers()" style="display:flex; justify-content:space-between; gap:8px; margin-bottom:6px; cursor:pointer;">
-        <div><b>${escAttr(formateazaDataRoLocal(p.d))}</b> <span style="font-size:0.8rem; color:var(--text-muted);">${tr('propriu', 'own')}${detalii ? ' · ' + detalii : ''}</span></div>
-        <div style="font-size:0.82rem; font-weight:700; color:var(--primary); text-align:right;">${escAttr(titluAntrPers(p))}</div>
-      </div>`;
-      return;
-    }
-    html += `<div class="card" style="display:flex; justify-content:space-between; gap:8px; margin-bottom:6px;">
-      <div><b>${escAttr(p.data)}</b> <span style="font-size:0.8rem; color:var(--text-muted);">${escAttr(p.ora || '')}</span></div>
-      <div style="font-size:0.82rem; font-weight:700; color:var(--primary); text-align:right;">${escAttr(traduceValoare(p.antrenament) || '-')}</div>
+// Prezențele (ședințele bifate) cu momentul lor, pentru istoric și „Ultimele ședințe”
+function prezenteClienta(randuri) {
+  return (randuri || []).map(p => ({ ...p, d: parseazaDataOraRo(p.data, p.ora) ? new Date(parseazaDataOraRo(p.data, p.ora)) : null })).filter(p => p.d && !isNaN(p.d));
+}
+
+// Programările trecute pe care antrenorul nu le-a bifat (nu s-au scăzut din abonament)
+function nebifateClienta(randuri) {
+  const acum = new Date();
+  return (randuri || []).filter(o => !o.bifat && (o.clienta || '').trim())
+    .map(o => ({ ora: o.ora, antrenament: o.antrenament, d: dataSlot(o.ziRaw, o.ora), nebifat: true })).filter(o => o.d && o.d < acum);
+}
+
+// Un rând din istoric: bula cu ziua (verde cu bifă = a fost, gri = nebifată), ce s-a lucrat, ora (sau ziua) și starea
+function htmlRandIstoricClienta(p, cuZi) {
+  const [clasa, stare] = p.propriu ? ['propriu', tr('Propriu', 'Own')] : p.nebifat ? ['nebifat', tr('Nebifată', 'Not marked')] : ['fost', tr('Ai fost', 'Attended')];
+  const titlu = p.propriu ? titluAntrPers(p) : traduceValoare(p.antrenament && p.antrenament !== '-' ? p.antrenament : '') || tr('Ședință la sală', 'Gym session');
+  const detalii = p.propriu
+    ? [p.distanta_km ? `${formatKg(Number(p.distanta_km))} km` : '', p.durata_min ? `${p.durata_min} min` : '']
+    : [normalizeazaOraUi(p.ora || '')];
+  const zi = cuZi ? p.d.toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { weekday: 'long' }) : '';
+  const sub = [zi.charAt(0).toUpperCase() + zi.slice(1), ...detalii].filter(Boolean).join(' · ');
+  return `<div class="prog-row istoric-rand ${clasa}${p.propriu ? ' prog-row-client' : ''}"${p.propriu ? ' onclick="deschideAntrPers()"' : ''}>
+      ${iconCalendarZi(p.d)}
+      <div class="prog-info"><span class="prog-name">${escAttr(titlu)}</span>${sub ? `<span class="prog-sub">${escAttr(sub)}</span>` : ''}</div>
+      <span class="istoric-stare ${clasa}">${stare}</span>
     </div>`;
+}
+
+// Luna aleasă în istoric (‹ ›): cifrele lunii, calendarul și ședințele pe zile, ca istoricul de prezențe al antrenorului
+function htmlLunaIstoricClienta() {
+  const luna = dateClienta.lunaCalendar, an = luna.getFullYear(), l = luna.getMonth();
+  const acum = new Date(), esteLunaCurenta = an === acum.getFullYear() && l === acum.getMonth();
+  const loc = currentLang === 'en' ? 'en-GB' : 'ro-RO';
+  const numeLuna = luna.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
+  const inLuna = (p, a, m) => p.d.getFullYear() === a && p.d.getMonth() === m;
+  const peLuna = (dateClienta.istoric || []).filter(p => inLuna(p, an, l));
+  // Ședințele de la sală din cele recomandate de antrenor pe lună (recomandarea pe săptămână × săptămânile lunii),
+  // fără recomandare doar câte; apoi zilele de antrenament (cu tot cu cele proprii). Fără comparații cu minus, ca la Hevy / Strava
+  const sala = peLuna.filter(p => !p.propriu && !p.nebifat).length;
+  const tinta = Math.round((Number(dateClienta.fisa.sedinte_saptamana) || 0) * new Date(an, l + 1, 0).getDate() / 7);
+  const zileAntr = new Set(peLuna.filter(p => !p.nebifat).map(p => p.d.getDate())).size;
+  const ramase = Number(dateClienta.fisa.incluse) > 0 ? Number(dateClienta.fisa.ramase) || 0 : '–';
+  let html = `<div class="istoric-luna">
+      <button type="button" class="drawer-nav-btn" onclick="schimbaLunaCalendar(-1)" aria-label="${tr('Luna anterioară', 'Previous month')}"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <b>${numeLuna.charAt(0).toUpperCase() + numeLuna.slice(1)}</b>
+      <button type="button" class="drawer-nav-btn" onclick="schimbaLunaCalendar(1)"${esteLunaCurenta ? ' disabled' : ''} aria-label="${tr('Luna următoare', 'Next month')}"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="orar-cifre">${tinta
+      ? htmlCifra(`${sala}<small> ${tr('din', 'of')} ${tinta}</small>`, tr('recomandate', 'recommended'), sala >= tinta ? 'verde' : 'accent')
+      : htmlCifra(sala, sala === 1 ? tr('ședință', 'session') : tr('ședințe', 'sessions'), 'accent')}${htmlCifra(zileAntr, zileAntr === 1 ? tr('zi activă', 'active day') : tr('zile active', 'active days'))}${htmlCifra(ramase, tr('rămase în abonament', 'left on your plan'), '', tr('rămase', 'left'))}</div>
+    <div class="card calendar-prezente">${htmlCalendarPrezente()}</div>`;
+  if (!peLuna.length) return html + `<div class="lista-sticla"><div class="notificari-gol">${tr('Nicio ședință în luna asta.', 'No sessions this month.')}</div></div>`;
+  const zile = [];
+  peLuna.forEach(p => {
+    const k = p.d.toDateString();
+    if (!zile.length || zile[zile.length - 1].k !== k) zile.push({ k, d: p.d, randuri: [] });
+    zile[zile.length - 1].randuri.push(p);
   });
-  corp.innerHTML = html;
+  return html + zile.map(z => `<div class="lista-titlu">${etichetaZiSlot(z.d)}</div><div class="lista-sticla">${z.randuri.map(p => htmlRandIstoricClienta(p)).join('')}</div>`).join('');
 }
 
 // Ultimele date ale clientului, păstrate pe telefonul lui: Acasă apare instant, iar datele proaspete le înlocuiesc discret
@@ -17827,6 +18025,18 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 288, data: '2026-12-14',
+    client: [
+      ['Programări refăcută: alegi ora dintr-o grilă și o rezervi cu un singur buton. Ora la care vii de obicei e marcată „ora ta”.', 'Bookings redone: pick a time from a grid and book it with one button. The time you usually come is marked “your time”.'],
+      ['Programarea ta arată cât mai e până la ședință („mâine”, „peste 3 zile”), iar sus vezi grafic ședințele rămase, săptămâna și abonamentul.', 'Your booking shows how long until the session (“tomorrow”, “in 3 days”), and at the top you see your sessions left, week and plan at a glance.'],
+      ['„Ultimele ședințe” în Programări și un istoric nou pe luni, cu ședințele recomandate de antrenor. Vezi și ședințele pe care antrenorul nu le-a bifat încă.', '“Recent sessions” in Bookings and a new monthly history with the sessions your trainer recommends. You also see sessions your trainer hasn’t marked yet.'],
+      ['Obiceiuri noi care se bifează singure: „O plimbare pe zi” și „Mișcare în afara sălii”, din activitățile pe care le notezi. Obiceiurile tale sunt și în Progres.', 'New habits that tick themselves: “A walk a day” and “Movement outside the gym”, from the activities you log. Your habits are also in Progress.'],
+      ['După check-in vezi un rezumat cu energia, somnul și greutatea față de săptămâna trecută.', 'After your check-in you see a summary of energy, sleep and weight compared with last week.'],
+      ['Când ai bifat tot pe azi, Acasă îți spune asta cu o bifă verde.', 'When you’ve ticked everything for today, Home tells you with a green check.']
+    ],
+    antrenor: [
+      ['Obiceiuri noi în bibliotecă, care se bifează singure din activitățile clientului: „O plimbare pe zi” și „Mișcare în afara sălii”.', 'New habits in the library that tick themselves from the client’s activities: “A walk a day” and “Movement outside the gym”.']
+    ] },
   { v: 287, data: '2026-12-14',
     client: [
       ['Planul pornește singur săptămâna nouă în fiecare luni. Bifele se golesc, iar ce ai făcut apare la „Înainte”.', 'Your plan starts the new week on its own every Monday. Checkmarks are cleared and what you did shows under “Previous”.']
@@ -25731,6 +25941,13 @@ async function incarcaProgresFisa(forta) {
 // Check-in-urile (fișa antrenorului și Progres la client): sus tendința energiei și a somnului, apoi câte un card pe săptămână,
 // cu scorurile colorate și schimbarea față de săptămâna dinainte, greutatea, performanța și răspunsurile; la întrebări,
 // antrenorul are „Răspunde”.
+// Pozele de progres ale unei săptămâni: butonul cu numărul lor, care deschide panoul
+function htmlButonPozeCheckin(saptamana) {
+  const n = pozeCurente.lista.filter(p => p.s === saptamana).length;
+  return n ? `<button type="button" class="checkin-poze-btn" onclick="deschidePanouPoze('${saptamana}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>${n}</button>` : '';
+};
+
 function htmlCheckinuri(checkinuri) {
   const lista = checkinuri.slice().sort((a, b) => b.saptamana.localeCompare(a.saptamana));
   // Scorurile pe 10 (formatul vechi era pe 5)
@@ -25761,11 +25978,6 @@ function htmlCheckinuri(checkinuri) {
       </div>`;
   }
 
-  const butonPoze = c => {
-    const n = pozeCurente.lista.filter(p => p.s === c.saptamana).length;
-    return n ? `<button type="button" class="checkin-poze-btn" onclick="deschidePanouPoze('${c.saptamana}')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>${n}</button>` : '';
-  };
   const carduri = lista.map((c, i) => {
     const prec = lista[i + 1] || null;
     const r = c.raspunsuri || {};
@@ -25791,7 +26003,7 @@ function htmlCheckinuri(checkinuri) {
     return `<div class="lista-sticla checkin-saptamana">
         <div class="checkin-saptamana-sus">
           <div><b>${tr('Săptămâna', 'Week')} ${intervalSaptamana(c.saptamana)}</b><small>${cand(c)}</small></div>
-          <span class="checkin-rand-dreapta">${butonPoze(c)}${kg !== null ? `<b class="checkin-kg">${formatKg(kg)} kg${difKg}</b>` : ''}</span>
+          <span class="checkin-rand-dreapta">${htmlButonPozeCheckin(c.saptamana)}${kg !== null ? `<b class="checkin-kg">${formatKg(kg)} kg${difKg}</b>` : ''}</span>
         </div>
         <div class="checkin-metri">${metru('energie', tr('Energie', 'Energy'))}${metru('somn', tr('Somn', 'Sleep'))}${perf}</div>
         ${raspuns('victorie', 'victorie')}${raspuns('provocare', 'provocare')}${raspuns('mese', '')}${raspuns('intrebari', 'intrebare')}${nota}

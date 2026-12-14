@@ -3862,14 +3862,6 @@ html:not([data-theme="dark"]) .lista-sticla::before {
   box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 4px var(--accent-purple);
 }
 
-.cal-total {
-  margin-top: 8px;
-  text-align: center;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
 /* PROGRES: greutatea curentă, graficul și check-in-urile (la clientă și în fișa antrenorului) */
 .progres-erou {
   display: flex;
@@ -4280,6 +4272,11 @@ select.poza-comp-data {
   margin: 2px 0 8px;
 }
 
+/* Fără explicație sub titlu, căsuța păstrează aceeași distanță față de el */
+.checkin-camp .checkin-eticheta + .checkin-nota-text {
+  margin-top: 8px;
+}
+
 /* Scala 1–10: bucăți pe un rând; cea aleasă e verde (7–10), portocalie (5–6) sau roșie (1–4), ca în fișa antrenorului */
 .checkin-scala {
   display: grid;
@@ -4374,6 +4371,19 @@ select.poza-comp-data {
 [data-theme="dark"] .checkin-facut {
   color: #4ade80;
 }
+
+.checkin-final-cifre { margin: 10px 0 0; }
+.checkin-final-cifre .orar-cifra b small { margin-left: 1px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0; color: var(--m-muted); }
+.checkin-final-dif { align-self: flex-start; margin-top: 6px; padding: 2px 7px; border-radius: 999px; font-style: normal; font-size: 0.68rem; font-weight: 800; color: var(--m-muted); background: var(--m-divider); }
+.checkin-final-dif.sus { color: #15803d; background: rgba(21, 128, 61, 0.12); }
+.checkin-final-dif.jos { color: #b91c1c; background: rgba(185, 28, 28, 0.1); }
+[data-theme="dark"] .checkin-final-dif.sus { color: #4ade80; }
+[data-theme="dark"] .checkin-final-dif.jos { color: #f87171; }
+.checkin-victorie { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: var(--m-btn); border: 1px solid var(--m-border); font-weight: 700; line-height: 1.35; color: var(--m-text); }
+.checkin-victorie span { display: block; margin-bottom: 4px; font-size: 0.72rem; font-weight: 700; color: var(--m-muted); }
+.checkin-final-jos { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 0.78rem; font-weight: 600; line-height: 1.35; color: var(--m-muted); }
+.checkin-final-jos .checkin-facut { margin: 0; font-size: inherit; }
+.checkin-final-butoane { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 
 .checkin-btn {
   display: flex;
@@ -14162,6 +14172,17 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   gap: 6px;
 }
 
+/* Zilele obiceiului: toate 7 pe un rând, egale, și pe ecranele înguste */
+.obiectiv-pastile.obicei-zile-noi {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.obiectiv-pastile.obicei-zile-noi button {
+  min-width: 0;
+  padding-inline: 0;
+}
+
 .obiectiv-pastile button {
   min-width: 42px;
   padding: 7px 12px;
@@ -15479,7 +15500,24 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .acasa-de-facut:not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) .acasa-eticheta { cursor: pointer; }
 .acasa-de-facut:not(.deschis):not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) :is(.acasa-rand, .acasa-obiceiuri) { height: 0; padding-block: 0; border: none; overflow: hidden; }
 .acasa-de-facut:not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) .acasa-eticheta > span:first-child { display: none; }
-.acasa-de-facut:not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) .acasa-gata { display: inline; color: #15803d; }
+/* Totul bifat: în locul titlului, rândul „Ai bifat tot pe azi” cu bula verde (pop la apariție), ce s-a bifat și săgeata care redeschide lista */
+.acasa-de-facut:not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) :is(.acasa-gata, .acasa-gata-text small) { display: flex; }
+.acasa-de-facut:not(:has(:is(.acasa-rand, .acasa-obicei):not(.facut, .obiceiuri-toate))) .acasa-contor { display: none; }
+.acasa-gata { align-items: center; gap: 12px; margin: 2px 0; }
+.acasa-gata-bifa { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(74, 222, 128, 0.85) 0%, rgba(22, 163, 74, 0.9) 100%); border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: var(--m-float-sm); animation: bifaPop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.acasa-gata-bifa svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.acasa-gata-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.acasa-gata-text b { font-size: 0.95rem; font-weight: 800; letter-spacing: 0; color: var(--m-text); }
+.acasa-gata-text small { display: none; flex-wrap: wrap; font-size: 0.78rem; font-weight: 600; letter-spacing: 0; color: var(--m-muted); }
+/* Doar ce există în listă, despărțite prin „·” (ordinea e fixă: check-in, obiceiuri, ciclu) */
+.acasa-gata-text i { display: none; font-style: normal; }
+.acasa-de-facut:has(#acasaCheckin.acasa-rand) .gata-checkin,
+.acasa-de-facut:has(.acasa-obicei:not(.obiceiuri-toate)) .gata-obiceiuri,
+.acasa-de-facut:has(#cardCicluAcasa.acasa-rand) .gata-ciclu { display: inline; }
+.acasa-de-facut:has(#acasaCheckin.acasa-rand) .gata-obiceiuri::before,
+.acasa-de-facut:has(#acasaCheckin.acasa-rand, .acasa-obicei:not(.obiceiuri-toate)) .gata-ciclu::before { content: "\00a0·\00a0"; }
+.acasa-gata-sageata { flex: 0 0 auto; width: 20px; height: 20px; fill: none; stroke: var(--m-muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+.acasa-de-facut.deschis .acasa-gata-sageata { transform: rotate(180deg); }
 .acasa-scurtaturi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
 .acasa-scurtatura { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border: none; background: none; color: var(--text); font-family: inherit; font-size: 0.72rem; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acasa-scurtatura > span { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: var(--lumina-sticla), var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-accent-text); }
@@ -15513,7 +15551,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .final-prezenta { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; padding: 12px 14px; border-radius: 16px; background: rgba(21, 128, 61, 0.1); color: var(--m-text); font-size: 0.86rem; font-weight: 700; cursor: pointer; }
 .final-prezenta input { flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: #15803d; }
 /* Programări (client): rânduri de sticlă (ora sau programarea, cu butoanele în dreapta); următoarea ședință evidențiată */
-.programare-rand { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--m-divider); }
+.programare-rand { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--m-divider); }
 .programare-rand:last-child { border-bottom: 0; }
 .programare-rand-text { flex: 1; min-width: 0; }
 .programare-rand-text b { font-size: 0.95rem; color: var(--m-text); }
@@ -15521,9 +15559,16 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .programare-urmatoare { border: 1.5px solid rgba(var(--accent-rgb), 0.35); }
 .programare-nota { margin-top: 3px; font-size: 0.72rem; line-height: 1.35; color: var(--m-muted); }
 .programare-butoane { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.programare-rand .programare-calendar { display: flex; align-items: center; justify-content: center; width: 38px; height: 36px; padding: 0; margin-left: auto; }
+.programare-rand .programare-calendar { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; }
 .programare-calendar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.programare-ora { flex: 1; font-size: 1.05rem; color: var(--m-text); }
+/* Rezervă o oră: titlul secțiunii, orele ca pastile (aceleași ca zilele, „ora ta” sub oră), apoi un singur buton de rezervare */
+.programare-sectiune { margin: 22px 6px 4px; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.2px; color: var(--m-text); }
+.ore-grila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+.ore-grila .ora-pastila { min-width: 0; min-height: 52px; justify-content: center; padding: 8px 4px; }
+.ora-pastila b { font-size: 1.05rem; font-weight: 800; }
+.ora-pastila.ora-ta .day-date-sub { color: var(--m-accent-text); font-weight: 800; opacity: 1; }
+.programare-confirma { display: block; width: 100%; margin-top: 12px; padding: 13px 16px; font-size: 0.95rem; }
+.programare-confirma:disabled { opacity: 0.5; cursor: default; }
 .programare-rezerva { padding: 9px 16px; border-radius: 12px; font-weight: 800; white-space: nowrap; }
 .programare-gol { padding: 14px 16px; font-size: 0.85rem; color: var(--m-muted); }
 .programare-gol p { margin: 0; }
@@ -17104,6 +17149,41 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Istoricul clientului: bula cu ziua și starea ca text (verde = a fost, gri = nebifată de antrenor, accent = antrenament propriu);
+   în Programări rândurile sunt legate de un fir, ca o cronologie */
+.istoric-rand { position: relative; gap: 12px; }
+.istoric-rand .acasa-rand-icon { position: relative; }
+.istoric-rand.fost .acasa-rand-icon { color: #15803d; background: rgba(21, 128, 61, 0.12); border-color: rgba(21, 128, 61, 0.4); }
+.istoric-rand.fost .acasa-rand-icon::after { content: '✓'; position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #15803d; color: #fff; font-size: 9px; font-weight: 900; }
+.istoric-rand.nebifat .acasa-rand-icon { color: var(--m-muted); background: var(--m-btn); border-color: var(--m-border); }
+.istoric-stare { flex-shrink: 0; font-size: 0.74rem; font-weight: 800; color: var(--m-muted); }
+.istoric-stare.fost { color: #15803d; }
+.istoric-stare.propriu { color: var(--m-accent-text); }
+[data-theme="dark"] :is(.istoric-stare.fost, .istoric-rand.fost .acasa-rand-icon) { color: #4ade80; }
+.istoric-fir .istoric-rand { border-bottom: 0; }
+.istoric-fir .istoric-rand:not(:last-child)::before { content: ''; position: absolute; left: 30px; top: 54px; bottom: -6px; width: 2px; border-radius: 2px; background: rgba(var(--accent-rgb), 0.25); }
+
+/* Programări: cifrele cu grafic mic (bară sau inel), animațiile doar la deschidere și la alegerea orei */
+.cifra-cu-grafic { position: relative; }
+.cifra-cu-grafic .acasa-tinta-bara { height: 4px; margin-top: 6px; }
+.orar-cifra-verde .acasa-tinta-bara i { background: #15803d; }
+.orar-cifra-portocaliu .acasa-tinta-bara i { background: #f5b041; }
+.orar-cifra-rosu .acasa-tinta-bara i { background: #b91c1c; }
+#clientaContinut:not(.intra-pagina) .cifra-cu-grafic .acasa-tinta-bara i { animation: none; }
+.orar-cifra > .cifra-inel { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; transform: rotate(-90deg); }
+.cifra-inel circle { fill: none; stroke-width: 7; }
+.cifra-inel circle:first-child { stroke: rgba(var(--accent-rgb), 0.16); }
+.cifra-inel circle + circle { stroke: var(--accent-purple); stroke-linecap: round; stroke-dasharray: 150.8; }
+.orar-cifra-verde .cifra-inel circle + circle { stroke: #15803d; }
+@media (prefers-reduced-motion: no-preference) {
+  .intra-pagina > * { animation: acasaApare 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+  .intra-pagina .cifra-inel circle + circle { animation: inelUmple 0.9s 0.15s ease-out both; }
+  .ora-pastila.pop { animation: bifaPop 0.35s ease both; }
+  .programare-confirma.intra-jos { animation: acasaApare 0.3s ease-out both; }
+  .pop-nou .acasa-rand-icon { animation: bifaPop 0.45s ease both; }
+}
+.programare-istoric { margin-top: 10px; }
 
 @media (prefers-reduced-motion: reduce) {
 }
