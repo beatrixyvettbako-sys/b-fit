@@ -2368,7 +2368,7 @@ let dataReferintaLuni = calculeazaLuniInitial();
 let dataReferintaLuniBaza = new Date(dataReferintaLuni.getTime());
 let ziCurentaCheie = "Luni";
 let dataUltimeiVerificari = new Date().toDateString(); // pentru revenirea din fundal într-o zi nouă
-let momentIntrareFundal = 0; // la revenire sărim la ora curentă doar după o pauză lungă (meniul de partajare, un mesaj scurt nu mută orarul)
+let momentIntrareFundal = 0; // la revenire sărim la ora curentă doar după o pauză lungă sau dacă s-a schimbat ora (meniul de partajare, un mesaj scurt nu mută orarul)
 const PAUZA_SALT_ORA_CURENTA = 5 * 60 * 1000;
 let modalCallback = null;
 
@@ -15750,7 +15750,7 @@ function arataFinalAntrenament(f) {
       <textarea class="plan-ex-textarea" maxlength="1000" placeholder="${tr('Energie, dificultate, ce a mers bine', 'Energy, difficulty, what went well')}" oninput="notaFinalAntrPers(this.value)" onchange="notaFinalAntrPers(this.value, true)">${escAttr(f.notaZi || '')}</textarea></label>
       <div class="lista-sticla final-detalii"><button type="button" class="profil-rand" onclick="detaliiFinalAntrPers()"><span class="profil-rand-eticheta">${tr('Titlu, poze și cine vede', 'Title, photos and visibility')}</span><span class="drawer-nav-arrow">›</span></button></div>` : ''}
     ${f.saptamanaGata ? htmlSaptamanaNoua(f.nrSaptamana, 'inchideFinalAntrenament(); ') : ''}`;
-  // Un singur buton principal: la bilanț, întâi „Aleg asta”
+  // Un singur buton principal: la bilanț, întâi cel care alege schimbarea
   document.querySelector('#cardFinal > .fisa-scurta-actiuni button').classList.toggle('fisa-scurta-actiune-principala', !f.bilant || pasAles());
   deschideFoaieCuFundal(document.getElementById('modalFinalBackdrop'), document.getElementById('cardFinal'));
   if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
@@ -16209,9 +16209,15 @@ function htmlBilant(f) {
       ${rand('pas', '<path d="M5 12h14M13 6l6 6-6 6"/>', tr('Schimbarea pentru luna asta', 'One change for this month'), [facut ? textPasAles(ales) : f.pas.text])}
     </div>
     ${facut ? `<div class="bilant-ales">✓ ${tr('Aleasă. Verificăm în bilanțul următor.', 'Chosen. We’ll check in the next review.')}</div>`
-      : `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala bilant-alege" onclick="alegePasBilant(this)"><span>${tr('Aleg asta', 'I’ll do this')}</span></button>`}`;
+      : `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala bilant-alege" onclick="alegePasBilant(this)"><span>${textButonPas(f.pas)}</span></button>`}`;
 }
 const pasAles = (a = (utilizatorCurent?.user_metadata || {}).bilant) => !!a && a.luna === cheieLuna(new Date());
+// Butonul spune exact ce face: pune ținta, adaugă obiceiul sau, când nu se schimbă nimic, doar ține minte ce ți-ai propus
+function textButonPas(pas) {
+  if (pas.tip === 'obicei' && !pas.obicei) return tr('Adaugă obiceiul pe Acasă', 'Add the habit to Home');
+  const ob = obiectivSaptamana(dateClienta.obiective);
+  return pas.tip === 'obicei' || (ob && Number(ob.tinta) === pas.tinta) ? tr('Îmi propun asta', 'I’m in') : tr(`Pune ținta la ${pas.tinta} pe săptămână`, `Set my target to ${pas.tinta} a week`);
+}
 const textPasAles = a => a.tip === 'obicei' ? tr(`Obiceiul „${a.titlu}”.`, `The “${a.titlu}” habit.`)
   : tr(`${a.tinta} ${a.tinta === 1 ? 'antrenament' : 'antrenamente'} pe săptămână.`, `${a.tinta} ${a.tinta === 1 ? 'workout' : 'workouts'} a week.`);
 
@@ -19742,6 +19748,11 @@ function gestioneazaRevenireForeground() {
   let bazaNoua = calculeazaLuniInitial();
   let aziText = new Date().toDateString();
   let pauzaLunga = !momentIntrareFundal || Date.now() - momentIntrareFundal >= PAUZA_SALT_ORA_CURENTA;
+  // Pe telefon, locul completat rămâne câmp activ și după ce s-a salvat: după o pauză lungă nu mai e în editare
+  // și nu trebuie să oprească saltul și aducerea datelor noi
+  if (pauzaLunga && document.activeElement?.matches('#sloturiContainer :is(input.slot-input, .slot-select-type)')) document.activeElement.blur();
+  // Ora s-a schimbat cât aplicația era în fundal: programeazaOraFixa nu mută orarul atunci, îl mutăm la revenire
+  const oraSchimbata = new Date(momentIntrareFundal).getHours() !== new Date().getHours();
   if (aziText !== dataUltimeiVerificari || bazaNoua.getTime() !== dataReferintaLuniBaza.getTime()) {
     pauzaLunga = true;
     dataUltimeiVerificari = aziText;
@@ -19763,7 +19774,7 @@ function gestioneazaRevenireForeground() {
     return;
   }
 
-  if (tipTabCurent === 'orar' && pauzaLunga) {
+  if (tipTabCurent === 'orar' && (pauzaLunga || oraSchimbata)) {
     let now = new Date();
     let day = now.getDay();
     let zileChei = ["Duminica", "Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata"];
@@ -19930,6 +19941,15 @@ function incarcaBazaDateSilencios(clientaSelectataDupaActualizare = null, alinia
     }
 
     let scrollAnterior = window.pageYOffset;
+    // Orarul rămâne pe ora de sub bara zilelor, nu pe aceiași pixeli: datele noi pot schimba înălțimea orelor de deasupra
+    // (oră blocată, loc în plus), iar cardul ar ajunge tăiat sub antet
+    let reper = null;
+    if (tipTabCurent === 'orar') {
+      const blocuri = [...document.querySelectorAll('#sloturiContainer .hour-block')];
+      const subBara = getTopOffsetSubZile();
+      const bloc = blocuri.find(b => b.getBoundingClientRect().bottom > subBara) || blocuri[blocuri.length - 1];
+      if (bloc) reper = { ora: bloc.dataset.ora, sus: bloc.getBoundingClientRect().top };
+    }
 
     populeazaSelectoriCliente();
     populeazaSelectorLuni();
@@ -19967,7 +19987,8 @@ function incarcaBazaDateSilencios(clientaSelectataDupaActualizare = null, alinia
             closestBlock.classList.add('hour-block-current-highlight');
           }
         }
-        window.scrollTo({ top: scrollAnterior, behavior: 'auto' });
+        const blocReper = reper && document.querySelector(`#sloturiContainer .hour-block[data-ora="${reper.ora}"]`);
+        window.scrollTo({ top: blocReper ? window.pageYOffset + blocReper.getBoundingClientRect().top - reper.sus : scrollAnterior, behavior: 'auto' });
       }
     }
   });
