@@ -1645,18 +1645,33 @@ async function schimbaParolaProfil() {
 }
 
 // ---- Datele tale (GDPR): copie a datelor (portabilitate) și ștergerea contului ----
+// Supabase întoarce maximum 1.000 de rânduri pe cerere: ce crește în timp se citește pe pagini
+// (cererea are o ordine unică, ca paginile să n-aibă goluri sau dubluri)
+async function toateRandurile(q) {
+  const tot = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await q.range(de, de + 999);
+    if (error) return { data: tot, error };
+    tot.push(...(data || []));
+    if (!data || data.length < 1000) return { data: tot };
+  }
+}
+
 // Tot ce ține de client, din fiecare tabel (GDPR art. 15 și 20). Un tabel lipsă sau o eroare = listă goală, nu oprește exportul.
 async function dateleClientuluiPentruExport() {
   const c = dateClienta.fisa;
   if (!c) return {};
   const lista = q => q.then(r => r.error ? [] : (r.data || [])).catch(() => []);
-  const ale = (tabel, ordine) => lista(supabaseClient.from(tabel).select('*').eq('client_id', c.id).order(ordine || 'created_at'));
+  const ale = (tabel, ordine = 'created_at', apoi) => {
+    const q = supabaseClient.from(tabel).select('*').eq('client_id', c.id).order(ordine);
+    return lista(toateRandurile(apoi ? q.order(apoi) : q));
+  };
   const [checkin, greutati, antrenamente, obiective, jurnal, setariNutritie, apa, cantariri, masuratori, noteNutritie, salvate, retete,
     cicluSetari, menstruatii, cicluZilnic, comunitateMembru, comunitateActivitati, mesaje, medalii, bravo] = await Promise.all([
-    ale('checkin_saptamanal', 'saptamana'), ale('greutati'), ale('antrenamente_personale', 'data'), ale('obiective'), ale('jurnal_alimente', 'data'),
+    ale('checkin_saptamanal', 'saptamana'), ale('greutati'), ale('antrenamente_personale', 'data', 'id'), ale('obiective'), ale('jurnal_alimente', 'data', 'id'),
     ale('setari_nutritie', 'client_id'), ale('apa_zilnica', 'data'), ale('greutate_zilnica', 'data'), ale('masuratori', 'data'), ale('note_nutritie', 'data'), ale('nutritie_salvate'), ale('retete'),
     ale('ciclu_setari', 'client_id'), ale('ciclu_menstruatii', 'data_start'), ale('ciclu_zilnic', 'data'), ale('comunitate_membri', 'client_id'),
-    ale('comunitate_activitati', 'data'), ale('mesaje'), ale('medalii'),
+    ale('comunitate_activitati', 'data', 'id'), ale('mesaje', 'created_at', 'id'), ale('medalii'),
     lista(supabaseClient.from('comunitate_bravo').select('*').eq('auth_user_id', utilizatorCurent.id))
   ]);
   return { checkin, greutati, antrenamente, obiective, medalii, jurnal, setariNutritie, apa, cantariri, masuratori, noteNutritie, salvate, retete,
@@ -2685,18 +2700,6 @@ async function executaActiuneSupabase(actionName, payload) {
       qInc = qInc.eq('user_id', uid);
       qPrez = qPrez.eq('user_id', uid);
     }
-
-    // Supabase întoarce maximum 1.000 de rânduri pe cerere: orarul, prezențele și încasările cresc în timp, deci se citesc pe pagini
-    // (ordinea după „row”, unică, ține paginile fără goluri sau dubluri)
-    const toateRandurile = async (q) => {
-      const tot = [];
-      for (let de = 0; ; de += 1000) {
-        const { data, error } = await q.range(de, de + 999);
-        if (error) return { data: tot, error };
-        tot.push(...(data || []));
-        if (!data || data.length < 1000) return { data: tot };
-      }
-    };
 
     const [resCli, resOrar, resProg, resInc, resPrez, resPlan, resCereri] = await Promise.all([
       qCli, toateRandurile(qOrar), qProg, toateRandurile(qInc), toateRandurile(qPrez), qPlanuri, qCereri
@@ -5151,8 +5154,8 @@ function htmlExercitiiZiClienta(p, s, nrSaptamana) {
   lista.forEach((ex, e) => {
     const serii = seriiExercitiu(ex);
     const gata = ex.status === 'Finalizat', sarit = ex.status === 'Sărit';
-    // „Cum se execută” și „Notă”, pastile sub nume; ce deschid apare sub antet. „Sari peste” (exercițiul neînceput; cel adăugat
-    // azi de antrenor: „Șterge”) stă jos în dreapta, lângă „+ Serie”; exercițiul sărit se strânge, cu „Reia” sus în dreapta
+    // „Cum se execută” și „Notă”, pastile sub nume; ce deschid apare sub antet. „Sari peste” (exercițiul neînceput) și, la
+    // antrenor, „Șterge” stau jos în dreapta, lângă „+ Serie”; exercițiul sărit se strânge, cu „Reia” sus în dreapta
     const cuCum = !gata && !sarit && !!(ex.indicatii || ex.muschi), cuNota = !notareAntrenor && !sarit && (!gata || !!ex.nota_client);
     const cuScoate = !gata && !sarit && !serii.some(r => r.gata);
     const deschis = tip => detaliiExDeschise.has(`${s}-${e}-${tip}`);
@@ -5165,7 +5168,8 @@ function htmlExercitiiZiClienta(p, s, nrSaptamana) {
       ${cuCum ? `<div class="plan-ex-cum">${htmlHartaMuschi(ex.muschi, sex)}${ex.muschi ? `<div class="plan-ex-muschi">${escAttr(ex.muschi)}</div>` : ''}${ex.indicatii ? `<div>${escAttr(ex.indicatii)}</div>` : ''}</div>` : ''}
       ${cuNota ? `<div class="plan-ex-nota"><textarea class="plan-ex-textarea" maxlength="300" placeholder="${tr('Ex: am simțit genunchiul, am scăzut greutatea', 'E.g. knee felt off, lowered the weight')}" oninput="peModificareProgresClienta(${s}, ${e}, 'nota_client', this.value)" onchange="trimiteNotaInConversatie(${s}, ${e}, this.value)">${escAttr(ex.nota_client)}</textarea></div>` : ''}
       ${gata || sarit ? '' : htmlNotaDataTrecuta(notaDataTrecuta(p, ex.exercitiu))}
-      ${sarit ? '' : htmlSeriiClienta(ex, s, e, p.id, cuScoate ? `<button type="button" class="serie-sari" onclick="scoateExZi(${s}, ${e})">${exDeSters(p, s, ex) ? tr('Șterge', 'Delete') : tr('Sari peste', 'Skip')}</button>` : '')}
+      ${sarit ? '' : htmlSeriiClienta(ex, s, e, p.id, cuScoate ? (exDeSters(p, s, ex) ? '' : `<button type="button" class="serie-sari" onclick="sariExZi(${s}, ${e})">${tr('Sari peste', 'Skip')}</button>`)
+        + (notareAntrenor ? `<button type="button" class="serie-sari" onclick="stergeExZi(${s}, ${e})">${tr('Șterge', 'Delete')}</button>` : '') : '')}
       ${notareAntrenor && ex.nota_client ? `<div class="plan-nota-client"><b>${tr('Clientul', 'Client')}:</b> ${escAttr(ex.nota_client)}</div>` : ''}
     </div>`;
   });
@@ -5705,7 +5709,7 @@ function alegeActivitateAlta() {
   grupaActivitatiAlte = '';
   document.getElementById('obiectivFoaieTitlu').textContent = tr('Ce ai făcut?', 'What did you do?') + sufixZiActivitate();
   document.getElementById('obiectivFoaieContinut').innerHTML = `<div class="activ-alege">
-    <input type="search" class="cautare-client-camp conversatii-cauta" maxlength="80" enterkeyhint="search" placeholder="${tr('Caută: yoga, tenis, drumeție…', 'Search: yoga, tennis, hiking…')}" oninput="randeazaActivitatiAlte(this.value)">
+    <input type="search" autocomplete="off" class="cautare-client-camp conversatii-cauta" maxlength="80" enterkeyhint="search" placeholder="${tr('Caută: yoga, tenis, drumeție…', 'Search: yoga, tennis, hiking…')}" oninput="randeazaActivitatiAlte(this.value)">
     <div class="plan-chips banda-filtre">${[['', tr('Toate', 'All')]].concat(GRUPE_ACTIVITATI.map(g => [g[0], tr(...g[1])])).map(([cod, n]) =>
       `<button type="button" class="plan-chip${cod ? '' : ' is-activ'}" onclick="grupaActivitatiAlte = '${cod}'; this.parentElement.querySelectorAll('.plan-chip').forEach(b => b.classList.toggle('is-activ', b === this)); randeazaActivitatiAlte(this.closest('.activ-alege').querySelector('input').value)">${n}</button>`).join('')}</div>
     <div class="activ-lista" id="activLista"></div></div>`;
@@ -6275,7 +6279,7 @@ function deschideAdaugaExAntrPers() {
   filtruExAntrPers = { text: '', zona: '' };
   document.getElementById('obiectivFoaieTitlu').textContent = tr('Adaugă exercițiu', 'Add exercise');
   document.getElementById('obiectivFoaieContinut').innerHTML = `<div class="antr-cauta">
-    <input type="search" class="cautare-client-camp conversatii-cauta" maxlength="80" enterkeyhint="search" placeholder="${tr('Caută exercițiu sau mușchi', 'Search exercise or muscle')}" oninput="filtruExAntrPers.text = this.value; randeazaListaExAntrPers()">
+    <input type="search" autocomplete="off" class="cautare-client-camp conversatii-cauta" maxlength="80" enterkeyhint="search" placeholder="${tr('Caută exercițiu sau mușchi', 'Search exercise or muscle')}" oninput="filtruExAntrPers.text = this.value; randeazaListaExAntrPers()">
     <div class="plan-chips banda-filtre">${[['', tr('Toate', 'All')]].concat(Object.entries(NUME_ZONE_MUSCHI).slice(0, 10).map(([z, n]) => [z, tr(...n)])).map(([z, n]) =>
       `<button type="button" class="plan-chip${z ? '' : ' is-activ'}" onclick="filtruExAntrPers.zona = '${z}'; this.parentElement.querySelectorAll('.plan-chip').forEach(b => b.classList.toggle('is-activ', b === this)); randeazaListaExAntrPers()">${n}</button>`).join('')}</div>
     <div class="antr-cauta-lista" id="antrCautaLista"></div></div>`;
@@ -8562,7 +8566,7 @@ function deschideComparare(p) {
   document.getElementById('clientaScreen').scrollTop = 0;
   document.getElementById('clientaContinut').innerHTML = `<div id="comparaTabel"></div>
     <div class="jz-cauta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input type="search" id="comparaCauta" maxlength="60" placeholder="${tr('Caută alimentul de comparat', 'Search a food to compare')}" enterkeyhint="search" oninput="clearTimeout(pauzaCautare); pauzaCautare = setTimeout(cautaDeComparat, 400)"></div>
+      <input type="search" autocomplete="off" id="comparaCauta" maxlength="60" placeholder="${tr('Caută alimentul de comparat', 'Search a food to compare')}" enterkeyhint="search" oninput="clearTimeout(pauzaCautare); pauzaCautare = setTimeout(cautaDeComparat, 400)"></div>
     <div id="comparaRezultate"></div>`;
   randeazaComparare();
   if (!nutritie.recente.length) incarcaRecenteNutritie().then(() => { if (antrPers.ecran === 'nutritie-comparare') randeazaComparare(); });
@@ -9573,7 +9577,7 @@ function randeazaAdaugaAliment() {
     <div class="orar-titlu-mare"><div class="orar-titlu-text">${nutritie.zi && nutritie.zi !== aziIsoAntrPers() ? `<span>${escAttr(etichetaDataAntrPers(nutritie.zi))}</span>` : ''}<h1>${tr('Adaugă alimente', 'Add foods')}</h1></div>
       <button type="button" class="orar-cauta-btn" onpointerdown="event.preventDefault()" onclick="comutaCautareAliment()" aria-label="${tr('Caută un aliment', 'Search a food')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
     <div class="jz-cauta"${nutritie.cautare ? '' : ' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input type="search" id="nutritieCauta" maxlength="60" value="${escAttr(nutritie.cautare)}" placeholder="${tr('Caută un aliment', 'Search a food')}" enterkeyhint="search" onblur="if (!this.value) this.parentElement.hidden = true" oninput="cautaCuPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautare); cautaAlimente(); this.blur(); }">
+      <input type="search" autocomplete="off" id="nutritieCauta" maxlength="60" value="${escAttr(nutritie.cautare)}" placeholder="${tr('Caută un aliment', 'Search a food')}" enterkeyhint="search" onblur="if (!this.value) this.parentElement.hidden = true" oninput="cautaCuPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautare); cautaAlimente(); this.blur(); }">
       <button type="button" class="jz-cauta-x" onpointerdown="event.preventDefault()" onclick="golesteCautareAliment()" aria-label="${tr('Golește căutarea', 'Clear the search')}"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
     <div class="plan-chips banda-filtre" id="nutritieMese">${mese}</div>
     <div class="jz-mari">${[['foc', tr('Introdu calorii manual', 'Enter calories manually'), 'deschideAdaugaRapid(nutritie.masa)'], ['plus', tr('Creează aliment sau rețetă', 'Create a food or recipe'), 'creeazaDinAdauga()'], ['scaneaza', tr('Caută după cod de bare', 'Search by barcode'), 'pornesteScanare()']]
@@ -11565,7 +11569,7 @@ async function incarcaComunitate(antrenorId) {
     supabaseClient.from('comunitate_activitati').select('*').eq('user_id', antrenorId).gte('data', isoDinData(de))
       .order('data', { ascending: false }).order('created_at', { ascending: false }).limit(1500),
     supabaseClient.from('provocari').select('*').eq('user_id', antrenorId).order('de', { ascending: false }).limit(30),
-    supabaseClient.from('comunitate_activitati').select('client_id, data, tip, ascuns').eq('user_id', antrenorId).lt('data', isoDinData(de)).limit(20000),
+    toateRandurile(supabaseClient.from('comunitate_activitati').select('client_id, data, tip, ascuns').eq('user_id', antrenorId).lt('data', isoDinData(de)).order('id')),
     // Câți vin mâine (sql/2026-12-12_rezervari_comunitate.sql): doar numărul, fără nume
     supabaseClient.rpc('rezervari_comunitate', { p_de: maine, p_pana: maine })
   ]);
@@ -12794,7 +12798,7 @@ function htmlListaRetete() {
   return `<div class="jz-legaturi"><button type="button" class="jz-leg" onclick="deschideEditorReteta(null)">+ ${tr('Rețetă nouă', 'New recipe')}</button>
       </div>
     <div class="jz-cauta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input type="search" maxlength="60" value="${escAttr(retete.cauta)}" placeholder="${tr('Caută o rețetă sau un ingredient', 'Search a recipe or ingredient')}" enterkeyhint="search" oninput="retete.cauta = this.value.trim(); retete.cate = PAS_RETETE; arataRezultateRetete()">
+      <input type="search" autocomplete="off" maxlength="60" value="${escAttr(retete.cauta)}" placeholder="${tr('Caută o rețetă sau un ingredient', 'Search a recipe or ingredient')}" enterkeyhint="search" oninput="retete.cauta = this.value.trim(); retete.cate = PAS_RETETE; arataRezultateRetete()">
       <button type="button" onclick="deschideFiltreRetete()" aria-label="${tr('Filtre și sortare', 'Filter and sort')}">${icNutritie('filtre')}</button></div>
     <div class="jz-file">${MESE_NUTRITIE.map(([cod, ro, en], i) => `<button type="button" class="${retete.masa === cod ? 'ales' : ''}" style="--nuanta:${[32, 130, 255, 0][i]}" onclick="retete.masa = retete.masa === '${cod}' ? '' : '${cod}'; retete.cate = PAS_RETETE; randeazaRetete()"><span>${icNutritie(cod)}</span>${tr(ro, en)}</button>`).join('')}</div>
     <div class="plan-chips banda-filtre">${filtre.map(([cod, ro, en]) => `<button type="button" class="plan-chip${retete.filtre.has(cod) ? ' is-activ' : ''}" onclick="comutaFiltruRetete('${cod}')">${tr(ro, en)}${cod === 'incap' ? ` · ${ramase} kcal` : ''}</button>`).join('')}</div>
@@ -13035,7 +13039,7 @@ function listaIngrediente(fel) {
 function htmlCautareIngrediente() {
   const e = retete.editor, n = e.ingrediente.length;
   return `<div class="jz-cauta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input type="search" id="retetaCauta" maxlength="60" value="${escAttr(retete.cautare)}" placeholder="${tr('Caută un ingredient', 'Search an ingredient')}" enterkeyhint="search" oninput="cautaIngredientPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautareIngredient); cautaIngredient(); this.blur(); }"></div>
+      <input type="search" autocomplete="off" id="retetaCauta" maxlength="60" value="${escAttr(retete.cautare)}" placeholder="${tr('Caută un ingredient', 'Search an ingredient')}" enterkeyhint="search" oninput="cautaIngredientPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautareIngredient); cautaIngredient(); this.blur(); }"></div>
     <div class="jz-mari${laAntrenorRetete() ? ' una' : ' doua'}">${laAntrenorRetete() ? '' : `<button type="button" onclick="retete.editor.favorite = !retete.editor.favorite; golesteCautareIngredient()">${icNutritie('inima')}${tr('Alege din favorite', 'Pick from favourites')}</button>`}
       <button type="button" onclick="pornesteScanare()">${icNutritie('scaneaza')}${tr('Scanează codul de bare', 'Scan the barcode')}</button></div>
     <div id="retetaCautaRez">${htmlRezultateIngredient()}</div>
@@ -13685,7 +13689,7 @@ function htmlSectiunePlanuriAlim() {
     : [tr('Încă niciun șablon', 'No templates yet'), tr('Un plan salvat fără client rămâne aici ca șablon, de refolosit.', 'A plan saved without a client stays here as a template to reuse.')];
   return `${titluPlanAlim(clienti ? tr('Planurile clienților', 'Client plans') : tr('Șabloane', 'Templates'))}
     ${!lista.length ? `<div class="plan-alim-gol"><b>${gol[0]}</b><span>${gol[1]}</span></div>`
-      : `${clienti ? `<input type="search" class="plan-ex-input plan-alim-cauta" value="${escAttr(planAlim.cautaPlan || '')}" placeholder="${tr('Caută client sau plan', 'Search client or plan')}"
+      : `${clienti ? `<input type="search" autocomplete="off" class="plan-ex-input plan-alim-cauta" value="${escAttr(planAlim.cautaPlan || '')}" placeholder="${tr('Caută client sau plan', 'Search client or plan')}"
           oninput="planAlim.cautaPlan = this.value; document.getElementById('planAlimListaPlanuri').innerHTML = htmlListaPlanuriAlim()">` : ''}
         <div id="planAlimListaPlanuri">${htmlListaPlanuriAlim()}</div>`}`;
 }
@@ -14699,7 +14703,7 @@ function htmlSchimbaVarianta(mi, vi) {
   const pastila = (k, et, n) => `<button type="button" class="antr-pers-activitate${(s.filtru || '') === k ? ' activ' : ''}" onclick="filtreazaBibliotecaPlan('${k}', this)">${et} <span class="plan-alim-bib-nr">${n}</span></button>`;
   return `${titluPlanAlim(numeMasaInPlan(planAlim.plan.continut.mese, mi), vi < 0 ? tr('Alege rețeta', 'Pick a recipe') : tr(`Înlocuiește varianta ${vi + 1}`, `Replace option ${vi + 1}`))}
     <div class="plan-alim-cautare plan-alim-bib">
-    <input type="search" class="plan-ex-input plan-alim-cauta" value="${escAttr(s.q || '')}" placeholder="${tr(`Caută în ${toate.length} rețete`, `Search ${toate.length} recipes`)}"
+    <input type="search" autocomplete="off" class="plan-ex-input plan-alim-cauta" value="${escAttr(s.q || '')}" placeholder="${tr(`Caută în ${toate.length} rețete`, `Search ${toate.length} recipes`)}"
       oninput="planAlim.schimba.q = this.value; document.getElementById('planAlimBibLista').innerHTML = htmlListaBibliotecaPlan()">
     ${grupe.length > 1 ? `<div class="checkin-eticheta">${tr('Proteina principală', 'Main protein')}</div>
     <div class="antr-pers-activitati plan-alim-bib-filtre">${pastila('', tr('Toate', 'All'), toate.length)}${grupe.map(g => pastila(g[0], tr(g[1], g[2]), nrGrupa[g[0]])).join('')}</div>` : ''}
@@ -15220,8 +15224,8 @@ function htmlCautarePlan(c) {
     ${vechi ?`<span class="acasa-antrenament-detalii">${vechi.negasit || vechi.verifica ? tr(`Alege alimentul pentru „${escAttr(vechi.nume)}”. Cantitatea rămâne.`, `Pick the food for “${escAttr(vechi.nume)}”. The amount stays.`)
       : tr(`Înlocuiește „${escAttr(vechi.nume)}”: gramajul nou păstrează același aport.`, `Replace “${escAttr(vechi.nume)}”: the new amount keeps the same intake.`)}</span>` : ''}
     <div class="plan-alim-cautare-rand">
-      ${text ? `<input type="search" id="planAlimCauta" class="plan-ex-input" maxlength="120" value="${escAttr(c.q)}" placeholder="${tr('Sare, piper, ierburi', 'Salt, pepper, herbs')}" enterkeyhint="done" oninput="planAlim.cautare.q = this.value; document.getElementById('planAlimCautaRez').innerHTML = htmlRezultateCautarePlan(planAlim.cautare)" onkeydown="if (event.key === 'Enter') adaugaTextCautarePlan()">`
-      : `<input type="search" id="planAlimCauta" class="plan-ex-input" maxlength="60" value="${escAttr(c.q)}" placeholder="${tr('Caută un aliment', 'Search a food')}" enterkeyhint="search" oninput="cautaAlimentPlanPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautarePlan); cautaAlimentPlan(); }">`}
+      ${text ? `<input type="search" autocomplete="off" id="planAlimCauta" class="plan-ex-input" maxlength="120" value="${escAttr(c.q)}" placeholder="${tr('Sare, piper, ierburi', 'Salt, pepper, herbs')}" enterkeyhint="done" oninput="planAlim.cautare.q = this.value; document.getElementById('planAlimCautaRez').innerHTML = htmlRezultateCautarePlan(planAlim.cautare)" onkeydown="if (event.key === 'Enter') adaugaTextCautarePlan()">`
+      : `<input type="search" autocomplete="off" id="planAlimCauta" class="plan-ex-input" maxlength="60" value="${escAttr(c.q)}" placeholder="${tr('Caută un aliment', 'Search a food')}" enterkeyhint="search" oninput="cautaAlimentPlanPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautarePlan); cautaAlimentPlan(); }">`}
     </div>
     <div id="planAlimCautaRez">${htmlRezultateCautarePlan(c, vechi)}</div>
   </div>`;
@@ -17536,9 +17540,10 @@ function bifeazaSerieClienta(s, e, i) {
   const ultimaZilei = e === ses.exercitii.length - 1 && i === ex.serii.length - 1;
   if (r.gata && !ultimaZilei) pornesteTimerPauza(ex.pauza);
   else opresteTimerPauza();
-  // Bifa care termină ziua (toate exercițiile făcute): rezumatul, ca la „Termină”
+  // Bifa care termină ziua (toate exercițiile făcute sau sărite): o încheie ca „Termină” (durata, efortul); ziua deja
+  // încheiată, corectată, arată doar rezumatul
   const exZi = (ses.exercitii || []).filter(x => (x.exercitiu || '').trim());
-  if (r.gata && exZi.length && exZi.every(x => x.status === 'Finalizat')) arataRezumatZi(s);
+  if (r.gata && exZi.length && exZi.every(x => x.status === 'Finalizat' || x.status === 'Sărit')) ses.incheiat ? arataRezumatZi(s) : terminaAntrenamentul(s, true);
 }
 
 // ---- Finalul antrenamentului (client), ca în aplicațiile de top: ce ai făcut, recordurile noi și seria; „Trimite” = imagine ----
@@ -18256,7 +18261,8 @@ async function salveazaProgresClienta() {
   (p.continut_json?.sesiuni || []).forEach((ses, s) => {
     progres.push({ s, nota_sesiune: ses.nota_client || '', data: ses.data_client || '', incheiat: ses.incheiat || null });
     (ses.exercitii || []).forEach((ex, e) => {
-      progres.push({ s, e, greutate_kg: ex.greutate_kg || '', seturi_finalizate: ex.seturi_finalizate || '', status: ex.status || '', serii: ex.serii || [], nota: ex.nota_client || '' });
+      // ex: numele, ca bifele să ajungă la exercițiul lor și dacă antrenorul a schimbat lista între timp (sql/2026-12-17_progres_dupa_nume.sql)
+      progres.push({ s, e, ex: ex.exercitiu || '', greutate_kg: ex.greutate_kg || '', seturi_finalizate: ex.seturi_finalizate || '', status: ex.status || '', serii: ex.serii || [], nota: ex.nota_client || '' });
     });
   });
   const i = dateClienta.planuri.findIndex(x => x.id === p.id);
@@ -20620,6 +20626,12 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 294, data: '2026-12-17',
+    client: [],
+    antrenor: [
+      ['„Notează antrenamentul”: poți șterge orice exercițiu neînceput, nu doar pe cele adăugate azi. Iese și din planul clientului. Dacă vrei să lipsească doar azi, alege „Sari peste”.', '“Log the workout”: you can delete any exercise that hasn’t been started, not just the ones added today. It also leaves the client’s plan. To leave it out just for today, choose “Skip”.']
+    ]
+  },
   { v: 293, data: '2026-12-17',
     client: [
       ['Jurnalul din Nutriție e refăcut: săptămâna cu inele, caloriile rămase și fiecare masă cu totalul ei. „+” din stânga sus adaugă mese, apă, activități sau greutate.', 'The Nutrition diary is redesigned: your week in rings, calories left and a total for each meal. The “+” at the top left adds meals, water, activities or weight.'],
@@ -22792,7 +22804,7 @@ function deschidePozeVocaleChat() {
 // Caută în conversație: mesajele care conțin textul (fără diacritice), cele mai noi primele; atinse = la mesaj
 function deschideCautareChat() {
   const foaie = deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${tr('Caută în conversație', 'Search conversation')}</h3>
-    <input type="search" class="cautare-client-camp conversatii-cauta" enterkeyhint="search" placeholder="${tr('Cuvânt, greutate, exercițiu...', 'Word, weight, exercise...')}">
+    <input type="search" autocomplete="off" class="cautare-client-camp conversatii-cauta" enterkeyhint="search" placeholder="${tr('Cuvânt, greutate, exercițiu...', 'Word, weight, exercise...')}">
     <div class="chat-cautare-rezultate"></div>`, 'chat-cautare-foaie');
   const camp = foaie.querySelector('input'), rez = foaie.querySelector('.chat-cautare-rezultate');
   const fara = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -25309,6 +25321,8 @@ function actualizeazaPlanLocalAntrenor(p) {
 // în plan, pornind de la planul din bază (ca să rămână bifele clientului); aceeași schimbare se face pe planul deschis.
 // modifica întoarce false dacă ziua din bază nu mai e cea de pe ecran.
 async function modificaPlanNotare(idPlan, modifica) {
+  // Bifele rămase pe telefon (fără internet) se leagă de poziția exercițiului: pleacă înainte să se schimbe lista
+  if (progresNetrimis()[idPlan]) await trimiteProgresNetrimis();
   if (timerSalvareProgres !== null) await salveazaProgresClienta();
   const { data, error } = await supabaseClient.from('planuri_antrenament').select('continut_json').eq('id', idPlan).maybeSingle();
   const json = data?.continut_json;
@@ -25349,26 +25363,33 @@ async function adaugaExNotare(nume) {
   if (navigator.vibrate) navigator.vibrate(15);
 }
 
-// „Sari peste” / „Șterge”: exercițiul adăugat azi de antrenor se șterge din plan; cel din plan rămâne în plan, dar azi apare
-// „Sărit” (săptămâna nouă îl golește, ca pe orice progres), cu „Reia” pe card
-// Se șterge (nu se sare) la antrenor: exercițiul pus „doar azi” și orice exercițiu din antrenamentul liber sau din ziua nouă
+// „Sari peste”: exercițiul rămâne în plan, dar azi apare „Sărit” (săptămâna nouă îl golește, ca pe orice progres), cu „Reia” pe card
+// „Șterge” (doar antrenorul): iese din plan de tot. Fără „Sari peste” la exercițiul pus „doar azi” și la orice exercițiu din
+// antrenamentul liber sau din ziua nouă
 const ziLibera = (p, s) => !!p.continut_json.liber || !!p.continut_json.sesiuni[s]?.liber;
 const exDeSters = (p, s, ex) => !!notareAntrenor && (!!ex.doar_azi || ziLibera(p, s));
-function scoateExZi(s, e) {
+function sariExZi(s, e) {
+  peModificareProgresClienta(s, e, 'status', 'Sărit');
+  redeseneazaZiNotare();
+}
+
+function stergeExZi(s, e) {
   const p = dateClienta.planCurent, ex = p?.continut_json.sesiuni[s]?.exercitii?.[e];
-  if (!ex) return;
-  if (!exDeSters(p, s, ex)) {
-    peModificareProgresClienta(s, e, 'status', 'Sărit');
-    return redeseneazaZiNotare();
-  }
-  customConfirm(tr('Șterge exercițiul', 'Delete exercise'), tr(`Ștergi „${ex.exercitiu}” din antrenamentul de azi?`, `Delete “${ex.exercitiu}” from today’s workout?`), async () => {
+  if (!ex || !notareAntrenor) return;
+  customConfirm(tr('Șterge exercițiul', 'Delete exercise'), exDeSters(p, s, ex)
+    ? tr(`Ștergi „${ex.exercitiu}” din antrenamentul de azi?`, `Delete “${ex.exercitiu}” from today’s workout?`)
+    : tr(`Ștergi „${ex.exercitiu}” din planul clientului? Nu mai apare nici în săptămânile următoare. Dacă vrei să lipsească doar azi, alege „Sari peste”.`,
+      `Delete “${ex.exercitiu}” from the client’s plan? It won’t appear in the coming weeks either. To leave it out just for today, choose “Skip”.`), async () => {
     const ok = await modificaPlanNotare(p.id, json => {
       const l = json.sesiuni?.[s]?.exercitii;
       if (!l?.[e] || l[e].exercitiu !== ex.exercitiu) return false;
       l.splice(e, 1);
       l.forEach((x, i) => { x.nr = i + 1; });
     });
-    if (ok) redeseneazaZiNotare();
+    if (!ok) return;
+    // Detaliile deschise sunt ținute pe poziție: după ștergere ar trece la exercițiul următor
+    detaliiExDeschise.clear();
+    redeseneazaZiNotare();
   });
 }
 
@@ -26543,7 +26564,7 @@ function deschideMesajNou() {
   anuntMesaj = false;
   document.getElementById('conversatiiContinut').innerHTML = `<div class="mesaj-nou-antet"><b>${tr('Mesaj nou', 'New message')}</b>
       <button type="button" class="istoric-toate" onclick="anuleazaMesajNou()">${tr('Renunță', 'Cancel')}</button></div>
-    <input type="search" class="cautare-client-camp conversatii-cauta" placeholder="${tr('Caută client', 'Find client')}" oninput="filtreazaMesajNou(this.value)">
+    <input type="search" autocomplete="off" class="cautare-client-camp conversatii-cauta" placeholder="${tr('Caută client', 'Find client')}" oninput="filtreazaMesajNou(this.value)">
     <div class="lista-sticla conversatii-lista">
       <button type="button" class="conversatie-rand" onclick="deschideAnuntMesaj()">
         <span class="conversatie-initiala">${SVG_ANUNT}</span>
@@ -26627,7 +26648,7 @@ function deschideAnuntMesaj() {
   anuntMesaj = true;
   corp.innerHTML = `<div class="mesaj-nou-antet"><b>${tr('Anunț către mai mulți', 'Message several clients')}</b>
       <button type="button" class="istoric-toate" onclick="deschideMesajNou()">${tr('Înapoi', 'Back')}</button></div>
-    <input type="search" class="cautare-client-camp conversatii-cauta" placeholder="${tr('Caută client', 'Find client')}" oninput="filtreazaMesajNou(this.value)">
+    <input type="search" autocomplete="off" class="cautare-client-camp conversatii-cauta" placeholder="${tr('Caută client', 'Find client')}" oninput="filtreazaMesajNou(this.value)">
     <div class="lista-sticla anunt-lista">
       <label class="trimite-plan-rand anunt-rand"><span class="conversatie-initiala">${SVG_ANUNT}</span>
         <span class="trimite-plan-text"><span class="trimite-plan-nume">${tr('Toți clienții', 'All clients')} (${clienti.length})</span></span>
@@ -26803,7 +26824,7 @@ function randeazaConversatii() {
       <span>${totalNecitite ? tr(`${totalNecitite} ${totalNecitite === 1 ? 'conversație necitită' : 'conversații necitite'}`, `${totalNecitite} unread`) : tr('Totul citit', 'All read')}</span>
       <h1>${tr('Mesaje', 'Messages')}</h1></div></div>`;
   if (cuMesaje.length > 1) html += `<div class="conversatii-sus">
-      ${cuMesaje.length > 5 ? `<input type="search" class="cautare-client-camp conversatii-cauta" placeholder="${tr('Caută client', 'Find client')}" oninput="filtreazaMesajNou(this.value)">` : ''}
+      ${cuMesaje.length > 5 ? `<input type="search" autocomplete="off" class="cautare-client-camp conversatii-cauta" placeholder="${tr('Caută client', 'Find client')}" oninput="filtreazaMesajNou(this.value)">` : ''}
       <div class="pastile-alegere conversatii-filtre">
         <button type="button" class="istoric-toate${conversatiiDoarNecitite ? '' : ' activ'}" onclick="comutaFiltruConversatii(false)">${tr('Toate', 'All')}</button>
         <button type="button" class="istoric-toate${conversatiiDoarNecitite ? ' activ' : ''}" onclick="comutaFiltruConversatii(true)">${tr('Necitite', 'Unread')}${totalNecitite ? ` · ${totalNecitite}` : ''}</button>
@@ -31067,7 +31088,7 @@ function randeazaBibliotecaPlanuri(container) {
       <button type="button" class="orar-cauta-btn" onpointerdown="event.preventDefault()" onclick="comutaCautareBiblioteca()" title="${tr('Caută', 'Search')}" aria-label="${tr('Caută', 'Search')}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
     <div class="biblioteca-antet">
-      <input type="search" class="cautare-client-camp conversatii-cauta" id="cautareBiblioteca" enterkeyhint="search"${filtruBiblioteca.text ? '' : ' hidden'} onblur="this.hidden = !this.value" value="${escAttr(filtruBiblioteca.text)}" placeholder="${peProgram ? tr('Caută program sau exercițiu', 'Search program or exercise') : tr('Caută antrenament sau exercițiu', 'Search workout or exercise')}" oninput="filtruBiblioteca.text = this.value; actualizeazaListaBiblioteca()">
+      <input type="search" autocomplete="off" class="cautare-client-camp conversatii-cauta" id="cautareBiblioteca" enterkeyhint="search"${filtruBiblioteca.text ? '' : ' hidden'} onblur="this.hidden = !this.value" value="${escAttr(filtruBiblioteca.text)}" placeholder="${peProgram ? tr('Caută program sau exercițiu', 'Search program or exercise') : tr('Caută antrenament sau exercițiu', 'Search workout or exercise')}" oninput="filtruBiblioteca.text = this.value; actualizeazaListaBiblioteca()">
       <div class="plan-chips banda-filtre" id="chipsBiblioteca"></div>
     </div>
     <div id="bibliotecaLista"></div>

@@ -10692,6 +10692,10 @@ button.serie-sterge {
   cursor: pointer;
 }
 
+.serie-sari + .serie-sari {
+  margin-left: 18px;
+}
+
 .plan-ex-client-sus > .serie-sari {
   flex-shrink: 0;
   padding: 0 2px;
@@ -15680,9 +15684,9 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .cum-mergi-bara u { position: absolute; left: 50%; top: 5px; width: var(--lung); height: 4px; background: var(--ton); transform-origin: left; }
 .cum-mergi-bara u.stanga { left: auto; right: 50%; transform-origin: right; }
 .cum-mergi-bara s { position: absolute; left: 50%; top: 2px; width: 10px; height: 10px; margin-left: -5px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--m-muted); background: var(--bg); }
-/* Elementul e cât bara, cu punctul la capătul din stânga: mutarea merge doar prin transform */
-.cum-mergi-bara i { position: absolute; inset: 0; transform: translateX(var(--la)); pointer-events: none; }
-.cum-mergi-bara i::after { content: ''; position: absolute; left: -7px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--ton); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+/* Elementul e cât bara și stă în stânga ei, cu punctul la capătul din dreapta: mutarea merge doar prin transform, fără să lărgească pagina */
+.cum-mergi-bara i { position: absolute; inset: 0 100% 0 -100%; transform: translateX(var(--la)); pointer-events: none; }
+.cum-mergi-bara i::after { content: ''; position: absolute; right: -7px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--ton); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
 .cum-mergi-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 8px; border-top: 1px solid var(--m-divider); font-size: 0.7rem; color: var(--m-muted); }
 .cum-mergi-legenda span { display: flex; align-items: center; gap: 5px; }
 .cum-mergi-legenda :is(s, i) { width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--m-muted); }

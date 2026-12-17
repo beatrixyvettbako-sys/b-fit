@@ -59,7 +59,7 @@
   <link rel="preconnect" href="https://challenges.cloudflare.com">
   <link rel="preconnect" href="https://images.openfoodfacts.org" crossorigin>
   <link rel="preconnect" href="https://world.openfoodfacts.org" crossorigin>
-  <link rel="stylesheet" href="style.css?v=fitFinal293">
+  <link rel="stylesheet" href="style.css?v=fitFinal294">
 </head>
 <body>
   <!-- Pornirea: continuă splash-ul telefonului (același albastru, aceeași siglă, pe orice temă și paletă); la final sigla trece în logoul de pe login
@@ -404,7 +404,7 @@
       <div class="fisa-scurta-maner" aria-hidden="true"><span></span></div>
       <h3 class="incasare-foaie-titlu" id="inlocuiesteTitlu" data-en="Swap exercise">Înlocuiește exercițiul</h3>
       <div class="inlocuieste-desc" id="inlocuiesteDesc"></div>
-      <input type="search" id="cautareInlocuieste" class="cautare-client-camp conversatii-cauta" placeholder="Caută exercițiu sau mușchi" data-en-placeholder="Search exercise or muscle" oninput="randeazaListaInlocuieste(this.value)">
+      <input type="search" autocomplete="off" id="cautareInlocuieste" class="cautare-client-camp conversatii-cauta" placeholder="Caută exercițiu sau mușchi" data-en-placeholder="Search exercise or muscle" oninput="randeazaListaInlocuieste(this.value)">
       <div id="listaInlocuieste" class="sabloane-plan-lista"></div>
     </div>
   </div>
@@ -521,7 +521,7 @@
       <h3 class="incasare-foaie-titlu" id="trimitePlanTitlu" data-en="Send the plan">Trimite planul</h3>
       <p class="foaie-ajutor" data-en="Each client gets their own copy in the app.">Fiecare client primește propria copie în aplicație.</p>
       <div id="trimitePlanCe" class="plan-chips" style="display:none;"></div>
-      <input type="text" id="cautareTrimitePlan" class="cautare-client-camp conversatii-cauta" placeholder="Caută client" data-en-placeholder="Search client" oninput="filtreazaTrimitePlan(this.value)">
+      <input type="text" id="cautareTrimitePlan" autocomplete="off" class="cautare-client-camp conversatii-cauta" placeholder="Caută client" data-en-placeholder="Search client" oninput="filtreazaTrimitePlan(this.value)">
       <div id="listaTrimitePlan" class="lista-sticla anunt-lista"></div>
       <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnTrimitePlanConfirma" onclick="trimitePlanLaClienti()"></button>
     </div>
@@ -1264,7 +1264,8 @@
               <span class="profil-rand-valoare" id="profilValParola"></span>
               <svg class="summary-sageata" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
             </button>
-            <div class="profil-editare">
+            <!-- Formular propriu: altfel telefonul leagă parola de orice câmp din afara unui formular și propune conturi la căutări -->
+            <form class="profil-editare" onsubmit="event.preventDefault()">
               <!-- Parola de acum: doar când contul are deja parolă (la clientul invitat fără parolă, doar cea nouă) -->
               <div id="profilParolaVeche">
               <div class="password-field-wrap">
@@ -1284,7 +1285,7 @@
               </button>
               </div>
               <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnSchimbaParolaProfil" onclick="schimbaParolaProfil()" data-en="Save password">Salvează parola</button>
-            </div>
+            </form>
           </div>
           <!-- Contul legat de Google (din identitățile contului Supabase) -->
           <div class="profil-rand" id="profilRandGoogle" hidden>
@@ -2085,7 +2086,7 @@
           <div class="incasare-client">
             <span class="slot-num" id="incasareAvatar"></span>
             <span class="incasare-client-text">
-              <input type="text" id="incasareNume" class="form-control" placeholder="Caută sau adaugă client" list="listaClienteVizibile" oninput="arataClientIncasare(event)" onchange="arataClientIncasare(event)">
+              <input type="text" id="incasareNume" autocomplete="off" class="form-control" placeholder="Caută sau adaugă client" list="listaClienteVizibile" oninput="arataClientIncasare(event)" onchange="arataClientIncasare(event)">
               <small class="prog-sub" id="incasareStare"></small>
             </span>
           </div>
@@ -2278,8 +2279,8 @@
   </nav>
 
   <script src="vendor/supabase-2.118.0.js"></script>
-  <script src="corp.js?v=fitFinal293"></script>
-  <script src="sabloane.js?v=fitFinal293"></script>
-  <script src="app.js?v=fitFinal293"></script>
+  <script src="corp.js?v=fitFinal294"></script>
+  <script src="sabloane.js?v=fitFinal294"></script>
+  <script src="app.js?v=fitFinal294"></script>
 </body>
 </html>
