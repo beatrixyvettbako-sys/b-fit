@@ -11025,7 +11025,7 @@ function randeazaComunitateAntrenor() {
   let html = `<div class="orar-titlu-mare"><div class="orar-titlu-text"><h1>${tr('Comunitate', 'Community')}</h1></div></div>
     <div class="card comunitate-club">
       <div class="comunitate-sus"><img class="comunitate-sigla" src="icon.svg" alt="">
-        <div class="comunitate-autor"><b>${nr} ${nr === 1 ? tr('membru', 'member') : tr('membri', 'members')}</b><small>${tr('Clienții intră singuri, din aplicația lor', 'Clients join from their own app')}</small></div>
+        <div class="comunitate-autor"><b>${nr} ${nr === 1 ? tr('membru', 'member') : tr('membri', 'members')}</b>${nr ? '' : `<small>${tr('Clienții se înscriu în Comunitate de pe ecranul Acasă', 'Clients join the Community from their Home screen')}</small>`}</div>
         <span class="comunitate-cine-avatare">${comunitate.membri.slice(0, 3).map(m => `<span class="mesaje-avatar">${avatarSlotHtml({ nume: m.nume_afisat, authUserId: m.auth_user_id })}</span>`).join('')}</span></div>
     </div>
     ${htmlPaginaComunitate(true)}`;
@@ -19446,7 +19446,7 @@ const NOUTATI = [
       ['Confidențialitate ca la Strava: alegi ce tipuri de activitate se văd, dacă apar durata și distanța, dacă apari în clasament, și poți face orice activitate „Doar tu”. Greutățile și datele despre sănătate nu ajung niciodată în comunitate.', 'Strava-style privacy: choose which activity types are shown, whether duration and distance appear, whether you are on the leaderboard, and make any activity “Only you”. Weights and health data never reach the community.']
     ],
     antrenor: [
-      ['Comunitate: din meniu › Comunitate creezi provocări („12 zile active în noiembrie”), vezi clasamentul și fluxul și dai „Bravo”. Clienții intră singuri, de pe Acasă.', 'Community: in the menu › Community create challenges (“12 active days in November”), see the leaderboard and the feed, and give “Well done”. Clients join themselves, from Home.']
+      ['Comunitate: din meniu › Comunitate creezi provocări („12 zile active în noiembrie”), vezi clasamentul și activitatea studioului și dai „Bravo”. Clienții se înscriu în Comunitate de pe ecranul Acasă.', 'Community: in the menu › Community create challenges (“12 active days in November”), see the leaderboard and the studio activity, and give “Well done”. Clients join the Community from their Home screen.']
     ] },
   { v: 170, data: '2026-11-05',
     client: [
