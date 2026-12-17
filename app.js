@@ -1199,6 +1199,8 @@ function navigheazaSubMeniu(strat) {
     requestAnimationFrame(potrivesteJosMeniu);
   }
   if ((strat === 'settings' || strat === 'settingsSignup') && rolUtilizator === 'antrenor') incarcaCodInscriere();
+  // Planurile vechi sunt pomenite doar dacă există
+  if (strat === 'main') document.getElementById('meniuContDescriere').textContent = (dateClienta.planuri || []).length > 1 ? tr('Abonamentul, fișa, planurile vechi', 'Subscription, goals form, past plans') : tr('Abonamentul și fișa ta', 'Your subscription and goals form');
   if (strat === 'settings') actualizeazaRezumatNotificari();
   if (strat === 'noutati') document.getElementById('noutatiLista').innerHTML = htmlNoutati(noutatiPentruRol(), true);
   if (strat === 'feedback') {
@@ -1649,15 +1651,15 @@ async function dateleClientuluiPentruExport() {
   if (!c) return {};
   const lista = q => q.then(r => r.error ? [] : (r.data || [])).catch(() => []);
   const ale = (tabel, ordine) => lista(supabaseClient.from(tabel).select('*').eq('client_id', c.id).order(ordine || 'created_at'));
-  const [checkin, greutati, antrenamente, obiective, jurnal, setariNutritie, apa, cantariri, salvate, retete,
-    cicluSetari, menstruatii, cicluZilnic, comunitateMembru, comunitateActivitati, mesaje, bravo] = await Promise.all([
+  const [checkin, greutati, antrenamente, obiective, jurnal, setariNutritie, apa, cantariri, masuratori, noteNutritie, salvate, retete,
+    cicluSetari, menstruatii, cicluZilnic, comunitateMembru, comunitateActivitati, mesaje, medalii, bravo] = await Promise.all([
     ale('checkin_saptamanal', 'saptamana'), ale('greutati'), ale('antrenamente_personale', 'data'), ale('obiective'), ale('jurnal_alimente', 'data'),
-    ale('setari_nutritie', 'client_id'), ale('apa_zilnica', 'data'), ale('greutate_zilnica', 'data'), ale('nutritie_salvate'), ale('retete'),
+    ale('setari_nutritie', 'client_id'), ale('apa_zilnica', 'data'), ale('greutate_zilnica', 'data'), ale('masuratori', 'data'), ale('note_nutritie', 'data'), ale('nutritie_salvate'), ale('retete'),
     ale('ciclu_setari', 'client_id'), ale('ciclu_menstruatii', 'data_start'), ale('ciclu_zilnic', 'data'), ale('comunitate_membri', 'client_id'),
-    ale('comunitate_activitati', 'data'), ale('mesaje'),
+    ale('comunitate_activitati', 'data'), ale('mesaje'), ale('medalii'),
     lista(supabaseClient.from('comunitate_bravo').select('*').eq('auth_user_id', utilizatorCurent.id))
   ]);
-  return { checkin, greutati, antrenamente, obiective, jurnal, setariNutritie, apa, cantariri, salvate, retete,
+  return { checkin, greutati, antrenamente, obiective, medalii, jurnal, setariNutritie, apa, cantariri, masuratori, noteNutritie, salvate, retete,
     ciclu: { setari: cicluSetari, menstruatii, zilnic: cicluZilnic }, comunitate: { membru: comunitateMembru, activitati: comunitateActivitati, bravoDate: bravo }, mesaje };
 }
 
@@ -1778,6 +1780,10 @@ async function exportaDateleMele() {
       tabel([tr('Data', 'Date'), 'Kg'], (greutati || []).sort((a, b) => (a.data || '').localeCompare(b.data || '')).map(g => [data(g.data), g.greutate]), [120, '*']);
       sectiune(tr('Cântăriri zilnice', 'Daily weigh-ins'), (x.cantariri || []).length);
       tabel([tr('Data', 'Date'), 'Kg'], (x.cantariri || []).map(g => [data(g.data), g.kg]), [120, '*']);
+      sectiune(tr('Măsurători', 'Measurements'), (x.masuratori || []).length);
+      tabel([tr('Data', 'Date'), tr('Valori', 'Values')], (x.masuratori || []).map(m => [data(m.data), toateMasuratorile((x.setariNutritie || [])[0]).filter(([k]) => m.valori[k]).map(([k, ro, en, u]) => `${tr(ro, en)} ${m.valori[k]} ${u}`).join(', ')]), [120, '*']);
+      sectiune(tr('Notițele zilei și tranzitul', 'Daily notes and digestion'), (x.noteNutritie || []).length);
+      tabel([tr('Data', 'Date'), tr('Tranzit', 'Digestion'), tr('Notiță', 'Note')], (x.noteNutritie || []).map(n => [data(n.data), STARI_TRANZIT.filter(([cod]) => (n.tranzit || []).includes(cod)).map(([, ro, en]) => tr(ro, en)).join(', '), n.nota || '']), [120, 140, '*']);
       sectiune(tr('Check-in săptămânal', 'Weekly check-in'), (x.checkin || []).length);
       tabel([tr('Săptămâna', 'Week'), 'Kg', tr('Răspunsuri', 'Answers')], (x.checkin || []).map(k => [data(k.saptamana), k.greutate,
         Object.entries(k.raspunsuri || {}).filter(([, v]) => v !== '' && v !== null && !(Array.isArray(v) && !v.length)).map(([q, v]) => `${q}: ${Array.isArray(v) ? v.join(', ') : (typeof v === 'object' ? JSON.stringify(v) : v)}`).join('; ')]), [70, 40, '*']);
@@ -1788,6 +1794,8 @@ async function exportaDateleMele() {
       sectiune(tr('Obiective', 'Goals'), (x.obiective || []).length);
       tabel([tr('Tip', 'Type'), tr('Exercițiu', 'Exercise'), tr('Țintă', 'Target'), tr('Termen', 'Deadline'), tr('Atins', 'Reached')],
         (x.obiective || []).map(o => [o.tip, o.exercitiu, o.tinta, data(o.termen), data(o.atins_la)]), ['*', '*', 50, 70, 70]);
+      sectiune(tr('Medalii de la antrenor', 'Medals from your trainer'), (x.medalii || []).length);
+      tabel([tr('Data', 'Date'), tr('Medalia', 'Medal')], (x.medalii || []).map(m => [data(m.created_at), m.text]), [70, '*']);
       const sn = (x.setariNutritie || [])[0] || {};
       sectiune(tr('Nutriție: ținte și setări', 'Nutrition: targets and settings'));
       perechi([[tr('Calorii', 'Calories'), sn.kcal], [tr('Proteine (g)', 'Protein (g)'), sn.proteine], [tr('Carbohidrați (g)', 'Carbohydrates (g)'), sn.carbo],
@@ -1820,7 +1828,7 @@ async function exportaDateleMele() {
       else {
         perechi([[tr('Numele afișat', 'Display name'), cm.nume_afisat], [tr('Intrat la', 'Joined on'), data(cm.created_at)],
           [tr('Activități vizibile', 'Visible activities'), [cm.arata_sala !== false && tr('sală', 'gym'), cm.arata_plan !== false && tr('plan', 'plan'), cm.arata_proprii !== false && tr('proprii', 'own')].filter(Boolean).join(', ')],
-          [tr('„Bravo” date', '“Well done” given'), (x.comunitate.bravoDate || []).length]]);
+          [tr('Aplauze trimise', 'Kudos given'), (x.comunitate.bravoDate || []).length]]);
         tabel([tr('Data', 'Date'), tr('Tip', 'Type'), tr('Titlu', 'Title'), tr('Doar tu', 'Only you')],
           (x.comunitate.activitati || []).map(a => [data(a.data), a.tip, a.titlu, a.ascuns ? tr('da', 'yes') : tr('nu', 'no')]), [70, 60, '*', 50]);
       }
@@ -2064,11 +2072,12 @@ function gasesteClientaValida(numeIntrodus) {
   let curenta = titlu.textContent, istoric = [], topAtingere = 0, dinTab = false; // dateClienta e declarat mai jos: cheie() abia la prima schimbare
   // Poziția se ia la atingere, înainte ca ecranul nou să-l înlocuiască pe cel vechi (și să scurteze pagina)
   ecran.addEventListener('pointerdown', e => { topAtingere = ecran.scrollTop; dinTab = !!e.target.closest('#clientaNav'); }, true);
-  // În antrenament (bara „Termină”) și în formularele de la Nutriție, clopoțelul, mesajele și meniul nu mai apar:
+  // În antrenament (bara „Termină”) și în paginile deschise din Nutriție, clopoțelul, mesajele și meniul nu mai apar:
   // o atingere din greșeală te-ar scoate din ce faci; Înapoi rămâne
-  const SARCINI = new Set(['editor', 'nutritie-adauga', 'nutritie-cantitate', 'nutritie-produs', 'nutritie-rapid', 'nutritie-calculator', 'nutritie-reteta-editor']);
   new MutationObserver(() => {
-    ecran.classList.toggle('ecran-sarcina', SARCINI.has(antrPers.ecran) || !!document.querySelector('#clientaContinut .termina-pastila'));
+    const e = String(antrPers.ecran);
+    ecran.classList.toggle('in-nutritie', e.startsWith('nutritie'));
+    ecran.classList.toggle('ecran-sarcina', e === 'editor' || e.startsWith('nutritie-') || !!document.querySelector('#clientaContinut .termina-pastila'));
     const noua = cheie();
     if (noua === curenta) return;
     const i = dinTab ? -1 : istoric.findIndex(x => x.cheie === noua);
@@ -4243,9 +4252,11 @@ function scaneazaDinAcasa() {
 // obținut la prima deschidere nu se mai sărbătorește; „×” sau atingerea o marchează văzută
 function insigneObtinuteAcasa() {
   const a = dateClienta.acasa;
-  if (!a) return null;
-  const valori = { sedinte: a.nrSedinte || 0, serie: a.recordSerie || 0 };
-  return INSIGNE.filter(i => valori[i.tip] >= i.prag);
+  // Fără prezențe sau antrenamentele proprii încărcate numărul ar fi prea mic
+  if (!a || !a.prezente || (!antrPers.lista && !antrPers.usor)) return null;
+  const valori = { sedinte: nrAntrenamenteClient(), serie: a.recordSerie || 0 };
+  return INSIGNE.filter(i => valori[i.tip] >= i.prag).map(i => ({ cheie: i.tip + i.prag, icon: ICONITE_INSIGNE[i.tip], text: tr(i.ro, i.en) }))
+    .concat((dateClienta.medalii || []).map(m => ({ cheie: 'antrenor' + m.id, icon: ICON_MEDALIE, text: m.text, antrenor: true })));
 }
 
 function cheieInsigneAcasa() {
@@ -4258,11 +4269,11 @@ function htmlInsignaAcasa() {
   let vazute = null;
   try { vazute = JSON.parse(localStorage.getItem(cheieInsigneAcasa())); } catch (e) {}
   if (!Array.isArray(vazute)) { marcheazaInsigneVazute(); return ''; }
-  const noua = obtinute.filter(i => !vazute.includes(i.tip + i.prag)).pop();
+  const noua = obtinute.filter(i => !vazute.includes(i.cheie)).pop();
   if (!noua) return '';
   return `<div class="card acasa-mic acasa-insigna" onclick="deschideMedaliiClient()">
-    <span class="acasa-rand-icon"><svg viewBox="0 0 24 24">${ICONITE_INSIGNE[noua.tip]}</svg></span>
-    <div class="acasa-rand-text"><div class="acasa-eticheta">${tr('Insignă nouă', 'New badge')}</div><b>${escAttr(tr(noua.ro, noua.en))}</b></div>
+    <span class="acasa-rand-icon"><svg viewBox="0 0 24 24">${noua.icon}</svg></span>
+    <div class="acasa-rand-text"><div class="acasa-eticheta">${noua.antrenor ? tr('Medalie de la antrenor', 'Medal from your trainer') : tr('Medalie nouă', 'New medal')}</div><b>${escAttr(noua.text)}</b></div>
     <button type="button" class="notificare-x nutritie-sterge" onclick="event.stopPropagation(); marcheazaInsigneVazute()" aria-label="${tr('Închide', 'Close')}">×</button>
   </div>`;
 }
@@ -4270,7 +4281,7 @@ function htmlInsignaAcasa() {
 function marcheazaInsigneVazute() {
   const obtinute = insigneObtinuteAcasa();
   if (!obtinute) return;
-  try { localStorage.setItem(cheieInsigneAcasa(), JSON.stringify(obtinute.map(i => i.tip + i.prag))); } catch (e) {}
+  try { localStorage.setItem(cheieInsigneAcasa(), JSON.stringify(obtinute.map(i => i.cheie))); } catch (e) {}
   const el = document.getElementById('cardInsignaAcasa');
   if (el) el.innerHTML = '';
 }
@@ -4482,7 +4493,7 @@ function htmlEroulPlanAcasa(p, sesiuni, idx, inCurs) {
   const continua = gata || start;
   return htmlEroulAcasa(htmlSusPlanAcasa(p, sesiuni, idx), mare, mic, corp,
     [sapt, `${lista.length} ${tr('exerciții', 'exercises')}`, start ? `<b id="notareDurata" data-start="${start}">${textDurataNotare(start)}</b>` : `~${durataZiMin(s)} min`, gata ? `${gata}/${lista.length} ${tr('făcute', 'done')}` : ''],
-    `<button type="button" class="btn acasa-incepe" onclick="deschidePlanClienta(0); deschideZiClienta(${idx})${continua ? '' : `; incepeAntrenamentul(${idx})`}">${continua ? tr('Continuă antrenamentul', 'Continue workout') : tr('Începe antrenamentul', 'Start workout')}</button>`);
+    `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala acasa-incepe" onclick="deschidePlanClienta(0); deschideZiClienta(${idx})${continua ? '' : `; incepeAntrenamentul(${idx})`}">${continua ? tr('Continuă antrenamentul', 'Continue workout') : tr('Începe antrenamentul', 'Start workout')}</button>`);
 }
 
 // Antrenamentul propriu început (ciorna): același card mare, cu „Renunță” discret în locul „Ziua 2 din 4”
@@ -4496,7 +4507,7 @@ function htmlEroulAntrPersAcasa(c, start) {
   const corp = htmlHartaMuschi(muschiExAcasa(ex), sexClientHarta(dateClienta.fisa), true, muschiExAcasa(terminate));
   return htmlEroulAcasa(sus, mare, tr('Antrenamentul tău', 'Your own workout'), corp,
     [`${ex.length} ${ex.length === 1 ? tr('exercițiu', 'exercise') : tr('exerciții', 'exercises')}`, `${bifate}/${serii.length} ${tr('serii', 'sets')}`, start ? `<b id="notareDurata" data-start="${start}">${textDurataNotare(start)}</b>` : ''],
-    `<button type="button" class="btn acasa-incepe" onclick="continuaCiornaAntrPers()">${tr('Continuă antrenamentul', 'Continue workout')}</button>`);
+    `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala acasa-incepe" onclick="continuaCiornaAntrPers()">${tr('Continuă antrenamentul', 'Continue workout')}</button>`);
 }
 
 // Check-in-ul săptămânii: de făcut sau bifat (după ce se știe); formularul rămâne în Fișa mea
@@ -5048,7 +5059,7 @@ function htmlOnboardingClienta() {
   const parola = dateClienta.areParola ? '' : `<div id="onboardParola" class="onboard-parola">
       <p>${tr('Alege o parolă ca să intri ușor data viitoare, de oriunde, inclusiv din aplicația instalată.', 'Choose a password so you can sign in easily next time, from anywhere, including the installed app.')}</p>
       ${htmlCampParola('onboardParolaInput', tr('Parolă nouă (min. 8 caractere)', 'New password (min. 8 characters)'))}
-      <button type="button" class="btn" id="btnOnboardParola" onclick="seteazaParolaOnboarding()">${tr('Salvează parola', 'Save password')}</button>
+      <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnOnboardParola" onclick="seteazaParolaOnboarding()">${tr('Salvează parola', 'Save password')}</button>
     </div>`;
   const instalare = !arataInstalare ? '' : `<div style="margin-top:12px; font-size:0.8rem; line-height:1.45;">
       <b>${tr('Instalează aplicația', 'Install the app')}</b><br>
@@ -5765,6 +5776,7 @@ async function salveazaActivitateRapida(btn) {
   showToast(c.id ? tr('✓ Salvat', '✓ Saved') : tr(`✓ ${titluAntrPers(salvat)} notat. Bravo!`, `✓ ${titluAntrPers(salvat)} logged. Well done!`));
   if (clientaTabCurent === 'acasa' && !antrPers.ecran) randeazaHomeClienta();
   else if (antrPers.ecran === 'lista') randeazaListaAntrPers();
+  else if (antrPers.ecran === 'nutritie') randeazaNutritieZi();
   setTimeout(() => { verificaObiectivSaptamanaAtins(); verificaObiectiveAtinse(); }, 1800);
 }
 
@@ -6413,7 +6425,7 @@ async function scrieAntrPers(rand, id) {
   antrPers.lista.push(data);
   antrPers.lista.sort((a, b) => String(b.data).localeCompare(String(a.data)) || String(b.created_at).localeCompare(String(a.created_at)));
   // Ziua devine zi de antrenament și pentru țintele din Nutriție
-  if (data.fel === 'antrenament' && data.data && nutritie.zileAntr) nutritie.zileAntr.add(String(data.data).slice(0, 10));
+  refaZileAntr();
   // Și obiceiurile de plimbare / mișcare se bifează pe loc
   if (data.fel === 'antrenament' && dateClienta.obiceiuri && dateClienta.obiceiuri.activitati) dateClienta.obiceiuri.activitati.push({ data: data.data, activitate: data.activitate });
   return data;
@@ -6506,6 +6518,8 @@ function antrPersSterge() {
     if (antrPers.usor) antrPers.usor = antrPers.usor.filter(x => x.id !== c.id);
     if ((citesteCiornaAntrPers()?.curent || {}).id === c.id) stergeCiornaAntrPers();
     antrPers.curent = null;
+    refaZileAntr();
+    if (antrPers.ecran === 'nutritie') return randeazaNutritieZi();
     antrPers.ecran = 'lista';
     randeazaListaAntrPers();
   });
@@ -6850,6 +6864,13 @@ async function incarcaObiectiveClient() {
   if (!error) dateClienta.obiective = data || [];
 }
 
+// Medaliile date de antrenor (sql/2026-12-16_medalii_antrenor.sql), cele noi la final
+async function incarcaMedaliiClient() {
+  if (!supabaseClient || !dateClienta.fisa) return;
+  const { data, error } = await supabaseClient.from('medalii').select('id, text, created_at').eq('client_id', dateClienta.fisa.id).order('created_at');
+  if (!error) dateClienta.medalii = data || [];
+}
+
 function obiectiveAtinse() {
   return (dateClienta.obiective || []).filter(o => o.atins_la);
 }
@@ -6876,10 +6897,10 @@ function asteptareSaptamanaClient(luni = lunaSaptamanii(new Date())) {
 }
 
 // Zilele din planuri notate de client (data_client), cu planul deschis în starea de acum
-function zilePlanClient() {
+const zilePlanClient = () => sesiuniPlanClient().map(x => dataDinIso(x.data_client)).filter(Boolean);
+function sesiuniPlanClient() {
   return (dateClienta.planuri || []).map(p => dateClienta.planCurent && dateClienta.planCurent.id === p.id ? dateClienta.planCurent : p)
-    .flatMap(p => (p.continut_json?.sesiuni || []).concat(...(p.continut_json?.istoric_saptamani || []).map(w => w.sesiuni || [])))
-    .map(x => dataDinIso(x.data_client)).filter(Boolean);
+    .flatMap(p => (p.continut_json?.sesiuni || []).concat(...(p.continut_json?.istoric_saptamani || []).map(w => w.sesiuni || [])));
 }
 
 function obiectivSaptamana(lista) {
@@ -7323,15 +7344,30 @@ function zileActiveSaptamanaAntrenor(client, planuri, antrenamente) {
 }
 
 // ---- Zi de antrenament / pauză (sql/2026-11-11_carbo_pauza.sql): în zilele de pauză ținta de carbohidrați e setari_nutritie.carbo_pauza ----
-// Zi de antrenament (ISO) = prezență, ședință în orar, zi din plan făcută sau antrenament propriu notat
+// Zi de antrenament (ISO) = prezență, ședință în orar, zi din plan făcută sau un antrenament propriu destul de greu
 function zileAntrenamentIso(prezente, orar, planuri, antrenamente) {
   const z = new Set();
   (prezente || []).forEach(p => { const [d, l, a] = String(p.data || '').split('.').map(Number); if (a) z.add(isoDinData(new Date(a, l - 1, d))); });
   (orar || []).forEach(o => { const d = dataSlot(o.ziRaw, o.ora); if (d) z.add(isoDinData(d)); });
   (planuri || []).forEach(p => (p.continut_json?.sesiuni || []).concat(...(p.continut_json?.istoric_saptamani || []).map(w => w.sesiuni || []))
     .forEach(s => { if (s.data_client) z.add(String(s.data_client).slice(0, 10)); }));
-  (antrenamente || []).forEach(x => { if (x.data) z.add(String(x.data).slice(0, 10)); });
+  (antrenamente || []).forEach(x => { if (x.data && esteAntrenamentGreu(x)) z.add(String(x.data).slice(0, 10)); });
   return z;
+}
+
+// Plimbarea, yoga sau stretchingul rămân activități, fără să ridice ținta zilei. Contează sala și sporturile de forță,
+// iar restul de la 6 MET în sus (efort intens) și 30 de minute (fără durată, notate doar cu distanța, contează și ele)
+function esteAntrenamentGreu(x) {
+  if (x.activitate === 'sala' || (gasesteActivitateAlta(x.titlu) || { g: [] }).g[0] === 'forta') return true;
+  return metActivitate(x) >= 6 && (x.durata_min ? Number(x.durata_min) >= 30 : Number(x.distanta_km) > 0);
+}
+
+const textZiAntrenament = () => tr('Ținta întreagă e pentru zilele cu ședință la studio, zi din plan, sală sau cel puțin 30 de minute de sport intens. Plimbarea, yoga și stretchingul nu o schimbă.',
+  'The full target is for days with a studio session, a plan day, a gym workout or at least 30 minutes of intense sport. Walking, yoga and stretching don’t change it.');
+
+// La client: zilele din studio și din plan (zileAntrBaza, la încărcare) plus activitățile notate acum
+function refaZileAntr() {
+  if (nutritie.zileAntrBaza) nutritie.zileAntr = new Set([...nutritie.zileAntrBaza, ...zileAntrenamentIso(null, null, null, antrenamentePersFacute())]);
 }
 
 // Câmpul din formularele de ținte (client: tintaNut_, antrenor: tintaNutA_); gol = aceeași țintă în fiecare zi
@@ -7344,16 +7380,56 @@ function campCarboPauza(prefix) {
   return { carbo_pauza: isNaN(n) ? null : Math.max(0, n) };
 }
 
-// Țintele zilei: în ziua de pauză carbohidrații de pauză, iar caloriile scad cu diferența (4 kcal/g). Zile necunoscute: ținta întreagă
+// Calorii diferite pe zile (sql/2026-12-16_obiective_pe_zile.sql): tinte_zile = { 1: 2000, 6: 2300 }, 1 = luni ... 7 = duminică; fără coloană câmpurile nu apar
+const ZILE_TINTE = [['Luni', 'Mon'], ['Marți', 'Tue'], ['Miercuri', 'Wed'], ['Joi', 'Thu'], ['Vineri', 'Fri'], ['Sâmbătă', 'Sat'], ['Duminică', 'Sun']];
+function htmlTinteZile(prefix, s) {
+  if (s && !('tinte_zile' in s)) return '';
+  const t = (s || {}).tinte_zile || {};
+  return `<div class="tinte-zile"><b>${tr('Alte calorii în unele zile', 'Different calories on some days')}</b>
+      <small>${tr('Gol înseamnă ca de obicei. Macronutrienții se potrivesc singuri, iar ziua aleasă rămâne la fel cu sau fără antrenament.', 'Empty means as usual. Macros adjust automatically, and the chosen day stays the same with or without training.')}</small>
+      <div>${ZILE_TINTE.map(([ro, en], i) => `<label>${tr(ro, en)}<input type="number" inputmode="numeric" id="${prefix}zi${i + 1}" class="plan-ex-input" placeholder="${(s || {}).kcal || 'kcal'}" value="${t[i + 1] ?? ''}"></label>`).join('')}</div></div>`;
+}
+
+// { tinte_zile } din câmpuri; null = o valoare e greșită (mesajul e deja arătat)
+function campTinteZile(prefix) {
+  if (!document.getElementById(prefix + 'zi1')) return {};
+  const t = {};
+  for (let i = 1; i <= 7; i++) {
+    const n = parseInt(document.getElementById(prefix + 'zi' + i).value, 10);
+    if (isNaN(n)) continue;
+    if (n < 500 || n > 10000) { showToast(tr('Caloriile: între 500 și 10.000.', 'Calories: between 500 and 10,000.'), 'error'); return null; }
+    t[i] = n;
+  }
+  return { tinte_zile: Object.keys(t).length ? t : null };
+}
+
+const textTinteZile = s => Object.entries((s || {}).tinte_zile || {}).map(([z, k]) => `${tr(...ZILE_TINTE[z - 1])} ${k}`).join(' · ');
+
+// Obiectivele de până acum, cele mai noi sus; le scrie baza la fiecare schimbare
+function htmlIstoricTinte(s) {
+  const ist = (s || {}).istoric_tinte || [], zi = iso => escAttr(formatZiLuna(dataDinIso(iso)));
+  return ist.length ? `<details class="tinte-istoric"><summary>${tr('Obiective anterioare', 'Previous goals')} <small>· ${ist.length}</small></summary>${ist.map((x, i) =>
+    `<div class="nutritie-eticheta-rand"><span>${ist[i - 1] ? `${zi(ziPlus(ist[i - 1].pana, 1))} – ` : tr('până la ', 'until ')}${zi(x.pana)}<small>${[['P', x.proteine], ['C', x.carbo], [tr('G', 'F'), x.grasimi]].filter(y => y[1]).map(y => `${y[0]} ${y[1]} g`).join(' · ')}</small></span><b>${x.kcal} kcal</b></div>`).reverse().join('')}</details>` : '';
+}
+
+// Ținta zilei, în ordine: cea de atunci (zilele trecute o păstrează pe a lor), cea pusă doar pentru ziua asta, cea a zilei din săptămână,
+// apoi ziua de pauză: carbohidrații de pauză, iar caloriile scad cu diferența (4 kcal/g). Zile necunoscute: ținta întreagă
+const CAMPURI_TINTE = ['kcal', 'proteine', 'carbo', 'grasimi', 'carbo_pauza', 'tinte_zile'];
 function tinteZi(s, iso, zileAntr) {
   s = s || {};
-  if (s.carbo_pauza === null || s.carbo_pauza === undefined || !s.carbo || !zileAntr || zileAntr.has(iso)) return Object.assign({}, s, { pauza: false });
+  const veche = (s.istoric_tinte || []).find(x => x.pana >= iso);
+  if (veche) s = Object.assign({}, s, Object.fromEntries(CAMPURI_TINTE.map(k => [k, veche[k] ?? null])));
+  // Macronutrienții se scalează după calorii
+  const cuCalorii = (kcal, fel) => { const k = kcal / s.kcal, g = v => v ? Math.round(v * k) : v; return Object.assign({}, s, { kcal, proteine: g(s.proteine), carbo: g(s.carbo), grasimi: g(s.grasimi), pauza: false, [fel]: true }); };
+  const doarAzi = Number(((s.jurnal || {}).zile || {})[iso]) || 0, aZilei = Number((s.tinte_zile || {})[dataDinIso(iso).getDay() || 7]) || 0;
+  if (s.kcal && (doarAzi || aZilei)) return doarAzi ? cuCalorii(doarAzi, 'doarAzi') : cuCalorii(aZilei, 'aZilei');
+  if (!areValoare(s.carbo_pauza) || Number(s.carbo_pauza) >= Number(s.carbo || 0) || !zileAntr || zileAntr.has(iso)) return Object.assign({}, s, { pauza: false });
   return Object.assign({}, s, { carbo: s.carbo_pauza, kcal: s.kcal ? s.kcal - (s.carbo - s.carbo_pauza) * 4 : s.kcal, pauza: true });
 }
 
 // ---- Nutriție: jurnalul alimentar al clientului (sql/2026-11-05_nutritie.sql) ----
 // Produsele vin din baza noastră (alimente, adăugate de clienți și văzute de toți) sau din Open Food Facts (gratuit, fără cheie).
-// Ecranele folosesc antrPers.ecran ('nutritie', 'nutritie-adauga', 'nutritie-cantitate', 'nutritie-produs'), ca re-randările
+// Ecranele folosesc antrPers.ecran ('nutritie', 'nutritie-adauga', 'nutritie-produs'...), ca re-randările
 // automate de pe Acasă să nu le acopere (aceleași verificări ca la antrenamentele proprii).
 const URL_OFF = 'https://world.openfoodfacts.org';
 const MESE_NUTRITIE = [
@@ -7426,11 +7502,11 @@ function htmlNutritieAcasa() {
   }
   const lista = nutritie.lista;
   const t = totaluriAzi(lista) || { kcal: 0, proteine: 0, carbo: 0, grasimi: 0 };
-  const s = (nutritie.setari && tinteZi(nutritie.setari, zi, nutritie.zileAntr)) || {};
+  const s = (nutritie.setari && tinteZiClient(zi)) || {};
   const kt = Math.round(Number(s.kcal) || 0), k = Math.round(t.kcal), peste = kt && k > kt;
   const macro = (cls, nume, v, tinta) => tinta ? `<div class="acasa-macro-rand ${cls}"><span>${nume}</span><b>${Math.round(v)}<small> / ${Math.round(tinta)} g</small></b><i><u style="width:${Math.min(100, v / tinta * 100)}%"></u></i></div>` : '';
   const macros = macro('proteine', tr('Proteine', 'Protein'), t.proteine, Number(s.proteine)) + macro('carbo', tr('Carbohidrați', 'Carbs'), t.carbo, Number(s.carbo)) + macro('grasimi', tr('Grăsimi', 'Fat'), t.grasimi, Number(s.grasimi));
-  const mese = MESE_NUTRITIE.map(([cod, ro, en]) => {
+  const mese = meseJurnal(nutritie.setari, lista).map(([cod, ro, en]) => {
     const ale = lista.filter(x => x.masa === cod), kcal = ale.length ? Math.round(totaluriNutritie(ale).kcal) : 0;
     return `<button type="button" class="acasa-masa${ale.length ? ' notata' : ''}" onclick="event.stopPropagation(); deschideAdaugaAliment('${cod}')"><span>${tr(ro, en)}</span><b>${ale.length ? kcal : '+'}</b></button>`;
   }).join('');
@@ -7442,13 +7518,14 @@ function htmlNutritieAcasa() {
       <div class="acasa-macro">${kt ? `<div class="acasa-macro-rand"><span>${tr('Calorii', 'Calories')}</span><b>${k}<small> / ${kt}</small></b></div>` : ''}${macros}</div>
     </div>
     <div class="acasa-mese">${mese}</div>
-    ${htmlApaAcasa()}
+    ${htmlApa(zi)}
   </div>`;
 }
 
 // ---- Apă: pahare de 250 ml pe zi, ținta din setari_nutritie.apa_tinta (implicit 8) ----
+let timerTintaApa = null, tintaApaNoua = null;   // aleasă în foaia apei, încă nesalvată
 function tintaApa() {
-  return (nutritie.setari && nutritie.setari.apa_tinta) || 8;
+  return tintaApaNoua || (nutritie.setari && nutritie.setari.apa_tinta) || 8;
 }
 
 async function adaugaPahar(delta, zi) {
@@ -7465,16 +7542,14 @@ async function adaugaPahar(delta, zi) {
 }
 
 function redeseneazaApa() {
-  const tila = document.getElementById('cardApaAcasa');
-  if (tila) tila.outerHTML = htmlApaAcasa();
+  const card = document.getElementById('cardApa');
+  if (card) card.outerHTML = htmlApa(card.dataset.zi);
   // Obiceiul „apă” de pe Acasă se umple odată cu paharul
   const ob = document.getElementById('acasaObiceiuri');
   if (ob && !antrPers.ecran) ob.outerHTML = htmlObiceiuriAcasa();
-  const zi = document.getElementById('nutritieApa');
-  if (zi) zi.outerHTML = htmlApaZi();
 }
 
-// Pe cardul de nutriție de pe Acasă: un pahar care se umple ca un val, litrii zilei alese, „+” cu recipientul ales
+// Același rând pe Acasă și în jurnal: un pahar care se umple ca un val, litrii zilei alese, „+” cu recipientul ales
 // (pahar 250 ml, sticle de 500 / 750 ml, 1 L; în unități de 250 ml, cum se salvează) și „−” care scoate un recipient.
 // Recipientul rămâne pe dispozitiv. Fără tabel (SQL nerulat) nu apare
 const RECIPIENTE_APA = [[1, 'Pahar', 'Glass'], [2, 'Sticlă mică', 'Small bottle'], [3, 'Sticlă', 'Bottle'], [4, 'Sticlă mare', 'Large bottle']];
@@ -7501,52 +7576,67 @@ function svgRecipientApa(n, la, de, cls) {
       <path class="apa-contur" d="${corp}"/>${dop ? `<path class="apa-dop" d="${dop}"/>` : ''}</svg>`;
 }
 
-function htmlApaAcasa() {
-  const zi = ziAcasa();
-  if (!nutritie.apa || nutritie.apa[zi] === undefined) return '<div id="cardApaAcasa"></div>';
+function htmlApa(zi) {
+  if (!nutritie.apa || nutritie.apa[zi] === undefined) return `<div id="cardApa" data-zi="${zi}"></div>`;
   const p = nutritie.apa[zi], t = tintaApa(), r = recipientApa();
   // Recipientul ales, cu valul pornind de la nivelul de dinainte (aceeași zi), ca să se vadă cum urcă sau coboară
-  const inainte = htmlApaAcasa.ultim && htmlApaAcasa.ultim.zi === zi ? htmlApaAcasa.ultim.p : p;
-  htmlApaAcasa.ultim = { zi, p };
-  return `<div class="acasa-apa${p >= t ? ' atins' : ''}" id="cardApaAcasa" onclick="event.stopPropagation()">
+  const inainte = htmlApa.ultim && htmlApa.ultim.zi === zi ? htmlApa.ultim.p : p;
+  htmlApa.ultim = { zi, p };
+  return `<div class="acasa-apa${p >= t ? ' atins' : ''}" id="cardApa" data-zi="${zi}" onclick="event.stopPropagation()">
     ${svgRecipientApa(r, p / t, inainte / t, 'apa-val')}
     <div class="apa-text"><span>${tr('Apă', 'Water')}</span><b>${litri(p)}<small> / ${litri(t)} L</small></b></div>
     ${p ? `<button type="button" class="apa-btn" onclick="adaugaPahar(-${Math.min(r, p)}, '${zi}')" aria-label="${tr('Scoate', 'Remove')} ${textMlApa(Math.min(r, p))}">−</button>` : ''}
     <button type="button" class="apa-adauga" onclick="adaugaPahar(${r}, '${zi}')">+ ${textMlApa(r)}</button>
-    <button type="button" class="apa-recipient" onclick="alegeRecipientApa()" aria-label="${tr('Alege recipientul', 'Choose the container')}"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button type="button" class="apa-recipient" onclick="deschideSetariApa()" aria-label="${tr('Recipientul și ținta de apă', 'Container and water target')}"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>`;
 }
 
-function alegeRecipientApa() {
+// Tot ce ține de apă: recipientul și ținta zilei
+function deschideSetariApa() {
   const r = recipientApa();
-  document.getElementById('obiectivFoaieTitlu').textContent = tr('Cu ce bei apa?', 'What do you drink from?');
-  document.getElementById('obiectivFoaieContinut').innerHTML = `<div class="apa-recipiente">${RECIPIENTE_APA.map(([n, ro, en]) =>
+  foaieNutritie(tr('Apă', 'Water'), `<div class="lista-titlu">${tr('Cu ce bei apa?', 'What do you drink from?')}</div>
+    <div class="apa-recipiente">${RECIPIENTE_APA.map(([n, ro, en]) =>
     `<button type="button" class="${n === r ? 'active' : ''}" onclick="try { localStorage.setItem('BFIT_APA_RECIPIENT', ${n}); } catch (e) {} inchideFoaieObiectiv(); redeseneazaApa()">
       ${svgRecipientApa(n, 0.65, 0)}
-      <b>${textMlApa(n)}</b><span>${tr(ro, en)}</span></button>`).join('')}</div>`;
-  deschideFoaieCuFundal(document.getElementById('modalObiectivBackdrop'), document.getElementById('cardObiectiv'));
+      <b>${textMlApa(n)}</b><span>${tr(ro, en)}</span></button>`).join('')}</div>
+    <div class="lista-titlu">${tr('Ținta pe zi', 'Daily target')}</div>
+    <div class="apa-tinta"><button type="button" class="apa-btn" onclick="schimbaTintaApa(-1)" aria-label="${tr('Mai puțin', 'Less')}">−</button>
+      <div id="apaTintaVal">${textTintaApa()}</div>
+      <button type="button" class="apa-btn plus" onclick="schimbaTintaApa(1)" aria-label="${tr('Mai mult', 'More')}">+</button></div>`);
 }
 
-// În ziua din Nutriție: paharele ca bife, cu − și +
-function htmlApaZi() {
-  const zi = nutritie.zi || aziIsoAntrPers();
-  if (!nutritie.apa || nutritie.apa[zi] === undefined) return '<div id="nutritieApa"></div>';
-  const p = nutritie.apa[zi], t = tintaApa();
-  const pahare = Array.from({ length: Math.max(t, p) }, (_, i) => `<span class="apa-pahar${i < p ? ' plin' : ''}"></span>`).join('');
-  return `<div class="card nutritie-apa" id="nutritieApa">
-    <div class="nutritie-masa-sus"><b>${tr('Apă', 'Water')}</b><span>${p} ${tr('din', 'of')} ${t} ${tr('pahare', 'glasses')} · ${formatKg(p * 0.25)} l</span></div>
-    <div class="apa-rand">
-      <button type="button" class="apa-btn" onclick="adaugaPahar(-1, '${zi}')" aria-label="${tr('Un pahar mai puțin', 'One glass less')}">−</button>
-      <div class="apa-pahare">${pahare}</div>
-      <button type="button" class="apa-btn plus" onclick="adaugaPahar(1, '${zi}')" aria-label="${tr('Un pahar de apă', 'One glass of water')}">+</button>
-    </div>
-  </div>`;
+// „19 pahare”, „20 de pahare”
+const deNumar = n => n % 100 > 0 && n % 100 < 20 ? '' : 'de ';
+// Ținta, numărată în recipientul ales: „8 pahare de 250 ml”, „2 sticle de 1 L”
+function textTintaApa() {
+  const t = tintaApa(), r = recipientApa(), n = t / r, cifra = n.toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { maximumFractionDigits: 1 });
+  const ce = r === 1 ? (n === 1 ? tr('pahar', 'glass') : tr(deNumar(n) + 'pahare', 'glasses')) : n === 1 ? tr('sticlă', 'bottle') : tr((n % 1 ? '' : deNumar(n)) + 'sticle', 'bottles');
+  return `<b>${litri(t)} L</b><small>${cifra} ${ce} ${tr('de', 'of')} ${textMlApa(r)}</small>`;
+}
+
+// Cifra se schimbă la fiecare atingere, dar se salvează o singură dată, după ultima
+function schimbaTintaApa(d) {
+  tintaApaNoua = Math.max(1, Math.min(30, tintaApa() + d));
+  const arata = () => {
+    const el = document.getElementById('apaTintaVal');
+    if (el) el.innerHTML = textTintaApa();
+    redeseneazaApa();
+  };
+  arata();
+  clearTimeout(timerTintaApa);
+  const timer = timerTintaApa = setTimeout(async () => {
+    const ok = await scrieSetariNutritie({ apa_tinta: tintaApaNoua });
+    if (timer !== timerTintaApa) return;   // atinsă din nou între timp: salvează următoarea
+    tintaApaNoua = null;
+    if (!ok) arata();
+  }, 700);
 }
 
 // Masa probabilă după oră (la „+ Adaugă” de pe Acasă)
 function masaImplicita() {
   const h = new Date().getHours();
-  return h < 11 ? 'mic_dejun' : h < 16 ? 'pranz' : h < 21 ? 'cina' : 'gustare';
+  const cod = h < 11 ? 'mic_dejun' : h < 16 ? 'pranz' : h < 21 ? 'cina' : 'gustare', mese = meseJurnal(nutritie.setari);
+  return mese.some(m => m[0] === cod) ? cod : mese[0][0];
 }
 
 async function deschideNutritie(zi) {
@@ -7561,21 +7651,13 @@ async function deschideNutritie(zi) {
   const z = zi || nutritie.zi || aziIsoAntrPers();
   if (nutritie.zi !== z) document.getElementById('clientaContinut').innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">${tr('Se încarcă...', 'Loading...')}</div>`;
   else randeazaNutritieZi();
-  const [, , adaptiv] = await Promise.all([incarcaNutritieZi(z), nutritie.salvate === undefined ? incarcaSalvateNutritie() : null, incarcaDateAdaptive(dateClienta.fisa.id), incarcaPlanuriAlimClient()]);
+  const [, , adaptiv] = await Promise.all([incarcaNutritieZi(z), nutritie.salvate === undefined ? incarcaSalvateNutritie() : null, incarcaDateAdaptive(dateClienta.fisa.id), incarcaPlanuriAlimClient(), incarcaIstoricNutritie(), incarcaNoteNutritie()]);
   nutritie.adaptiv = adaptiv;
   if (antrPers.ecran !== 'nutritie') return;
   // Din notificarea „Plan alimentar nou”: direct planul
   if (nutritie.deschidePlanAlim) { nutritie.deschidePlanAlim = false; if ((nutritie.planuriAlim || []).length) return deschidePlanAlimClient(); }
   randeazaNutritieZi();
-}
-
-function schimbaZiNutritie(directie) {
-  const d = dataDinIso(nutritie.zi || aziIsoAntrPers());
-  d.setDate(d.getDate() + directie);
-  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  if (iso > aziIsoAntrPers()) return;
-  nutritie.zi = null;
-  deschideNutritie(iso);
+  incarcaPozeMese(z);
 }
 
 // Fibre: 14 g la 1.000 kcal din ținta zilei (ghidul american), cel puțin 18 g; fără țintă de calorii, 25 g (EFSA, adulți).
@@ -7592,109 +7674,1244 @@ function htmlZaharSare(t, cuFibre) {
   return parti.length ? `<div class="acasa-antrenament-detalii nutritie-extra">${parti.join(' · ')}</div>` : '';
 }
 
-// minim: ținta e un minim (fibrele): peste ea e bine, nu „peste țintă”
-function htmlBaraNutritie(eticheta, valoare, tinta, unitate, minim) {
-  const procent = tinta ? Math.min(100, Math.round(valoare / tinta * 100)) : 0;
-  const peste = !minim && tinta && valoare > tinta * 1.05;
-  return `<div class="nutritie-bara${peste ? ' peste' : ''}">
-    <div class="obiectiv-sus"><span>${eticheta}</span><b>${Math.round(valoare)}${tinta ? ` / ${tinta}` : ''} ${unitate}</b></div>
-    ${tinta ? `<div class="progress-wrapper"><div class="progress-fill" style="width:${procent}%"></div></div>` : ''}
+// ---- Ziua din Nutriție: jurnalul (săptămâna cu inele, cardul cu ținta, mesele, activitățile, apa) ----
+// nutritie.istoric = rândurile din ultimele 60 de zile și din cele planificate; ziua deschisă e în nutritie.lista
+const ZILE_ISTORIC_NUTRITIE = 60, ZILE_INAINTE_NUTRITIE = 7;
+
+function ziPlus(iso, n) {
+  const d = dataDinIso(iso);
+  d.setDate(d.getDate() + n);
+  return isoDinData(d);
+}
+
+function numeZiNutritie(iso) {
+  const azi = aziIsoAntrPers();
+  return iso === azi ? tr('Azi', 'Today') : iso === ziPlus(azi, -1) ? tr('Ieri', 'Yesterday') : iso === ziPlus(azi, 1) ? tr('Mâine', 'Tomorrow') : etichetaDataAntrPers(iso);
+}
+
+async function incarcaIstoricNutritie() {
+  const { data, error } = await supabaseClient.from('jurnal_alimente').select('*').eq('client_id', dateClienta.fisa.id)
+    .gte('data', ziPlus(aziIsoAntrPers(), -ZILE_ISTORIC_NUTRITIE)).order('data', { ascending: false }).order('created_at').limit(1000);
+  if (!error) nutritie.istoric = data || [];
+}
+
+function randuriZiNutritie(iso) {
+  return iso === nutritie.zi ? nutritie.lista : (nutritie.istoric || []).filter(x => x.data === iso);
+}
+
+// Altă zi: apare imediat din istoric, apoi se recitește. Înainte, cel mult o săptămână (mesele planificate)
+function mergiLaZiNutritie(iso) {
+  const ultima = ziPlus(aziIsoAntrPers(), ZILE_INAINTE_NUTRITIE);
+  if (iso > ultima) iso = ultima;
+  if (iso === nutritie.zi) return;
+  nutritie.istoric = (nutritie.istoric || []).filter(x => x.data !== nutritie.zi).concat(nutritie.lista);
+  nutritie.lista = nutritie.istoric.filter(x => x.data === iso);
+  nutritie.zi = iso;
+  deschideNutritie(iso);
+}
+
+let atingereBandaNutritie = null;
+function atingeBandaNutritie(e) { atingereBandaNutritie = e.changedTouches[0]; }
+function lasaBandaNutritie(e) {
+  const a = atingereBandaNutritie, t = e.changedTouches[0];
+  atingereBandaNutritie = null;
+  const dx = t.clientX - a.clientX;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(t.clientY - a.clientY) * 1.5) mergiLaZiNutritie(ziPlus(nutritie.zi, dx < 0 ? 7 : -7));
+}
+
+// Zilele la rând cu ceva notat; azi contează doar dacă e notat, dar nu întrerupe seria
+function serieNutritie() {
+  const azi = aziIsoAntrPers(), zile = new Set((nutritie.istoric || []).map(x => x.data).concat(nutritie.lista.length ? nutritie.zi : []));
+  let n = 0;
+  for (let d = zile.has(azi) ? azi : ziPlus(azi, -1); zile.has(d); d = ziPlus(d, -1)) n++;
+  return n;
+}
+
+// Inelul unei zile: verde până la țintă, portocaliu peste 105%, roșu peste 115%
+function htmlInelZiNutritie(iso, randuri) {
+  const tinta = Number(tinteZiClient(iso).kcal) || 0;
+  const p = randuri.length ? (tinta ? totaluriNutritie(randuri).kcal / tinta : 1) : 0, c = 2 * Math.PI * 16;
+  return `<span class="jz-inel ${p > 1.15 ? 'mult' : p > 1.05 ? 'peste' : ''}"><svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="16"/>${p
+    ? `<circle class="plin" cx="19" cy="19" r="16" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - Math.min(1, p))).toFixed(1)}" transform="rotate(-90 19 19)"/>` : ''}</svg><b>${dataDinIso(iso).getDate()}</b></span>`;
+}
+
+function htmlSaptamanaNutritie() {
+  const azi = aziIsoAntrPers(), d = dataDinIso(nutritie.zi), luni = ziPlus(nutritie.zi, -((d.getDay() + 6) % 7));
+  const locale = currentLang === 'en' ? 'en-GB' : 'ro-RO', luna = d.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+  const serie = serieNutritie(), max = ziPlus(azi, ZILE_INAINTE_NUTRITIE);
+  const zile = Array.from({ length: 7 }, (_, i) => ziPlus(luni, i)).map(iso => {
+    const nume = dataDinIso(iso).toLocaleDateString(locale, { weekday: 'short' }).slice(0, 3);
+    return `<button type="button" class="jz-zi${iso === nutritie.zi ? ' sel' : ''}${iso === azi ? ' azi' : ''}" onclick="mergiLaZiNutritie('${iso}')"${iso > max ? ' disabled' : ''} aria-label="${escAttr(etichetaDataAntrPers(iso))}"><span>${nume.charAt(0).toUpperCase() + nume.slice(1)}</span>${htmlInelZiNutritie(iso, randuriZiNutritie(iso))}</button>`;
+  }).join('');
+  return `<div class="jz-luna"><b>${luna.charAt(0).toUpperCase() + luna.slice(1)}</b>
+      <span class="jz-serie${serie ? '' : ' gol'}" title="${tr('Zile la rând notate', 'Days logged in a row')}">🔥 ${serie}</span>
+      <button type="button" class="jz-ic" onclick="deschideLunaNutritie()" aria-label="${tr('Alege ziua din calendar', 'Pick a day from the calendar')}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="4.5"/><path d="M16 2v4M8 2v4M3 9h18"/><text class="cal-zi-fix" x="12" y="18.3" font-size="8.5" font-weight="900" font-family="-apple-system, sans-serif" text-anchor="middle" fill="currentColor" stroke="none">${new Date().getDate()}</text></svg></button></div>
+    <div class="jz-zile" ontouchstart="atingeBandaNutritie(event)" ontouchend="lasaBandaNutritie(event)">${zile}</div>`;
+}
+
+// Foaia de jos, comună pentru meniurile din jurnal
+function foaieNutritie(titlu, html) {
+  document.getElementById('obiectivFoaieTitlu').textContent = titlu;
+  document.getElementById('obiectivFoaieContinut').innerHTML = html;
+  deschideFoaieCuFundal(document.getElementById('modalObiectivBackdrop'), document.getElementById('cardObiectiv'));
+}
+
+// Rândurile unei foi: [iconița, textul, ce face]; foaia se închide, apoi se face acțiunea
+function htmlActiuniNutritie(actiuni) {
+  return `<div class="lista-sticla jz-actiuni">${actiuni.filter(Boolean).map(([ic, text, fct, sterge]) => `<button type="button" class="biblioteca-rand${sterge ? ' sterge' : ''}" onclick="inchideFoaieObiectiv(); ${fct}"><svg viewBox="0 0 24 24">${ic}</svg><span>${text}</span></button>`).join('')}</div>`;
+}
+
+const IC_NUTRITIE = {
+  lupa: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8.5 11l2 2 3.500-3.500"/>',
+  plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', bol: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 20h8M8 8c0-2 1.500-3 3-3M13 8c0-2 1.500-4 4-4"/>', filtre: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="18" r="2"/>', jos: '<path d="m6 9 6 6 6-6"/>',
+  copiaza: '<rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/>',
+  inainte: '<path d="M5 12h14M13 6l6 6-6 6"/>', stea: '<path d="m12 3 2.7 5.6 6.1.8-4.500 4.300 1.100 6.100L12 16.900 6.600 19.800l1.100-6.100L3.200 9.400l6.100-.8z"/>',
+  fulger: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', cos: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.600 12h11L21 7H6"/>',
+  gunoi: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', scaneaza: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/>',
+  carte: '<path d="M2 5.5C4.500 4 8 4 12 6c4-2 7.500-2 10-.5V19c-2.500-1.500-6-1.500-10 .5-4-2-7.500-2-10-.5z"/><path d="M12 6v13.500"/>', grafic: '<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/>',
+  trimite: '<path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>', rotita: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  tinta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', pranz: '<path d="M7 3v7M4 3v4a3 3 0 0 0 6 0V3M7 10v11M17 21V3c-2.500 1-4 4-4 8h4"/>',
+  foc: '<path d="M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3 1.500 0 1-4 1-9z"/>', creion: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  apa: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', ceas: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  cantar: '<rect x="3" y="4" width="18" height="17" rx="4"/><path d="M8 11a5 5 0 0 1 8 0zM12 11l1.500-2.500"/>', inima: '<path d="M12 20S4 15 4 9a4.300 4.300 0 0 1 8-2.200A4.300 4.300 0 0 1 20 9c0 6-8 11-8 11z"/>',
+  rigla: '<path d="m3 17 14-14 4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/>', compara: '<path d="M12 4v16M8 20h8M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z"/>', descarca: '<path d="M12 4v11m-5-4 5 5 5-5M5 20h14"/>',
+  aparat: '<path d="M15 5H9L7 8H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2z"/><circle cx="12" cy="13.5" r="3.2"/>',
+  // Iconițele meselor, după codul lor
+  mic_dejun: '<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3"/>',
+  cina: '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>', gustare: '<path d="M12 8c-2-2-7-1.500-7 4 0 4.500 3 9 5 9 1 0 1.300-.5 2-.5s1 .5 2 .5c2 0 5-4.500 5-9 0-5.500-5-6-7-4zM12 8c0-2 1-4 3-5"/>'
+};
+const icNutritie = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC_NUTRITIE[k]}</svg>`;
+
+// Luna întreagă, cu inelele zilelor; atingerea deschide ziua
+async function deschideLunaNutritie(prima) {
+  nutritie.lunaCal = prima || nutritie.zi.slice(0, 8) + '01';
+  const p = nutritie.lunaCal, d = dataDinIso(p), urm = isoDinData(new Date(d.getFullYear(), d.getMonth() + 1, 1)), ant = isoDinData(new Date(d.getFullYear(), d.getMonth() - 1, 1));
+  const azi = aziIsoAntrPers(), max = ziPlus(azi, ZILE_INAINTE_NUTRITIE), locale = currentLang === 'en' ? 'en-GB' : 'ro-RO';
+  const luna = d.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+  const deseneaza = randuri => {
+    const gol = (d.getDay() + 6) % 7, zile = [];
+    for (let z = p; z < urm; z = ziPlus(z, 1)) zile.push(z);
+    foaieNutritie('', `<div class="jz-cal-sus"><button type="button" class="jz-ic" onclick="deschideLunaNutritie('${ant}')" aria-label="${tr('Luna trecută', 'Previous month')}"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <b>${luna.charAt(0).toUpperCase() + luna.slice(1)}</b>
+        <button type="button" class="jz-ic" onclick="deschideLunaNutritie('${urm}')"${urm > max ? ' disabled' : ''} aria-label="${tr('Luna următoare', 'Next month')}"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+      <div class="jz-cal">${Array.from({ length: 7 }, (_, i) => `<small>${new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' }).slice(0, 2)}</small>`).join('')}${'<i></i>'.repeat(gol)}${zile.map(z =>
+        `<button type="button" class="jz-zi${z === nutritie.zi ? ' sel' : ''}${z === azi ? ' azi' : ''}"${z > max ? ' disabled' : ''} onclick="inchideFoaieObiectiv(); mergiLaZiNutritie('${z}')">${htmlInelZiNutritie(z, randuri.filter(x => x.data === z))}</button>`).join('')}</div>
+      <div class="adaptiv-legenda jz-legenda"><span class="jz-l"></span>${tr('în țintă', 'on target')} <span class="jz-l peste"></span>${tr('puțin peste', 'slightly over')} <span class="jz-l mult"></span>${tr('peste', 'over')}</div>`);
+  };
+  deseneaza((nutritie.istoric || []).filter(x => x.data !== nutritie.zi).concat(nutritie.lista));
+  // Lunile mai vechi decât istoricul încărcat se citesc la cerere
+  if (p >= ziPlus(azi, -ZILE_ISTORIC_NUTRITIE)) return;
+  const { data } = await supabaseClient.from('jurnal_alimente').select('data, kcal').eq('client_id', dateClienta.fisa.id).gte('data', p).lt('data', urm).limit(1000);
+  const foaie = document.getElementById('modalObiectivBackdrop').style; // închisă între timp: nu se redeschide
+  if (data && nutritie.lunaCal === p && foaie.display === 'flex' && foaie.pointerEvents !== 'none' && document.querySelector('#obiectivFoaieContinut .jz-cal')) deseneaza(data);
+}
+
+// Activitățile zilei, cu caloriile estimate peste repaus ((MET − 1) × kg × ore, ca la planurile alimentare):
+//   ședințele de la studio (1 h), zilele din plan făcute singur și cele notate de client. Se adaugă la caloriile rămase doar cu „scade”
+const MET_ACTIVITATI = { sala: 5, alergare: 9, bicicleta: 7, inot: 6, plimbare: 3.5 };
+const MET_GRUPE = { cardio: 7, forta: 5, minte: 2.5, aer: 6, minge: 6.5, racheta: 6.5, apa: 5.5, iarna: 6.5, lupta: 8, dans: 5 };
+function metActivitate(x) {
+  if (MET_ACTIVITATI[x.activitate]) return MET_ACTIVITATI[x.activitate];
+  // Numele în ambele limbi: aceeași activitate, aceeași valoare și după schimbarea limbii
+  const g = gasesteActivitateAlta(x.titlu), nume = (g ? [g.a[0], g.a[1]] : [x.titlu || '']).map(cheieNume);
+  const exact = ALTE_ACTIVITATI_PLAN.find(a => nume.includes(cheieNume(a[2])) || nume.includes(cheieNume(a[3])));
+  return exact ? exact[1] : g ? MET_GRUPE[g.g[0]] || 5 : 5;
+}
+
+function activitatiZiNutritie(iso) {
+  const kg = greutateNutritie();
+  const rand = (nume, ic, met, min, id) => ({ nume, ic, min, id, kcal: kg && min ? Math.round((met - 1) * kg * min / 60) : 0 });
+  const studio = ((dateClienta.acasa || {}).prezente || []).filter(t => isoDinData(new Date(t)) === iso).map(() => rand(tr('Antrenament la studio', 'Studio workout'), PATH_ANTRENAMENT, 6, 60));
+  // Ziua din plan bifată în ziua unei ședințe e chiar ședința aceea
+  const plan = studio.length ? [] : sesiuniPlanClient().filter(x => String(x.data_client || '').slice(0, 10) === iso).map(x => rand(tr('Antrenament din plan', 'Plan workout'), PATH_ANTRENAMENT, 6, (x.incheiat || {}).min || 60));
+  const ale = antrenamentePersFacute().filter(x => String(x.data).slice(0, 10) === iso).map(x => Object.assign(rand(titluAntrPers(x), iconitaActivitate(x), metActivitate(x), Number(x.durata_min) || 0, x.id), { peJos: ['plimbare', 'alergare'].includes(x.activitate) }));
+  // Pașii: ~0,5 kcal pe kg și km; plimbările și alergările notate sunt deja în ei, deci se arată doar ce e în plus
+  const pasi = Number(((nutritie.note || {})[iso] || {}).pasi) || 0, km = pasi * (parseFloat(((dateClienta.fisa || {}).fisa_inscriere || {}).inaltime) || 168) * 0.414 / 100000;
+  return studio.concat(plan, ale, pasi ? { nume: tr('Pași', 'Steps'), ic: ICONITE_ACTIVITATI.plimbare, pasi, min: 0, kcal: Math.max(0, Math.round(km * kg * 0.5 - ale.reduce((s, a) => s + (a.peJos ? a.kcal : 0), 0))) } : []);
+}
+
+// Foaia din cardul de sus: activitățile zilei (cele notate se modifică) și bulele pentru una nouă
+function deschideActivitatiNutritie() {
+  const activitati = activitatiZiNutritie(nutritie.zi), scade = jurnalSetat(nutritie.setari).scade, s = nutritie.setari || {};
+  const cuPauza = areValoare(s.carbo_pauza) && Number(s.carbo_pauza) < Number(s.carbo || 0);
+  foaieNutritie(tr('Activități fizice', 'Physical activity'), `${activitati.map(a => `<div class="jz-rand"${a.id ? ` role="button" onclick="editeazaActivitateNutritie('${a.id}')"` : ''}><span class="nutritie-imagine mica fara-poza"><svg viewBox="0 0 24 24" aria-hidden="true">${a.ic}</svg></span>
+      <div><div class="jz-nume">${escAttr(a.nume)}</div><div class="jz-detalii">${a.pasi ? a.pasi.toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO') : a.min ? `${a.min} min` : tr('fără durată', 'no duration')}${a.kcal ? ` · <b>≈ ${a.kcal} kcal</b>` : ''}</div></div></div>`).join('')}
+    ${nutritie.zi > aziIsoAntrPers() ? '' : `<div class="lista-titlu">${activitati.length ? tr('Adaugă încă una', 'Add another') : tr('Ce ai făcut?', 'What did you do?')}</div>
+    <div class="acasa-activitati-bule cinci">${Object.keys(ICONITE_ACTIVITATI).filter(c => c !== 'sala').map(cod =>
+    `<button type="button" onclick="deschideActivitateRapida('${cod}', '${nutritie.zi}')"><svg viewBox="0 0 24 24">${ICONITE_ACTIVITATI[cod]}</svg><span>${cod === 'altele' ? tr('Alta', 'Other') : tr(...ACTIVITATI_PERS[cod])}</span></button>`).join('')}</div>`}
+    ${nutritie.note && nutritie.zi <= aziIsoAntrPers() && (!nutritie.setari || 'tinte_zile' in nutritie.setari) ? `<div class="lista-sticla">${htmlCampRand('pasiZi', tr('Pașii zilei', 'Steps this day'), (nutritie.note[nutritie.zi] || {}).pasi)}</div>` : ''}
+    <div class="nutritie-sursa">${scade ? tr('Caloriile arse sunt estimate și se adaugă la cele rămase. Schimbi asta din Setări jurnal.', 'Burned calories are estimates and are added to what you have left. Change this in Diary settings.')
+      : tr('Caloriile arse sunt estimate și nu se adaugă la cele rămase. Schimbi asta din Setări jurnal.', 'Burned calories are estimates and aren’t added to what you have left. Change this in Diary settings.')}${cuPauza ? `<br>${textZiAntrenament()}` : ''}</div>`);
+  const camp = document.getElementById('pasiZi');
+  if (camp) camp.onchange = async () => {
+    const n = parseInt(camp.value.replace(/\D/g, ''), 10) || null;
+    if (n > 100000) return showToast(tr('Pașii: cel mult 100.000.', 'Steps: up to 100,000.'), 'error');
+    if (!await scrieNotaNutritie({ pasi: n })) return;
+    showToast(tr('✓ Pași salvați', '✓ Steps saved'));
+    if (antrPers.ecran === 'nutritie') randeazaNutritieZi();
+  };
+}
+
+// Rândul întreg (cu exercițiile) se citește înainte de editare: lista ușoară nu le are și s-ar pierde la salvare
+async function editeazaActivitateNutritie(id) {
+  if (!antrPers.lista) await incarcaAntrPers();
+  const x = (antrPers.lista || []).find(a => a.id === id);
+  if (x) deschideActivitateSalvata(x);
+}
+
+// „De obicei la prânz”: ce a notat clientul la masa asta în cel puțin 3 zile și 40% din zilele ei din ultima lună
+//   (cantitatea de data trecută); fără un obicei, masa de ieri
+function propunereMasaNutritie(cod) {
+  const azi = aziIsoAntrPers(), deLa = ziPlus(azi, -30), ist = (nutritie.istoric || []).filter(x => x.masa === cod && x.data < azi && Number(x.cantitate_g) !== 1);
+  const recent = ist.filter(x => x.data >= deLa), zile = new Set(recent.map(x => x.data)), grupe = new Map();
+  recent.forEach(x => { const k = cheieAliment(x), g = grupe.get(k) || { zile: new Set(), x }; g.zile.add(x.data); if (x.data > g.x.data) g.x = x; grupe.set(k, g); });
+  const obisnuite = [...grupe.values()].filter(g => g.zile.size >= 3 && g.zile.size >= zile.size * 0.4).sort((a, b) => b.zile.size - a.zile.size).slice(0, 5).map(g => g.x);
+  if (obisnuite.length) return { obicei: true, randuri: obisnuite };
+  const ieri = ist.filter(x => x.data === ziPlus(azi, -1));
+  return ieri.length ? { obicei: false, randuri: ieri } : null;
+}
+
+// Rânduri din jurnal copiate pe altă zi / masă, cu valorile lor (și adăugările rapide, fără grame)
+async function copiazaRanduriJurnal(randuri, zi, masa) {
+  const c = dateClienta.fisa;
+  const noi = randuri.map(x => Object.assign({ user_id: c.user_id, client_id: c.id, data: zi, masa: masa || x.masa, nume: x.nume, marca: x.marca || '', cod: x.cod || null, imagine: x.imagine || null,
+    cantitate_g: Number(x.cantitate_g), kcal: x.kcal, proteine: x.proteine, carbo: x.carbo, grasimi: x.grasimi }, extraDinProdus(x)));
+  const { data, error } = await scrieCuNutrientiExtra(r => supabaseClient.from('jurnal_alimente').insert(r).select(), noi);
+  if (error || !data) { showToast(tr('Nu s-a putut adăuga. Verifică internetul.', 'Could not add. Check your internet.'), 'error'); return false; }
+  if (zi === nutritie.zi) nutritie.lista = nutritie.lista.concat(data);
+  else nutritie.istoric = (nutritie.istoric || []).concat(data);
+  if (zi === aziIsoAntrPers()) nutritie.azi = totaluriAzi(randuriZiNutritie(zi));
+  return true;
+}
+
+async function adaugaPropunereMasa(cod, btn) {
+  const p = propunereMasaNutritie(cod);
+  if (!p) return;
+  btn.disabled = true;
+  if (await copiazaRanduriJurnal(p.randuri, nutritie.zi, cod)) { if (navigator.vibrate) navigator.vibrate(15); randeazaNutritieZi(); } else btn.disabled = false;
+}
+
+// Macronutrienții unui aliment, pe un rând: P 6 g  C 36 g  G 1 g  F 2 g
+function htmlMacroScurt(x) {
+  const g = v => formatKg(rotunjeste1(v));
+  return `<div class="jz-macro"><span class="proteine">P ${g(x.proteine)} g</span><span class="carbo">C ${g(x.carbo)} g</span><span class="grasimi">${tr('G', 'F')} ${g(x.grasimi)} g</span>${areValoare(x.fibre) ? `<span>${tr('F', 'Fib')} ${g(x.fibre)} g</span>` : ''}</div>`;
+}
+
+const procenteMacro = t => {
+  const k = [t.proteine * 4, t.carbo * 4, t.grasimi * 9], s = k[0] + k[1] + k[2];
+  return s ? k.map(v => Math.round(v / s * 100)) : [0, 0, 0];
+};
+
+// Inelul mesei: din ce vin caloriile ei
+function htmlInelMasaNutritie(t) {
+  const c = 2 * Math.PI * 22;
+  let de = 0;
+  return `<span class="jz-masa-inel"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22"/>${procenteMacro(t).map((p, i) => {
+    const l = c * p / 100, arc = l > 3 ? `<circle class="${['proteine', 'carbo', 'grasimi'][i]}" cx="26" cy="26" r="22" stroke-dasharray="${(l - 2).toFixed(1)} ${(c - l + 2).toFixed(1)}" stroke-dashoffset="${(-de).toFixed(1)}" transform="rotate(-90 26 26)"/>` : '';
+    de += l;
+    return arc;
+  }).join('')}</svg><span><b>${Math.round(t.kcal)}</b>kcal</span></span>`;
+}
+
+function htmlMasaNutritie([cod, ro, en], i) {
+  const randuri = nutritie.lista.filter(x => x.masa === cod), t = totaluriNutritie(randuri), pr = procenteMacro(t);
+  const mese = meseJurnal(nutritie.setari, nutritie.lista), acum = mese.findIndex(m => m[0] === masaImplicita()), compact = jurnalSetat(nutritie.setari).compact;
+  const dinPlan = htmlMesePlanInJurnal(cod, randuri), prop = !dinPlan && !randuri.length && nutritie.zi === aziIsoAntrPers() && i <= acum ? propunereMasaNutritie(cod) : null;
+  return `<div class="card jz-card">
+    <div class="jz-masa-sus"><b>${tr(ro, en)}</b>
+      ${pozeZi() && nutritie.zi <= aziIsoAntrPers() ? `<label class="jz-ic" aria-label="${tr('Poza mesei', 'Meal photo')}">${icNutritie('aparat')}<input type="file" accept="image/*" hidden onchange="alegePozaMasa('${cod}', this)"></label>` : ''}</div>
+    ${htmlPozaMasa(cod)}
+    ${randuri.length ? `<div class="jz-masa-total">${htmlInelMasaNutritie(t)}${[['proteine', tr('Prot.', 'Prot.')], ['carbo', tr('Carb.', 'Carbs')], ['grasimi', tr('Grăsimi', 'Fat')]].map(([k, et], j) =>
+      `<span class="${k}"><i>${pr[j]}%</i><b>${formatKg(rotunjeste1(t[k]))} g</b>${et}</span>`).join('')}</div>` : ''}
+    ${randuri.map(x => `<div class="jz-rand" role="button" onclick="${Number(x.cantitate_g) === 1 ? `deschideAdaugaRapid('', '${x.id}')` : `editeazaAlimentJurnal('${x.id}')`}">${htmlImagineProdus(x.imagine, 'mica', x.nume)}
+      <div><div class="jz-nume">${escAttr(x.nume)}${x.marca ? ` <small>${escAttr(x.marca)}</small>` : ''}</div>
+        <div class="jz-detalii">${Number(x.cantitate_g) === 1 ? tr('Doar calorii', 'Calories only') : `${formatKg(Number(x.cantitate_g))} g`} · <b>${Math.round(x.kcal)} kcal</b></div>${compact ? '' : htmlMacroScurt(x)}</div></div>`).join('')}
+    ${randuri.length ? '' : `<div class="jz-gol">${tr('Niciun aliment adăugat', 'No food added')}</div>
+      <button type="button" class="jz-sugereaza" onclick="sugereazaMasa('${cod}')">${icNutritie('bol')}${tr('Sugerează-mi o masă', 'Suggest a meal')}</button>`}
+    ${dinPlan}${prop ? `<div class="jz-propunere"><div><small>${prop.obicei ? tr(`De obicei la ${ro.toLowerCase()}`, `Your usual ${en.toLowerCase()}`) : tr('Ca ieri', 'Same as yesterday')}</small>
+      <span>${escAttr(prop.randuri.map(x => x.nume).join(', '))} · <b>${Math.round(prop.randuri.reduce((s, x) => s + Number(x.kcal), 0))} kcal</b></span></div>
+      <button type="button" class="nutritie-masa-plus" onclick="adaugaPropunereMasa('${cod}', this)" aria-label="${tr('Adaugă masa propusă', 'Add the suggested meal')}">+</button></div>` : ''}
+    <div class="jz-masa-jos"><button type="button" onclick="deschideAdaugaAliment('${cod}')">+ ${tr('Adaugă alimente', 'Add food')}</button>
+      <button type="button" class="jz-ic" onclick="deschideMeniuMasa('${cod}')" aria-label="${tr(`Opțiuni pentru ${ro.toLowerCase()}`, `Options for ${en.toLowerCase()}`)}"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+  </div>`;
+}
+
+function deschideMeniuMasa(cod) {
+  const are = nutritie.lista.some(x => x.masa === cod), ant = ziPlus(nutritie.zi, -1);
+  const dinAnt = randuriZiNutritie(ant).some(x => x.masa === cod);
+  foaieNutritie(numeMasa(cod, nutritie.setari), htmlActiuniNutritie([
+    dinAnt && [IC_NUTRITIE.copiaza, tr('Copiază din ziua de dinainte', 'Copy from the day before'), `copiazaMasaNutritie('${cod}', '${ant}', '${nutritie.zi}')`],
+    are && [IC_NUTRITIE.inainte, tr('Copiază în ziua următoare', 'Copy to the next day'), `copiazaMasaNutritie('${cod}', '${nutritie.zi}', '${ziPlus(nutritie.zi, 1)}')`],
+    are && nutritie.salvate && [IC_NUTRITIE.stea, tr('Salvează masa', 'Save meal'), `salveazaMasa('${cod}')`],
+    [IC_NUTRITIE.carte, tr('Sugerează-mi o masă', 'Suggest a meal'), `sugereazaMasa('${cod}')`],
+    [IC_NUTRITIE.fulger, tr('Adaugă doar calorii', 'Add calories only'), `deschideAdaugaRapid('${cod}')`],
+    (pozeZi() || {})[cod] && [IC_NUTRITIE.gunoi, tr('Șterge poza', 'Delete the photo'), `stergePozaMasa('${cod}')`],
+    are && [IC_NUTRITIE.trimite, tr('Distribuie masa', 'Share the meal'), `distribuieZiNutritie('${cod}')`],
+    are && [IC_NUTRITIE.gunoi, tr('Golește masa', 'Clear the meal'), `golesteMasaNutritie('${cod}')`, true]
+  ]));
+}
+
+async function copiazaMasaNutritie(cod, de, la) {
+  if (la > ziPlus(aziIsoAntrPers(), ZILE_INAINTE_NUTRITIE)) return showToast(tr('Poți planifica cel mult o săptămână înainte.', 'You can plan up to a week ahead.'), 'error');
+  if (await copiazaRanduriJurnal(randuriZiNutritie(de).filter(x => x.masa === cod), la)) { showToast(tr(`✓ Copiat: ${numeZiNutritie(la).toLowerCase()}`, `✓ Copied: ${numeZiNutritie(la).toLowerCase()}`)); randeazaNutritieZi(); }
+}
+
+function golesteMasaNutritie(cod) {
+  const ids = nutritie.lista.filter(x => x.masa === cod).map(x => x.id);
+  customConfirm(tr('Golești masa?', 'Clear the meal?'), tr('Toate alimentele ei dispar din ziua asta.', 'All its foods are removed from this day.'), () => stergeRanduriJurnal(ids));
+}
+
+async function stergeRanduriJurnal(ids) {
+  const { error } = await supabaseClient.from('jurnal_alimente').delete().in('id', ids);
+  if (error) { showToast(tr('Nu s-a putut șterge. Verifică internetul.', 'Could not delete. Check your internet.'), 'error'); return false; }
+  nutritie.lista = nutritie.lista.filter(x => !ids.includes(x.id));
+  if (nutritie.zi === aziIsoAntrPers()) nutritie.azi = totaluriAzi(nutritie.lista);
+  if (antrPers.ecran === 'nutritie') randeazaNutritieZi();
+  return true;
+}
+
+// Cardul de sus: ținta, ce s-a mâncat, activitățile, inelul cu ce a rămas și macronutrienții
+function htmlRezumatZiNutritie(t, sz, activitati) {
+  const ramas = (sz.kcal || 0) - Math.round(t.kcal), p = sz.kcal ? t.kcal / sz.kcal : 0, c = 2 * Math.PI * 42;
+  const rand = (ic, et, val, extra) => `<div><small>${et}</small><b>${icNutritie(ic)}${val}</b>${extra || ''}</div>`;
+  const macro = (k, et) => `<div class="${k}"><span>${et}</span><i><u style="width:${sz[k] ? Math.min(100, t[k] / sz[k] * 100) : 0}%"></u></i><b>${formatKg(rotunjeste1(t[k]))}${sz[k] ? ` / ${sz[k]}` : ''} g</b></div>`;
+  const nutrienti = [['fibre', 'Fibre', 'Fibre'], ['zaharuri', 'Zaharuri', 'Sugars'], ['saturate', 'Saturate', 'Saturates'], ['sare', 'Sare', 'Salt']].filter(x => (jurnalSetat(nutritie.setari).nutrienti || []).includes(x[0]))
+    .map(([k, ro, en]) => `<span>${tr(ro, en)} <b>${t[k] === undefined ? '–' : `${formatKg(rotunjeste1(t[k]))} g`}</b></span>`).join('');
+  return `<div class="card jz-card jz-rezumat">
+    <button type="button" class="jz-leg jz-optiuni" onclick="deschideOptiuniNutritie()">${icNutritie('rotita')}${tr('Opțiuni', 'Options')}</button>
+    <div class="jz-rezumat-sus"><div class="jz-cifre">
+        ${rand('tinta', sz.doarAzi ? tr('Obiectiv · doar ziua asta', 'Goal · this day only') : sz.pauza ? tr('Obiectiv · zi de pauză', 'Goal · rest day') : sz.aZilei ? `${tr('Obiectiv', 'Goal')} · ${tr(...ZILE_TINTE[(dataDinIso(nutritie.zi).getDay() || 7) - 1]).toLowerCase()}` : tr('Obiectiv', 'Goal'), sz.kcal ? `${sz.kcal - (sz.arse || 0)} <em>kcal</em>` : '–', `<button type="button" class="jz-leg" onclick="deschideObiectiveNutritie()">${icNutritie('creion')}${sz.kcal ? tr('Obiective', 'Goals') : tr('Setează ținta', 'Set your goal')}</button>`)}
+        ${rand('pranz', nutritie.zi > aziIsoAntrPers() ? tr('Planificat', 'Planned') : tr('Consumat', 'Eaten'), `${Math.round(t.kcal)} <em>kcal</em>`)}
+        ${rand('foc', tr('Activități fizice', 'Activity'), `${activitati.reduce((s, a) => s + a.kcal, 0)} <em>kcal</em>`, activitati.length || nutritie.zi <= aziIsoAntrPers()
+          ? `<button type="button" class="jz-leg" onclick="deschideActivitatiNutritie()">${icNutritie(activitati.length ? 'creion' : 'plus')}${activitati.length ? tr('Vezi', 'View') : tr('Adaugă', 'Add')}</button>` : '')}</div>
+      <div class="jz-mare${p > 1.15 ? ' mult' : p > 1.05 ? ' peste' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/>${p
+        ? `<circle class="plin" cx="50" cy="50" r="42" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - Math.min(1, p))).toFixed(1)}" transform="rotate(-90 50 50)"/>` : ''}</svg>
+        <div><b>${sz.kcal ? Math.abs(ramas) : Math.round(t.kcal)}</b><span>${!sz.kcal ? tr('kcal mâncate', 'kcal eaten') : ramas < 0 ? tr('kcal peste', 'kcal over') : tr('kcal rămase', 'kcal left')}</span></div></div></div>
+    <div class="jz-bare">${macro('proteine', tr('Proteine', 'Protein'))}${macro('carbo', tr('Carbohidrați', 'Carbs'))}${macro('grasimi', tr('Grăsimi', 'Fat'))}</div>
+    ${nutrienti ? `<div class="jz-detalii jz-nutrienti">${nutrienti}</div>` : ''}
   </div>`;
 }
 
 function randeazaNutritieZi() {
-  const t = totaluriNutritie(nutritie.lista), s = nutritie.setari || {};
-  const esteAzi = nutritie.zi === aziIsoAntrPers();
-  const sz = tinteZi(s, nutritie.zi, nutritie.zileAntr);
-  // Titlul mare cu ziua deasupra; săgețile zilei, bule de sticlă în dreapta titlului (ca butonul de căutare de pe Orar)
-  let html = `<div class="orar-titlu-mare">
-      <div class="orar-titlu-text"><span>${esteAzi ? tr('Azi', 'Today') : escAttr(etichetaDataAntrPers(nutritie.zi))}</span><h1>${tr('Nutriție', 'Nutrition')}</h1></div>
-      <div class="nutritie-zi-nav">
-        <button type="button" class="cal-nav" onclick="schimbaZiNutritie(-1)" aria-label="${tr('Ziua anterioară', 'Previous day')}"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
-        <button type="button" class="cal-nav" onclick="schimbaZiNutritie(1)" ${esteAzi ? 'disabled' : ''} aria-label="${tr('Ziua următoare', 'Next day')}"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
-      </div>
-    </div>
-    <div class="acasa-scurtaturi nutritie-scurtaturi">
-      <button type="button" class="acasa-scurtatura" onclick="copiazaZiuaDeIeri()"><span><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5v8A2.5 2.5 0 0 0 5.5 16H8"/></svg></span>${tr('Copiază ieri', 'Copy yesterday')}</button>
-      <button type="button" class="acasa-scurtatura" onclick="deschideAdaugaRapid(masaImplicita())"><span><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>${tr('Adaugă rapid', 'Quick add')}</button>
-      <button type="button" class="acasa-scurtatura" onclick="deschideRetete()"><span><svg viewBox="0 0 24 24"><path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/></svg></span>${tr('Rețete', 'Recipes')}</button>
-      <button type="button" class="acasa-scurtatura" onclick="deschideRapoarte()"><span><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M6 17v-5M11 17V7M16 17v-8M21 17V4"/></svg></span>${tr('Rapoarte', 'Reports')}</button>
-    </div>
-    ${htmlPlanAlimInNutritie()}
-    <div class="card nutritie-totaluri">
-      ${s.carbo_pauza !== null && s.carbo_pauza !== undefined && s.carbo ? `<div class="acasa-antrenament-detalii" style="margin-bottom:6px;"><b>${sz.pauza ? tr('Zi de pauză', 'Rest day') : tr('Zi de antrenament', 'Training day')}</b>${sz.pauza
-        && esteAzi ? ` · <a href="#" onclick="event.preventDefault(); deschideAntrPers()">${tr('Te antrenezi azi? Notează antrenamentul', 'Training today? Log your workout')}</a>` : ''}</div>` : ''}
-      <div class="nutritie-ramase">${sz.kcal
-        ? `<b>${Math.round(Math.abs(sz.kcal - t.kcal))}</b><span>${t.kcal > sz.kcal ? tr('kcal peste țintă', 'kcal over target') : tr('kcal rămase', 'kcal left')} · ${Math.round(t.kcal)} ${tr('din', 'of')} ${sz.kcal}</span>`
-        : `<b>${Math.round(t.kcal)}</b><span>${tr('kcal azi · fără țintă (o setezi mai jos)', 'kcal today · no target (set it below)')}</span>`}</div>
-      ${htmlBaraNutritie(tr('Proteine', 'Protein'), t.proteine, sz.proteine, 'g')}
-      ${htmlBaraNutritie(tr('Carbohidrați', 'Carbohydrates'), t.carbo, sz.carbo, 'g')}
-      ${htmlBaraNutritie(tr('Grăsimi', 'Fat'), t.grasimi, sz.grasimi, 'g')}
-      ${areValoare(t.fibre) ? htmlBaraNutritie(tr('Fibre', 'Fibre'), t.fibre, tintaFibre(sz.kcal), 'g', true) : ''}
-      ${htmlZaharSare(t)}
-    </div>`;
-  // Mesele într-un singur card: fiecare cu „+” pe rândul ei, alimentele dedesubt
-  html += `<div class="lista-titlu">${tr('Mese', 'Meals')}</div><div class="card nutritie-mese">`;
-  MESE_NUTRITIE.forEach(([cod, ro, en]) => {
-    const randuri = nutritie.lista.filter(x => x.masa === cod);
-    const tm = totaluriNutritie(randuri);
-    html += `<div class="nutritie-masa">
-      <div class="nutritie-masa-sus"><b>${tr(ro, en)}</b><span>${randuri.length ? `${Math.round(tm.kcal)} kcal` : tr('Nimic notat', 'Nothing logged')}</span>
-        <button type="button" class="nutritie-masa-plus" onclick="deschideAdaugaAliment('${cod}')" aria-label="${tr(`Adaugă la ${ro.toLowerCase()}`, `Add to ${en.toLowerCase()}`)}">+</button></div>
-      ${randuri.map(x => `<div class="nutritie-rand">
-        ${htmlImagineProdus(x.imagine, 'mica', x.nume)}
-        <div class="nutritie-rand-text"${Number(x.cantitate_g) === 1 ? '' : ` role="button" onclick="editeazaAlimentJurnal('${x.id}')"`}><div class="nutritie-rand-nume">${escAttr(x.nume)}${x.marca ? ` <small>${escAttr(x.marca)}</small>` : ''}</div>
-        <div class="acasa-antrenament-detalii">${Number(x.cantitate_g) === 1 ? `⚡ ${tr('rapid', 'quick')}` : `${formatKg(Number(x.cantitate_g))} g`} · <b>${Math.round(x.kcal)} kcal</b></div>
-        <div class="acasa-antrenament-detalii">${textMacro(x)}</div></div>
-        <button type="button" class="notificare-x nutritie-sterge" onclick="stergeAliment('${x.id}')" aria-label="${tr('Șterge', 'Delete')}">×</button>
-      </div>`).join('')}
-      ${randuri.length && nutritie.salvate ? `<button type="button" class="nutritie-salveaza-masa" onclick="salveazaMasa('${cod}')">☆ ${tr('Salvează masa', 'Save meal')}</button>` : ''}
-    </div>`;
-  });
-  html += '</div>' + htmlApaZi() + htmlAdaptiv(nutritie.adaptiv, s, ((dateClienta.fisa || {}).fisa_inscriere || {}).inaltime, false);
-  const deAntrenor = s.tinte_setate_de === 'antrenor';
-  html += `<div class="lista-titlu">${tr('Ținte zilnice', 'Daily targets')}</div>
-    <div class="card">
-      ${deAntrenor ? `<div class="acasa-antrenament-detalii" style="margin-bottom:8px;">${tr('Setate de antrenorul tău.', 'Set by your trainer.')}</div>` : ''}
-      <div class="antr-pers-campuri nutritie-tinte">
-        ${[['kcal', tr('Calorii (kcal)', 'Calories (kcal)')], ['proteine', tr('Proteine (g)', 'Protein (g)')], ['carbo', tr('Carbohidrați (g)', 'Carbohydrates (g)')], ['grasimi', tr('Grăsimi (g)', 'Fat (g)')]].map(([k, et]) =>
-          `<label>${et}<input type="number" inputmode="numeric" id="tintaNut_${k}" class="plan-ex-input" value="${s[k] ?? ''}" ${deAntrenor ? 'disabled' : ''}></label>`).join('')}
-        ${htmlCampCarboPauza('tintaNut_', s, deAntrenor)}
-      </div>
-      ${deAntrenor ? '' : `<div class="nutritie-tinte-butoane">
-        <button type="button" class="btn btn-clear" onclick="salveazaTinteNutritie()">${tr('Salvează țintele', 'Save targets')}</button>
-        <button type="button" class="btn" onclick="deschideCalculatorTinte()">${tr('Calculează-mi țintele', 'Calculate my targets')}</button>
-      </div>`}
-      ${nutritie.apa ? `<div class="antr-pers-campuri nutritie-tinte" style="margin-top:8px;"><label>${tr('Apă (pahare de 250 ml)', 'Water (250 ml glasses)')}<input type="number" inputmode="numeric" id="tintaNut_apa" class="plan-ex-input" min="1" max="30" value="${s.apa_tinta ?? ''}" placeholder="8" onchange="salveazaTintaApa(this)"></label></div>` : ''}
-      <label class="setare-notificare" style="margin-top:6px;">
-        <span><b>${tr('Vizibil antrenorului', 'Visible to my trainer')}</b><small>${tr('Antrenorul vede ce mănânci și totalurile pe zi.', 'Your trainer sees what you eat and the daily totals.')}</small></span>
-        <input type="checkbox" class="comutator" ${s.vizibil_antrenor === false ? '' : 'checked'} onchange="seteazaVizibilNutritie(this.checked, this)">
-      </label>
-    </div>
-    <div class="nutritie-sursa">${tr('Datele despre produse: alimentele de bază din USDA FoodData Central, Open Food Facts (open data) și produsele adăugate de clienții B-Fit.', 'Product data: basic foods from USDA FoodData Central, Open Food Facts (open data) and products added by B-Fit clients.')}</div>`;
+  nutritie.dinLista = false;
+  const t = totaluriNutritie(nutritie.lista), zi = nutritie.zi, ascunse = jurnalSetat(nutritie.setari).ascunse || [];
+  const bula = (fct, ic, et) => `<button type="button" class="cal-nav" onclick="${fct}" aria-label="${et}" title="${et}">${icNutritie(ic)}</button>`;
   document.getElementById('clientaTitlu').innerText = tr('Nutriție', 'Nutrition');
-  document.getElementById('clientaContinut').innerHTML = html;
+  document.getElementById('clientaContinut').innerHTML = `<div class="orar-titlu-mare nutritie-zi-nav jz-antet">${bula('deschideRetete()', 'carte', tr('Rețete', 'Recipes'))}
+      <div class="orar-titlu-text"><h1>${escAttr(numeZiNutritie(zi))}</h1></div>${bula('deschideListaCumparaturi()', 'cos', tr('Cumpărături', 'Shopping list'))}</div>
+    ${htmlSaptamanaNutritie()}
+    <div class="jz-legaturi"><button type="button" class="jz-leg" onclick="distribuieZiNutritie()">${icNutritie('trimite')}${tr('Distribuie', 'Share')}</button>
+      <button type="button" class="jz-leg" onclick="deschideRaportNutritie()">${icNutritie('grafic')}${tr('Raport', 'Report')}</button></div>
+    ${htmlRezumatZiNutritie(t, tinteZiClient(zi), activitatiZiNutritie(zi))}
+    ${htmlPostNutritie()}
+    ${htmlPlanAlimInNutritie()}
+    ${meseJurnal(nutritie.setari, nutritie.lista.concat(((planAlimZi(zi) || { continut: { mese: [] } }).continut.mese).filter(m => (m.variante || []).length).map(m => ({ masa: m.cod })))).map(htmlMasaNutritie).join('')}
+    ${ascunse.includes('apa') ? '' : `<div class="card jz-card jz-apa">${htmlApa(zi)}</div>`}
+    ${htmlNoteNutritie()}`;
+  umplePozeMese();
+  potrivesteInaltimeNotita(document.querySelector('#clientaContinut .jz-nota'), 240);
 }
 
-// ---- Rapoarte (Nutriție › 📊 Rapoarte): ultimele 7 sau 30 de zile, cu export CSV ----
+// „+” din antet (#clientaBtnAdauga, doar pe pagina zilei): la ce masă, sau altceva de notat
+function deschideAdaugaNutritie() {
+  const acum = masaImplicita(), viitor = nutritie.zi > aziIsoAntrPers();
+  const placa = (ic, et, fct, ales) => `<button type="button" class="jz-placa${ales ? ' ales' : ''}" onclick="${fct}"><span>${icNutritie(ic)}</span>${et}</button>`;
+  foaieNutritie(tr('Ce adaugi?', 'What are you adding?'), `<div class="jz-placi">${meseJurnal(nutritie.setari).map(([cod, ro, en]) => placa(cod, tr(ro, en), `inchideFoaieObiectiv(); deschideAdaugaAliment('${cod}')`, cod === acum)).join('')}
+    ${placa('scaneaza', tr('Scanează', 'Scan'), 'inchideFoaieObiectiv(); scaneazaDinAcasa()')}
+    ${viitor ? '' : placa('apa', `${tr('Apă', 'Water')} ${textMlApa(recipientApa())}`, "inchideFoaieObiectiv(); adaugaPahar(recipientApa(), nutritie.zi)") + placa('foc', tr('Activitate', 'Activity'), 'deschideActivitatiNutritie()') + placa('cantar', tr('Greutate', 'Weight'), 'inchideFoaieObiectiv(); deschideObiectiveNutritie()') + placa('rigla', tr('Măsurători', 'Measures'), 'inchideFoaieObiectiv(); deschideMasuratori()')}</div>`);
+}
+
+// Obiective: țintele zilnice (de la antrenor, doar de citit), greutatea și obiectivul
+function deschideObiectiveNutritie() {
+  const s = nutritie.setari || {}, deAntrenor = s.tinte_setate_de === 'antrenor';
+  antrPers.ecran = 'nutritie-obiective';
+  arataInapoiAntrPers();
+  document.getElementById('clientaTitlu').innerText = tr('Obiective', 'Goals');
+  document.getElementById('clientaScreen').scrollTop = 0;
+  const campuri = [['kcal', tr('Calorii', 'Calories'), 'kcal'], ['proteine', tr('Proteine', 'Protein'), 'g'], ['carbo', tr('Carbohidrați', 'Carbohydrates'), 'g'], ['grasimi', tr('Grăsimi', 'Fat'), 'g'], ['carbo_pauza', tr('Carbohidrați în zi de pauză', 'Carbs on rest days'), 'g']];
+  document.getElementById('clientaContinut').innerHTML = `<div class="lista-titlu">${tr('Ținte zilnice', 'Daily targets')}${deAntrenor ? ` <small>(${tr('setate de antrenor', 'set by your trainer')})</small>` : ''}</div>
+    <div class="lista-sticla">${campuri.map(([k, et, u]) => !deAntrenor ? htmlCampRand('tintaNut_' + k, `${et} (${u})`, s[k] ?? '') : areValoare(s[k]) ? `<div class="profil-rand"><span class="profil-rand-eticheta">${et}</span><span class="profil-rand-valoare">${s[k]} ${u}</span></div>` : '').join('')}</div>
+    ${deAntrenor && !areValoare(s.carbo_pauza) ? '' : `<div class="nutritie-sursa">${textZiAntrenament()}</div>`}
+    ${deAntrenor ? (textTinteZile(s) ? `<div class="nutritie-sursa"><b>${tr('Alte calorii', 'Different calories')}:</b> ${textTinteZile(s)}</div>` : '') : `${htmlTinteZile('tintaNut_', nutritie.setari)}<div class="nutritie-tinte-butoane">
+        <button type="button" class="btn btn-clear" onclick="deschideCalculatorTinte()">${tr('Calculează-mi țintele', 'Calculate my targets')}</button>
+        <button type="button" class="btn" onclick="salveazaTinteNutritie()">${tr('Salvează țintele', 'Save targets')}</button></div>`}
+    ${htmlIstoricTinte(s)}${htmlIndiciCorp()}
+    ${htmlAdaptiv(nutritie.adaptiv, s, ((dateClienta.fisa || {}).fisa_inscriere || {}).inaltime, false)}`;
+}
+
+function deschideOptiuniNutritie() {
+  const pot = setariJurnalSePot(), deAntrenor = (nutritie.setari || {}).tinte_setate_de === 'antrenor';
+  foaieNutritie(tr('Opțiuni', 'Options'), htmlActiuniNutritie([
+    pot && !deAntrenor && [IC_NUTRITIE.tinta, `${tr('Obiectivul zilei', 'Goal for this day')} <small>· ${tr('doar pentru ziua asta', 'only this day')}</small>`, 'deschideObiectivulZilei()'],
+    [IC_NUTRITIE.copiaza, tr('Copiază din altă zi', 'Copy from another day'), 'deschideCopiereZi(true)'],
+    nutritie.lista.length && [IC_NUTRITIE.inainte, tr('Copiază în altă zi', 'Copy to another day'), 'deschideCopiereZi(false)'],
+    nutritie.lista.length && [IC_NUTRITIE.gunoi, tr('Golește ziua', 'Clear the day'), 'golesteZiuaNutritie()', true]])
+    + htmlActiuniNutritie([
+      [IC_NUTRITIE.rigla, tr('Măsurători', 'Measurements'), 'deschideMasuratori()'],
+      [IC_NUTRITIE.compara, tr('Compară alimente', 'Compare foods'), 'deschideComparare()'],
+      pot && [IC_NUTRITIE.ceas, tr('Remindere', 'Reminders'), 'deschideRemindereNutritie()'],
+      [IC_NUTRITIE.rotita, tr('Setări jurnal', 'Diary settings'), 'deschideSetariJurnal()']]));
+}
+
+const greutateNutritie = () => Number(((nutritie.adaptiv || {}).greutati || []).slice(-1)[0]?.kg) || parseFloat(((dateClienta.fisa || {}).fisa_inscriere || {}).greutate) || 0;
+const activitateDinFisa = r => { const f = parseInt(r.frecventa, 10) || 0; return f >= 5 ? 1.725 : f >= 3 ? 1.55 : 1.375; };
+
+// IMC, metabolismul bazal și consumul zilnic, din fișa de înscriere și ultima greutate; ce lipsește se spune pe nume
+function htmlIndiciCorp() {
+  const f = (dateClienta.fisa || {}).fisa_inscriere || {}, kg = greutateNutritie(), m = parseFloat(f.inaltime) / 100, varsta = parseFloat(f.varsta);
+  const sex = ['f', 'm', 'x'].includes(f.sex) ? f.sex : '', lipsa = [!kg && tr('greutatea', 'weight'), !m && tr('înălțimea', 'height'), !varsta && tr('vârsta', 'age'), !sex && tr('sexul', 'sex')].filter(Boolean);
+  const imc = kg && m > 1 && varsta >= 18 ? rotunjeste1(kg / m / m) : 0, t = lipsa.length ? null : tinteDinProfil({ sex, varsta, inaltime: f.inaltime, greutate: kg, activitate: activitateDinFisa(f), obiectiv: 'mentinere' });
+  const rand = (nume, text, v) => `<div class="nutritie-eticheta-rand"><span>${nume}<small>${text}</small></span><b>${v}</b></div>`;
+  return `<div class="card jz-card indici-corp"><div class="jz-masa-sus"><b>${tr('Corpul tău în cifre', 'Your body in numbers')}</b></div>
+    ${imc ? rand(tr('IMC', 'BMI'), tr('Greutatea față de înălțime. Intervalul obișnuit e 18,5–25, dar nu ține cont de mușchi.', 'Weight relative to height. The usual range is 18.5–25, but it doesn’t account for muscle.'), formatKg(imc)) : ''}
+    ${t ? rand(tr('Metabolism bazal', 'Basal metabolic rate'), tr('Cât consumă corpul în repaus, într-o zi.', 'What your body burns at rest in a day.'), `${t.bmr} kcal`)
+      + rand(tr('Consum zilnic', 'Daily expenditure'), tr('Cu mișcarea ta obișnuită. Cam atât mănânci ca să rămâi la aceeași greutate.', 'With your usual activity. Eating about this much keeps your weight steady.'), `${t.consum} kcal`) : ''}
+    ${lipsa.length ? `<div class="jz-detalii">${tr('Pentru toate cifrele mai lipsesc din fișa ta', 'To see all the numbers, your form still needs')}: ${lipsa.join(', ')}.</div>` : ''}</div>`;
+}
+
+// De unde se umple lista de cumpărături: mesele notate sau planificate (o rețetă își pune ingredientele), planul alimentar, rețetele.
+//   Un aliment din jurnal se pune o singură dată: cele puse deja nu se mai numără, până se golește lista
+function htmlSurseCumparaturi() {
+  const azi = aziIsoAntrPers(), puse = jurnalPeLista(), gasite = [[[azi, azi], tr('Mesele de azi', 'Today’s meals')], [[ziPlus(azi, 1), ziPlus(azi, 1)], tr('Mesele de mâine', 'Tomorrow’s meals')],
+    [[ziPlus(azi, 1), ziPlus(azi, ZILE_INAINTE_NUTRITIE)], tr('Săptămâna care urmează', 'The week ahead')]].map(([z, et]) => {
+    const toate = alimenteCumparaturi(...z), n = toate.filter(x => !puse.has(x.id)).length, pus = !n;
+    return toate.length && [pus ? '<path d="m5 12 5 5 9-10"/>' : IC_NUTRITIE.plus, `${et} <small>· ${pus ? tr('pe listă', 'on the list') : `${n} ${n === 1 ? tr('aliment', 'item') : tr(deNumar(n) + 'alimente', 'items')}`}</small>`, pus ? 'void 0' : `puneJurnalLaCumparaturi('${z[0]}', '${z[1]}')`];
+  });
+  return `<div class="lista-titlu">${tr('Pune pe listă', 'Add to the list')}</div>${htmlActiuniNutritie([...gasite,
+    (nutritie.planuriAlim || []).length && [PATH_PLAN_ALIM, tr('Zile din planul alimentar', 'Days from your meal plan'), "deschidePlanAlimClient(null, 'cumparaturi')"],
+    [IC_NUTRITIE.carte, tr('Dintr-o rețetă', 'From a recipe'), 'deschideRetete()']])}`;
+}
+
+// Cantitate 1 = „Doar calorii”, fără aliment de cumpărat
+const alimenteCumparaturi = (de, pana) => (nutritie.istoric || []).filter(x => x.data !== nutritie.zi).concat(nutritie.lista || []).filter(x => Number(x.cantitate_g) !== 1 && x.data >= de && x.data <= pana);
+
+// dinPlan: deschisă din planul alimentar, deci Înapoi revine la el
+function deschideListaCumparaturi(dinPlan) {
+  retete.vedere = 'cumparaturi';
+  retete.cosDinPlan = !!dinPlan;
+  antrPers.ecran = 'nutritie-cumparaturi';
+  arataInapoiAntrPers();
+  randeazaRetete();
+}
+
+async function puneJurnalLaCumparaturi(de, pana) {
+  const puse = jurnalPeLista(), randuri = alimenteCumparaturi(de, pana).filter(x => !puse.has(x.id)), eReteta = x => [tr('Rețetă', 'Recipe'), 'Rețetă', 'Recipe'].includes(x.marca);
+  if (!randuri.length) return;
+  salveazaJurnalPeLista([...puse, ...randuri.map(x => x.id)]); // înainte de încărcare: a doua atingere nu le mai găsește
+  if (randuri.some(eReteta)) await Promise.all([retete.lista === null ? incarcaRetete() : null, incarcaIdeiRetete()]).catch(() => {});
+  puneIngredienteCumparaturi(randuri.flatMap(x => {
+    const r = eReteta(x) && (retete.lista || []).concat(retete.idei || []).find(y => y.nume === x.nume);
+    const grame = r ? valoriReteta(r).grame : 0;
+    return grame ? r.ingrediente.map(i => Object.assign({}, i, { cantitate_g: Number(i.cantitate_g) * Number(x.cantitate_g) / grame })) : [x];
+  }), 1);
+  randeazaRetete();
+}
+
+// Raportul: o zi, o săptămână, o lună sau un interval ales, cu aceleași carduri. Reperele sunt cele UE pentru adulți
+//   (Regulamentul 1169/2011: zaharuri 90 g, saturate 20 g la 2.000 kcal, sare 6 g pe zi)
+function deschideRaportNutritie(fel, zi) {
+  antrPers.ecran = 'nutritie-raport';
+  arataInapoiAntrPers();
+  document.getElementById('clientaTitlu').innerText = tr('Raport', 'Report');
+  document.getElementById('clientaScreen').scrollTop = 0;
+  return schimbaRaport(fel || 'zi', zi || nutritie.zi);
+}
+
+function perioadaRaport(fel, zi) {
+  const d = dataDinIso(zi);
+  if (fel === 'sapt') { const l = ziPlus(zi, -((d.getDay() + 6) % 7)); return [l, ziPlus(l, 6)]; }
+  if (fel === 'luna') return [isoDinData(new Date(d.getFullYear(), d.getMonth(), 1)), isoDinData(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
+  return [zi, zi];
+}
+
+// Se citește și perioada dinainte, pentru comparație
+async function schimbaRaport(fel, zi, pana) {
+  const [de, la] = fel === 'interval' ? [zi, pana] : perioadaRaport(fel, zi), n = zileIntre(de, la) + 1, inainte = ziPlus(de, -n), id = dateClienta.fisa.id, zona = document.getElementById('clientaContinut');
+  Object.assign(raport, { fel, de, pana: la, n, setari: nutritie.setari, nume: dateClienta.fisa.nume || '' });
+  zona.innerHTML = htmlSusRaport() + `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
+  const jurnal = [];
+  let eroare = null;
+  // Câte 1000 de rânduri (limita unei citiri): o lună plină cu perioada de dinainte poate trece de ea
+  for (let i = 0; !eroare; i += 1000) {
+    const r = await supabaseClient.from('jurnal_alimente').select('*').eq('client_id', id).gte('data', inainte).lte('data', la).order('data').order('created_at').order('id').range(i, i + 999);
+    eroare = r.error;
+    jurnal.push(...(r.data || []));
+    if ((r.data || []).length < 1000) break;
+  }
+  const apa = await supabaseClient.from('apa_zilnica').select('data, pahare').eq('client_id', id).gte('data', de).lte('data', la);
+  if (antrPers.ecran !== 'nutritie-raport' || raport.de !== de || raport.pana !== la) return; // între timp altă perioadă
+  Object.assign(raport, { jurnal: eroare ? null : jurnal, apa: apa.error ? [] : apa.data || [] });
+  zona.innerHTML = htmlSusRaport() + htmlRaport();
+}
+
+function htmlSusRaport() {
+  const { fel, de, pana, n } = raport, azi = aziIsoAntrPers(), luna = x => dataDinIso(x).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'short' });
+  const et = fel === 'zi' ? numeZiNutritie(de) : fel === 'sapt' ? `${luna(de)} – ${luna(pana)}` : dataDinIso(de).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { month: 'long', year: 'numeric' });
+  const sare = (zi, cale, ok, text) => `<button type="button" class="drawer-nav-btn" onclick="schimbaRaport('${fel}', '${zi}')"${ok ? '' : ' disabled'} aria-label="${text}"><svg viewBox="0 0 24 24"><path d="${cale}"/></svg></button>`;
+  const ziua = de <= azi && azi <= pana ? azi : pana < azi ? pana : de;
+  return `<div class="pastile-egale jz-perioade">${[['zi', 'Zi', 'Day'], ['sapt', 'Săptămână', 'Week'], ['luna', 'Lună', 'Month'], ['interval', 'Interval', 'Range']].map(([k, ro, en]) =>
+    `<button type="button"${k === fel ? ' class="active"' : ''} onclick="${k === 'interval' ? `schimbaRaport('interval', '${n > 1 ? de : ziPlus(de, -13)}', '${ziua}')` : `schimbaRaport('${k}', '${ziua}')`}">${tr(ro, en)}</button>`).join('')}</div>
+    ${fel === 'interval' ? `<div class="jz-interval">${htmlPastilaData('raportDe', de, tr('De la', 'From'), `max="${pana}" aria-label="${tr('De la', 'From')}"`, "if (this.value && this.value <= raport.pana) schimbaRaport('interval', zileIntre(this.value, raport.pana) > 365 ? ziPlus(raport.pana, -365) : this.value, raport.pana)")}<span>–</span>
+      ${htmlPastilaData('raportPana', pana, tr('Până la', 'To'), `min="${de}" max="${azi}" aria-label="${tr('Până la', 'To')}"`, "if (this.value && this.value >= raport.de) schimbaRaport('interval', raport.de, this.value)")}</div>`
+    : `<div class="istoric-luna jz-raport-nav">${sare(ziPlus(de, -1), 'M15 6l-6 6 6 6', true, tr('Înapoi în timp', 'Earlier'))}<b>${escAttr(et)}</b>${sare(ziPlus(pana, 1), 'M9 6l6 6-6 6', pana < azi, tr('Înainte', 'Later'))}</div>`}`;
+}
+
+function htmlRaport() {
+  if (raport.jurnal === null) return `<div class="progres-gol">${tr('Raportul nu e disponibil acum. Verifică internetul.', 'The report is not available right now. Check your internet.')}</div>`;
+  const { de, pana, n, apa } = raport, azi = aziIsoAntrPers(), ale = raport.jurnal.filter(x => x.data >= de), g = v => formatKg(rotunjeste1(v));
+  const zile = Array.from({ length: n }, (_, i) => { const data = ziPlus(de, i), r = ale.filter(x => x.data === data); return { data, r, t: totaluriNutritie(r), tinta: tinteZiClient(data) }; });
+  const notate = zile.filter(z => z.r.length), actiuni = htmlActiuniNutritie([ale.length && [IC_NUTRITIE.descarca, tr('Jurnalul perioadei, PDF', 'The log for this period, PDF'), 'exportaJurnalPdf()'], [IC_NUTRITIE.grafic, tr('Tot istoricul, Excel', 'Full history, Excel'), 'exportaExcelNutritie()']]);
+  if (!notate.length) return `<div class="progres-gol">${n === 1 ? tr('Nimic notat în ziua asta.', 'Nothing logged on this day.') : tr('Nimic notat în perioada asta.', 'Nothing logged in this period.')}</div>${actiuni}`;
+  // Mediile: zilele notate și încheiate (azi e în curs), afară de cazul când doar azi e notat
+  const incheiate = notate.filter(z => z.data < azi), bune = incheiate.length ? incheiate : notate, rB = bune.flatMap(z => z.r), medie = k => v => v / k;
+  const t = Object.fromEntries(Object.entries(totaluriNutritie(rB)).map(([k, v]) => [k, medie(bune.length)(v)]));
+  const tinta = Object.fromEntries(['kcal', 'proteine', 'carbo', 'grasimi'].map(k => [k, bune.reduce((s, z) => s + (Number(z.tinta[k]) || 0), 0) / bune.length]));
+  const inTinta = bune.filter(z => z.tinta.kcal && Math.abs(z.t.kcal - z.tinta.kcal) <= z.tinta.kcal * 0.1).length;
+  const vechi = raport.jurnal.filter(x => x.data < de), zileV = new Set(vechi.map(x => x.data)).size, dif = zileV >= Math.min(3, n) ? Math.round(t.kcal - totaluriNutritie(vechi).kcal / zileV) : null;
+  // Barele zilelor, cu linia țintei; o zi atinsă își deschide raportul
+  const max = Math.max(tinta.kcal * 1.2, ...zile.map(z => z.t.kcal), 1000), W = 300, H = 110, lat = W / n, yT = (H - tinta.kcal / max * H).toFixed(1);
+  const stare = z => !z.tinta.kcal ? '' : z.t.kcal > z.tinta.kcal * 1.1 ? 'peste' : z.t.kcal < z.tinta.kcal * 0.9 ? 'sub' : 'in';
+  const bare = zile.map((z, i) => { const h = z.t.kcal / max * H; return z.r.length ? `<rect class="rb ${stare(z)}" x="${(i * lat + lat * 0.15).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(lat * 0.7).toFixed(1)}" height="${Math.max(2, h).toFixed(1)}" rx="2"/><rect class="rz" x="${(i * lat).toFixed(1)}" y="0" width="${lat.toFixed(1)}" height="${H}" onclick="schimbaRaport('zi', '${z.data}')"/>` : ''; }).join('');
+  const etichete = n <= 7 ? zile.map(z => etichetaDataAntrPers(z.data).slice(0, 2)) : [0, Math.floor((n - 1) / 2), n - 1].map(i => formatZiLuna(dataDinIso(zile[i].data)));
+  const card = (titlu, corp, dreapta) => `<div class="card jz-card"><div class="jz-masa-sus"><b>${titlu}</b>${dreapta ? `<span>${dreapta}</span>` : ''}</div>${corp}</div>`;
+  const rand = (et, v, u, sub) => areValoare(v) ? `<div class="nutritie-eticheta-rand${sub ? ' sub' : ''}"><span>${et}</span><b>${g(v)} ${u}</b></div>` : '';
+  const k = (tinta.kcal || 2000) / 2000;
+  // De unde vin caloriile: pe mese și alimentele care au adus cele mai multe
+  const total = totaluriNutritie(rB).kcal || 1, aduna = cheie => [...rB.reduce((m, x) => m.set(cheie(x), (m.get(cheie(x)) || 0) + Number(x.kcal || 0)), new Map())];
+  const bara = (nume, v) => `<div class="jz-bara"><div><span>${escAttr(nume)}</span><b>${Math.round(v / bune.length)} kcal · ${Math.round(v / total * 100)}%</b></div><i><u style="width:${v / total * 100}%"></u></i></div>`;
+  const mese = toateMesele(nutritie.setari).map(m => m.cod), peMese = aduna(x => x.masa).sort((a, b) => mese.indexOf(a[0]) - mese.indexOf(b[0])), top = aduna(x => x.nume).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const pahare = apa.filter(x => x.data < azi && x.pahare).map(x => Number(x.pahare)), peZi = n > 1 ? tr('media pe zi', 'daily average') : '';
+  return `${n > 1 ? card(tr('Calorii pe zi', 'Calories per day'), `<div class="jz-raport-cifra"><b>${Math.round(t.kcal)}</b> kcal ${tr('în medie', 'on average')}${tinta.kcal ? ` · ${tr('ținta', 'target')} ${Math.round(tinta.kcal)}` : ''}</div>
+      <svg class="grafic-raport" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bare}${tinta.kcal ? `<line class="rl" x1="0" x2="${W}" y1="${yT}" y2="${yT}"/>` : ''}</svg>
+      <div class="jz-raport-zile">${etichete.map(x => `<span>${escAttr(x)}</span>`).join('')}</div>
+      <div class="jz-detalii">${tinta.kcal ? `${inTinta} ${tr('din', 'of')} ${bune.length} ${bune.length === 1 ? tr('zi în țintă (±10%)', 'day on target (±10%)') : tr('zile în țintă (±10%)', 'days on target (±10%)')}` : ''}${dif !== null && Math.abs(dif) >= 20 ? `${tinta.kcal ? '<br>' : ''}${tr(`${Math.abs(dif)} kcal pe zi ${dif > 0 ? 'mai mult' : 'mai puțin'} decât în perioada de dinainte`, `${Math.abs(dif)} kcal a day ${dif > 0 ? 'more' : 'less'} than in the period before`)}` : ''}</div>`, `${notate.length} ${notate.length === 1 ? tr('zi notată', 'day logged') : tr('zile notate', 'days logged')}`) : ''}
+    ${card(tr('Macronutrienți', 'Macronutrients'), htmlMacroCuInel(t, tinta), peZi)}
+    ${card(tr('Pe mese', 'By meal'), peMese.map(([c, v]) => bara(numeMasa(c, nutritie.setari), v)).join(''), peZi)}
+    ${card(tr('Cele mai multe calorii', 'Most calories'), top.map(([nume, v]) => bara(nume, v)).join(''), peZi)}
+    ${card(tr('Informații nutriționale', 'Nutrition facts'), `${rand(tr('Calorii', 'Calories'), Math.round(t.kcal), 'kcal')}
+      ${rand(tr('Grăsimi', 'Fat'), t.grasimi, 'g')}${rand(tr('saturate', 'saturates'), t.saturate, 'g', true)}
+      ${rand(tr('Carbohidrați', 'Carbohydrates'), t.carbo, 'g')}${rand(tr('zaharuri', 'sugars'), t.zaharuri, 'g', true)}
+      ${rand(tr('Fibre', 'Fibre'), t.fibre, 'g')}${rand(tr('Proteine', 'Protein'), t.proteine, 'g')}${rand(tr('Sare', 'Salt'), t.sare, 'g')}`, peZi)}
+    ${card(tr('Analiza jurnalului', 'Diary analysis'), htmlAnalizaJurnal(rB, bune.length, t, k, tinta.kcal), peZi)}
+    ${n > 1 && pahare.length ? card(tr('Apă', 'Water'), `<div class="jz-raport-cifra"><b>${litri(pahare.reduce((s, x) => s + x, 0) / pahare.length)}</b> L ${tr('în zilele notate', 'on logged days')}</div>`, peZi) : ''}
+    ${actiuni}`;
+}
+
+// Legumele și fructele mâncate ca atare (cartofii și salatele compuse, ca „Salată de ton”, nu se pun)
+const LEGUME_FRUCTE = ['citrice', 'banana', 'cirese', 'struguri', 'pepene', 'avocado', 'fruct', 'morcov', 'rosii', 'ardei', 'ciuperci', 'ceapa', 'broccoli', 'frunze', 'leguma'];
+function esteLegumaFruct(nume) {
+  const text = faraDiacritice(String(nume || '').toLowerCase()).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(), c = ICONITE_ALIMENTE.find(([, re]) => re.test(text));
+  return !!c && LEGUME_FRUCTE.includes(c[0]) && !/^salata (cu|caesar|boeuf|orientala|de (ton|boeuf|pui|paste|cartof|icre|vinete|oua|orez|crab|surimi))|\b(umplu|chips|gem|jam|dulceata|suc|juice|pie|placinta|cake|steak|stuffed)/.test(text);
+}
+
+// Ce e bine și ce e de ajustat, cu alimentele care au contat cel mai mult; un rând atins se desface
+function htmlAnalizaJurnal(randuri, zile, t, k, kcal) {
+  const azi = raport.fel === 'zi' && raport.de === aziIsoAntrPers(); // ziua nu s-a încheiat: se arată cât mai e
+  const g = v => formatKg(v >= 20 ? Math.round(v) : rotunjeste1(v)), verde = x => Number(x.cantitate_g) !== 1 && esteLegumaFruct(x.nume) ? Number(x.cantitate_g) : 0;
+  const repere = [
+    [tr('Legume și fructe', 'Vegetables and fruit'), randuri.reduce((s, x) => s + verde(x), 0) / zile, 400, true, verde],
+    [tr('Fibre', 'Fibre'), t.fibre, tintaFibre(kcal), true, x => Number(x.fibre)], [tr('Sare', 'Salt'), t.sare, 6, false, x => Number(x.sare)],
+    [tr('Zaharuri', 'Sugars'), t.zaharuri, Math.round(90 * k), false, x => Number(x.zaharuri)], [tr('Grăsimi saturate', 'Saturated fat'), t.saturate, Math.round(20 * k), false, x => Number(x.saturate)]];
+  return `${repere.filter(x => areValoare(x[1])).map(([nume, v, reper, minim, din]) => {
+    const bun = minim ? v >= reper * 0.95 : v <= reper * 1.05, peAlimente = [...randuri.reduce((m, x) => m.set(x.nume, (m.get(x.nume) || 0) + (din(x) || 0)), new Map())].filter(x => x[1] / zile >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    return `<details class="jz-analiza ${bun ? 'bun' : 'atentie'}"><summary><i></i><span>${nume}<small>${minim ? tr('cel puțin', 'at least') : tr('cel mult', 'up to')} ${g(reper)} g</small></span><b>${g(v)} g<small>${bun ? tr('în regulă', 'on track') : minim ? (azi ? tr(`încă ${g(reper - v)} g`, `${g(reper - v)} g to go`) : tr('prea puțin', 'too low')) : tr('prea mult', 'too high')}</small></b></summary>
+      <div>${peAlimente.length ? `${tr('Cel mai mult din', 'Mostly from')}: ${peAlimente.map(x => `${escAttr(x[0])} <b>${g(x[1] / zile)} g</b>`).join(', ')}` : tr('Niciun aliment notat nu aduce așa ceva.', 'No logged food provides this.')}</div></details>`;
+  }).join('')}
+    <div class="nutritie-sursa">${tr('Repere pentru adulți (UE, iar la legume și fructe OMS). Un nutrient apare doar când îl știm pentru aproape toate alimentele.', 'Reference values for adults (EU, and WHO for vegetables and fruit). A nutrient only shows when we know it for almost all foods.')}</div>`;
+}
+
+// Ziua (sau o masă) ca imagine de distribuit: cifrele, macronutrienții și alimentele
+async function distribuieZiNutritie(cod) {
+  const randuri = cod ? nutritie.lista.filter(x => x.masa === cod) : nutritie.lista;
+  if (!randuri.length) return showToast(tr('Notează întâi ceva în ziua asta.', 'Log something on this day first.'), 'error');
+  const t = totaluriNutritie(randuri), m = meseJurnal(nutritie.setari, randuri).find(x => x[0] === cod), W = 1080, H = 1350, M = 80;
+  const c = document.createElement('canvas'), x = c.getContext('2d'), css = getComputedStyle(document.body), cul = k => css.getPropertyValue(k).trim();
+  c.width = W; c.height = H;
+  const fundal = x.createLinearGradient(0, 0, W, H);
+  fundal.addColorStop(0, cul('--primary') || '#0f5e63');
+  fundal.addColorStop(1, '#0b1114');
+  x.fillStyle = fundal;
+  x.fillRect(0, 0, W, H);
+  const scrie = (text, px, py, marime, gros, culoare, aliniere, lat) => { x.font = `${gros} ${marime}px system-ui, sans-serif`; x.fillStyle = culoare || '#fff'; x.textAlign = aliniere || 'left'; x.fillText(text, px, py, lat); };
+  const taie = (text, lat) => { while (x.measureText(text).width > lat && text.length > 4) text = text.slice(0, -2).trimEnd() + '…'; return text; };
+  const stins = 'rgba(255, 255, 255, 0.7)';
+  scrie('B-Fit', W - M, 130, 44, 800, '#fff', 'right');
+  scrie(m ? tr(m[1], m[2]) : tr('Ziua mea', 'My day'), M, 130, 64, 800);
+  scrie(etichetaDataAntrPers(nutritie.zi), M, 185, 34, 500, stins);
+  // Inelul împărțirii caloriilor
+  const cx = M + 190, cy = 430, culori = ['--mac-p', '--mac-c', '--mac-g'].map(cul), pr = procenteMacro(t);
+  let unghi = -Math.PI / 2;
+  x.lineWidth = 34;
+  pr.forEach((p, i) => { const l = p / 100 * 2 * Math.PI; x.strokeStyle = culori[i]; x.beginPath(); x.arc(cx, cy, 165, unghi, unghi + l); x.stroke(); unghi += l; });
+  scrie(String(Math.round(t.kcal)), cx, cy + 22, 92, 800, '#fff', 'center');
+  scrie('kcal', cx, cy + 68, 34, 600, stins, 'center');
+  [['proteine', tr('Proteine', 'Protein')], ['carbo', tr('Carbohidrați', 'Carbs')], ['grasimi', tr('Grăsimi', 'Fat')]].forEach(([k, et], i) => {
+    const y = 320 + i * 110;
+    x.fillStyle = culori[i];
+    x.fillRect(520, y - 40, 12, 76);
+    scrie(`${Math.round(t[k])} g`, 556, y, 52, 800);
+    scrie(`${et} · ${pr[i]}%`, 556, y + 38, 32, 500, stins);
+  });
+  let y = 720;
+  const incap = 10, arata = randuri.slice(0, randuri.length > incap ? incap - 1 : incap);
+  arata.forEach(r => {
+    x.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    x.fillRect(M, y - 40, W - 2 * M, 1);
+    scrie(`${Math.round(r.kcal)} kcal`, W - M, y, 34, 700, '#fff', 'right');
+    x.font = '600 34px system-ui, sans-serif';
+    scrie(taie(r.nume, W - 2 * M - 220), M, y, 34, 600);
+    y += 56;
+  });
+  if (arata.length < randuri.length) scrie(tr(`și încă ${randuri.length - arata.length}`, `and ${randuri.length - arata.length} more`), M, y, 32, 500, stins);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  trimiteSauDescarcaFisier(blob, `B-Fit ${nutritie.zi}.png`, tr('Jurnalul meu alimentar', 'My food diary'));
+}
+
+// ---- Setările jurnalului: setari_nutritie.jurnal (sql/2026-12-15_nutritie_masuratori_post_poze.sql) ----
+//   { mese: [{ cod, nume?, oprit? }] în ordinea aleasă, zile: { zi: kcal } (obiectivul doar pentru ziua aceea), scade, compact,
+//     ascunse: ['apa', 'notite', 'tranzit'], nutrienti: [...], masuri: [{ cod, nume }], tinteMasuri: { cod: valoare }, remindere: { masa: ora, apa: [ore], masuratori: ziua săptămânii } }
+const jurnalSetat = s => (s || {}).jurnal || {};
+const setariJurnalSePot = () => !nutritie.setari || 'jurnal' in nutritie.setari;
+const MESE_IN_PLUS = [1, 2, 3, 4, 5].map(n => [`masa_${n}`, `Masa ${n + 4}`, `Meal ${n + 4}`]);
+
+// Numele scris de client ajunge în HTML, și la antrenor: fără < > " încă de aici
+function toateMesele(s) {
+  const toate = MESE_NUTRITIE.concat(MESE_IN_PLUS), ale = jurnalSetat(s).mese || [];
+  return ale.map(m => toate.find(x => x[0] === m.cod)).concat(toate.filter(x => !ale.some(m => m.cod === x[0]))).filter(Boolean)
+    .map(([cod, ro, en]) => { const m = ale.find(x => x.cod === cod), nume = String((m && m.nume) || '').replace(/[<>"]/g, ''); return { cod, ro: nume || ro, en: nume || en, nume, activ: m ? !m.oprit : !cod.startsWith('masa_') }; });
+}
+
+// Mesele active, cu numele și ordinea clientului; una oprită rămâne cât are alimente în randuri
+const meseJurnal = (s, randuri) => toateMesele(s).filter(m => m.activ || (randuri || []).some(x => x.masa === m.cod)).map(m => [m.cod, m.ro, m.en]);
+const numeMasa = (cod, s) => { const m = toateMesele(s).find(x => x.cod === cod); return m ? tr(m.ro, m.en) : cod; };
+
+// Două comutatoare atinse repede: al doilea pornește de la primul (deja local), iar scrierile merg pe rând
+let jurnalNou = null, coadaJurnal = Promise.resolve();
+function scrieJurnalSetat(camp) {
+  const pune = j => { if (nutritie.setari) nutritie.setari = Object.assign({}, nutritie.setari, { jurnal: j }); };
+  const vechi = jurnalNou || jurnalSetat(nutritie.setari), j = jurnalNou = Object.assign({}, vechi, camp);
+  pune(j);
+  return coadaJurnal = coadaJurnal.then(async () => {
+    const ok = await scrieSetariNutritie({ jurnal: j });
+    if (jurnalNou !== j) pune(jurnalNou);
+    else { jurnalNou = null; if (!ok) pune(vechi); }
+    return ok;
+  });
+}
+
+// Ținta zilei la client: cu „scade caloriile din activități”, ce s-a ars se adaugă la ce a rămas (arse = partea adăugată)
+function tinteZiClient(iso) {
+  const t = tinteZi(nutritie.setari, iso, nutritie.zileAntr), arse = jurnalSetat(nutritie.setari).scade && t.kcal ? activitatiZiNutritie(iso).reduce((s, a) => s + a.kcal, 0) : 0;
+  return arse ? Object.assign({}, t, { kcal: Number(t.kcal) + arse, arse }) : t;
+}
+
+function deschideSetariJurnal() {
+  antrPers.ecran = 'nutritie-setari';
+  arataInapoiAntrPers();
+  document.getElementById('clientaTitlu').innerText = tr('Setări jurnal', 'Diary settings');
+  document.getElementById('clientaScreen').scrollTop = 0;
+  randeazaSetariJurnal();
+}
+
+function randeazaSetariJurnal() {
+  const s = nutritie.setari || {}, j = jurnalSetat(s), mese = toateMesele(s), active = mese.filter(m => m.activ).length;
+  const comutator = (titlu, text, pornit, fct) => `<label class="setare-notificare"><span><b>${titlu}</b>${text ? `<small>${text}</small>` : ''}</span><input type="checkbox" class="comutator" ${pornit ? 'checked' : ''} onchange="${fct}"></label>`;
+  const lista = (camp, cod) => (j[camp] || []).includes(cod);
+  const sageata = (i, d, et) => `<button type="button" class="jz-ic" onclick="mutaMasaJurnal(${i}, ${d})" aria-label="${et}"><svg viewBox="0 0 24 24"><path d="${d < 0 ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'}"/></svg></button>`;
+  const potJurnal = setariJurnalSePot(), general = `<div class="lista-titlu">${tr('General', 'General')}</div><div class="card obiectiv-form">
+    ${!nutritie.setari || 'post' in s ? `<div class="obiectiv-camp">${tr('Post intermitent (ore de post : ore de mâncat)', 'Intermittent fasting (fasting : eating hours)')}
+      <div class="antr-pers-activitati">${[0, ...FERESTRE_POST].map(o => `<button type="button" class="antr-pers-activitate${((s.post || {}).ore || 0) === o ? ' activ' : ''}" onclick="scriePost({ ore: ${o} })">${o ? `${o}:${24 - o}` : tr('Oprit', 'Off')}</button>`).join('')}</div>
+      <small>${tr('Nu e potrivit în sarcină, la alăptare, sub 18 ani, cu diabet sau cu o tulburare de alimentație. Întreabă întâi medicul.', 'Not suitable during pregnancy or breastfeeding, under 18, with diabetes or an eating disorder. Ask your doctor first.')}</small></div>` : ''}
+    <label class="setare-notificare"><span><b>${tr('Vizibil antrenorului', 'Visible to my trainer')}</b><small>${tr('Antrenorul vede ce mănânci și totalurile pe zi.', 'Your trainer sees what you eat and the daily totals.')}</small></span>
+      <input type="checkbox" class="comutator" ${s.vizibil_antrenor === false ? '' : 'checked'} onchange="seteazaVizibilNutritie(this.checked, this)"></label>
+  </div>
+    <div class="nutritie-sursa">${tr('Datele despre produse: alimentele de bază din USDA FoodData Central, Open Food Facts (open data) și produsele adăugate de clienții B-Fit.', 'Product data: basic foods from USDA FoodData Central, Open Food Facts (open data) and products added by B-Fit clients.')}</div>`;
+  if (!potJurnal) { document.getElementById('clientaContinut').innerHTML = general; return; }
+  document.getElementById('clientaContinut').innerHTML = `<div class="lista-titlu">${tr('Mesele mele', 'My meals')} <small>(${active} ${tr('din', 'of')} 9)</small></div>
+    <div class="card jz-card jz-mese-setari">${mese.map((m, i) => `<div class="${m.activ ? '' : 'oprita'}"><input type="text" class="plan-ex-input" maxlength="24" value="${escAttr(tr(m.ro, m.en))}" aria-label="${tr('Numele mesei', 'Meal name')}" onchange="numesteMasaJurnal('${m.cod}', this.value)">
+      ${sageata(i, -1, tr('Mută mai sus', 'Move up'))}${sageata(i, 1, tr('Mută mai jos', 'Move down'))}<input type="checkbox" class="comutator" ${m.activ ? 'checked' : ''} aria-label="${tr('Masă activă', 'Active meal')}" onchange="comutaMasaJurnal('${m.cod}')"></div>`).join('')}</div>
+    <div class="lista-titlu">${tr('Calorii', 'Calories')}</div>
+    <div class="card">${comutator(tr('Scade caloriile din activități', 'Subtract activity calories'), tr('Ce arzi la antrenament se adaugă la caloriile rămase. De folosit doar dacă ținta ta nu include deja antrenamentele.', 'What you burn is added to the calories left. Use it only if your target doesn’t already include training.'), j.scade, "schimbaSetareJurnal('scade', this.checked)")}</div>
+    <div class="lista-titlu">${tr('Ce se vede în jurnal', 'Shown in the diary')}</div>
+    <div class="card">${comutator(tr('Mese în format compact', 'Compact meals'), tr('Fără macronutrienții fiecărui aliment.', 'Without the macros of each food.'), j.compact, "schimbaSetareJurnal('compact', this.checked)")}
+      ${[['apa', 'Aport apă', 'Water intake'], ['notite', 'Notițe', 'Notes'], ['tranzit', 'Tranzit', 'Digestion']].map(([cod, ro, en]) => comutator(tr(ro, en), '', !lista('ascunse', cod), `schimbaListaJurnal('ascunse', '${cod}', !this.checked)`)).join('')}</div>
+    <div class="lista-titlu">${tr('Nutrienți în sumarul zilei', 'Nutrients in the day summary')}</div>
+    <div class="card">${[['fibre', 'Fibre', 'Fibre'], ['zaharuri', 'Zaharuri', 'Sugars'], ['saturate', 'Grăsimi saturate', 'Saturated fat'], ['sare', 'Sare', 'Salt']].map(([cod, ro, en]) => comutator(tr(ro, en), '', lista('nutrienti', cod), `schimbaListaJurnal('nutrienti', '${cod}', this.checked)`)).join('')}</div>
+    ${general}`;
+}
+
+async function schimbaSetareJurnal(camp, v) { await scrieJurnalSetat({ [camp]: v }); if (antrPers.ecran === 'nutritie-setari') randeazaSetariJurnal(); }
+const schimbaListaJurnal = (camp, cod, pune) => schimbaSetareJurnal(camp, (jurnalSetat(nutritie.setari)[camp] || []).filter(x => x !== cod).concat(pune ? cod : []));
+
+// Lista meselor se scrie întreagă, în ordinea de pe ecran; numele neschimbat nu se ține (se traduce cu aplicația)
+const scrieMeseJurnal = mese => schimbaSetareJurnal('mese', mese.map(m => Object.assign({ cod: m.cod }, m.nume ? { nume: m.nume } : {}, m.activ ? {} : { oprit: true })));
+function mutaMasaJurnal(i, d) {
+  const mese = toateMesele(nutritie.setari);
+  if (!mese[i + d]) return;
+  mese.splice(i + d, 0, mese.splice(i, 1)[0]);
+  scrieMeseJurnal(mese);
+}
+function comutaMasaJurnal(cod) {
+  const mese = toateMesele(nutritie.setari), m = mese.find(x => x.cod === cod);
+  if (m.activ && mese.filter(x => x.activ).length === 1) { showToast(tr('Rămâne cel puțin o masă.', 'Keep at least one meal.'), 'error'); return randeazaSetariJurnal(); }
+  m.activ = !m.activ;
+  scrieMeseJurnal(mese);
+}
+function numesteMasaJurnal(cod, text) {
+  const mese = toateMesele(nutritie.setari), m = mese.find(x => x.cod === cod), implicit = MESE_NUTRITIE.concat(MESE_IN_PLUS).find(x => x[0] === cod);
+  text = text.trim();
+  m.nume = text && text !== implicit[1] && text !== implicit[2] ? text : '';
+  scrieMeseJurnal(mese);
+}
+
+// ---- Reminderele alese de client: ora fiecărei mese, apa, măsurătorile. Le trimite notificari_nutritie() (pg_cron), din oră în oră ----
+function deschideRemindereNutritie() {
+  antrPers.ecran = 'nutritie-remindere';
+  arataInapoiAntrPers();
+  document.getElementById('clientaTitlu').innerText = tr('Remindere', 'Reminders');
+  document.getElementById('clientaScreen').scrollTop = 0;
+  const r = jurnalSetat(nutritie.setari).remindere || { pranz: 13, cina: 20 };
+  const alege = (cod, optiuni, v) => `<select class="plan-ex-input" id="rem_${cod}" onchange="salveazaRemindere()"><option value="">${tr('Oprit', 'Off')}</option>${optiuni.map(([x, et]) => `<option value="${x}"${String(x) === String(v) ? ' selected' : ''}>${et}</option>`).join('')}</select>`;
+  const rand = (titlu, text, camp) => `<label class="setare-notificare"><span><b>${escAttr(titlu)}</b>${text ? `<small>${text}</small>` : ''}</span>${camp}</label>`;
+  const ore = Array.from({ length: 18 }, (_, i) => [i + 6, `${String(i + 6).padStart(2, '0')}:10`]), zile = tr('luni,marți,miercuri,joi,vineri,sâmbătă,duminică', 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday').split(',');
+  document.getElementById('clientaContinut').innerHTML = `<div class="lista-titlu">${tr('Mese', 'Meals')}</div>
+    <div class="card jz-remindere">${meseJurnal(nutritie.setari).map(([cod, ro, en]) => rand(tr(ro, en), '', alege(cod, ore, r[cod]))).join('')}<div class="nutritie-sursa">${tr('Vine doar dacă masa nu e notată deja.', 'Sent only if the meal isn’t logged yet.')}</div></div>
+    <div class="lista-titlu">${tr('Altele', 'Other')}</div>
+    <div class="card jz-remindere">${rand(tr('Apă', 'Water'), tr('între 10 și 20, până ajungi la țintă', 'from 10 am to 8 pm, until you reach your target'), alege('apa', [2, 3, 5].map(n => [n, tr(`la ${n} ore`, `every ${n} hours`)]), r.apa))}
+      ${rand(tr('Măsurători', 'Measurements'), tr('o dată pe săptămână, dimineața', 'once a week, in the morning'), alege('masuratori', zile.map((z, i) => [i + 1, z]), r.masuratori))}</div>
+    <div class="nutritie-sursa">${tr('Notificările se pornesc pe telefon din Setări › Notificări.', 'Turn notifications on from Settings › Notifications.')}</div>`;
+}
+
+async function salveazaRemindere() {
+  const r = {};
+  document.querySelectorAll('[id^="rem_"]').forEach(el => { if (el.value) r[el.id.slice(4)] = Number(el.value); });
+  if (await scrieJurnalSetat({ remindere: r })) showToast(tr('✓ Remindere salvate', '✓ Reminders saved'));
+}
+
+// ---- Acțiunile pe toată ziua: obiectivul doar pentru ea, copierea din / în altă zi, golirea ----
+function deschideObiectivulZilei() {
+  const t = tinteZi(Object.assign({}, nutritie.setari, { jurnal: null }), nutritie.zi, nutritie.zileAntr), v = (jurnalSetat(nutritie.setari).zile || {})[nutritie.zi];
+  if (!t.kcal) return deschideObiectiveNutritie();
+  // Valorile puse în alte zile, la o atingere (în locul șabloanelor făcute de mână)
+  const folosite = [...new Set(Object.entries(jurnalSetat(nutritie.setari).zile || {}).sort((a, b) => b[0].localeCompare(a[0])).map(x => Number(x[1])))].filter(k => k && k !== t.kcal).slice(0, 4);
+  foaieNutritie(tr('Obiectivul zilei', 'Goal for this day'), `<div class="obiectiv-form">
+    <div class="acasa-antrenament-detalii">${tr(`Doar pentru ${numeZiNutritie(nutritie.zi).toLowerCase()}. Ținta obișnuită rămâne ${t.kcal} kcal, iar macronutrienții se potrivesc singuri.`, `Only for ${numeZiNutritie(nutritie.zi)}. Your usual target stays ${t.kcal} kcal and macros adjust automatically.`)}</div>
+    <label class="obiectiv-camp">kcal<input type="number" inputmode="numeric" id="kcalDoarZi" class="cautare-client-camp" min="500" max="10000" value="${v || t.kcal}"></label>
+    ${folosite.length ? `<div class="obiectiv-pastile">${folosite.map(k => `<button type="button" onclick="document.getElementById('kcalDoarZi').value = ${k}">${k}</button>`).join('')}</div>` : ''}
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="salveazaObiectivulZilei(parseInt(document.getElementById('kcalDoarZi').value, 10))">${tr('Salvează', 'Save')}</button>
+    ${v ? `<button type="button" class="fisa-scurta-actiune jz-lat" onclick="salveazaObiectivulZilei(null)">${tr('Revino la ținta obișnuită', 'Back to the usual target')}</button>` : ''}</div>`);
+}
+
+async function salveazaObiectivulZilei(kcal) {
+  if (kcal !== null && !(kcal >= 500 && kcal <= 10000)) return showToast(tr('Caloriile: între 500 și 10.000.', 'Calories: between 500 and 10,000.'), 'error');
+  inchideFoaieObiectiv();
+  // Se țin ultimele 60 de zile, ca istoricul să-și păstreze ținta
+  const zile = Object.fromEntries(Object.entries(jurnalSetat(nutritie.setari).zile || {}).filter(([z]) => z !== nutritie.zi && z >= ziPlus(aziIsoAntrPers(), -ZILE_ISTORIC_NUTRITIE)));
+  if (kcal !== null) zile[nutritie.zi] = kcal;
+  if (await scrieJurnalSetat({ zile })) randeazaNutritieZi();
+}
+
+function deschideCopiereZi(incoace) {
+  const azi = aziIsoAntrPers();
+  if (!incoace && !nutritie.lista.length) return showToast(tr('Ziua asta nu are alimente.', 'This day has no foods.'), 'error');
+  foaieNutritie(incoace ? tr('Copiază din altă zi', 'Copy from another day') : tr('Copiază în altă zi', 'Copy to another day'), `<div class="obiectiv-form">
+    <label class="obiectiv-camp">${tr('Ziua', 'Day')}${htmlPastilaData('ziCopiere', ziPlus(nutritie.zi, incoace ? -1 : 1) > ziPlus(azi, ZILE_INAINTE_NUTRITIE) ? azi : ziPlus(nutritie.zi, incoace ? -1 : 1), tr('Alege data', 'Pick a date'), `max="${ziPlus(azi, ZILE_INAINTE_NUTRITIE)}"`)}</label>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="copiazaZiNutritie(${incoace}, this)">${tr('Copiază', 'Copy')}</button></div>`);
+}
+
+async function copiazaZiNutritie(incoace, btn) {
+  const zi = document.getElementById('ziCopiere').value;
+  if (!zi || zi === nutritie.zi || zi > ziPlus(aziIsoAntrPers(), ZILE_INAINTE_NUTRITIE)) return showToast(tr('Alege altă zi, cel mult o săptămână înainte.', 'Pick another day, up to a week ahead.'), 'error');
+  btn.disabled = true;
+  const { data } = incoace ? await supabaseClient.from('jurnal_alimente').select('*').eq('client_id', dateClienta.fisa.id).eq('data', zi).order('created_at') : { data: nutritie.lista };
+  btn.disabled = false;
+  if (!data) return showToast(tr('Nu s-a putut copia. Verifică internetul.', 'Could not copy. Check your internet.'), 'error');
+  if (!data.length) return showToast(tr('În ziua aceea nu ai notat nimic.', 'Nothing logged on that day.'), 'error');
+  if (!await copiazaRanduriJurnal(data, incoace ? nutritie.zi : zi)) return;
+  inchideFoaieObiectiv();
+  showToast(tr(`✓ ${data.length} ${data.length === 1 ? 'aliment copiat' : deNumar(data.length) + 'alimente copiate'}`, `✓ ${data.length} ${data.length === 1 ? 'food' : 'foods'} copied`));
+  randeazaNutritieZi();
+}
+
+function golesteZiuaNutritie() {
+  customConfirm(tr('Golești ziua?', 'Clear the day?'), tr('Toate alimentele notate în ziua asta se șterg.', 'All foods logged on this day are deleted.'), () => stergeRanduriJurnal(nutritie.lista.map(x => x.id)));
+}
+
+// ---- Notițele zilei și tranzitul: note_nutritie, un rând pe zi, văzut doar de client. nutritie.note = { zi: rând }; fără tabel cardurile nu apar ----
+const STARI_TRANZIT = [['normal', 'Normal', 'Normal'], ['lipsa', 'Fără scaun', 'None'], ['constipatie', 'Constipație', 'Constipation'], ['diaree', 'Diaree', 'Diarrhoea'], ['balonare', 'Balonare', 'Bloating'], ['crampe', 'Crampe', 'Cramps']];
+
+async function incarcaNoteNutritie() {
+  const { data, error } = await supabaseClient.from('note_nutritie').select('*').eq('client_id', dateClienta.fisa.id).gte('data', ziPlus(aziIsoAntrPers(), -ZILE_ISTORIC_NUTRITIE));
+  nutritie.note = error ? null : Object.fromEntries(data.map(x => [x.data, x]));
+}
+
+function htmlNoteNutritie() {
+  if (!nutritie.note) return '';
+  const n = nutritie.note[nutritie.zi] || (nutritie.note[nutritie.zi] = {}), ascunse = jurnalSetat(nutritie.setari).ascunse || [];
+  if (nutritie.zi > aziIsoAntrPers()) return '';
+  const semn = ascunse.includes('tranzit') ? null : indiciuTranzit();
+  const istoric = fel => zileCuNote(fel).length ? `<button type="button" class="jz-leg" onclick="deschideIstoricNote('${fel}')">${tr('Istoric', 'History')}</button>` : '';
+  return `${ascunse.includes('tranzit') ? '' : `<div class="card jz-card"><div class="jz-masa-sus"><b>${tr('Tranzit', 'Digestion')}</b>${istoric('tranzit')}</div>
+      <div class="antr-pers-activitati jz-tranzit">${STARI_TRANZIT.map(([cod, ro, en]) => `<button type="button" class="antr-pers-activitate${(n.tranzit || []).includes(cod) ? ' activ' : ''}" onclick="comutaTranzit('${cod}')">${tr(ro, en)}</button>`).join('')}</div>
+      ${semn ? `<div class="nutritie-sursa">${semn}</div>` : ''}</div>`}
+    ${ascunse.includes('notite') ? '' : `<div class="card jz-card"><div class="jz-masa-sus"><b>${tr('Notițe', 'Notes')}</b>${istoric('nota')}</div>
+      <textarea class="cautare-client-camp jz-nota" rows="1" maxlength="500" oninput="potrivesteInaltimeNotita(this, 240)" placeholder="${tr('Cum te-ai simțit, ce a fost altfel azi', 'How you felt, what was different today')}" onchange="scrieNotaNutritie({ nota: this.value.trim() || null }, '${nutritie.zi}')">${escAttr(n.nota || '')}</textarea></div>`}`;
+}
+
+const zileCuNote = fel => Object.entries(nutritie.note || {}).filter(([, n]) => (n[fel] || []).length).sort((a, b) => b[0].localeCompare(a[0]));
+
+// Zilele cu notițe sau cu tranzitul notat (ultimele 60); o zi atinsă se deschide în jurnal
+function deschideIstoricNote(fel) {
+  const zile = zileCuNote(fel), tranzit = fel === 'tranzit', bune = tranzit ? zile.filter(([, n]) => n.tranzit.includes('normal')).length : 0;
+  const numar = tranzit ? STARI_TRANZIT.map(([cod, ro, en]) => [tr(ro, en), zile.filter(([, n]) => n.tranzit.includes(cod)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]) : [];
+  foaieNutritie(tranzit ? tr('Istoricul tranzitului', 'Digestion history') : tr('Zilele cu notițe', 'Days with notes'), `${tranzit ? `<div class="card jz-card"><div class="jz-raport-cifra"><b>${bune}</b> ${tr('din', 'of')} ${zile.length} ${zile.length === 1 ? tr('zi notată a fost normală', 'logged day was normal') : tr(deNumar(zile.length) + 'zile notate au fost normale', 'logged days were normal')}</div>
+      ${numar.map(([nume, n]) => `<div class="jz-bara"><div><span>${nume}</span><b>${n} ${n === 1 ? tr('zi', 'day') : tr(deNumar(n) + 'zile', 'days')}</b></div><i><u style="width:${n / zile.length * 100}%"></u></i></div>`).join('')}</div>` : ''}
+    <div class="lista-sticla note-istoric">${zile.map(([z, n]) => `<button type="button" class="biblioteca-rand" onclick="inchideFoaieObiectiv(); mergiLaZiNutritie('${z}')"><span><small>${escAttr(etichetaDataAntrPers(z))}</small>${tranzit ? STARI_TRANZIT.filter(x => n.tranzit.includes(x[0])).map(x => tr(x[1], x[2])).join(', ') : escAttr(n.nota)}</span></button>`).join('')}</div>`);
+}
+
+async function scrieNotaNutritie(camp, zi = nutritie.zi) {
+  const c = dateClienta.fisa, vechi = nutritie.note[zi], nou = Object.assign({}, vechi, camp);
+  nutritie.note[zi] = nou;
+  const { error } = await supabaseClient.from('note_nutritie').upsert(Object.assign({ client_id: c.id, user_id: c.user_id, data: zi, nota: nou.nota || null, tranzit: nou.tranzit || [], updated_at: new Date().toISOString() }, 'pasi' in nou ? { pasi: nou.pasi } : {}));
+  if (error) { nutritie.note[zi] = vechi; showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error'); }
+  return !error;
+}
+
+function comutaTranzit(cod) {
+  const ale = nutritie.note[nutritie.zi].tranzit || [], pus = ale.includes(cod);
+  // „Normal” și celelalte se exclud
+  const p = scrieNotaNutritie({ tranzit: pus ? ale.filter(x => x !== cod) : cod === 'normal' ? ['normal'] : ale.filter(x => x !== 'normal').concat(cod) });
+  randeazaNutritieZi();
+  return p.then(() => { if (antrPers.ecran === 'nutritie') randeazaNutritieZi(); });
+}
+
+// Alimentul care apare des în zilele cu balonare, crampe sau diaree (sau în ajunul lor) și rar în celelalte. Doar o coincidență de urmărit, nu un diagnostic
+function indiciuTranzit() {
+  const rele = [], bune = [], zile = Object.entries(nutritie.note || {}).filter(([, n]) => (n.tranzit || []).length);
+  zile.forEach(([z, n]) => (n.tranzit.some(x => ['balonare', 'crampe', 'diaree'].includes(x)) ? rele : bune).push(new Set([z, ziPlus(z, -1)].flatMap(d => randuriZiNutritie(d).map(x => x.nume)))));
+  if (rele.length < 3 || bune.length < 3) return null;
+  const in_ = (l, a) => l.filter(s => s.has(a)).length / l.length;
+  const gasit = [...new Set(rele.flatMap(s => [...s]))].map(a => [a, in_(rele, a), in_(bune, a)]).filter(x => x[1] >= 0.6 && x[1] - x[2] >= 0.4).sort((a, b) => (b[1] - b[2]) - (a[1] - a[2]))[0];
+  return gasit ? tr(`„${escAttr(gasit[0])}” apare în ${Math.round(gasit[1] * 100)}% din zilele cu disconfort și în ${Math.round(gasit[2] * 100)}% din cele bune. Poate fi o coincidență.`, `“${escAttr(gasit[0])}” shows up in ${Math.round(gasit[1] * 100)}% of uncomfortable days and ${Math.round(gasit[2] * 100)}% of good ones. It may be a coincidence.`) : null;
+}
+
+// ---- „Sugerează-mi o masă”: rețete cu porția potrivită pe partea mesei din caloriile rămase, fără cele mâncate în ultimele 3 zile ----
+const PONDERI_MESE = { mic_dejun: 0.25, pranz: 0.35, cina: 0.3, gustare: 0.1 };
+const CUM_SA_FIE = [['', 'Toate', 'All'], ['proteine', 'Proteică', 'High protein'], ['lowcarb', 'Puțini carbohidrați', 'Low carb'], ['lowfat', 'Puține grăsimi', 'Low fat']];
+
+function caloriiPentruMasa(cod) {
+  const pond = c => PONDERI_MESE[c] || 0.15, goale = meseJurnal(nutritie.setari).map(m => m[0]).filter(c => c === cod || !nutritie.lista.some(x => x.masa === c));
+  const tinta = Number(tinteZiClient(nutritie.zi).kcal) || 0, ramase = tinta ? tinta - totaluriNutritie(nutritie.lista).kcal : 2000;
+  return Math.max(100, Math.round((ramase > 0 ? ramase : 0) * pond(cod) / goale.reduce((s, c) => s + pond(c), 0) / 10) * 10);
+}
+
+async function sugereazaMasa(cod) {
+  nutritie.sugestie = { cod, cum: '', de: 0, kcal: caloriiPentruMasa(cod) };
+  foaieNutritie(numeMasa(cod, nutritie.setari), `<div id="sugestieMasa"><div class="loader">${tr('Se încarcă...', 'Loading...')}</div></div>`);
+  await Promise.all([retete.lista === null ? incarcaRetete() : null, incarcaIdeiRetete()]).catch(() => {});
+  arataSugestiiMasa();
+}
+
+function arataSugestiiMasa(schimbari) {
+  const s = Object.assign(nutritie.sugestie, schimbari), el = document.getElementById('sugestieMasa');
+  if (!el || !retete.idei) return;
+  const recente = new Set((nutritie.istoric || []).filter(x => x.data >= ziPlus(nutritie.zi, -3)).map(x => x.nume)), tip = MESE_NUTRITIE.some(m => m[0] === s.cod) ? s.cod : 'gustare';
+  // Cu o cerință anume, prânzul și cina își împart rețetele (altfel rămân prea puține)
+  const tipuri = s.cum && ['pranz', 'cina'].includes(tip) ? ['pranz', 'cina'] : [tip];
+  const f = s.cum ? FILTRE_RETETE.find(x => x[0] === s.cum)[3] : () => true;
+  const lista = toateRetetele().lista.filter(r => r.portie.kcal > 0 && meseReteta(r).some(m => tipuri.includes(m)) && f(r) && !recente.has(r.nume)).map(r => {
+    const p = Math.max(0.5, Math.min(2, Math.round(s.kcal / r.portie.kcal * 4) / 4));
+    return { r, p, abatere: Math.abs(r.portie.kcal * p - s.kcal) / s.kcal + Math.abs(Math.log(p)) * 0.3 };
+  }).sort((a, b) => a.abatere - b.abatere).slice(0, 30);
+  s.lista = lista.slice(s.de, s.de + 4);
+  el.innerHTML = `<div class="jz-sugestie-sus">${tr('În jur de', 'Around')} <b>${s.kcal} kcal</b><span><button type="button" class="apa-btn" onclick="arataSugestiiMasa({ kcal: Math.max(100, nutritie.sugestie.kcal - 50), de: 0 })" aria-label="${tr('Mai puține calorii', 'Fewer calories')}">−</button>
+      <button type="button" class="apa-btn plus" onclick="arataSugestiiMasa({ kcal: nutritie.sugestie.kcal + 50, de: 0 })" aria-label="${tr('Mai multe calorii', 'More calories')}">+</button></span></div>
+    <div class="plan-chips banda-filtre">${CUM_SA_FIE.map(([cod, ro, en]) => `<button type="button" class="plan-chip${s.cum === cod ? ' is-activ' : ''}" onclick="arataSugestiiMasa({ cum: '${cod}', de: 0 })">${tr(ro, en)}</button>`).join('')}</div>
+    ${s.lista.length ? s.lista.map(({ r, p }, i) => `<div class="jz-rand jz-rand-adauga"><button type="button" class="jz-rand-corp" onclick="deschideSugestie(${i})">${htmlImagineProdus('', 'mica', r.nume)}
+        <span><span class="jz-nume">${escAttr(r.nume)}</span><span class="jz-detalii"><b>${Math.round(r.portie.kcal * p)} kcal</b> · ${p.toLocaleString(tr('ro-RO', 'en-GB'))} ${p === 1 ? tr('porție', 'serving') : tr('porții', 'servings')}</span></span></button>
+        <button type="button" class="nutritie-masa-plus" onclick="adaugaSugestie(${i}, this)" aria-label="${tr('Adaugă în jurnal', 'Add to the diary')}">+</button></div>`).join('') : `<div class="progres-gol">${tr('Nicio rețetă potrivită. Schimbă caloriile sau tipul mesei.', 'No matching recipe. Change the calories or the type.')}</div>`}
+    ${lista.length > 4 ? `<button type="button" class="fisa-scurta-actiune jz-lat" onclick="arataSugestiiMasa({ de: ${s.de + 4 < lista.length ? s.de + 4 : 0} })">${tr('Arată altele', 'Show others')}</button>` : ''}`;
+}
+
+function deschideSugestie(i) {
+  const { r, p } = nutritie.sugestie.lista[i];
+  inchideFoaieObiectiv();
+  retete.dinAdauga = false;
+  deschideReteta(r.id, nutritie.sugestie.cod);
+  if (p !== 1) alegePortiiReteta(p);
+}
+
+async function adaugaSugestie(i, btn) {
+  const { r, p } = nutritie.sugestie.lista[i], prod = produsReteta(r);
+  btn.disabled = true;
+  const ok = await insereazaInJurnal([{ produs: prod, grame: Math.max(1.1, rotunjeste1(prod.portie_g * p)) }], nutritie.sugestie.cod);
+  btn.disabled = false;
+  if (!ok) return;
+  inchideFoaieObiectiv();
+  showToast(`✓ ${r.nume}`);
+  (antrPers.ecran === 'nutritie-adauga' ? randeazaAdaugaAliment : randeazaNutritieZi)();
+}
+
+// ---- Compararea alimentelor: 2 sau 3, la 100 g, cu valoarea mai bună din fiecare rând marcată ----
+function deschideComparare(p) {
+  // din: gramele scrise în ecranul de cantitate de unde s-a deschis (înapoi se revine acolo)
+  nutritie.compara = { alese: p ? [p] : [], rezultate: [], cauta: '', din: p ? grameCantitate() || 100 : null };
+  antrPers.ecran = 'nutritie-comparare';
+  arataInapoiAntrPers();
+  document.getElementById('clientaTitlu').innerText = tr('Compară alimente', 'Compare foods');
+  document.getElementById('clientaScreen').scrollTop = 0;
+  document.getElementById('clientaContinut').innerHTML = `<div id="comparaTabel"></div>
+    <div class="jz-cauta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" id="comparaCauta" maxlength="60" placeholder="${tr('Caută alimentul de comparat', 'Search a food to compare')}" enterkeyhint="search" oninput="clearTimeout(pauzaCautare); pauzaCautare = setTimeout(cautaDeComparat, 400)"></div>
+    <div id="comparaRezultate"></div>`;
+  randeazaComparare();
+  if (!nutritie.recente.length) incarcaRecenteNutritie().then(() => { if (antrPers.ecran === 'nutritie-comparare') randeazaComparare(); });
+}
+
+function randeazaComparare() {
+  const c = nutritie.compara, n = c.alese.length;
+  // [cheie, etichetă, unitate, mai bun: 1 = mai mult, -1 = mai puțin, 0 = fără verdict]
+  const randuri = [['kcal', tr('Calorii', 'Calories'), '', -1], ['proteine', tr('Proteine', 'Protein'), 'g', 1], ['carbo', tr('Carbohidrați', 'Carbs'), 'g', 0], ['grasimi', tr('Grăsimi', 'Fat'), 'g', 0],
+    ['fibre', tr('Fibre', 'Fibre'), 'g', 1], ['zaharuri', tr('Zaharuri', 'Sugars'), 'g', -1], ['saturate', tr('Saturate', 'Saturates'), 'g', -1], ['sare', tr('Sare', 'Salt'), 'g', -1], ['kcalProteine', tr('kcal la 20 g proteine', 'kcal per 20 g protein'), '', -1]];
+  const val = (p, k) => k !== 'kcalProteine' ? (areValoare(p[k]) ? Number(p[k]) : null) : Number(p.proteine) >= 1 ? Math.round(p.kcal * 20 / p.proteine) : null;
+  document.getElementById('comparaTabel').innerHTML = !n ? `<div class="progres-gol">${tr('Alege două sau trei alimente și vezi care are mai puține calorii, mai multe proteine sau mai multe fibre.', 'Pick two or three foods to see which has fewer calories, more protein or more fibre.')}</div>`
+    : `<div class="card jz-card"><div class="jz-compara" style="--col: ${n}"><span></span>${c.alese.map((p, i) => `<div>${htmlImagineProdus(p.imagine, 'mica', p.nume)}<b>${escAttr(p.nume)}</b>${p.marca ? `<small>${escAttr(p.marca)}</small>` : ''}
+        <button type="button" class="jz-leg" onclick="nutritie.compara.alese.splice(${i}, 1); randeazaComparare()">${tr('Scoate', 'Remove')}</button></div>`).join('')}
+      ${randuri.map(([k, et, u, sens]) => {
+        const v = c.alese.map(p => val(p, k)), stiute = v.filter(x => x !== null), bun = sens && new Set(stiute).size > 1 ? (sens > 0 ? Math.max(...stiute) : Math.min(...stiute)) : null;
+        return stiute.length ? `<span>${et}</span>${v.map(x => `<em${x !== null && x === bun ? ' class="bun"' : ''}>${x === null ? '–' : `${formatKg(x)}${u ? ' ' + u : ''}`}</em>`).join('')}` : '';
+      }).join('')}</div><div class="nutritie-sursa">${tr('La 100 g. Verde = valoarea mai bună din rând.', 'Per 100 g. Green = the better value in the row.')}</div></div>`;
+  c.lista = (c.cauta ? c.rezultate : nutritie.recente.filter(p => !c.alese.some(a => cheiePus(a) === cheiePus(p)))).slice(0, 30);
+  document.getElementById('comparaCauta').parentNode.hidden = n >= 3;
+  document.getElementById('comparaRezultate').innerHTML = n >= 3 ? '' : c.lista.length ? `<div class="lista-titlu">${c.cauta ? tr('Rezultate', 'Results') : tr('Recente', 'Recent')}</div><div class="card jz-card">${c.lista.map((p, i) =>
+    `<button type="button" class="jz-rand jz-rand-corp" onclick="adaugaDeComparat(${i})">${htmlImagineProdus(p.imagine, 'mica', p.nume)}<span><span class="jz-nume">${escAttr(p.nume)}${p.marca ? ` <small>${escAttr(p.marca)}</small>` : ''}</span><span class="jz-detalii">100 g · <b>${Math.round(p.kcal)} kcal</b></span></span></button>`).join('')}</div>`
+    : c.cauta ? `<div class="progres-gol">${c.seCauta ? tr('Se caută...', 'Searching...') : tr('Nu am găsit alimentul.', 'Food not found.')}</div>` : '';
+}
+
+async function cautaDeComparat() {
+  const c = nutritie.compara, q = document.getElementById('comparaCauta').value.trim();
+  const arata = (lista, gata) => { if (antrPers.ecran !== 'nutritie-comparare' || c.cauta !== q) return; c.rezultate = lista; c.seCauta = !gata; randeazaComparare(); };
+  c.cauta = q.length < 2 ? '' : q;
+  if (!c.cauta) return randeazaComparare();
+  arata([], false);
+  arata(await cautaProduse(q, lista => lista.length && arata(lista, true)) || [], true);
+}
+
+function adaugaDeComparat(i) {
+  const c = nutritie.compara;
+  c.alese.push(c.lista[i]);
+  c.cauta = '';
+  document.getElementById('comparaCauta').value = '';
+  document.getElementById('clientaScreen').scrollTop = 0;
+  randeazaComparare();
+}
+
+// ---- Exportul în Excel: jurnalul întreg, totalurile pe zile și măsurătorile. Un .xlsx e un zip cu foi XML; aici fără compresie, deci fără librărie ----
+const TABEL_CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+function fisierZip(fisiere) {
+  const enc = new TextEncoder(), parti = [], cuprins = [];
+  let poz = 0;
+  const octeti = (...perechi) => { const o = new Uint8Array(perechi.reduce((s, x) => s + x[1], 0)), d = new DataView(o.buffer); let i = 0; perechi.forEach(([v, b]) => { if (b === 2) d.setUint16(i, v, true); else d.setUint32(i, v, true); i += b; }); return o; };
+  Object.entries(fisiere).forEach(([nume, text]) => {
+    const n = enc.encode(nume), b = enc.encode(text);
+    let crc = 0xFFFFFFFF;
+    for (const x of b) crc = TABEL_CRC[(crc ^ x) & 255] ^ (crc >>> 8);
+    crc = (crc ^ 0xFFFFFFFF) >>> 0;
+    // versiunea 2.0, nume UTF-8, fără compresie, data fixă 1980-01-01
+    const comun = [[20, 2], [0x800, 2], [0, 2], [0, 2], [33, 2], [crc, 4], [b.length, 4], [b.length, 4], [n.length, 2], [0, 2]];
+    parti.push(octeti([0x04034b50, 4], ...comun), n, b);
+    cuprins.push(octeti([0x02014b50, 4], [20, 2], ...comun, [0, 2], [0, 2], [0, 2], [0, 4], [poz, 4]), n);
+    poz += 30 + n.length + b.length;
+  });
+  const lung = cuprins.reduce((s, x) => s + x.length, 0), cate = Object.keys(fisiere).length;
+  return parti.concat(cuprins, octeti([0x06054b50, 4], [0, 2], [0, 2], [cate, 2], [cate, 2], [lung, 4], [poz, 4], [0, 2]));
+}
+
+// foi: [{ nume, latimi, randuri: [antet, ...] }]; celula: text, număr sau { zi: 'AAAA-LL-ZZ' } (dată reală în Excel)
+function fisierExcel(foi) {
+  const x = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const celula = (v, c, r) => {
+    const ref = `r="${String.fromCharCode(65 + c)}${r}"`; // cel mult 26 de coloane
+    if (v === null || v === undefined || v === '') return '';
+    if (v.zi) return `<c ${ref} s="2"><v>${Math.round(Date.parse(v.zi + 'T00:00:00Z') / 86400000) + 25569}</v></c>`;
+    return typeof v === 'number' ? `<c ${ref}><v>${v}</v></c>` : `<c ${ref} t="inlineStr"${r === 1 ? ' s="1"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  };
+  const cap = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ns = 'http://schemas.openxmlformats.org/', f = {};
+  f['[Content_Types].xml'] = `${cap}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${foi.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+  f['_rels/.rels'] = `${cap}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  f['xl/workbook.xml'] = `${cap}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets>${foi.map((s, i) => `<sheet name="${x(s.nume)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`;
+  f['xl/_rels/workbook.xml.rels'] = `${cap}<Relationships xmlns="${ns}package/2006/relationships">${foi.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${foi.length + 1}" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  f['xl/styles.xml'] = `${cap}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
+  foi.forEach((s, i) => {
+    f[`xl/worksheets/sheet${i + 1}.xml`] = `${cap}<worksheet xmlns="${ns}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${s.latimi.map((l, k) => `<col min="${k + 1}" max="${k + 1}" width="${l}" customWidth="1"/>`).join('')}</cols><sheetData>${s.randuri.map((r, k) => `<row r="${k + 1}">${r.map((v, c) => celula(v, c, k + 1)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  });
+  return new Blob(fisierZip(f), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+async function exportaExcelNutritie() {
+  const id = dateClienta.fisa.id;
+  showToast(tr('Se pregătește fișierul...', 'Preparing the file...'));
+  try {
+    const jurnal = [];
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await supabaseClient.from('jurnal_alimente').select('*').eq('client_id', id).lte('data', aziIsoAntrPers()).order('data').order('created_at').order('id').range(de, de + 999);
+      if (error) throw error;
+      jurnal.push(...data);
+      if (data.length < 1000) break;
+    }
+    const [kg, check, masuri] = await Promise.all([supabaseClient.from('greutate_zilnica').select('data, kg').eq('client_id', id), supabaseClient.from('checkin_saptamanal').select('saptamana, greutate').eq('client_id', id).not('greutate', 'is', null),
+      supabaseClient.from('masuratori').select('data, valori').eq('client_id', id)]);
+    const corp = new Map(), ziCorp = d => { if (!corp.has(d)) corp.set(d, {}); return corp.get(d); };
+    (check.data || []).forEach(x => { ziCorp(x.saptamana).kg = Number(x.greutate); });
+    (kg.data || []).forEach(x => { ziCorp(x.data).kg = Number(x.kg); });
+    (masuri.data || []).forEach(x => Object.assign(ziCorp(x.data), x.valori));
+    if (!jurnal.length && !corp.size) return showToast(tr('Nu ai încă nimic de exportat.', 'Nothing to export yet.'), 'error');
+    const n = v => areValoare(v) ? Number(v) : null, masa = cod => numeMasa(cod, nutritie.setari), peZile = new Map();
+    const masurile = toateMasuratorile(nutritie.setari), macro = [tr('Proteine (g)', 'Protein (g)'), tr('Carbohidrați (g)', 'Carbs (g)'), tr('Grăsimi (g)', 'Fat (g)'), tr('Fibre (g)', 'Fibre (g)'), tr('Zaharuri (g)', 'Sugars (g)'), tr('Sare (g)', 'Salt (g)')];
+    jurnal.forEach(x => { if (!peZile.has(x.data)) peZile.set(x.data, []); peZile.get(x.data).push(x); });
+    const blob = fisierExcel([
+      { nume: tr('Jurnal', 'Diary'), latimi: [12, 12, 38, 18, 11, 9, 13, 17, 13, 11, 13, 10], randuri: [[tr('Data', 'Date'), tr('Masa', 'Meal'), tr('Aliment', 'Food'), tr('Marca', 'Brand'), tr('Grame', 'Grams'), 'kcal', ...macro]]
+        .concat(jurnal.map(x => [{ zi: x.data }, masa(x.masa), x.nume, x.marca, Number(x.cantitate_g) === 1 ? null : n(x.cantitate_g), n(x.kcal), n(x.proteine), n(x.carbo), n(x.grasimi), n(x.fibre), n(x.zaharuri), n(x.sare)])) },
+      { nume: tr('Pe zile', 'By day'), latimi: [12, 9, 13, 17, 13], randuri: [[tr('Data', 'Date'), 'kcal', ...macro.slice(0, 3)]]
+        .concat([...peZile].map(([d, r]) => { const z = totaluriNutritie(r); return [{ zi: d }, Math.round(z.kcal), ...['proteine', 'carbo', 'grasimi'].map(k => rotunjeste1(z[k]))]; })) },
+      { nume: tr('Măsurători', 'Measurements'), latimi: [12, 13, ...masurile.map(() => 12)], randuri: [[tr('Data', 'Date'), tr('Greutate (kg)', 'Weight (kg)'), ...masurile.map(m => `${tr(m[1], m[2])} (${m[3]})`)]]
+        .concat([...corp].sort((a, b) => a[0].localeCompare(b[0])).map(([d, v]) => [{ zi: d }, n(v.kg), ...masurile.map(m => n(v[m[0]]))])) }]);
+    await trimiteSauDescarcaFisier(blob, `B-Fit ${tr('jurnal', 'diary')} ${aziIsoAntrPers()}.xlsx`, tr('Jurnalul meu alimentar', 'My food diary'));
+  } catch (e) {
+    showToast(tr('Nu s-a putut face fișierul. Verifică internetul.', 'Could not create the file. Check your internet.'), 'error');
+  }
+}
+
+// ---- Măsurătorile corpului (sql/2026-12-15_nutritie_masuratori_post_poze.sql): un rând pe zi; greutatea rămâne în greutate_zilnica ----
+const MASURATORI = [['talie', 'Talie', 'Waist', 'cm'], ['sold', 'Șold', 'Hips', 'cm'], ['piept', 'Piept', 'Chest', 'cm'], ['brat', 'Braț', 'Arm', 'cm'], ['coapsa', 'Coapsă', 'Thigh', 'cm'], ['gamba', 'Gambă', 'Calf', 'cm'], ['gat', 'Gât', 'Neck', 'cm'], ['grasime', 'Grăsime', 'Body fat', '%']];
+
+async function deschideMasuratori() {
+  antrPers.ecran = 'nutritie-masuratori';
+  arataInapoiAntrPers();
+  document.getElementById('clientaTitlu').innerText = tr('Măsurători', 'Measurements');
+  document.getElementById('clientaScreen').scrollTop = 0;
+  document.getElementById('clientaContinut').innerHTML = `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
+  const { data, error } = await supabaseClient.from('masuratori').select('data, valori').eq('client_id', dateClienta.fisa.id).order('data');
+  nutritie.masuratori = error ? null : data;
+  if (antrPers.ecran === 'nutritie-masuratori') randeazaMasuratori();
+}
+
+// Cele obișnuite plus ale clientului: setari_nutritie.jurnal.masuri = [{ cod, nume }]; numele ajunge în HTML, și la antrenor
+const toateMasuratorile = s => MASURATORI.concat((jurnalSetat(s).masuri || []).map(m => { const nume = String(m.nume).replace(/[<>"]/g, ''); return [String(m.cod).replace(/\W/g, ''), nume, nume, 'cm']; }));
+const puncteMasura = (lista, k) => (lista || []).filter(x => areValoare(x.valori[k])).map(x => ({ data: x.data, v: Number(x.valori[k]) }));
+
+function linieMasura(p) {
+  const min = Math.min(...p.map(x => x.v)), l = Math.max(...p.map(x => x.v)) - min || 1;
+  return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${p.map((x, i) => `${(i / (p.length - 1) * 100).toFixed(1)},${(27 - (x.v - min) / l * 24).toFixed(1)}`).join(' ')}"/></svg>`;
+}
+
+// Câte un rând pe măsura notată: ultima valoare, schimbarea de la început și cât mai e până la obiectiv. La client se deschide; antrenorul doar citește
+function htmlRanduriMasuri(lista, s, apasa) {
+  return toateMasuratorile(s).map(([k, ro, en, u]) => {
+    const p = puncteMasura(lista, k), ultim = p[p.length - 1], dif = p.length > 1 ? rotunjeste1(ultim.v - p[0].v) : 0, ob = Number((jurnalSetat(s).tinteMasuri || {})[k]) || 0, rest = ob && ultim ? rotunjeste1(Math.abs(ultim.v - ob)) : 0;
+    return p.length ? `<div class="jz-rand jz-masura"${apasa ? ` role="button" tabindex="0" onclick="deschideMasura('${k}')"` : ''}><div><div class="jz-nume">${escAttr(tr(ro, en))}</div><div class="jz-detalii">${escAttr(formatZiLuna(dataDinIso(ultim.data)))}${dif ? `<br>${dif > 0 ? '+' : '−'}${formatKg(Math.abs(dif))} ${u} ${tr('din', 'since')} ${escAttr(formatZiLuna(dataDinIso(p[0].data)))}` : ''}${ob ? `<br>${rest ? tr(`încă ${formatKg(rest)} ${u} până la ${formatKg(ob)}`, `${formatKg(rest)} ${u} to go until ${formatKg(ob)}`) : tr('obiectiv atins', 'goal reached')}` : ''}</div></div>${p.length > 1 ? linieMasura(p) : ''}<b>${formatKg(ultim.v)} ${u}</b></div>` : '';
+  }).join('');
+}
+
+// Grăsimea estimată din talie, gât, șold și înălțime (formula US Navy); null fără toate datele sau cu valori imposibile
+function grasimeEstimata(lista, f) {
+  const v = k => (puncteMasura(lista, k).slice(-1)[0] || {}).v, h = parseFloat((f || {}).inaltime), talie = v('talie'), gat = v('gat'), sold = v('sold'), log = Math.log10;
+  if (!h || !talie || !gat || !['f', 'm'].includes((f || {}).sex) || (f.sex === 'f' && !sold)) return null;
+  const x = f.sex === 'm' ? 495 / (1.0324 - 0.19077 * log(talie - gat) + 0.15456 * log(h)) - 450 : 495 / (1.29579 - 0.35004 * log(talie + sold - gat) + 0.221 * log(h)) - 450;
+  return x >= 3 && x <= 60 ? Math.round(x) : null;
+}
+
+const textGrasimeEstimata = v => v === null ? '' : `<div class="nutritie-sursa">${tr(`Grăsime corporală estimată din măsurători și înălțime: în jur de ${v}%. Poate greși cu 3–4 procente.`, `Body fat estimated from measurements and height: around ${v}%. It can be off by 3–4 points.`)}</div>`;
+
+function randeazaMasuratori() {
+  const r = nutritie.masuratori, zona = document.getElementById('clientaContinut');
+  if (!r) { zona.innerHTML = `<div class="progres-gol">${tr('Măsurătorile nu sunt disponibile acum. Verifică internetul.', 'Measurements are not available right now. Check your internet.')}</div>`; return; }
+  const azi = (r.find(x => x.data === aziIsoAntrPers()) || {}).valori || {}, kg = ((nutritie.adaptiv || {}).greutati || []).slice(-1)[0], pot = setariJurnalSePot(), cifra = v => areValoare(v) ? formatKg(Number(v)) : undefined;
+  zona.innerHTML = `<div class="card jz-card"><div class="jz-rand jz-masura" role="button" tabindex="0" onclick="deschideObiectiveNutritie()"><div><div class="jz-nume">${tr('Greutate', 'Weight')}</div><div class="jz-detalii">${kg ? escAttr(formatZiLuna(dataDinIso(kg.data))) : tr('O notezi din Obiective', 'Log it in Goals')}</div></div><b>${kg ? `${formatKg(kg.kg)} kg` : '–'}</b></div>${htmlRanduriMasuri(r, nutritie.setari, true)}</div>
+    ${textGrasimeEstimata(grasimeEstimata(r, (dateClienta.fisa || {}).fisa_inscriere))}
+    <div class="lista-titlu">${tr('Notează azi', 'Log today')}</div>
+    <div class="lista-sticla">${toateMasuratorile(nutritie.setari).map(([k, ro, en, u]) => htmlCampRand('masura_' + k, `${escAttr(tr(ro, en))} (${u})`, cifra(azi[k]), false, cifra((puncteMasura(r, k).slice(-1)[0] || {}).v))).join('')}</div>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="salveazaMasuratori(this)">${tr('Salvează', 'Save')}</button>
+    ${pot && (jurnalSetat(nutritie.setari).masuri || []).length < 6 ? `<button type="button" class="fisa-scurta-actiune jz-lat" onclick="deschideMasuraNoua()">${tr('Adaugă altă măsură', 'Add another measurement')}</button>` : ''}
+      <div class="nutritie-sursa">${tr('Măsoară-te în aceeași parte a zilei, cu banda lipită de piele și fără să strângi. Completezi doar ce vrei. Le vezi tu și antrenorul.', 'Measure at the same time of day, with the tape against the skin but not tight. Fill in only what you want. You and your trainer can see them.')}</div>`;
+}
+
+// O măsură: graficul, obiectivul și toate valorile, fiecare cu ștergere
+function deschideMasura(k) {
+  const m = toateMasuratorile(nutritie.setari).find(x => x[0] === k), p = puncteMasura(nutritie.masuratori, k), j = jurnalSetat(nutritie.setari), zi = x => escAttr(formatZiLuna(dataDinIso(x.data)));
+  if (!m) return;
+  const u = m[3], aMea = (j.masuri || []).some(x => x.cod === k);
+  foaieNutritie(tr(m[1], m[2]), `${p.length > 1 ? `<div class="jz-masura-grafic">${linieMasura(p)}<div class="jz-raport-zile"><span>${zi(p[0])}</span><span>${zi(p[p.length - 1])}</span></div></div>` : ''}
+    ${setariJurnalSePot() ? `<div class="lista-sticla">${htmlCampRand('tintaMasura', `${tr('Obiectivul meu', 'My goal')} (${u})`, (j.tinteMasuri || {})[k] && formatKg(Number(j.tinteMasuri[k])))}</div>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="salveazaTintaMasura('${k}')">${tr('Salvează obiectivul', 'Save goal')}</button>` : ''}
+    ${p.length ? `<div class="lista-titlu">${tr('Valori notate', 'Logged values')}</div><div class="lista-sticla masura-valori">${p.slice().reverse().map(x => `<div class="nutritie-eticheta-rand"><span>${escAttr(etichetaDataAntrPers(x.data))}</span><b>${formatKg(x.v)} ${u}</b><button type="button" class="jz-ic" onclick="stergeValoareMasura('${k}', '${x.data}')" aria-label="${tr('Șterge valoarea', 'Delete value')}"><svg viewBox="0 0 24 24">${IC_NUTRITIE.gunoi}</svg></button></div>`).join('')}</div>` : ''}
+    ${aMea ? `<button type="button" class="fisa-scurta-actiune jz-lat" onclick="stergeMasuraMea('${k}')">${tr('Scoate măsura din listă', 'Remove this measurement')}</button>` : ''}`);
+}
+
+async function salveazaTintaMasura(k) {
+  const t = document.getElementById('tintaMasura').value.replace(',', '.').trim(), v = parseFloat(t), tinte = Object.assign({}, jurnalSetat(nutritie.setari).tinteMasuri);
+  if (t && !(v >= 1 && v <= 250)) return showToast(tr('Scrie o valoare între 1 și 250.', 'Enter a value between 1 and 250.'), 'error');
+  if (t) tinte[k] = rotunjeste1(v); else delete tinte[k];
+  inchideFoaieObiectiv();
+  if (await scrieJurnalSetat({ tinteMasuri: tinte })) showToast(tr('✓ Obiectiv salvat', '✓ Goal saved'));
+  if (antrPers.ecran === 'nutritie-masuratori') randeazaMasuratori();
+}
+
+async function stergeValoareMasura(k, data) {
+  const rand = nutritie.masuratori.find(x => x.data === data), valori = Object.assign({}, (rand || {}).valori), c = dateClienta.fisa;
+  delete valori[k];
+  const gol = !Object.keys(valori).length, t = supabaseClient.from('masuratori');
+  const { error } = await (gol ? t.delete() : t.update({ valori, updated_at: new Date().toISOString() })).eq('client_id', c.id).eq('data', data);
+  if (error) return showToast(tr('Nu s-a putut șterge. Verifică internetul.', 'Could not delete. Check your internet.'), 'error');
+  nutritie.masuratori = nutritie.masuratori.filter(x => !gol || x.data !== data).map(x => x.data === data ? { data, valori } : x);
+  if (antrPers.ecran !== 'nutritie-masuratori') return;
+  randeazaMasuratori();
+  if (puncteMasura(nutritie.masuratori, k).length) deschideMasura(k); else inchideFoaieObiectiv();
+}
+
+function deschideMasuraNoua() {
+  foaieNutritie(tr('Măsură nouă', 'New measurement'), `<div class="lista-sticla">${htmlCampRand('masuraNume', tr('Numele', 'Name'), '', true, tr('ex. Antebraț', 'e.g. Forearm'))}</div>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="salveazaMasuraNoua()">${tr('Adaugă', 'Add')}</button><div class="nutritie-sursa">${tr('Se notează în centimetri.', 'Logged in centimetres.')}</div>`);
+}
+
+async function salveazaMasuraNoua() {
+  const nume = document.getElementById('masuraNume').value.replace(/[<>"]/g, '').trim().slice(0, 30), ale = jurnalSetat(nutritie.setari).masuri || [];
+  if (!nume) return showToast(tr('Scrie numele măsurii.', 'Enter the measurement name.'), 'error');
+  if (toateMasuratorile(nutritie.setari).some(m => [m[1], m[2]].some(x => cheieNume(x) === cheieNume(nume)))) return showToast(tr('Măsura există deja.', 'That measurement already exists.'), 'error');
+  inchideFoaieObiectiv();
+  // Codul rămâne unic și după ștergeri, ca valorile vechi să nu treacă la altă măsură
+  await scrieJurnalSetat({ masuri: ale.concat({ cod: 'm' + Date.now().toString(36), nume }) });
+  if (antrPers.ecran === 'nutritie-masuratori') randeazaMasuratori();
+}
+
+async function stergeMasuraMea(k) {
+  inchideFoaieObiectiv();
+  await scrieJurnalSetat({ masuri: (jurnalSetat(nutritie.setari).masuri || []).filter(x => x.cod !== k) });
+  if (antrPers.ecran === 'nutritie-masuratori') randeazaMasuratori();
+}
+
+async function salveazaMasuratori(btn) {
+  const c = dateClienta.fisa, azi = aziIsoAntrPers(), valori = Object.assign({}, (nutritie.masuratori.find(x => x.data === azi) || {}).valori);
+  for (const [k, ro, en, u] of toateMasuratorile(nutritie.setari)) {
+    const text = document.getElementById('masura_' + k).value.replace(',', '.').trim(), v = parseFloat(text);
+    if (!text) { delete valori[k]; continue; }
+    const [min, max] = u === '%' ? [2, 70] : [10, 250];
+    if (!(v >= min && v <= max)) return showToast(tr(`${ro}: între ${min} și ${max} ${u}.`, `${en}: between ${min} and ${max} ${u}.`), 'error');
+    valori[k] = rotunjeste1(v);
+  }
+  if (!Object.keys(valori).length) return showToast(tr('Completează cel puțin o măsură.', 'Fill in at least one measurement.'), 'error');
+  btn.disabled = true;
+  const { error } = await supabaseClient.from('masuratori').upsert({ client_id: c.id, user_id: c.user_id, data: azi, valori, updated_at: new Date().toISOString() });
+  btn.disabled = false;
+  if (error) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
+  nutritie.masuratori = nutritie.masuratori.filter(x => x.data !== azi).concat({ data: azi, valori });
+  showToast(tr('✓ Măsurători salvate', '✓ Measurements saved'));
+  randeazaMasuratori();
+}
+
+// ---- Postul intermitent: setari_nutritie.post = { ore, start, stop, istoric }. Începutul se propune din ora ultimei mese notate ----
+const FERESTRE_POST = [12, 14, 16, 18, 20];
+const oraDin = d => new Date(d).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+const durataPost = ms => { const m = Math.max(0, Math.round(ms / 60000)); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+const ultimaMasaNotata = () => Math.max(0, ...(nutritie.istoric || []).filter(x => x.data !== nutritie.zi).concat(nutritie.lista || []).filter(x => x.data <= aziIsoAntrPers()).map(x => Date.parse(x.created_at) || 0));
+
+function htmlPostNutritie() {
+  const p = (nutritie.setari || {}).post;
+  if (!p || !p.ore || nutritie.zi !== aziIsoAntrPers()) return '';
+  const acum = Date.now(), tinute = (p.istoric || []).filter(x => Date.parse(x.stop) - Date.parse(x.start) >= p.ore * 3600000).length;
+  const cap = titlu => `<div class="card jz-card" id="cardPost"><div class="jz-masa-sus"><b>${titlu}</b><span class="jz-ora">${icNutritie('ceas')}${p.ore}:${24 - p.ore}</span></div>`;
+  const jos = `<span class="jz-detalii">${tinute ? `${tinute} ${tinute === 1 ? tr('post dus la capăt', 'fast completed') : tr('posturi duse la capăt', 'fasts completed')}` : ''}</span>`;
+  if (p.start) {
+    const trecut = acum - Date.parse(p.start), tot = p.ore * 3600000;
+    return `${cap(tr('Post', 'Fast'))}
+      <div class="jz-bara"><div><span>${trecut >= tot ? tr('Ai ajuns la țintă', 'Goal reached') : `${tr('Mai ai', 'Left')} ${durataPost(tot - trecut)}`}</span><b>${durataPost(trecut)}</b></div><i><u style="width:${Math.min(100, trecut / tot * 100)}%"></u></i></div>
+      <div class="jz-detalii">${tr('Început la', 'Started at')} <input type="time" class="jz-ora-post" value="${oraDin(p.start)}" onchange="mutaInceputPost(this.value)" aria-label="${tr('Ora de început', 'Start time')}"> · ${tr('mănânci de la', 'eat from')} ${oraDin(Date.parse(p.start) + tot)}</div>
+      <div class="jz-masa-jos">${jos}<button type="button" class="jz-leg" onclick="incheiePost()">${tr('Închei postul', 'End fast')}</button></div></div>`;
+  }
+  const ultima = ultimaMasaNotata(), deLa = acum - ultima < 20 * 3600000 && (!p.stop || ultima > Date.parse(p.stop)) ? ultima : 0, sfarsit = p.stop ? Date.parse(p.stop) + (24 - p.ore) * 3600000 : 0;
+  return `${cap(tr('Fereastra de mâncare', 'Eating window'))}
+      <div class="jz-detalii">${sfarsit > acum ? `${tr('Deschisă până la', 'Open until')} <b>${oraDin(sfarsit)}</b>` : tr('Pornește postul după ultima masă a zilei.', 'Start the fast after your last meal.')}</div>
+      <div class="jz-masa-jos">${jos}<button type="button" class="jz-leg" onclick="incepePost(${deLa})">${deLa ? `${tr('Încep postul de la ultima masă', 'Start the fast from the last meal')}, ${oraDin(deLa)}` : tr('Încep postul', 'Start the fast')}</button></div></div>`;
+}
+
+// Minutele curg singure cât cardul e pe ecran (nu și cât se schimbă ora de început)
+setInterval(() => { const el = document.getElementById('cardPost'); if (el && !document.hidden && !el.contains(document.activeElement)) el.outerHTML = htmlPostNutritie(); }, 30000);
+
+async function scriePost(schimbari) {
+  const p = Object.assign({}, (nutritie.setari || {}).post, schimbari);
+  if (await scrieSetariNutritie({ post: p.ore ? p : null })) (antrPers.ecran === 'nutritie-setari' ? randeazaSetariJurnal : randeazaNutritieZi)();
+}
+
+const incepePost = deLa => scriePost({ start: new Date(deLa || Date.now()).toISOString() });
+
+// Ora scrisă e ultima dată când a fost ora aceea (ieri seara, dacă azi n-a venit încă)
+function mutaInceputPost(ora) {
+  if (!/^\d{2}:\d{2}$/.test(ora)) return;
+  const d = new Date();
+  d.setHours(+ora.slice(0, 2), +ora.slice(3), 0, 0);
+  if (d > new Date()) d.setDate(d.getDate() - 1);
+  scriePost({ start: d.toISOString() });
+}
+
+function incheiePost() {
+  const p = nutritie.setari.post, stop = new Date().toISOString();
+  scriePost({ start: null, stop, istoric: (p.istoric || []).concat({ start: p.start, stop }).slice(-60) });
+}
+
+// ---- Poza mesei, una pe masă și zi, în R2 prin Worker: mese/<antrenor>/<client>/<data>/<masa>.jpg. nutritie.pozeMese = { zi: { masa: încărcată la } }; fără ea (serviciul nu răspunde) butonul nu apare ----
+const pozeZi = () => (nutritie.pozeMese || {})[nutritie.zi];
+const cachePozeMese = new Map(); // `zi|masa|încărcată la` -> Promise<object URL>
+
+async function incarcaPozeMese(zi) {
+  const r = await cerePozeAntr('GET', '/masa-poze', { client: dateClienta.fisa.id, d: zi }), lista = r && r.ok ? await r.json().catch(() => null) : null;
+  if (nutritie.zi !== zi) return;
+  if (!Array.isArray(lista)) return;
+  nutritie.pozeMese = { [zi]: Object.fromEntries(lista.map(x => [x.m, x.t])) };
+  if (antrPers.ecran === 'nutritie') randeazaNutritieZi();
+}
+
+function htmlPozaMasa(cod) {
+  const t = (pozeZi() || {})[cod];
+  return t ? `<img class="jz-poza" data-poza-masa="${nutritie.zi}|${cod}|${t}" alt="${tr('Poza mesei', 'Meal photo')}" onclick="this.classList.toggle('mare')">` : '';
+}
+
+// radacina și client: la antrenor, în fișa clientului
+function umplePozeMese(radacina, client) {
+  (radacina || document.getElementById('clientaContinut')).querySelectorAll('img[data-poza-masa]').forEach(async img => {
+    const k = (client ? client + '|' : '') + img.dataset.pozaMasa, [d, m] = img.dataset.pozaMasa.split('|');
+    if (!cachePozeMese.has(k)) cachePozeMese.set(k, cerePozeAntr('GET', '/masa-poza', { client: client || dateClienta.fisa.id, d, m }).then(r => r && r.ok ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : ''));
+    const src = await cachePozeMese.get(k);
+    if (src) img.src = src; else { cachePozeMese.delete(k); img.remove(); }
+  });
+}
+
+async function alegePozaMasa(cod, input) {
+  const fisier = input.files && input.files[0], zi = nutritie.zi;
+  input.value = '';
+  if (!fisier) return;
+  let blob;
+  try { blob = await micsoreazaPozaJpeg(fisier, 1000); } catch (e) { return showToast(tr('Poza nu a putut fi citită. Încearcă alta.', 'The photo could not be read. Try another one.'), 'error'); }
+  showToast(tr('Se încarcă poza...', 'Uploading the photo...'));
+  const r = await cerePozeAntr('PUT', '/masa-poza', { client: dateClienta.fisa.id, d: zi, m: cod }, blob);
+  if (!r || !r.ok) return showToast(tr('Poza nu s-a încărcat. Verifică internetul.', 'The photo was not uploaded. Check your internet.'), 'error');
+  showToast(tr('✓ Poză adăugată', '✓ Photo added'));
+  if (nutritie.zi !== zi) return;
+  const t = pozeZi()[cod] = Date.now();
+  cachePozeMese.set(`${zi}|${cod}|${t}`, Promise.resolve(URL.createObjectURL(blob)));
+  if (antrPers.ecran === 'nutritie') randeazaNutritieZi();
+}
+
+async function stergePozaMasa(cod) {
+  inchideFoaieObiectiv();
+  const r = await cerePozeAntr('DELETE', '/masa-poza', { client: dateClienta.fisa.id, d: nutritie.zi, m: cod });
+  if (!r || !r.ok) return showToast(tr('Nu s-a putut șterge. Verifică internetul.', 'Could not delete. Check your internet.'), 'error');
+  delete pozeZi()[cod];
+  randeazaNutritieZi();
+}
+
+// ---- Rapoarte (Nutriție › 📊 Rapoarte): ultimele 7 sau 30 de zile, cu exportul ca PDF ----
 // Rapoartele pe 7 / 30 de zile: clientul (Nutriție › Rapoarte) sau antrenorul (Fișă › Progres › Nutriție); unde = 'client' | 'antrenor'
 let raport = { zile: 7, jurnal: null, apa: null, setari: null, adaptiv: null, nume: '' };
-
-async function deschideRapoarte() {
-  antrPers.ecran = 'nutritie-rapoarte';
-  arataInapoiAntrPers();
-  document.getElementById('clientaTitlu').innerText = tr('Rapoarte', 'Reports');
-  document.getElementById('clientaContinut').innerHTML = `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
-  const de = isoDinData(new Date(Date.now() - 30 * 86400000));
-  const [resJ, resA] = await Promise.all([
-    supabaseClient.from('jurnal_alimente').select('*').eq('client_id', dateClienta.fisa.id).gte('data', de).order('data').order('created_at'),
-    supabaseClient.from('apa_zilnica').select('data, pahare').eq('client_id', dateClienta.fisa.id).gte('data', de)
-  ]);
-  if (!nutritie.adaptiv) nutritie.adaptiv = await incarcaDateAdaptive(dateClienta.fisa.id);
-  Object.assign(raport, { jurnal: resJ.error ? null : (resJ.data || []), apa: resA.error ? null : (resA.data || []),
-    setari: nutritie.setari, adaptiv: nutritie.adaptiv, nume: dateClienta.fisa.nume || '', zileAntr: nutritie.zileAntr });
-  if (antrPers.ecran === 'nutritie-rapoarte') randeazaRapoarte();
-}
 
 // Ultimele n zile (fără azi, care nu e încheiată... dar o arătăm ca „în curs”), cu totalurile fiecărei zile
 function zileRaport(n) {
@@ -7705,66 +8922,6 @@ function zileRaport(n) {
     out.push({ data, azi: data === azi, notat: randuri.length > 0, t: totaluriNutritie(randuri), apa: ((raport.apa || []).find(x => x.data === data) || {}).pahare || 0 });
   }
   return out;
-}
-
-function randeazaRapoarte() {
-  const el = document.getElementById('clientaContinut');
-  if (el) el.innerHTML = htmlRapoarte();
-}
-
-function htmlRapoarte() {
-  if (raport.jurnal === null) return `<div class="progres-gol">${tr('Rapoartele nu sunt disponibile acum. Verifică internetul.', 'Reports are not available right now. Check your internet.')}</div>`;
-  const s = raport.setari || {};
-  const zile = zileRaport(raport.zile);
-  // Media: doar zilele încheiate și notate (azi e încă în curs)
-  const complete = zile.filter(z => z.notat && !z.azi);
-  const medie = k => complete.length ? complete.reduce((t, z) => t + z.t[k], 0) / complete.length : 0;
-  const tinta = Number(s.kcal) || 0;
-  // Ținta fiecărei zile: în zilele de pauză poate fi mai mică (carbo_pauza)
-  zile.forEach(z => { z.tinta = Number(tinteZi(s, z.data, raport.zileAntr).kcal) || 0; });
-  const inTinta = tinta ? complete.filter(z => Math.abs(z.t.kcal - z.tinta) <= z.tinta * 0.1).length : 0;
-  const apaMedie = zile.filter(z => !z.azi).reduce((t, z) => t + z.apa, 0) / Math.max(1, zile.filter(z => !z.azi).length);
-  // Bare pe zile, cu linia țintei
-  const max = Math.max(tinta * 1.2, ...zile.map(z => z.t.kcal), 1000);
-  const W = 300, H = 110, lat = W / zile.length;
-  const bare = zile.map((z, i) => {
-    const h = z.t.kcal / max * (H - 18);
-    const cls = !z.notat ? 'gol' : !tinta ? '' : z.t.kcal > z.tinta * 1.1 ? 'peste' : z.t.kcal < z.tinta * 0.9 ? 'sub' : 'in';
-    return `<rect class="rb ${cls}" x="${(i * lat + lat * 0.15).toFixed(1)}" y="${(H - 14 - h).toFixed(1)}" width="${(lat * 0.7).toFixed(1)}" height="${Math.max(z.notat ? 2 : 0, h).toFixed(1)}" rx="2"/>`;
-  }).join('');
-  const linieTinta = tinta ? `<line class="rl" x1="0" x2="${W}" y1="${(H - 14 - tinta / max * (H - 18)).toFixed(1)}" y2="${(H - 14 - tinta / max * (H - 18)).toFixed(1)}"/>` : '';
-  const etichete = raport.zile === 7 ? zile.map((z, i) => `<text class="rt" x="${(i * lat + lat / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle">${escAttr(etichetaDataAntrPers(z.data).slice(0, 2))}</text>`).join('') : '';
-  // Din ce vin caloriile, în medie
-  const kp = medie('proteine') * 4, kc = medie('carbo') * 4, kg = medie('grasimi') * 9, kt = kp + kc + kg || 1;
-  const rez = calculeazaAdaptiv(raport.adaptiv);
-  const placa = (val, et) => `<div class="acasa-tila"><b>${val}</b><span>${et}</span></div>`;
-  return `<div class="comunitate-taburi comunitate-perioade">${[7, 30].map(n => `<button type="button" class="theme-option-btn${raport.zile === n ? ' active' : ''}" onclick="raport.zile = ${n}; randeazaRapoarte()">${n === 7 ? tr('Ultimele 7 zile', 'Last 7 days') : tr('Ultimele 30 de zile', 'Last 30 days')}</button>`).join('')}</div>
-    <div class="acasa-tile">
-      ${placa(complete.length ? Math.round(medie('kcal')) : '–', tinta ? tr(`kcal/zi (țintă ${tinta})`, `kcal/day (target ${tinta})`) : tr('kcal pe zi, în medie', 'kcal a day, average'))}
-      ${placa(tinta ? (complete.length ? `${inTinta}<small> ${tr('din', 'of')} ${complete.length}</small>` : '–') : `${zile.filter(z => z.notat).length}<small> ${tr('din', 'of')} ${zile.length}</small>`, tinta ? tr('zile în țintă (±10%)', 'days on target (±10%)') : tr('zile notate', 'days logged'))}
-      ${placa(complete.length ? `${Math.round(medie('proteine'))}<small> g</small>` : '–', s.proteine ? tr(`proteine/zi (țintă ${s.proteine})`, `protein/day (target ${s.proteine})`) : tr('proteine pe zi', 'protein a day'))}
-    </div>
-    <div class="card">
-      <div class="nutritie-masa-sus"><b>${tr('Calorii pe zi', 'Calories per day')}</b>${tinta ? `<span>${tr('linia = ținta', 'line = target')}</span>` : ''}</div>
-      <svg class="grafic-raport" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bare}${linieTinta}${etichete}</svg>
-      ${tinta ? `<div class="adaptiv-legenda"><span class="rl-l in"></span>${tr('în țintă', 'on target')} <span class="rl-l sub"></span>${tr('sub', 'under')} <span class="rl-l peste"></span>${tr('peste', 'over')}</div>` : ''}
-    </div>
-    ${complete.length ? `<div class="card">
-      <b>${tr('Din ce vin caloriile', 'Where the calories come from')}</b>
-      <div class="raport-macro"><i class="proteine" style="width:${Math.round(kp / kt * 100)}%"></i><i class="carbo" style="width:${Math.round(kc / kt * 100)}%"></i><i class="grasimi" style="width:${Math.round(kg / kt * 100)}%"></i></div>
-      <div class="acasa-antrenament-detalii">${tr('Proteine', 'Protein')} ${Math.round(kp / kt * 100)}% · ${tr('Carbohidrați', 'Carbohydrates')} ${Math.round(kc / kt * 100)}% · ${tr('Grăsimi', 'Fat')} ${Math.round(kg / kt * 100)}%</div>
-      <div class="acasa-antrenament-detalii">${tr('În medie', 'Average')}: ${Math.round(medie('proteine'))} g · ${Math.round(medie('carbo'))} g · ${Math.round(medie('grasimi'))} g</div>
-    </div>` : ''}
-    <div class="card raport-rand">
-      <div><b>${tr('Apă', 'Water')}</b><div class="acasa-antrenament-detalii">${tr('pahare pe zi, în medie', 'glasses a day, average')}</div></div><b>${formatKg(Math.round(apaMedie * 10) / 10)}</b>
-    </div>
-    ${rez && rez.ritmSapt !== null ? `<div class="card raport-rand">
-      <div><b>${tr('Greutatea', 'Weight')}</b><div class="acasa-antrenament-detalii">${tr('tendința', 'trend')} ${formatKg(Math.round(rez.tendinta * 10) / 10)} kg</div></div><b>${escAttr(textRitm(rez.ritmSapt))}</b>
-    </div>` : ''}
-    <div class="nutritie-adauga-jos">
-      <button type="button" class="btn btn-clear" id="btnJurnalPdf" onclick="exportaJurnalPdf()">⬇ ${tr('Descarcă jurnalul', 'Download the log')}</button>
-    </div>
-    <div class="nutritie-sursa">${tr('Mediile folosesc doar zilele încheiate în care ai notat ceva.', 'Averages only use finished days with something logged.')}</div>`;
 }
 
 // Jurnalul alimentar pe perioada raportului (7 / 30 de zile), ca PDF: fiecare zi cu totalurile ei și alimentele pe mese
@@ -7778,11 +8935,12 @@ async function exportaJurnalPdf() {
     const culoare = CULORI_PDF[paleta];
     const logo = await imagineDataUrl(`icon-${paleta}.png`).catch(() => null);
     const gri = '#64748b';
-    const de = isoDinData(new Date(Date.now() - (raport.zile - 1) * 86400000)), pana = aziIsoAntrPers();
-    const randuri = (raport.jurnal || []).filter(x => x.data >= de);
+    // La client perioada din raport, la antrenor ultimele 7 / 30 de zile
+    const de = raport.de || isoDinData(new Date(Date.now() - (raport.zile - 1) * 86400000)), pana = raport.pana || aziIsoAntrPers();
+    const randuri = (raport.jurnal || []).filter(x => x.data >= de && x.data <= pana);
     const s = raport.setari || {};
-    const masa = cod => { const m = MESE_NUTRITIE.find(x => x[0] === cod); return m ? tr(m[1], m[2]) : cod; };
-    const ordineMasa = cod => MESE_NUTRITIE.findIndex(x => x[0] === cod);
+    const masa = cod => numeMasa(cod, s);
+    const ordineMasa = cod => toateMesele(s).findIndex(x => x.cod === cod);
     const g = v => formatKg(rotunjeste1(Number(v || 0)));
     const nume = (raport.nume || '').trim();
     const continut = [{
@@ -7853,9 +9011,11 @@ async function scrieSetariNutritie(camp) {
 
 async function salveazaTinteNutritie() {
   const v = k => { const el = document.getElementById('tintaNut_' + k); const n = el ? parseInt(el.value, 10) : NaN; return isNaN(n) ? null : n; };
-  const camp = Object.assign({ kcal: v('kcal'), proteine: v('proteine'), carbo: v('carbo'), grasimi: v('grasimi') }, campCarboPauza('tintaNut_'));
+  const camp = Object.assign({ kcal: v('kcal'), proteine: v('proteine'), carbo: v('carbo'), grasimi: v('grasimi') }, campCarboPauza('tintaNut_')), peZile = campTinteZile('tintaNut_');
+  if (!peZile) return;
+  Object.assign(camp, peZile);
   if (camp.kcal !== null && (camp.kcal < 500 || camp.kcal > 10000)) return showToast(tr('Caloriile: între 500 și 10.000.', 'Calories: between 500 and 10,000.'), 'error');
-  if (await scrieSetariNutritie(camp)) { showToast(tr('✓ Ținte salvate', '✓ Targets saved')); randeazaNutritieZi(); }
+  if (await scrieSetariNutritie(camp)) { showToast(tr('✓ Ținte salvate', '✓ Targets saved')); inapoiNutritie(); }
 }
 
 // ---- Calculatorul de ținte: consumul zilnic (Mifflin-St Jeor × activitate), apoi obiectivul și macronutrienții ----
@@ -7879,8 +9039,7 @@ async function deschideCalculatorTinte() {
   arataInapoiAntrPers();
   document.getElementById('clientaTitlu').innerText = tr('Calculează țintele', 'Calculate targets');
   const greutate = await ultimaGreutateClient(dateClienta.fisa.id, r.greutate);
-  const frecventa = parseInt(r.frecventa, 10) || 0;
-  calculator = { sex: ['f', 'm', 'x'].includes(r.sex) ? r.sex : '', varsta: r.varsta || '', inaltime: r.inaltime || '', greutate, activitate: frecventa >= 5 ? 1.725 : frecventa >= 3 ? 1.55 : frecventa >= 1 ? 1.375 : 1.375, obiectiv: 'mentinere' };
+  calculator = { sex: ['f', 'm', 'x'].includes(r.sex) ? r.sex : '', varsta: r.varsta || '', inaltime: r.inaltime || '', greutate, activitate: activitateDinFisa(r), obiectiv: (nutritie.setari || {}).obiectiv || 'mentinere' };
   randeazaCalculatorTinte();
 }
 
@@ -7891,35 +9050,27 @@ function rezultatCalculator() {
 function randeazaCalculatorTinte() {
   const c = calculator, rez = rezultatCalculator();
   const buton = (camp, val, et) => `<button type="button" class="antr-pers-activitate${String(c[camp]) === String(val) ? ' activ' : ''}" onclick="calculator.${camp} = ${typeof val === 'number' ? val : `'${val}'`}; randeazaCalculatorTinte()">${et}</button>`;
-  const camp = (id, et, min, max) => `<label>${et}<input type="number" inputmode="decimal" class="plan-ex-input" min="${min}" max="${max}" value="${escAttr(String(c[id]))}" onchange="calculator.${id} = this.value; randeazaCalculatorTinte()"></label>`;
-  document.getElementById('clientaContinut').innerHTML = `<div class="card obiectiv-form calculator-tinte">
-      <div class="checkin-eticheta">${tr('Sexul (pentru formulă)', 'Sex (for the formula)')}</div>
-      <div class="antr-pers-activitati">${buton('sex', 'f', tr('Feminin', 'Female'))}${buton('sex', 'm', tr('Masculin', 'Male'))}${buton('sex', 'x', tr('Prefer să nu spun', 'Prefer not to say'))}</div>
-      ${c.sex === 'x' ? `<div class="acasa-antrenament-detalii">${tr('Calculat cu media formulelor pentru femei și bărbați.', 'Calculated with the average of the female and male formulas.')}</div>` : ''}
-      <div class="antr-pers-campuri" style="margin-top:8px;">${camp('varsta', tr('Vârsta', 'Age'), 14, 100)}${camp('inaltime', tr('Înălțimea (cm)', 'Height (cm)'), 120, 230)}${camp('greutate', tr('Greutatea (kg)', 'Weight (kg)'), 30, 300)}</div>
-      <div class="checkin-eticheta" style="margin-top:10px;">${tr('Cât de activ ești', 'How active you are')}</div>
-      <div class="calculator-optiuni">${ACTIVITATI_CALCULATOR.map(([f, ro, en]) => buton('activitate', f, tr(ro, en))).join('')}</div>
-      <div class="checkin-eticheta" style="margin-top:10px;">${tr('Obiectivul', 'Goal')}</div>
-      <div class="antr-pers-activitati">${OBIECTIVE_CALCULATOR.map(o => buton('obiectiv', o[0], tr(o[3], o[4]))).join('')}</div>
-    </div>
-    ${rez ? `<div class="card calculator-rezultat">
-      <div class="acasa-antrenament-detalii">${tr(`Consumul tău estimat: ~${rez.consum} kcal pe zi`, `Your estimated expenditure: ~${rez.consum} kcal a day`)}</div>
-      <div class="nutritie-ramase" style="margin:6px 0;"><b>${rez.kcal}</b><span>${tr('kcal pe zi', 'kcal a day')}</span></div>
-      <div class="nutritie-macro-uri">
-        <div class="nutritie-macro proteine"><span>${tr('Proteine', 'Protein')}</span><b>${rez.proteine} g</b></div>
-        <div class="nutritie-macro carbo"><span>${tr('Carbohidrați', 'Carbohydrates')}</span><b>${rez.carbo} g</b></div>
-        <div class="nutritie-macro grasimi"><span>${tr('Grăsimi', 'Fat')}</span><b>${rez.grasimi} g</b></div>
-      </div>
-      <button type="button" class="btn profile-save-btn" style="margin-top:12px;" onclick="aplicaCalculatorTinte(this)">${tr('Folosește aceste ținte', 'Use these targets')}</button>
-      <div class="nutritie-sursa">${tr('Estimare după formula Mifflin-St Jeor. Nu e sfat medical. Antrenorul le poate ajusta.', 'Estimate using the Mifflin-St Jeor formula. Not medical advice. Your trainer can adjust them.')}</div>
-    </div>` : `<div class="progres-gol">${tr('Completează sexul, vârsta, înălțimea și greutatea.', 'Fill in sex, age, height and weight.')}</div>`}`;
+  const camp = (id, et) => `<label class="produs-nou-rand"><span>${et}</span><input type="text" inputmode="decimal" maxlength="5" value="${escAttr(String(c[id]))}" onchange="calculator.${id} = this.value.replace(',', '.'); randeazaCalculatorTinte()"></label>`;
+  document.getElementById('clientaContinut').innerHTML = `<div class="lista-sticla">${camp('varsta', tr('Vârsta', 'Age'))}${camp('inaltime', tr('Înălțimea (cm)', 'Height (cm)'))}${camp('greutate', tr('Greutatea (kg)', 'Weight (kg)'))}</div>
+    <div class="lista-titlu">${tr('Sexul (pentru formulă)', 'Sex (for the formula)')}</div>
+    <div class="antr-pers-activitati">${buton('sex', 'f', tr('Feminin', 'Female'))}${buton('sex', 'm', tr('Masculin', 'Male'))}${buton('sex', 'x', tr('Prefer să nu spun', 'Prefer not to say'))}</div>
+    ${c.sex === 'x' ? `<div class="jz-numar">${tr('Calculat cu media formulelor pentru femei și bărbați.', 'Calculated with the average of the female and male formulas.')}</div>` : ''}
+    <div class="lista-titlu">${tr('Cât de activ ești', 'How active you are')}</div>
+    <div class="calculator-optiuni">${ACTIVITATI_CALCULATOR.map(([f, ro, en]) => buton('activitate', f, tr(ro, en))).join('')}</div>
+    <div class="lista-titlu">${tr('Obiectivul', 'Goal')}</div>
+    <div class="antr-pers-activitati">${OBIECTIVE_CALCULATOR.map(o => buton('obiectiv', o[0], tr(o[3], o[4]))).join('')}</div>
+    ${rez ? `<div class="card jz-card jz-rezultat"><div class="jz-raport-cifra"><b>${rez.kcal}</b> ${tr('kcal pe zi', 'kcal a day')}</div>
+      <div class="jz-detalii">${tr(`Consumul tău estimat: ~${rez.consum} kcal pe zi`, `Your estimated expenditure: ~${rez.consum} kcal a day`)}</div>${htmlMacroCuInel(rez)}
+      <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="aplicaCalculatorTinte(this)">${tr('Folosește aceste ținte', 'Use these targets')}</button>
+      <div class="nutritie-sursa">${tr('Estimare după formula Mifflin-St Jeor. Nu e sfat medical. Antrenorul le poate ajusta.', 'Estimate using the Mifflin-St Jeor formula. Not medical advice. Your trainer can adjust them.')}</div></div>`
+      : `<div class="progres-gol">${tr('Completează sexul, vârsta, înălțimea și greutatea.', 'Fill in sex, age, height and weight.')}</div>`}`;
 }
 
 async function aplicaCalculatorTinte(btn) {
   const rez = rezultatCalculator();
   if (!rez) return;
   btn.disabled = true;
-  const ok = await scrieSetariNutritie({ kcal: rez.kcal, proteine: rez.proteine, carbo: rez.carbo, grasimi: rez.grasimi });
+  const ok = await scrieSetariNutritie({ kcal: rez.kcal, proteine: rez.proteine, carbo: rez.carbo, grasimi: rez.grasimi, obiectiv: calculator.obiectiv });
   btn.disabled = false;
   if (!ok) return;
   showToast(tr('✓ Ținte salvate', '✓ Targets saved'));
@@ -7938,7 +9089,7 @@ async function incarcaDateAdaptive(clientId) {
   const de = new Date(); de.setDate(de.getDate() - 42);
   const deIso = isoDinData(de);
   const [resJ, resZ, resC, resG] = await Promise.all([
-    supabaseClient.from('jurnal_alimente').select('data, kcal').eq('client_id', clientId).gte('data', deIso),
+    supabaseClient.from('jurnal_alimente').select('data, kcal').eq('client_id', clientId).gte('data', deIso).lte('data', aziIsoAntrPers()),
     supabaseClient.from('greutate_zilnica').select('data, kg').eq('client_id', clientId).gte('data', deIso),
     supabaseClient.from('checkin_saptamanal').select('saptamana, greutate').eq('client_id', clientId).gte('saptamana', deIso).not('greutate', 'is', null),
     supabaseClient.from('greutati').select('greutate, created_at').eq('client_id', clientId).gte('created_at', deIso)
@@ -8071,8 +9222,8 @@ function htmlAdaptiv(d, setari, inaltime, laAntrenor) {
       <input type="number" inputmode="decimal" id="greutateAzi" class="plan-ex-input" min="30" max="300" step="0.1" placeholder="${tr('kg azi', 'kg today')}" value="${d.azi ? d.azi.kg : ''}">
       <button type="button" class="btn btn-clear" onclick="salveazaGreutateAzi(this)">${d.azi ? tr('Actualizează', 'Update') : tr('Notează greutatea', 'Log weight')}</button>
     </div>`}
-    ${htmlGraficTendinta(rez.puncte)}
-    ${rez.puncte.length >= 2 ? `<div class="adaptiv-legenda"><span class="gg-l-punct"></span>${tr('cântăriri', 'weigh-ins')} <span class="gg-l-trend"></span>${tr('tendința', 'trend')}</div>` : ''}
+    ${laAntrenor ? htmlGraficTendinta(rez.puncte) : ''}
+    ${laAntrenor && rez.puncte.length >= 2 ? `<div class="adaptiv-legenda"><span class="gg-l-punct"></span>${tr('cântăriri', 'weigh-ins')} <span class="gg-l-trend"></span>${tr('tendința', 'trend')}</div>` : ''}
     <div class="checkin-eticheta" style="margin-top:10px;">${tr('Obiectivul', 'Goal')}</div>
     <div class="antr-pers-activitati">${OBIECTIVE_CALCULATOR.map(o => `<button type="button" class="antr-pers-activitate${o[0] === ob ? ' activ' : ''}" onclick="${fct}('${o[0]}')">${tr(o[3], o[4])}</button>`).join('')}</div>
     ${rez.consum ? `<div class="adaptiv-consum">
@@ -8119,7 +9270,7 @@ async function aplicaPropunereNutritie(btn) {
   btn.disabled = true;
   const ok = await scrieSetariNutritie({ kcal: p.kcal, proteine: p.proteine, carbo: p.carbo, grasimi: p.grasimi });
   btn.disabled = false;
-  if (ok) { showToast(tr('✓ Ținte actualizate', '✓ Targets updated')); randeazaNutritieZi(); }
+  if (ok) { showToast(tr('✓ Ținte actualizate', '✓ Targets updated')); inapoiNutritie(); }
 }
 
 // La antrenor: aceleași date în fișă; obiectivul și ținta le scrie el (setari_nutritie, ca la „Salvează țintele zilnice”)
@@ -8147,12 +9298,6 @@ async function aplicaPropunereAntrenor(btn) {
   if (ok) { showToast(tr('✓ Ținte salvate', '✓ Targets saved')); incarcaProgresFisa(); }
 }
 
-async function salveazaTintaApa(input) {
-  const n = parseInt(input.value, 10);
-  const valoare = isNaN(n) ? null : Math.max(1, Math.min(30, n));
-  if (await scrieSetariNutritie({ apa_tinta: valoare })) { showToast(tr('✓ Ținta de apă salvată', '✓ Water target saved')); redeseneazaApa(); }
-}
-
 async function seteazaVizibilNutritie(vizibil, input) {
   input.disabled = true;
   const ok = await scrieSetariNutritie({ vizibil_antrenor: vizibil });
@@ -8162,17 +9307,13 @@ async function seteazaVizibilNutritie(vizibil, input) {
 
 function stergeAliment(id) {
   customConfirm(tr('Ștergi din jurnal?', 'Remove from the log?'), tr('Alimentul dispare din ziua asta.', 'The food is removed from this day.'), async () => {
-    const { error } = await supabaseClient.from('jurnal_alimente').delete().eq('id', id);
-    if (error) return showToast(tr('Nu s-a putut șterge. Verifică internetul.', 'Could not delete. Check your internet.'), 'error');
-    nutritie.lista = nutritie.lista.filter(x => x.id !== id);
-    if (nutritie.zi === aziIsoAntrPers()) nutritie.azi = totaluriAzi(nutritie.lista);
-    randeazaNutritieZi();
+    await stergeRanduriJurnal([id]);
   });
 }
 
 // ---- Adăugare: scanare, căutare, recente, produs nou ----
 // faraCautare: produsul e deja ales (din Verifică un produs), deci fără tastatură pe căutare
-async function deschideAdaugaAliment(masa, faraCautare) {
+async function deschideAdaugaAliment(masa) {
   if (clientaTabCurent !== 'nutritie') clientaTab('nutritie');
   nutritie.masa = masa;
   if (!nutritie.zi) nutritie.zi = aziIsoAntrPers();
@@ -8181,21 +9322,29 @@ async function deschideAdaugaAliment(masa, faraCautare) {
   arataInapoiAntrPers();
   nutritie.rezultate = [];
   nutritie.cautare = '';
+  nutritie.puse = {};
+  nutritie.dinLista = true;
+  nutritie.fila = nutritie.fila || 'recente';
   document.getElementById('nutritieAdaugaCorp')?.remove(); // ecranul se desenează din nou, întreg
   randeazaAdaugaAliment();
-  // Ecranul de adăugare pornește de sus, cu căutarea gata de scris (nu rămâne la derularea zilei)
+  // Ecranul de adăugare pornește de sus (nu rămâne la derularea zilei); tastatura se deschide abia la căutare, ca lista să se vadă
   document.getElementById('clientaScreen').scrollTop = 0;
-  if (!faraCautare) document.getElementById('nutritieCauta').focus({ preventScroll: true });
-  // Recente: ce a mai notat clientul (ultimele 60 de rânduri, fără dubluri)
-  const [{ data }] = await Promise.all([
-    supabaseClient.from('jurnal_alimente').select('*').eq('client_id', dateClienta.fisa.id).order('created_at', { ascending: false }).limit(60),
+  await Promise.all([
+    incarcaRecenteNutritie(),
     nutritie.salvate === undefined || nutritie.salvate === null ? incarcaSalvateNutritie() : null,
     retete.lista === null ? incarcaRetete() : null
   ]);
+  const arata = () => { if (antrPers.ecran === 'nutritie-adauga' && !nutritie.rezultate.length) randeazaAdaugaAliment(); };
+  arata();
+  incarcaIdeiRetete().then(() => { if (nutritie.fila === 'retete') arata(); }, () => {});
+}
+
+// Recente: ce a mai notat clientul (ultimele 60 de rânduri, fără dubluri)
+async function incarcaRecenteNutritie() {
+  const { data } = await supabaseClient.from('jurnal_alimente').select('*').eq('client_id', dateClienta.fisa.id).order('created_at', { ascending: false }).limit(60);
   const vazute = new Set();
   nutritie.recente = (data || []).filter(x => Number(x.cantitate_g) !== 1).filter(x => { const k = (x.cod || '') + '|' + x.nume.toLowerCase(); if (vazute.has(k)) return false; vazute.add(k); return true; })
     .slice(0, 12).map(x => produsDinJurnal(x));
-  if (antrPers.ecran === 'nutritie-adauga' && !nutritie.rezultate.length) randeazaAdaugaAliment();
 }
 
 // Produs (valori la 100 g) refăcut dintr-un rând de jurnal
@@ -8270,18 +9419,25 @@ const ICONITE_ALIMENTE = [
 ];
 const ICONITA_ALIMENT_IMPLICITA = '<path d="M7 3v7.5a2 2 0 0 0 2 2V21"/><path d="M5 3v5.5a2 2 0 0 0 2 2M9 3v5.5a2 2 0 0 1-2 2"/><path d="M17 21V3c-2 1-3.5 4-3.5 8.5H17"/>';
 
-function iconitaAliment(nume) {
+// Culoarea fiecărei categorii (nuanța HSL), pentru iconițele din Nutriție și farfuriile rețetelor
+const NUANTE_ALIMENTE = { pizza: 18, burger: 28, supa: 14, sos: 8, cafea: 25, vin: 340, bautura: 195, ciocolata: 20, miere: 42, inghetata: 320, dulce: 320, branza: 46, ou: 42, iaurt: 205, proteina: 265, lactat: 205,
+  creveti: 12, peste: 200, mezeluri: 350, pui: 30, carne: 0, nuci: 28, grasime: 48, tofu: 90, leguminoase: 100, seminte: 40, paste: 44, cereale: 36, orez: 40, paine: 30, citrice: 34, banana: 50, cirese: 345,
+  struguri: 280, pepene: 140, avocado: 95, fruct: 20, morcov: 24, rosii: 6, ardei: 4, ciuperci: 28, ceapa: 300, cartof: 38, broccoli: 120, porumb: 48, frunze: 125, ierburi: 140, leguma: 130 };
+const nuantaAliment = cat => NUANTE_ALIMENTE[cat && cat[0]] ?? 215;
+
+function categorieAliment(nume) {
   const cuvinte = faraDiacritice(String(nume || '').toLowerCase()).replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
   // Primul cuvânt decide („Iaurt cu fructe” = lactat), apoi „X de Y” / „X cu Y” după al doilea („Supă de pui” e deja gătit)
   const text = cuvinte.join(' ');
-  const gasit = ICONITE_ALIMENTE.find(([, re]) => re.test(text)) || ICONITE_ALIMENTE.find(([, re]) => cuvinte.slice(1).some(w => re.test(w)));
-  return gasit ? gasit[2] : ICONITA_ALIMENT_IMPLICITA;
+  return ICONITE_ALIMENTE.find(([, re]) => re.test(text)) || ICONITE_ALIMENTE.find(([, re]) => cuvinte.slice(1).some(w => re.test(w))) || null;
 }
+
+const iconitaAliment = nume => (categorieAliment(nume) || [])[2] || ICONITA_ALIMENT_IMPLICITA;
 
 // Poza produsului (doar adrese de pe images.openfoodfacts.org), iar fără ea iconița categoriei (după nume)
 function htmlImagineProdus(url, marime, nume) {
   const ok = /^https:\/\/images\.openfoodfacts\.org\//.test(url || '');
-  return `<span class="nutritie-imagine ${marime || ''}${ok ? '' : ' fara-poza'}">${ok ? `<img src="${escAttr(url)}" alt="" ${marime === 'mare' ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.parentNode.classList.add('fara-poza'); this.remove()">` : ''}<svg viewBox="0 0 24 24" aria-hidden="true">${iconitaAliment(nume)}</svg></span>`;
+  return `<span class="nutritie-imagine ${marime || ''}${ok ? '' : ' fara-poza'}" style="--nuanta:${nuantaAliment(categorieAliment(nume))}">${ok ? `<img src="${escAttr(url)}" alt="" ${marime === 'mare' ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.parentNode.classList.add('fara-poza'); this.remove()">` : ''}<svg viewBox="0 0 24 24" aria-hidden="true">${iconitaAliment(nume)}</svg></span>`;
 }
 
 // Nutri-Score de la Open Food Facts (A–E); necunoscut = nimic
@@ -8291,61 +9447,138 @@ function htmlNutriScore(nota) {
   return `<span class="nutriscore" title="Nutri-Score">${'abcde'.split('').map(x => `<i class="ns-${x}${x === n ? ' activ' : ''}">${x.toUpperCase()}</i>`).join('')}</span>`;
 }
 
-function htmlProdusRand(p, i, lista) {
-  return `<button type="button" class="plan-zi-card nutritie-produs" onclick="alegeProdus('${lista}', ${i})">
-    ${htmlImagineProdus(p.imagine, 'mica', p.nume)}
-    <span class="plan-zi-card-text"><span class="plan-zi-card-titlu">${escAttr(p.nume)}</span>
-    <span class="plan-zi-card-detalii">${p.marca ? escAttr(p.marca) + ' · ' : ''}<b>${Math.round(p.kcal)} kcal</b> ${tr('la 100 g', 'per 100 g')}${p.sursa === 'recent' && p.portie_g ? ` · ${tr('ultima dată', 'last time')} ${formatKg(p.portie_g)} g` : ''}</span></span>
-    <span class="progres-ex-dif">${lista === 'verificare' ? '›' : '+'}</span>
-  </button>`;
+// Un rând din ecranul de adăugare: „+” îl pune direct, cu cantitatea obișnuită (cea de data trecută, porția sau 100 g);
+//   atingerea numelui deschide cantitatea. ✓ = pus acum la masa asta, iar încă o atingere îl scoate
+function grameObisnuite(p) {
+  return Number(p.portie_g) || Number(((p.portii || [])[0] || {}).g) || 100;
+}
+
+function htmlRandAdauga(p, i, lista) {
+  const g = grameObisnuite(p), v = valoriPentruGrame(p, g), pus = (nutritie.puse || {})[cheiePus(p)];
+  const portie = (p.portii || []).find(x => Number(x.g) === g), et = p.reteta ? tr('1 porție', '1 serving') : portie ? tr(portie.ro, portie.en) : '';
+  return `<div class="jz-rand jz-rand-adauga"><button type="button" class="jz-rand-corp" onclick="alegeProdusAdauga('${lista}', ${i})">${htmlImagineProdus(p.imagine, 'mica', p.nume)}
+      <span><span class="jz-nume">${escAttr(p.nume)}${p.marca && !p.reteta ? ` <small>${escAttr(p.marca)}</small>` : ''}</span>
+        <span class="jz-detalii">${et ? escAttr(et) + ' · ' : ''}${formatKg(rotunjeste1(g))} g · <b>${Math.round(v.kcal)} kcal</b></span>${htmlMacroScurt(Object.assign({}, v, { fibre: null }))}</span></button>
+    <button type="button" class="nutritie-masa-plus${pus ? ' pus' : ''}" onclick="comutaPus('${lista}', ${i}, this)" aria-label="${pus ? tr('Scoate', 'Remove') : tr('Adaugă', 'Add')} ${escAttr(p.nume)}">${pus ? '✓' : '+'}</button></div>`;
+}
+
+const cheiePus = p => `${cheieAliment(p)}|${faraDiacritice(p.marca || '')}|${Math.round(p.kcal)}`;
+
+// Listele din care se adaugă: filele ecranului și rezultatele căutării
+function listaAdauga(fila) {
+  if (fila === 'rezultate') return Array.isArray(nutritie.rezultate) ? nutritie.rezultate : [];
+  if (fila === 'favorite') return (nutritie.salvate || []).filter(x => x.tip === 'favorit').map(f => Object.assign({}, f.continut[0], { portie_g: Number(f.continut[0].cantitate_g) || null, sursa: 'favorit' }));
+  if (fila === 'retete') return toateRetetele().lista.filter(r => !r.idee || r.mese.includes(nutritie.masa)).map(produsReteta);
+  if (fila === 'reteteGasite') return nutritie.cautare ? cautaInRetete(toateRetetele().lista, nutritie.cautare).slice(0, 5).map(produsReteta) : [];
+  if (fila === 'create') return nutritie.create || [];
+  return nutritie.recente;
+}
+
+function alegeProdusAdauga(fila, i) {
+  const p = listaAdauga(fila)[i];
+  if (!p) return;
+  if (p.reteta && gasesteReteta(p.reteta)) { retete.dinAdauga = true; deschideReteta(p.reteta); } else deschideCantitate(p);
+}
+
+async function comutaPus(fila, i, btn) {
+  const p = listaAdauga(fila)[i];
+  if (!p) return;
+  const k = cheiePus(p), id = nutritie.puse[k];
+  btn.disabled = true;
+  if (id) { if (await stergeRanduriJurnal([id])) delete nutritie.puse[k]; }
+  else if (await insereazaInJurnal([{ produs: p, grame: grameObisnuite(p) }], nutritie.masa)) {
+    nutritie.puse[k] = nutritie.lista[nutritie.lista.length - 1].id;
+    if (navigator.vibrate) navigator.vibrate(15);
+  }
+  btn.disabled = false;
+  if (antrPers.ecran === 'nutritie-adauga') randeazaAdaugaAliment();
+}
+
+// După o adăugare făcută din listă se rămâne în listă, ca următorul aliment să fie la o atingere; altfel înapoi la zi
+function dupaAdaugareNutritie() {
+  if (!nutritie.dinLista) {
+    antrPers.ecran = 'nutritie';
+    document.getElementById('clientaBtnInapoi').style.visibility = 'hidden';
+    return randeazaNutritieZi();
+  }
+  antrPers.ecran = 'nutritie-adauga';
+  document.getElementById('nutritieAdaugaCorp')?.remove();
+  randeazaAdaugaAliment();
+}
+
+// [cod, iconița, ro, en, nuanța]
+const FILE_ADAUGA = [['favorite', 'inima', 'Favorite', 'Favourites', 0], ['recente', 'ceas', 'Recente', 'Recent', 215], ['retete', 'carte', 'Rețete', 'Recipes', 185], ['mese', 'stea', 'Mese', 'Meals', 40]];
+
+// Titlul ecranului schimbă masa
+function schimbaMasaAdauga(cod) {
+  nutritie.masa = cod;
+  nutritie.puse = {}; // bifele țin de masa la care s-a adăugat
+  randeazaAdaugaAliment();
+}
+
+function creeazaDinAdauga() {
+  foaieNutritie(tr('Ce creezi?', 'What are you creating?'), htmlActiuniNutritie([
+    [IC_NUTRITIE.scaneaza, tr('Aliment nou', 'New food'), 'deschideProdusNou(null)'],
+    [IC_NUTRITIE.carte, tr('Rețetă nouă', 'New recipe'), 'deschideRetete().then(() => deschideEditorReteta(null))']]));
+}
+
+function htmlFilaAdauga() {
+  const gol = text => `<div class="progres-gol">${text}</div>`;
+  if (nutritie.fila === 'mese') {
+    const mese = (nutritie.salvate || []).filter(x => x.tip === 'masa');
+    return mese.map(m => `<div class="jz-rand jz-rand-adauga"><button type="button" class="jz-rand-corp" onclick="adaugaMasaSalvata('${m.id}')"><span class="nutritie-imagine mica fara-poza">${icNutritie('pranz')}</span>
+        <span><span class="jz-nume">${escAttr(m.nume)}</span><span class="jz-detalii">${escAttr(m.continut.map(a => a.nume).join(', '))} · <b>${Math.round(m.continut.reduce((t, a) => t + Number(a.kcal) * (Number(a.cantitate_g) || 100) / 100, 0))} kcal</b></span></span></button>
+      <button type="button" class="jz-ic" onclick="stergeSalvat('${m.id}')" aria-label="${tr('Șterge', 'Delete')}">${icNutritie('gunoi')}</button>
+      <button type="button" class="nutritie-masa-plus" onclick="adaugaMasaSalvata('${m.id}')" aria-label="${tr('Adaugă', 'Add')} ${escAttr(m.nume)}">+</button></div>`).join('')
+      || gol(tr('Nicio masă salvată. În jurnal, la „…” de pe o masă, alege „Salvează masa”.', 'No saved meals yet. In the diary, tap “…” on a meal and choose “Save meal”.'));
+  }
+  const ale = nutritie.fila === 'create', toate = ale || nutritie.fila === 'recente' ? `<div class="jz-create"><button type="button" class="plan-chip${ale ? ' is-activ' : ''}" aria-pressed="${ale}" onclick="arataCreateDeMine(${!ale})">${tr('Create de mine', 'Created by me')}</button></div>` : nutritie.fila === 'retete' ? `<button type="button" class="jz-leg jz-toate" onclick="deschideRetete(nutritie.masa)">${icNutritie('carte')}${tr('Caută și filtrează toate rețetele', 'Search and filter all recipes')}</button>` : '';
+  if (ale && !nutritie.create) return toate + gol(tr('Se încarcă...', 'Loading...'));
+  return toate + (listaAdauga(nutritie.fila).slice(0, 40).map((p, i) => htmlRandAdauga(p, i, nutritie.fila)).join('') || gol(ale
+    ? tr('Nu ai creat încă niciun aliment. Din „Creează aliment sau rețetă” îl adaugi pe al tău.', 'You have not created any food yet. Use “Create a food or recipe” to add yours.')
+    : nutritie.fila === 'favorite'
+    ? tr('Niciun favorit. Deschide un aliment și apasă inima.', 'No favourites yet. Open a food and tap the heart.')
+    : nutritie.fila === 'retete' ? tr('Rețetele se încarcă...', 'Loading recipes...')
+      : tr('Caută un aliment sau scanează codul de bare. Ce notezi apare aici data viitoare.', 'Search a food or scan its barcode. What you log shows up here next time.')));
+}
+
+// Alimentele adăugate de client, din baza comună
+async function arataCreateDeMine(da) {
+  nutritie.fila = da ? 'create' : 'recente';
+  randeazaAdaugaAliment();
+  if (!da || nutritie.create) return;
+  const { data, error } = await supabaseClient.from('alimente').select('*').eq('creat_de', utilizatorCurent.id).order('nume').limit(100);
+  nutritie.create = error ? undefined : (data || []).map(produsPropriu);
+  if (error) { nutritie.fila = 'recente'; showToast(tr('Nu s-au putut citi. Verifică internetul.', 'Could not load. Check your internet.'), 'error'); }
+  if (antrPers.ecran === 'nutritie-adauga') randeazaAdaugaAliment();
 }
 
 function randeazaAdaugaAliment() {
-  const masa = MESE_NUTRITIE.find(m => m[0] === nutritie.masa) || MESE_NUTRITIE[1];
-  document.getElementById('clientaTitlu').innerText = tr(masa[1], masa[2]);
+  // Titlul mic, la derulare: masa la care se adaugă
+  document.getElementById('clientaTitlu').innerText = numeMasa(nutritie.masa, nutritie.setari);
+  const mese = meseJurnal(nutritie.setari, [nutritie]).map(([cod, ro, en]) => `<button type="button" class="plan-chip${cod === nutritie.masa ? ' is-activ' : ''}" onclick="schimbaMasaAdauga('${cod}')">${tr(ro, en)}</button>`).join('');
   const rez = nutritie.rezultate;
-  const corp = `<div id="nutritieRezultate">${rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
-      : rez.length ? `<div class="antr-pers-sectiune">${tr('Rezultate', 'Results')}</div>${rez.map((p, i) => htmlProdusRand(p, i, 'rezultate')).join('')}${htmlMaiMulteOff(rez, 'nutritie')}`
-      : nutritie.cautare ? `<div class="progres-gol">${tr('Nu am găsit produsul. Îl poți adăuga tu, o singură dată.', 'Product not found. You can add it yourself, once.')}</div>` : ''}</div>
-    ${!rez.length ? htmlSalvateAdauga() : ''}
-    ${nutritie.recente.length && !rez.length ? `<div class="antr-pers-sectiune">${tr('Recente', 'Recent')}</div>${nutritie.recente.map((p, i) => htmlProdusRand(p, i, 'recente')).join('')}` : ''}`;
+  const cauta = rez === 'cautare' || nutritie.cautare, gasite = listaAdauga('reteteGasite');
+  const corp = `${cauta ? `<div id="nutritieRezultate">${rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
+      : rez.length || gasite.length ? `${htmlCautareCorectata(rez)}${gasite.length ? `<div class="lista-titlu">${tr('Rețete', 'Recipes')}</div><div class="card jz-card">${gasite.map((p, i) => htmlRandAdauga(p, i, 'reteteGasite')).join('')}</div><div class="lista-titlu">${tr('Alimente', 'Foods')}</div>` : ''}<div class="card jz-card">${rez.map((p, i) => htmlRandAdauga(p, i, 'rezultate')).join('')}</div>${htmlMaiMulteOff(rez, 'nutritie')}`
+      : `<div class="progres-gol">${tr('Nu am găsit produsul. Îl poți adăuga tu, o singură dată.', 'Product not found. You can add it yourself, once.')}</div><div class="lista-sticla"><button type="button" class="setari-lista-adauga" onclick="deschideProdusNou({ nume: nutritie.cautare })"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${tr('Adaugă-l de pe etichetă', 'Add it from the label')}</button></div>`}</div>`
+    : `<div class="jz-file cinci">${FILE_ADAUGA.map(([k, ic, ro, en, nuanta]) => `<button type="button" class="${k === (nutritie.fila === 'create' ? 'recente' : nutritie.fila) ? 'ales' : ''}" style="--nuanta:${nuanta}" onclick="nutritie.fila = '${k}'; randeazaAdaugaAliment()"><span>${icNutritie(ic)}</span>${tr(ro, en)}</button>`).join('')}
+        <button type="button" style="--nuanta:130" onclick="sugereazaMasa(nutritie.masa)"><span>${icNutritie('bol')}</span>${tr('Idei', 'Ideas')}</button></div>
+      <div class="card jz-card">${htmlFilaAdauga()}</div>`}`;
   // Cât se scrie, doar rezultatele se redesenează: câmpul rămâne același, cu tastatura deschisă (pe iPhone s-ar închide)
   const existent = document.getElementById('nutritieAdaugaCorp');
-  if (existent) { existent.innerHTML = corp; return; }
-  // Altă zi decât azi (din săgețile zilei sau din notificarea de aseară): ziua se vede, ca alimentul să nu ajungă pe azi din greșeală
+  if (existent) { existent.classList.remove('se-cauta'); existent.innerHTML = corp; document.getElementById('nutritieMese').innerHTML = mese; return; }
+  // Altă zi decât azi (din săptămâna de sus sau din notificarea de aseară): ziua se vede, ca alimentul să nu ajungă pe azi din greșeală
   document.getElementById('clientaContinut').innerHTML = `
-    ${nutritie.zi && nutritie.zi !== aziIsoAntrPers() ? `<div class="profil-nota">${tr('Ziua:', 'Day:')} <b>${escAttr(etichetaDataAntrPers(nutritie.zi))}</b></div>` : ''}
-    <button type="button" class="btn nutritie-scaneaza" onclick="pornesteScanare()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>
-      ${tr('Scanează codul de bare', 'Scan the barcode')}</button>
-    <div class="antr-pers-adauga" style="margin-top:10px;">
-      <input type="search" id="nutritieCauta" class="plan-ex-input" maxlength="60" value="${escAttr(nutritie.cautare)}" placeholder="${tr('Caută produsul (ex: iaurt grecesc)', 'Search the product (e.g. greek yogurt)')}" enterkeyhint="search" oninput="cautaCuPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautare); cautaAlimente(); }">
-    </div>
-    <div id="nutritieAdaugaCorp">${corp}</div>
-    <div class="nutritie-adauga-jos">
-      <button type="button" class="btn btn-clear" onclick="deschideAdaugaRapid(nutritie.masa)">${tr('⚡ Adaugă rapid (doar calorii)', '⚡ Quick add (calories only)')}</button>
-      <button type="button" class="btn btn-clear" onclick="deschideProdusNou(null)">${icActiune('adauga')}${tr('Produs care nu e în listă', 'Product not on the list')}</button>
-    </div>`;
-}
-
-// Favoritele și mesele salvate, în ecranul de adăugare (fără tabel: nimic)
-function htmlSalvateAdauga() {
-  const toate = nutritie.salvate || [];
-  const fav = toate.filter(x => x.tip === 'favorit'), mese = toate.filter(x => x.tip === 'masa');
-  let html = '';
-  if (mese.length) html += `<div class="antr-pers-sectiune">${tr('Mese salvate', 'Saved meals')}</div>` + mese.map(m => {
-    const kcal = Math.round(m.continut.reduce((t, a) => t + Number(a.kcal) * (Number(a.cantitate_g) || 100) / 100, 0));
-    return `<div class="plan-zi-card nutritie-produs nutritie-masa-salvata">
-      <button type="button" class="nutritie-masa-salvata-corp" onclick="adaugaMasaSalvata('${m.id}')">
-        <span class="plan-zi-card-text"><span class="plan-zi-card-titlu">${escAttr(m.nume)}</span>
-        <span class="plan-zi-card-detalii">${escAttr(m.continut.map(a => a.nume).slice(0, 3).join(', '))}${m.continut.length > 3 ? ` +${m.continut.length - 3}` : ''} · <b>${kcal} kcal</b></span></span>
-        <span class="progres-ex-dif">+</span></button>
-      <button type="button" class="notificare-x nutritie-sterge" onclick="stergeSalvat('${m.id}')" aria-label="${tr('Șterge', 'Delete')}">×</button>
-    </div>`;
-  }).join('');
-  if ((retete.lista || []).length) html += `<div class="antr-pers-sectiune">${tr('Rețete', 'Recipes')}</div>` + retete.lista.slice(0, 6).map(htmlRandReteta).join('');
-  if (fav.length) html += `<div class="antr-pers-sectiune">${tr('Favorite', 'Favourites')}</div>` + fav.map((f, i) => htmlProdusRand(Object.assign({}, f.continut[0], { sursa: 'favorit' }), i, 'favorite')).join('');
-  return html;
+    <div class="orar-titlu-mare"><div class="orar-titlu-text">${nutritie.zi && nutritie.zi !== aziIsoAntrPers() ? `<span>${escAttr(etichetaDataAntrPers(nutritie.zi))}</span>` : ''}<h1>${tr('Adaugă alimente', 'Add foods')}</h1></div>
+      <button type="button" class="orar-cauta-btn" onpointerdown="event.preventDefault()" onclick="comutaCautareAliment()" aria-label="${tr('Caută un aliment', 'Search a food')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
+    <div class="jz-cauta"${nutritie.cautare ? '' : ' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" id="nutritieCauta" maxlength="60" value="${escAttr(nutritie.cautare)}" placeholder="${tr('Caută un aliment', 'Search a food')}" enterkeyhint="search" onblur="if (!this.value) this.parentElement.hidden = true" oninput="cautaCuPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautare); cautaAlimente(); this.blur(); }">
+      <button type="button" class="jz-cauta-x" onpointerdown="event.preventDefault()" onclick="golesteCautareAliment()" aria-label="${tr('Golește căutarea', 'Clear the search')}"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+    <div class="plan-chips banda-filtre" id="nutritieMese">${mese}</div>
+    <div class="jz-mari">${[['foc', tr('Introdu calorii manual', 'Enter calories manually'), 'deschideAdaugaRapid(nutritie.masa)'], ['plus', tr('Creează aliment sau rețetă', 'Create a food or recipe'), 'creeazaDinAdauga()'], ['scaneaza', tr('Caută după cod de bare', 'Search by barcode'), 'pornesteScanare()']]
+      .map(([ic, et, fct]) => `<button type="button" onclick="${fct}">${icNutritie(ic)}${et}</button>`).join('')}</div>
+    <div id="nutritieAdaugaCorp">${corp}</div>`;
 }
 
 // Open Food Facts → produsul nostru (valori la 100 g); null dacă lipsesc caloriile
@@ -8360,15 +9593,37 @@ function produsDinOff(p, cod) {
     grasimi: rotunjeste1(n.fat_100g), portie_g: Number(p.serving_quantity) > 0 ? Number(p.serving_quantity) : null, sursa: 'off',
     imagine: p.image_front_small_url || '', imagineMare: p.image_front_url || p.image_front_small_url || '', nutriscore: p.nutriscore_grade || '',
     saturate: optional(n['saturated-fat_100g']), zaharuri: optional(n.sugars_100g), fibre: optional(n.fiber_100g), sare: optional(n.salt_100g),
-    // Doar la citirea după cod (căutarea prin Worker nu le aduce): alergenii, ingredientele și gramajul pachetului
+    // Doar la citirea după cod (căutarea prin Worker nu le aduce): alergenii, ingredientele, gramajul pachetului și categoriile
     ...(Array.isArray(p.allergens_tags) ? { alergeni: p.allergens_tags.map(t => String(t).replace(/^\w+:/, '')).slice(0, 14),
       ingrediente: String(p.ingredients_text_ro || p.ingredients_text || '').trim().slice(0, 800),
-      pachet_g: Number(p.product_quantity) > 0 ? Number(p.product_quantity) : null } : {}) };
+      pachet_g: Number(p.product_quantity) > 0 ? Number(p.product_quantity) : null,
+      categorii: (p.categories_tags || []).filter(t => t.startsWith('en:')).map(t => t.slice(3).replace(/-/g, ' ')).slice(-3).reverse() } : {}) };
 }
 
 // Căutare după nume: întâi produsele noastre, apoi Open Food Facts (prin Worker). Pornește singură la o pauză în scris
 // (cautaCuPauza), nu la fiecare literă; Enter caută imediat. Răspunsul unei căutări mai vechi nu-l acoperă pe cel nou.
 let pauzaCautare = null;
+
+// Lupa de lângă titlu deschide câmpul cu tastatura, a doua atingere îl închide (ca în biblioteca de planuri)
+function comutaCautareAliment() {
+  const c = document.getElementById('nutritieCauta'), cutie = c.parentElement;
+  if (cutie.hidden) { cutie.hidden = false; c.focus(); return; }
+  c.value = '';
+  cutie.hidden = true;
+  clearTimeout(pauzaCautare);
+  cautaAlimente();
+}
+
+// ×: golește textul și rămâne în câmp, pentru alt aliment. Pe câmpul gol îl închide
+function golesteCautareAliment() {
+  const c = document.getElementById('nutritieCauta');
+  if (!c.value) return comutaCautareAliment();
+  c.value = '';
+  clearTimeout(pauzaCautare);
+  cautaAlimente();
+  c.focus();
+}
+
 function cautaCuPauza() {
   clearTimeout(pauzaCautare);
   pauzaCautare = setTimeout(cautaAlimente, 400);
@@ -8382,12 +9637,15 @@ async function cautaAlimente() {
   }
   if (q === nutritie.cautare) return;
   nutritie.cautare = q;
-  // Rezultatele de până acum rămân cât se caută (fără pâlpâit); „Se caută...” doar prima dată
+  // Rezultatele de până acum rămân, stinse, cât se caută (fără pâlpâit); „Se caută...” doar prima dată
   if (!Array.isArray(nutritie.rezultate) || !nutritie.rezultate.length) { nutritie.rezultate = 'cautare'; randeazaAdaugaAliment(); }
-  const lista = await cautaProduse(q);
-  if (antrPers.ecran !== 'nutritie-adauga' || nutritie.cautare !== q) return;
-  nutritie.rezultate = lista;
-  randeazaAdaugaAliment();
+  else document.getElementById('nutritieAdaugaCorp')?.classList.add('se-cauta');
+  const arata = lista => {
+    if (antrPers.ecran !== 'nutritie-adauga' || nutritie.cautare !== q) return;
+    nutritie.rezultate = lista;
+    randeazaAdaugaAliment();
+  };
+  arata(await cautaProduse(q, lista => lista.length && arata(lista)));
 }
 
 // Căutarea Open Food Facts (prin Worker) nu are mereu valorile nutriționale, deși produsul le are: cele fără calorii
@@ -8424,11 +9682,70 @@ function scorCautare(c, nume) {
   return treapta * 1000 - numere * 200 + Math.min(n.length, 150);
 }
 
+// Alimentele obișnuite (numele românești din bază), în ordinea în care se arată: la o căutare generală („fasole”, „pui”) stau
+//   înaintea soiurilor rare. Dintre două nume la fel, primul contează
+const ALIMENTE_OBISNUITE = ['Ou întreg, crud', 'Ou fiert tare', 'Ou ochi (prăjit)', 'Ouă jumări', 'Albuș de ou', 'Piept de pui, crud', 'Piept de pui, la grătar/copt', 'Piept de pui, fiert',
+  'Pulpă de pui fără piele, crudă', 'Pulpă de pui cu piele, coaptă', 'Carne tocată de vită, crudă', 'Mușchi de vită, crud', 'Antricot de vită, crud', 'Antricot de vită, la grătar', 'Cotlet de porc, crud',
+  'Cotlet de porc, la grătar', 'Mușchi de porc, crud', 'Ceafă de porc, crudă', 'Ceafă de porc la grătar', 'Carne tocată de porc, crudă', 'Piept de curcan fără piele, crud', 'Piept de curcan, copt', 'Pastramă de curcan',
+  'Somon, crud', 'Somon, copt', 'Pește alb, crud', 'Păstrăv, crud', 'Cod, crud', 'Macrou, crud', 'Ton în apă (conservă)', 'Ton în ulei (conservă)', 'Brânză de vaci (cottage)', 'Telemea / brânză feta',
+  'Cașcaval / brânză tip cheddar', 'Mozzarella', 'Parmezan', 'Fasole albă, fiartă', 'Fasole albă (conservă)', 'Fasole roșie, fiartă', 'Fasole verde, crudă', 'Linte fiartă', 'Năut fiert', 'Ardei gras roșu', 'Ardei gras verde',
+  'Ardei gras galben', 'Ciuperci (champignon)', 'Ciuperci gătite', 'Orez alb, crud', 'Orez alb, fiert', 'Orez basmati, crud', 'Orez brun, fiert', 'Cartofi cu coajă, cruzi', 'Cartofi fierți', 'Cartofi copți (cu coajă)',
+  'Cartofi prăjiți', 'Paste, crude', 'Paste, fierte', 'Paste integrale, fierte', 'Lapte 1,5% grăsime', 'Lapte 3,5% grăsime', 'Lapte 2%', 'Iaurt simplu', 'Iaurt grecesc 2%', 'Iaurt grecesc 0%', 'Pâine albă', 'Pâine integrală',
+  'Pâine de secară', 'Salată verde', 'Salată iceberg', 'Supă de pui', 'Supă de legume', 'Șuncă presată', 'Salam uscat', 'Mămăligă simplă (cu apă)', 'Pateu de ficat', 'Ulei de măsline', 'Ulei de floarea-soarelui',
+  'Ciocolată cu lapte', 'Ciocolată neagră 70–85%', 'Înghețată de vanilie', 'Înghețată de ciocolată', 'Morcovi', 'Vinete',
+  'Ciorbă de perișoare', 'Ciorbă de burtă (cu smântână)', 'Ciorbă rădăuțeană', 'Ciorbă de legume', 'Ciorbă de fasole cu afumătură', 'Ciorbă de văcuță', 'Sarmale în foi de varză, cu porc și orez', 'Mici (mititei) la grătar',
+  'Chiftele de porc (românești)', 'Musaca de cartofi cu carne', 'Salată de vinete cu ulei', 'Zacuscă de vinete', 'Cozonac cu nucă', 'Papanași prăjiți cu smântână și dulceață', 'Clătite cu gem'];
+
+// ---- Greșelile de scriere („iaurd”, „mozarela”) ----
+// Cuvintele cunoscute: alimentele și rețetele din bibliotecă (sabloane.js), cele de mai sus și câteva produse obișnuite care lipsesc din ele
+let cuvinteAlimente = null;
+function cuvinteCunoscute() {
+  if (!cuvinteAlimente) {
+    const nume = [...BIBLIOTECA_RETETE_START.matchAll(/^(?:- (.+?) — |## (.+)$)/gm)].map(x => x[1] || x[2]);
+    cuvinteAlimente = new Set(faraDiacritice(nume.concat(ALIMENTE_OBISNUITE, 'biscuiti cereale covrigi cozonac croissant chips pufuleti napolitane prajitura clatite gogosi hamburger shaorma sarmale zacusca parizer carnati crenvursti sunculita maioneza ketchup mustar margarina untura portocale mandarine pepene visine cirese piersici marmelada gem dulceata halva popcorn limonada bere cafea snitel chiftele tochitura ciorba').join(' ')).split(/[^a-z]+/).filter(x => x.length > 3));
+  }
+  return cuvinteAlimente;
+}
+
+// Câte litere diferă (în plus, lipsă, schimbate sau inversate), până la maximul dat
+function litereDiferite(a, b, maxim) {
+  if (Math.abs(a.length - b.length) > maxim) return maxim + 1;
+  let r0 = [], r1 = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const r2 = [i];
+    for (let j = 1; j <= b.length; j++) {
+      r2[j] = Math.min(r1[j] + 1, r2[j - 1] + 1, r1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) r2[j] = Math.min(r2[j], r0[j - 2] + 1);
+    }
+    r0 = r1; r1 = r2;
+  }
+  return r1[b.length];
+}
+
+// Căutarea cu greșelile îndreptate („iaurd grecesc” → „iaurt grecesc”) sau '' dacă nu e nimic de îndreptat.
+//   O literă la cuvintele scurte, două de la 7 în sus; prima literă trebuie să fie cea bună
+function corecteazaCautarea(c) {
+  const stiute = [...cuvinteCunoscute()];
+  const noi = c.litere.map(x => {
+    if (x.length < 4 || stiute.some(w => w.startsWith(x))) return x;
+    const maxim = x.length < 7 ? 1 : 2;
+    let ales = x, minim = maxim + 1;
+    stiute.forEach(w => { if (w[0] !== x[0]) return; const d = litereDiferite(x, w, maxim); if (d < minim || (d === minim && d <= maxim && w.length > ales.length)) { minim = d; ales = w; } });
+    return ales;
+  });
+  return noi.some((x, i) => x !== c.litere[i]) ? noi.concat(c.numere).join(' ') : '';
+}
+
+// Deasupra rezultatelor, când s-a căutat altceva decât s-a scris: „Rezultate pentru „iaurt””, ca titlu sau ca rând separat
+const titluRezultate = lista => lista.corectat ? tr(`Rezultate pentru „${escAttr(lista.corectat)}”`, `Results for “${escAttr(lista.corectat)}”`) : tr('Rezultate', 'Results');
+const htmlCautareCorectata = lista => lista.corectat ? `<div class="jz-numar">${titluRezultate(lista)}</div>` : '';
+
 // Produsele noastre și Open Food Facts (doar cu calorii), într-o singură listă ordonată după potrivire; client și antrenor.
 //   Ce ai mai notat recent urcă; la potrivire egală: baza de alimente, produsele adăugate, apoi cele din magazin
-async function cautaProduse(q) {
-  const c = cuvinteCautare(q), cuvinte = c.litere;
-  // Baza de alimente (~10.000): fiecare cuvânt la început de cuvânt (ro sau en). Cele mai bune 300 le alege baza de date
+// dinBaza(lista), opțional: alimentele noastre, gata înaintea celor din Open Food Facts (care pot dura câteva secunde)
+async function cautaProduse(q, dinBaza) {
+  const c = cuvinteCautare(q), cuvinte = c.litere.map(x => x === 'oua' ? 'ou' : x);
+  // Baza de alimente (~10.000): fiecare cuvânt la început de cuvânt (ro sau en). Cele mai bune 500 le alege baza de date
   //   (funcția cauta_alimente_baza, sql/2026-12-02_cauta_alimente_baza.sql), din toate potrivirile; aici se reordonează cu restul
   const numere = (q.match(/\d+(?:[.,]\d+)?/g) || []).slice(0, 2);
   // Rezervă, cât funcția nu există încă în proiect: numele care încep cu primul cuvânt, cele cu numerele scrise („45%”) și restul
@@ -8442,7 +9759,7 @@ async function cautaProduse(q) {
       .concat(numere.length ? [interogare(150, x => numere.reduce((y, n) => y.ilike('cautare', `%${n}%`), x))] : []))
       .then(rez => { const v = new Set(); return { data: rez.flatMap(r => r.error ? [] : r.data || []).filter(a => !v.has(a.fdc_id) && v.add(a.fdc_id)) }; });
   };
-  const qBaza = cuvinte.length ? supabaseClient.rpc('cauta_alimente_baza', { p_cuvinte: cuvinte, p_numere: numere, p_limita: 300 })
+  const qBaza = cuvinte.length ? supabaseClient.rpc('cauta_alimente_baza', { p_cuvinte: cuvinte, p_numere: numere, p_limita: 500 })
     .then(r => r.error ? bazaFaraFunctie() : r) : null;
   let qProprii = supabaseClient.from('alimente').select('*').limit(30);
   // Numele lor au diacritice („brânză”): se caută cu cuvintele așa cum au fost scrise
@@ -8451,11 +9768,8 @@ async function cautaProduse(q) {
   //   Doar cuvintele („iaurt 10%” → „iaurt”): căutarea lor nu găsește după numere; numerele ordonează rezultatele aici
   const qOff = q.replace(/(^|\s)\d+(?:[.,]\d+)?\s*%?(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   const paginaOff = pagina => fetch(`${URL_POZE_ANTR}/off-cautare?q=${encodeURIComponent(qOff)}&page=${pagina}`).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [baza, proprii, off] = await Promise.all([
-    qBaza || { data: [] },
-    cuvinte.length ? qProprii : { data: [] },
-    cuvinte.length ? paginaOff(1) : null
-  ]);
+  const cerereOff = cuvinte.length ? paginaOff(1) : null;
+  const [baza, proprii] = await Promise.all([qBaza || { data: [] }, cuvinte.length ? qProprii : { data: [] }]);
   // Open Food Facts limitează citirile (cam 100 pe minut): cel mult 10 pe pagină, iar ce s-a citit o dată rămâne ținut minte
   //   (Workerul le completează deja; asta rămâne pentru ce n-a putut citi el). Se citesc întâi cele mai potrivite („Iaurt 10%” la „iaurt 10%”)
   const produseOff = async raspuns => {
@@ -8466,15 +9780,33 @@ async function cautaProduse(q) {
   };
   // Fără dubluri: în baza de alimente un nume o singură dată (ex. „Brânză Gouda” din USDA și din Ciqual),
   //   iar un produs repetat (nume, marcă și calorii identice) o singură dată
-  const vazute = new Set();
-  const unic = p => { const k = p.sursa === 'baza' ? `b|${faraDiacritice(p.nume)}` : `${faraDiacritice(p.nume)}|${p.marca || ''}|${Math.round(p.kcal)}`; return !vazute.has(k) && vazute.add(k); };
+  const faraDubluri = vazute => p => { const k = p.sursa === 'baza' ? `b|${faraDiacritice(p.nume)}` : `${faraDiacritice(p.nume)}|${p.marca || ''}|${Math.round(p.kcal)}`; return !vazute.has(k) && vazute.add(k); };
   const recente = new Set((nutritie.recente || []).map(r => faraDiacritice(r.nume)));
   // Sursa doar desparte potrivirile egale (baza, produsele adăugate, magazinul): altfel câștigă numele care se potrivește mai bine, de oriunde ar fi
   const sursa = { baza: 0, propriu: 0.1, off: 0.2 };
-  const scor = p => scorCautare(c, p.nume) + (sursa[p.sursa] || 0) - (recente.has(faraDiacritice(p.nume)) ? 300 : 0);
+  // Alimentele obișnuite urcă deasupra potrivirilor noi, sub cele notate recent; cu un număr scris („lapte 3,5%”) contează numărul
+  const scor = p => (p.obisnuit >= 0 && !c.numere.length ? (faraDiacritice(p.nume) === c.tot ? -250 : p.obisnuit - 200) : scorCautare(c, p.nume)) + (sursa[p.sursa] || 0) - (recente.has(faraDiacritice(p.nume)) ? 300 : 0);
   const ordonate = lista => lista.map(p => [scor(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  const toate = (baza.error ? [] : (baza.data || [])).map(produsBaza).concat((proprii.data || []).map(produsPropriu), await produseOff(off)).filter(unic);
+  // Obișnuit doar dacă se caută chiar alimentul, nu ce e în el („ulei” nu ridică „Ton în ulei”, nici „vită” laptele cu vitamine)
+  const cautat = a => [a.nume, a.nume_en].some(n => faraDiacritice(n || '').split(/[(,]| in | cu | with /)[0].split(/[^a-z]+/).some(x => x && cuvinte.some(w => x.startsWith(w))));
+  const noastre = (baza.error ? [] : (baza.data || [])).map(a => Object.assign(produsBaza(a), { obisnuit: cautat(a) ? ALIMENTE_OBISNUITE.indexOf(a.nume) : -1 })).concat((proprii.data || []).map(produsPropriu));
+  if (dinBaza) dinBaza(ordonate(noastre.filter(faraDubluri(new Set()))));
+  const off = await cerereOff, unic = faraDubluri(new Set());
+  const toate = noastre.concat(await produseOff(off)).filter(unic);
   const rezultat = ordonate(toate);
+  // Nimic la noi și aproape nimic în magazin: poate e o greșeală de scriere, se caută și varianta îndreptată
+  const corectat = noastre.length || toate.length > 4 ? '' : corecteazaCautarea(c);
+  if (corectat) {
+    const bis = await cautaProduse(corectat, dinBaza);
+    if (bis.length) {
+      // Marca scrisă corect („Fulga”) rămâne prima, restul la coadă
+      const exact = p => [p.nume, p.marca].some(n => faraDiacritice(n || '').startsWith(c.litere[0]));
+      bis.unshift(...rezultat.filter(exact));
+      bis.push(...rezultat.filter(p => !exact(p)));
+      bis.corectat = corectat;
+      return bis;
+    }
+  }
   // „Mai multe din magazin” (incarcaMaiMulteOff): paginile următoare se adaugă la coada listei, ordonate între ele
   const primul = r => Array.isArray(r) && r[0] ? r[0].code : null;
   rezultat.maiMulte = { pagina: 1, gata: !(Array.isArray(off) && off.length >= 50), primul: primul(off),
@@ -8493,7 +9825,7 @@ async function cautaProduse(q) {
 const LISTE_CAUTARE_PRODUSE = {
   nutritie: [() => nutritie.rezultate, () => randeazaAdaugaAliment()],
   verificare: [() => verificare.rezultate, () => randeazaRezultateVerificare()],
-  reteta: [() => retete.rezultate, () => { const el = document.getElementById('retetaCautaRez'); if (el) el.innerHTML = htmlRezultateIngredient(); }],
+  reteta: [() => retete.rezultate, arataRezultateIngredient],
   plan: [() => planAlim.cautare && planAlim.cautare.rezultate, () => {
     const c = planAlim.cautare, el = document.getElementById('planAlimCautaRez');
     if (c && el) el.innerHTML = htmlRezultateCautarePlan(c, c.i !== null ? varPlan(c.m, c.v).ingrediente[c.i] : null);
@@ -8534,9 +9866,10 @@ function faraDiacritice(t) {
   return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-// Sursa unui aliment de bază, după fdc_id: USDA (id-urile lor), BLS (50.000.000+), Ciqual (80.000.000+), CoFID (90.000.000+); atribuirea cerută de licențe
+// Sursa unui aliment de bază, după fdc_id: USDA (id-urile lor), BLS (50.000.000+), mâncărurile românești calculate de noi (70.000.000+), Ciqual (80.000.000+), CoFID (90.000.000+); atribuirea cerută de licențe
 function sursaBaza(id) {
   return id >= 90000000 ? 'CoFID 2021 (Public Health England)' : id >= 80000000 ? 'Ciqual 2025 (ANSES)'
+    : id >= 70000000 ? tr('Rețetă de casă, valori estimative (calculate din USDA, BLS, Ciqual)', 'Home-style recipe, estimated values (calculated from USDA, BLS, Ciqual)')
     : id >= 50000000 ? 'BLS 4.0 (Max Rubner-Institut, CC BY 4.0)' : 'USDA FoodData Central';
 }
 
@@ -8554,14 +9887,6 @@ function produsPropriu(a) {
 
 function alegeProdus(lista, i) {
   if (lista === 'verificare') return arataProdusVerificat(verificare.rezultate[i]);
-  if (lista === 'reteta') return alegeIngredient(i);
-  if (lista === 'favorite') {
-    const f = (nutritie.salvate || []).filter(x => x.tip === 'favorit')[i];
-    if (f) deschideCantitate(Object.assign({}, f.continut[0], { portie_g: Number(f.continut[0].cantitate_g) || null, sursa: 'favorit' }));
-    return;
-  }
-  const p = (lista === 'recente' ? nutritie.recente : nutritie.rezultate)[i];
-  if (p) deschideCantitate(p);
 }
 
 // Codul de bare: întâi baza noastră, apoi Open Food Facts; negăsit (sau fără calorii) → formularul de produs nou, cu ce știm
@@ -8570,7 +9895,7 @@ async function produsDupaCod(cod) {
   // Baza noastră și Open Food Facts deodată (înainte, una după alta), ca produsul să apară mai repede
   const [resPropriu, r] = await Promise.all([
     supabaseClient.from('alimente').select('*').eq('cod', cod).maybeSingle(),
-    fetch(`${URL_OFF}/api/v2/product/${encodeURIComponent(cod)}.json?fields=code,product_name,product_name_ro,brands,nutriments,serving_quantity,image_front_small_url,image_front_url,nutriscore_grade,allergens_tags,ingredients_text,ingredients_text_ro,product_quantity`)
+    fetch(`${URL_OFF}/api/v2/product/${encodeURIComponent(cod)}.json?fields=code,product_name,product_name_ro,brands,nutriments,serving_quantity,image_front_small_url,image_front_url,nutriscore_grade,allergens_tags,ingredients_text,ingredients_text_ro,product_quantity,categories_tags`)
       .then(x => x.ok ? x.json() : null).catch(() => null)
   ]);
   if (resPropriu.data) return { produs: produsPropriu(resPropriu.data), complet: true };
@@ -8601,6 +9926,7 @@ function cheieAliment(p) {
 function alimentDeSalvat(p, grame) {
   const o = Object.assign({ nume: p.nume, marca: p.marca || '', cod: p.cod || null, imagine: p.imagine || '', kcal: p.kcal, proteine: p.proteine, carbo: p.carbo, grasimi: p.grasimi, cantitate_g: grame || p.portie_g || 100 }, extraDinProdus(p));
   if (p.portii && p.portii.length) o.portii = p.portii;
+  if (p.reteta) o.reteta = p.reteta;
   return o;
 }
 
@@ -8625,23 +9951,22 @@ async function comutaFavorit(btn) {
     if (error) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
     nutritie.salvate = nutritie.salvate.filter(x => x.id !== existent.id);
   } else {
-    const g = parseFloat(String(document.getElementById('nutritieGrame')?.value || '').replace(',', '.')) || null;
+    // Foaia de cantitate rămâne în pagină după închidere: la rețetă gramele din ea sunt ale altui aliment
+    const g = !p.reteta && document.getElementById('nutritieGrame') ? grameDeNotat() || null : null;
     const { data, error } = await supabaseClient.from('nutritie_salvate').insert({ client_id: c.id, user_id: c.user_id, tip: 'favorit', nume: p.nume.slice(0, 120), continut: [alimentDeSalvat(p, g)] }).select().single();
     btn.disabled = false;
     if (error || !data) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
     nutritie.salvate = [data].concat(nutritie.salvate);
     showToast(tr('★ Adăugat la favorite', '★ Added to favourites'));
   }
-  const fav = esteFavorit(p);
-  btn.classList.toggle('activ', fav);
-  btn.textContent = fav ? '★' : '☆';
+  btn.classList.toggle('activ', esteFavorit(p));
 }
 
 // Masa din ziua deschisă → masă salvată, cu numele ales
 function salveazaMasa(cod) {
   const randuri = nutritie.lista.filter(x => x.masa === cod);
   if (!randuri.length || !nutritie.salvate) return;
-  const masa = MESE_NUTRITIE.find(m => m[0] === cod);
+  const masa = meseJurnal(nutritie.setari, nutritie.lista).find(m => m[0] === cod);
   customConfirm(tr('Salvează masa', 'Save meal'), tr('Apare la „Mese salvate” și o adaugi din nou cu o atingere.', 'It shows under “Saved meals” and you can add it again with one tap.'), async nume => {
     const c = dateClienta.fisa;
     const continut = randuri.map(x => alimentDeSalvat(Object.assign(produsDinJurnal(x), { cod: x.cod || null }), Number(x.cantitate_g)));
@@ -8657,7 +9982,7 @@ async function adaugaMasaSalvata(id) {
   const m = (nutritie.salvate || []).find(x => x.id === id);
   if (!m) return;
   const ok = await insereazaInJurnal(m.continut.map(a => ({ produs: a, grame: Number(a.cantitate_g) || 100 })), nutritie.masa);
-  if (ok) { showToast(tr(`✓ ${m.nume}`, `✓ ${m.nume}`)); antrPers.ecran = 'nutritie'; document.getElementById('clientaBtnInapoi').style.visibility = 'hidden'; randeazaNutritieZi(); }
+  if (ok) { showToast(tr(`✓ ${m.nume}`, `✓ ${m.nume}`)); dupaAdaugareNutritie(); }
 }
 
 function stergeSalvat(id) {
@@ -8679,27 +10004,9 @@ async function insereazaInJurnal(lista, masa, zi) {
   const { data, error } = await scrieCuNutrientiExtra(r => supabaseClient.from('jurnal_alimente').insert(r).select(), randuri);
   if (error || !data) { showToast(tr('Nu s-a putut adăuga. Verifică internetul.', 'Could not add. Check your internet.'), 'error'); return false; }
   if (zi === nutritie.zi) nutritie.lista = nutritie.lista.concat(data);
-  if (zi === aziIsoAntrPers()) nutritie.azi = totaluriAzi(nutritie.lista.filter(x => x.data === zi));
+  else nutritie.istoric = (nutritie.istoric || []).concat(data);
+  if (zi === aziIsoAntrPers()) nutritie.azi = totaluriAzi(randuriZiNutritie(zi));
   return true;
-}
-
-// „Copiază ieri”: toate alimentele din ziua de dinainte, în ziua deschisă, pe aceleași mese
-async function copiazaZiuaDeIeri() {
-  const d = dataDinIso(nutritie.zi || aziIsoAntrPers());
-  d.setDate(d.getDate() - 1);
-  const ieri = isoDinData(d);
-  const { data, error } = await supabaseClient.from('jurnal_alimente').select('*').eq('client_id', dateClienta.fisa.id).eq('data', ieri).order('created_at');
-  if (error) return showToast(tr('Nu s-a putut citi ziua de ieri. Verifică internetul.', 'Could not read yesterday. Check your internet.'), 'error');
-  if (!data.length) return showToast(tr('Ieri nu ai notat nimic.', 'Nothing logged yesterday.'));
-  const kcal = Math.round(totaluriNutritie(data).kcal);
-  customConfirm(tr('Copiezi ziua de ieri?', 'Copy yesterday?'), tr(`${data.length} ${data.length === 1 ? 'aliment' : 'alimente'}, ${kcal} kcal, pe aceleași mese.`, `${data.length} ${data.length === 1 ? 'item' : 'items'}, ${kcal} kcal, on the same meals.`), async () => {
-    const lista = data.map(x => ({ produs: Object.assign(produsDinJurnal(x), { cod: x.cod || null }), grame: Number(x.cantitate_g), masa: x.masa }));
-    // Adăugarea rapidă (fără grame, cantitate_g = 1) se copiază ca atare, cu valorile ei
-    const rapide = data.filter(x => Number(x.cantitate_g) === 1);
-    const normale = lista.filter((_, i) => Number(data[i].cantitate_g) !== 1);
-    const ok = (!normale.length || await insereazaInJurnal(normale, null)) && (!rapide.length || await insereazaRapide(rapide));
-    if (ok) { showToast(tr('✓ Ziua de ieri copiată', '✓ Yesterday copied')); randeazaNutritieZi(); }
-  });
 }
 
 async function insereazaRapide(randuri) {
@@ -8712,39 +10019,51 @@ async function insereazaRapide(randuri) {
   return true;
 }
 
-// „Adaugă rapid”: doar calorii (și, dacă vrea, macronutrienții), fără produs; cantitate_g = 1 marchează rândul
-function deschideAdaugaRapid(masa) {
-  antrPers.ecran = 'nutritie-rapid';
-  arataInapoiAntrPers();
-  nutritie.masa = masa || nutritie.masa || masaImplicita();
-  document.getElementById('clientaTitlu').innerText = tr('Adaugă rapid', 'Quick add');
-  const camp = (id, et) => `<label>${et}<input type="number" inputmode="decimal" id="rapid_${id}" class="plan-ex-input" min="0"></label>`;
-  document.getElementById('clientaContinut').innerHTML = `<div class="card obiectiv-form">
-      <div class="acasa-antrenament-detalii" style="margin-bottom:8px;">${tr('Când nu știi produsul exact: scrii doar caloriile (de exemplu de la restaurant).', 'When you don’t know the exact product: enter just the calories (for example at a restaurant).')}</div>
-      <div class="antr-pers-activitati" style="margin-bottom:8px;">${MESE_NUTRITIE.map(([cod, ro, en]) => `<button type="button" class="antr-pers-activitate${cod === nutritie.masa ? ' activ' : ''}" onclick="nutritie.masa='${cod}'; this.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('activ', b === this))">${tr(ro, en)}</button>`).join('')}</div>
-      <div class="antr-pers-campuri"><label>${tr('Ce ai mâncat (opțional)', 'What you ate (optional)')}<input type="text" id="rapid_nume" class="plan-ex-input" maxlength="80" placeholder="${tr('ex. Pizza la restaurant', 'e.g. Pizza at a restaurant')}"></label></div>
-      <div class="antr-pers-campuri">${camp('kcal', tr('Calorii (kcal) *', 'Calories (kcal) *'))}${camp('proteine', tr('Proteine (g)', 'Protein (g)'))}</div>
-      <div class="antr-pers-campuri">${camp('carbo', tr('Carbohidrați (g)', 'Carbohydrates (g)'))}${camp('grasimi', tr('Grăsimi (g)', 'Fat (g)'))}</div>
-      <div class="antr-pers-actiuni" style="margin:12px 0 0;">
-        <button type="button" class="btn" onclick="salveazaAdaugaRapid(this)">${tr('Adaugă', 'Add')}</button>
-        <button type="button" class="btn btn-clear" onclick="inapoiNutritie()">${tr('Renunță', 'Cancel')}</button>
-      </div>
-    </div>`;
+// Doar caloriile (și, dacă vrea, macronutrienții), fără produs; cantitate_g = 1 marchează rândul. id = rândul din jurnal care se corectează
+function deschideAdaugaRapid(masa, id) {
+  const x = id ? nutritie.lista.find(r => r.id === id) : null;
+  nutritie.masa = x ? x.masa : masa || nutritie.masa || masaImplicita();
+  const implicit = tr('Adăugare rapidă', 'Quick add');
+  const detalii = x && (x.nume !== implicit || Number(x.proteine) || Number(x.carbo) || Number(x.grasimi));
+  foaieNutritie(`${tr('Doar calorii', 'Calories only')} · ${numeMasa(nutritie.masa, nutritie.setari)}`, `<div class="nutritie-sursa">${tr('Pentru când știi caloriile, dar nu ai produsul în listă.', 'For when you know the calories but the product isn’t listed.')}</div>
+    <div class="jz-cant-camp jz-rapid"><button type="button" class="apa-btn" onclick="pasRapid(-50)" aria-label="${tr('Mai puțin', 'Less')}">−</button>
+      <input type="text" inputmode="numeric" maxlength="4" id="rapid_kcal" class="plan-ex-input" value="${x ? Math.round(x.kcal) : ''}" placeholder="0" autocomplete="off" aria-label="${tr('Calorii', 'Calories')}">
+      <button type="button" class="apa-btn plus" onclick="pasRapid(50)" aria-label="${tr('Mai mult', 'More')}">+</button><span>kcal</span></div>
+    ${detalii ? '' : `<button type="button" class="jz-leg jz-rapid-mai" onclick="this.hidden = true; this.nextElementSibling.hidden = false">${icNutritie('plus')}${tr('Nume și macronutrienți', 'Name and macros')}</button>`}
+    <div class="jz-rapid-detalii"${detalii ? '' : ' hidden'}>
+      <label class="obiectiv-camp">${tr('Nume', 'Name')}<input type="text" maxlength="120" id="rapid_nume" class="cautare-client-camp" value="${x && x.nume !== implicit ? escAttr(x.nume) : ''}" placeholder="${tr('ex. Sandviș de la birou', 'e.g. Office sandwich')}" autocomplete="off"></label>
+      <div>${[['proteine', 'Proteine', 'Protein'], ['carbo', 'Carbohidrați', 'Carbs'], ['grasimi', 'Grăsimi', 'Fat']].map(([k, ro, en]) => `<label class="obiectiv-camp">${tr(ro, en)}<input type="text" inputmode="decimal" maxlength="6" id="rapid_${k}" class="cautare-client-camp" value="${x && Number(x[k]) ? x[k] : ''}" placeholder="g" autocomplete="off"></label>`).join('')}</div></div>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="salveazaAdaugaRapid(this, '${id || ''}')">${x ? tr('Salvează', 'Save') : tr('Adaugă la jurnal', 'Add to the diary')}</button>
+    ${x ? `<button type="button" class="jz-leg jz-sterge" onclick="inchideFoaieObiectiv(); stergeAliment('${id}')">${tr('Șterge din jurnal', 'Remove from the diary')}</button>` : ''}`);
 }
 
-async function salveazaAdaugaRapid(btn) {
-  const n = id => { const x = parseFloat(String(document.getElementById('rapid_' + id).value).replace(',', '.')); return isNaN(x) || x < 0 ? 0 : rotunjeste1(x); };
+function pasRapid(d) {
+  const el = document.getElementById('rapid_kcal');
+  el.value = Math.max(0, Math.min(5000, (parseInt(el.value, 10) || 0) + d)) || '';
+}
+
+async function salveazaAdaugaRapid(btn, id) {
+  const n = k => { const x = parseFloat(String(document.getElementById('rapid_' + k).value).replace(',', '.')); return isNaN(x) || x < 0 ? 0 : rotunjeste1(x); };
   const kcal = n('kcal');
   if (!(kcal > 0 && kcal <= 5000)) return showToast(tr('Scrie caloriile (1–5000).', 'Enter the calories (1–5000).'), 'error');
   btn.disabled = true;
-  const nume = (document.getElementById('rapid_nume').value || '').trim() || tr('Adăugare rapidă', 'Quick add');
-  const ok = await insereazaRapide([{ masa: nutritie.masa, nume: nume.slice(0, 120), kcal, proteine: n('proteine'), carbo: n('carbo'), grasimi: n('grasimi') }]);
+  const nume = ((document.getElementById('rapid_nume').value || '').trim() || tr('Adăugare rapidă', 'Quick add')).slice(0, 120);
+  const rand = { nume, kcal, proteine: n('proteine'), carbo: n('carbo'), grasimi: n('grasimi') };
+  const ok = id ? await scrieRandJurnal(id, rand) : await insereazaRapide([Object.assign({ masa: nutritie.masa }, rand)]);
   btn.disabled = false;
   if (!ok) return;
-  showToast(tr(`✓ ${Math.round(kcal)} kcal adăugate`, `✓ ${Math.round(kcal)} kcal added`));
-  antrPers.ecran = 'nutritie';
-  document.getElementById('clientaBtnInapoi').style.visibility = 'hidden';
-  randeazaNutritieZi();
+  inchideFoaieObiectiv();
+  showToast(tr(`✓ ${Math.round(kcal)} kcal`, `✓ ${Math.round(kcal)} kcal`));
+  dupaAdaugareNutritie();
+}
+
+// Un rând din jurnal, corectat
+async function scrieRandJurnal(id, rand) {
+  const { data, error } = await scrieCuNutrientiExtra(r => supabaseClient.from('jurnal_alimente').update(r).eq('id', id).select().single(), rand);
+  if (error || !data) { showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error'); return false; }
+  nutritie.lista = nutritie.lista.map(x => x.id === data.id ? data : x);
+  if (nutritie.zi === aziIsoAntrPers()) nutritie.azi = totaluriAzi(nutritie.lista);
+  return true;
 }
 
 // Alimentul din masă, apăsat: aceeași fereastră de cantitate, cu „Salvează” în loc de „Adaugă” (adăugarea rapidă nu are grame)
@@ -8752,67 +10071,125 @@ function editeazaAlimentJurnal(id) {
   const x = nutritie.lista.find(r => r.id === id);
   if (!x) return;
   nutritie.masa = x.masa;
-  arataInapoiAntrPers();
   deschideCantitate(Object.assign(produsDinJurnal(x), { editare: id }));
 }
 
 async function salveazaAlimentEditat() {
-  const p = nutritie.produs;
-  const g = parseFloat(String(document.getElementById('nutritieGrame').value).replace(',', '.'));
-  if (!(g > 0 && g <= 5000)) return showToast(tr('Scrie cantitatea în grame.', 'Enter the amount in grams.'), 'error');
-  const { data, error } = await scrieCuNutrientiExtra(r => supabaseClient.from('jurnal_alimente').update(r).eq('id', p.editare).select().single(), Object.assign({ cantitate_g: rotunjeste1(g) }, valoriPentruGrame(p, g)));
-  if (error || !data) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
-  nutritie.lista = nutritie.lista.map(x => x.id === data.id ? data : x);
-  if (nutritie.zi === aziIsoAntrPers()) nutritie.azi = totaluriAzi(nutritie.lista);
-  inapoiNutritie();
+  const p = nutritie.produs, g = grameDeNotat();
+  if (!(g > 0 && g <= 5000)) return showToast(tr('Scrie cantitatea.', 'Enter the amount.'), 'error');
+  if (!(await scrieRandJurnal(p.editare, Object.assign({ cantitate_g: rotunjeste1(g) }, valoriPentruGrame(p, g))))) return;
+  tinePortia(p);
+  inchideFoaieObiectiv();
+  dupaAdaugareNutritie();
 }
 
 // ---- Cantitatea: câte grame, cu calculul pe loc ----
-function deschideCantitate(p) {
+// Foaia de jos, peste lista sau ziua din care s-a deschis. grame: cele scrise înainte (la întoarcerea din comparare)
+function deschideCantitate(p, grame) {
   nutritie.produs = p;
-  antrPers.ecran = 'nutritie-cantitate';
-  randeazaCantitate(p.portie_g || ((p.portii || [])[0] || {}).g || 100);
+  // Ce vine din jurnal sau din favorite are doar grame: porțiile lui se caută în bază. Un aliment căutat își propune ultima cantitate notată
+  const dinJurnal = ['recent', 'favorit'].includes(p.sursa), cautate = dinJurnal && !(p.portii || []).length ? portiiCautate.get(cheieAliment(p)) : null;
+  const portii = portiiAfisate(cautate || ((p.portii || []).length ? p.portii : p.portie_g && !dinJurnal ? [{ g: p.portie_g, ro: 'porție', en: 'serving' }] : []));
+  const notat = grame || (dinJurnal ? p.portie_g : ((nutritie.recente || []).find(x => cheieAliment(x) === cheieAliment(p)) || {}).portie_g);
+  const g = notat || (portii[0] || {}).g || 100, ales = notat ? portiePotrivita(p, portii, g) : portii[0];
+  nutritie.unitate = ales ? ales.g : 1;
+  const ingr = p.ingredient !== undefined, masa = ingr ? '' : numeMasa(nutritie.masa, nutritie.setari), fav = esteFavorit(p);
+  foaieNutritie(p.nume, `<div class="jz-cant-sus">${htmlImagineProdus(p.imagine || p.imagineMare, 'mica', p.nume)}<span>${p.marca ? `<b>${escAttr(p.marca)}</b>` : ''}${htmlNutriScore(p.nutriscore)}</span>
+      ${ingr && laAntrenorRetete() ? '' : `<button type="button" class="jz-inima${fav ? ' activ' : ''}" onclick="comutaFavorit(this)" aria-label="${tr('Favorit', 'Favourite')}">${icNutritie('inima')}</button>`}</div>
+    <div class="jz-cant-camp"><button type="button" class="apa-btn" onclick="pasCantitate(-1)" aria-label="${tr('Mai puțin', 'Less')}">−</button>
+      <input type="text" inputmode="decimal" maxlength="6" id="nutritieGrame" class="plan-ex-input" value="${scrieCantitate(g / nutritie.unitate)}" oninput="actualizeazaCalculCantitate()" aria-label="${tr('Cantitatea', 'Amount')}">
+      <button type="button" class="apa-btn plus" onclick="pasCantitate(1)" aria-label="${tr('Mai mult', 'More')}">+</button><span id="nutritieUnitate"></span></div>
+    <div class="obiectiv-pastile jz-portii-alese" id="nutritiePortii">${htmlPortii(portii)}</div>
+    <div id="nutritieCalcul"></div>
+    ${htmlEticheta(p, false)}
+    ${ingr ? '' : `<div class="jz-cant-leg"><button type="button" class="jz-leg" onclick="inchideFoaieObiectiv(); deschideComparare(nutritie.produs)">${icNutritie('compara')}${tr('Compară', 'Compare')}</button>
+      ${p.cod ? `<button type="button" class="jz-leg" onclick="verificaDinCantitate()">${icNutritie('lupa')}${tr('Alergeni și alternative', 'Allergens and alternatives')}</button>` : ''}
+      ${p.sursa === 'propriu' && p.id && p.creat_de === utilizatorCurent?.id ? `<button type="button" class="jz-leg" onclick="inchideFoaieObiectiv(); editeazaProdusPropriu()">${icNutritie('creion')}${tr('Corectează valorile', 'Fix the values')}</button>` : ''}
+      ${p.editare ? `<button type="button" class="jz-leg jz-sterge" onclick="inchideFoaieObiectiv(); stergeAliment('${p.editare}')">${icNutritie('gunoi')}${tr('Șterge', 'Delete')}</button>` : ''}</div>`}
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="${ingr ? 'puneIngredient()' : p.editare ? 'salveazaAlimentEditat()' : 'adaugaInJurnal(this)'}">${ingr ? (retete.editor.ingrediente[p.ingredient] ? tr('Salvează', 'Save') : tr('Adaugă la rețetă', 'Add to the recipe')) : p.editare ? tr('Salvează', 'Save') : tr(`Adaugă la ${masa.toLowerCase()}`, `Add to ${masa.toLowerCase()}`)}</button>`);
+  actualizeazaCalculCantitate();
+  if (dinJurnal && !portii.length && !p.reteta && !cautate) aduPortii(p, g);
 }
 
-function randeazaCantitate(grame) {
-  const p = nutritie.produs;
-  const masa = MESE_NUTRITIE.find(m => m[0] === nutritie.masa) || MESE_NUTRITIE[1];
-  document.getElementById('clientaTitlu').innerText = tr(masa[1], masa[2]);
-  // Porțiile „ca acasă” (alimentele de bază) sau porția de pe ambalaj, apoi gramaje uzuale
-  const portii = (p.portii || []).map(x => ({ g: Number(x.g), et: `${tr(x.ro, x.en)} · ${formatKg(Number(x.g))} g` }));
-  if (p.portie_g && !portii.length) portii.push({ g: p.portie_g, et: `${tr('1 porție', '1 serving')} · ${formatKg(p.portie_g)} g` });
-  const rapide = portii.concat([100, 50, 200].filter(g => !portii.some(x => x.g === g)).map(g => ({ g, et: `${g} g` }))).slice(0, 6);
-  const fav = esteFavorit(p);
-  document.getElementById('clientaContinut').innerHTML = `<div class="card nutritie-cantitate">
-      <button type="button" class="nutritie-stea${fav ? ' activ' : ''}" onclick="comutaFavorit(this)" aria-label="${tr('Favorit', 'Favourite')}" title="${tr('Favorit', 'Favourite')}">${fav ? '★' : '☆'}</button>
-      ${htmlCapProdus(p)}
-      <div class="antr-pers-campuri" style="margin-top:12px;"><label>${tr('Cantitate (g)', 'Amount (g)')}
-        <input type="number" inputmode="decimal" id="nutritieGrame" class="plan-ex-input" value="${grame}" oninput="actualizeazaCalculCantitate()"></label></div>
-      <div class="antr-pers-activitati nutritie-portii" style="margin-top:8px;">${rapide.map(x => `<button type="button" class="antr-pers-activitate" onclick="document.getElementById('nutritieGrame').value=${x.g}; actualizeazaCalculCantitate()">${escAttr(x.et)}</button>`).join('')}</div>
-      <div class="nutritie-calcul" id="nutritieCalcul"></div>
-      ${htmlEticheta(p, false)}
-      ${p.sursa === 'propriu' && p.id && p.creat_de === utilizatorCurent?.id ? `<button type="button" class="btn btn-clear" style="margin-top:8px; width:100%;" onclick="editeazaProdusPropriu()">${tr('Corectează valorile produsului', 'Fix the product values')}</button>` : ''}
-      <div class="antr-pers-actiuni" style="margin:12px 0 0;">
-        ${p.editare
-          ? `<button type="button" class="btn nutritie-adauga-btn" onclick="salveazaAlimentEditat()">${tr('Salvează', 'Save')}</button>
-        <button type="button" class="btn btn-clear" onclick="inapoiNutritie()">${tr('Renunță', 'Cancel')}</button>`
-          : `<button type="button" class="btn nutritie-adauga-btn" onclick="adaugaInJurnal()">${tr(`Adaugă la ${masa[1].toLowerCase()}`, `Add to ${masa[2].toLowerCase()}`)}</button>
-        <button type="button" class="btn btn-clear" onclick="deschideAdaugaAliment(nutritie.masa)">${tr('Înapoi', 'Back')}</button>`}
-      </div>
-    </div>`;
+// Porțiile pe înțeles: „1 bucată medie” → „Medie”, „1 cană (240 ml)” → „Cană”, „½ cană” sau „2 linguri” → gramele uneia singure
+function portiiAfisate(lista) {
+  const rez = new Map();
+  (lista || []).forEach(x => {
+    const [, nr, text] = /^([½¼\d]*)\s*(.*)$/.exec(tr(x.ro, x.en)), g = rotunjeste1(Number(x.g) / ({ '½': 0.5, '¼': 0.25 }[nr] || Number(nr) || 1));
+    const et = text.replace(/ \(240 ml\)/, '').replace(/^bucată (?=mare|medie|mică)/, '');
+    if (g > 0 && !rez.has(et)) rez.set(et, { g, et: et[0].toUpperCase() + et.slice(1) });
+  });
+  return [...rez.values()];
+}
+
+const htmlPortii = portii => portii.length ? [{ g: 1, et: tr('Grame', 'Grams') }, ...portii].map(x =>
+  `<button type="button" data-g="${x.g}" class="${x.g === nutritie.unitate ? 'active' : ''}" onclick="alegePortie(${x.g})">${escAttr(x.et)}${x.g === 1 ? '' : ` <small>${formatKg(x.g)} g</small>`}</button>`).join('') : '';
+
+// Porția în care se scrie o cantitate notată în grame: cea folosită ultima dată la aliment, altfel exact una, altfel un număr întreg
+// de porții, dar nu la grame rotunde (150 g de pâine rămân 150 g, nu 3 felii)
+function portiePotrivita(p, portii, g) {
+  const tinuta = portiiFolosite()[cheieAliment(p)], n = x => Math.round(g / x.g * 2) / 2;
+  const merg = tinuta === 1 ? [] : portii.filter(x => n(x) && Math.abs(n(x) * x.g - g) < 0.6);
+  return merg.find(x => x.g === tinuta) || merg.find(x => n(x) === 1) || (g % 10 ? merg.find(x => x.g >= 10 && n(x) <= 6 && n(x) % 1 === 0) : null);
+}
+
+// Ultima unitate aleasă la fiecare aliment, pe dispozitiv: { cheia: gramele porției, 1 = grame }
+function portiiFolosite() {
+  try { return JSON.parse(localStorage.getItem('BFIT_PORTII')) || {}; } catch (e) { return {}; }
+}
+
+function tinePortia(p) {
+  if (!document.querySelector('#nutritiePortii button')) return;
+  const toate = Object.entries(portiiFolosite()).filter(([k]) => k !== cheieAliment(p)).slice(-199);
+  try { localStorage.setItem('BFIT_PORTII', JSON.stringify(Object.fromEntries([...toate, [cheieAliment(p), nutritie.unitate]]))); } catch (e) {}
+}
+
+// Numele generale din planuri și jurnal → același aliment din bază, cel care are porții
+const ALIMENTE_CU_PORTII = { oua: 'Ou întreg, crud', ou: 'Ou întreg, crud', eggs: 'Ou întreg, crud', egg: 'Ou întreg, crud', 'ardei gras': 'Ardei gras roșu', 'lipie integrala': 'Lipie pita integrală', piersici: 'Piersică', prune: 'Prună',
+  caise: 'Caisă', parmezan: 'Parmezan ras', cartofi: 'Cartofi fierți', 'cartofi dulci': 'Cartofi dulci, copți', cascaval: 'Cașcaval / brânză tip cheddar', masline: 'Măsline negre', 'lapte 1,5%': 'Lapte 2%',
+  'ceapa rosie': 'Ceapă', 'sos de rosii': 'Suc / sos de roșii (passata)', 'branza de vaci': 'Brânză de vaci (cottage)', 'proteina whey': 'Proteină whey izolat' };
+
+// Jurnalul ține doar gramele: porțiile se aduc din baza de alimente (după nume) sau de la produsul cu cod, o dată pe aliment
+const portiiCautate = new Map();
+async function aduPortii(p, g) {
+  const nume = `"${String(ALIMENTE_CU_PORTII[faraDiacritice(p.nume).trim()] || p.nume).replace(/[\\"]/g, '\\$&')}"`;
+  const { data, error } = await (p.cod ? supabaseClient.from('alimente').select('portie_g').eq('cod', p.cod).limit(1)
+    : supabaseClient.from('alimente_baza').select('portii').or(`nume.eq.${nume},nume_en.eq.${nume}`).limit(5));
+  if (error) return;
+  const gasite = p.cod ? (data || []).filter(x => Number(x.portie_g) > 0).map(x => ({ g: Number(x.portie_g), ro: 'porție', en: 'serving' })) : ((data || []).find(x => (x.portii || []).length) || {}).portii || [];
+  portiiCautate.set(cheieAliment(p), gasite);
+  const zona = document.getElementById('nutritiePortii'), portii = portiiAfisate(gasite);
+  if (!zona || nutritie.produs !== p) return;
+  // Cantitatea se trece în porții doar dacă între timp nu a fost schimbată
+  const ales = grameCantitate() === rotunjeste1(g) ? portiePotrivita(p, portii, g) : null;
+  if (ales) { nutritie.unitate = ales.g; document.getElementById('nutritieGrame').value = scrieCantitate(g / ales.g); }
+  zona.innerHTML = htmlPortii(portii);
   actualizeazaCalculCantitate();
 }
 
-// Poza, numele, marca și Nutri-Score
-function htmlCapProdus(p) {
-  return `<div class="nutritie-produs-cap">
-      ${htmlImagineProdus(p.imagine || p.imagineMare, 'mare', p.nume)}
-      <div class="nutritie-produs-text">
-        <b class="nutritie-produs-nume">${escAttr(p.nume)}</b>
-        ${p.marca ? `<div class="acasa-antrenament-detalii">${escAttr(p.marca)}</div>` : ''}
-        ${htmlNutriScore(p.nutriscore)}
-      </div>
-    </div>`;
+const numarCantitate = () => parseFloat(String(document.getElementById('nutritieGrame').value).replace(',', '.')) || 0;
+const scrieCantitate = n => String(rotunjeste1(n)).replace('.', tr(',', '.')); // fără separator de mii, ca să se citească la fel înapoi
+const grameCantitate = () => rotunjeste1(numarCantitate() * nutritie.unitate);
+// 1 g exact marchează în jurnal adăugarea rapidă („Doar calorii”)
+const grameDeNotat = () => grameCantitate() === 1 ? 1.1 : grameCantitate();
+
+// − / +: câte 10 g sau câte o jumătate de porție
+function pasCantitate(d) {
+  const pas = nutritie.unitate === 1 ? 10 : 0.5, n = numarCantitate();
+  // Sub un pas întreg, „−” lasă cantitatea cum e
+  if (d < 0 && n <= pas) return;
+  document.getElementById('nutritieGrame').value = scrieCantitate(d > 0 ? Math.floor(n / pas + 1.001) * pas : Math.ceil(n / pas - 1.001) * pas);
+  actualizeazaCalculCantitate();
+}
+
+// O pastilă: de la grame la o porție pornește de la una, între porții rămâne numărul, iar înapoi la grame rămâne cantitatea
+function alegePortie(u) {
+  const camp = document.getElementById('nutritieGrame');
+  if (u === nutritie.unitate) return;
+  if (u === 1) camp.value = scrieCantitate(Math.round(grameCantitate())); else if (nutritie.unitate === 1) camp.value = '1';
+  nutritie.unitate = u;
+  document.querySelectorAll('#nutritiePortii button').forEach(b => b.classList.toggle('active', Number(b.dataset.g) === u));
+  actualizeazaCalculCantitate();
 }
 
 // Eticheta la 100 g, ca pe ambalaj (rândurile lipsă nu apar)
@@ -8832,12 +10209,7 @@ function htmlEticheta(p, deschisa) {
 // Caloriile mari și plăcile macronutrienților pentru g grame, cu partea lor din calorii (4 / 4 / 9 kcal pe gram)
 function htmlCalculProdus(p, g) {
   const v = valoriPentruGrame(p, g);
-  const kcalMacro = { proteine: v.proteine * 4, carbo: v.carbo * 4, grasimi: v.grasimi * 9 };
-  const totalMacro = kcalMacro.proteine + kcalMacro.carbo + kcalMacro.grasimi;
-  const placa = (cheie, ro, en) => `<div class="nutritie-macro ${cheie}"><span>${tr(ro, en)}</span><b>${formatKg(v[cheie])} g</b>
-    <i style="width:${totalMacro ? Math.round(kcalMacro[cheie] / totalMacro * 100) : 0}%"></i></div>`;
-  return `<div class="nutritie-kcal-mare"><b>${Math.round(v.kcal)}</b> kcal <span>${tr(`pentru ${formatKg(g)} g`, `for ${formatKg(g)} g`)}</span></div>
-    <div class="nutritie-macro-uri">${placa('proteine', 'Proteine', 'Protein')}${placa('carbo', 'Carbohidrați', 'Carbohydrates')}${placa('grasimi', 'Grăsimi', 'Fat')}</div>
+  return `<div class="jz-cant-cifre"><span>${tr('Calorii', 'Calories')}<b>${Math.round(v.kcal)} kcal</b></span>${[['proteine', 'Proteine', 'Protein'], ['carbo', 'Carb.', 'Carbs'], ['grasimi', 'Grăsimi', 'Fat']].map(([k, ro, en]) => `<span class="${k}">${tr(ro, en)}<b>${formatKg(v[k])} g</b></span>`).join('')}</div>
     ${htmlZaharSare(v, true)}`;
 }
 
@@ -8868,25 +10240,27 @@ async function scrieCuNutrientiExtra(scrie, randuri) {
 }
 
 function actualizeazaCalculCantitate() {
-  const g = parseFloat(String(document.getElementById('nutritieGrame').value).replace(',', '.')) || 0;
-  const v = valoriPentruGrame(nutritie.produs, g);
-  // Și ce rămâne din ținta de azi
-  const s = nutritie.setari || {};
-  const deja = nutritie.zi === aziIsoAntrPers() && nutritie.azi ? nutritie.azi.kcal : 0;
-  document.getElementById('nutritieCalcul').innerHTML = `${htmlCalculProdus(nutritie.produs, g)}
-    ${s.kcal ? `<div class="acasa-antrenament-detalii nutritie-dupa">${tr(`Azi, după asta: ${Math.round(deja + v.kcal)} din ${s.kcal} kcal`, `Today, after this: ${Math.round(deja + v.kcal)} of ${s.kcal} kcal`)}</div>` : ''}`;
+  const p = nutritie.produs, g = grameCantitate();
+  document.getElementById('nutritieUnitate').textContent = nutritie.unitate === 1 ? tr('grame', 'grams') : `= ${formatKg(g)} g`;
+  // Ingredient de rețetă: nu ține de ziua din jurnal
+  if (p.ingredient !== undefined) { document.getElementById('nutritieCalcul').innerHTML = htmlCalculProdus(p, g); return; }
+  // Ziua după ce se adaugă (la corectare, fără rândul vechi), față de ținta ei
+  const s = tinteZiClient(nutritie.zi), total = totaluriNutritie(nutritie.lista.filter(x => x.id !== p.editare)).kcal + valoriPentruGrame(p, g).kcal;
+  document.getElementById('nutritieCalcul').innerHTML = `${htmlCalculProdus(p, g)}
+    ${s.kcal ? `<div class="jz-cant-dupa${total > s.kcal * 1.05 ? ' peste' : ''}"><i><u style="width:${Math.min(100, total / s.kcal * 100)}%"></u></i>${escAttr(numeZiNutritie(nutritie.zi))}: <b>${Math.round(total)}</b> ${tr('din', 'of')} ${Math.round(s.kcal)} kcal</div>` : ''}`;
 }
 
-async function adaugaInJurnal() {
-  const p = nutritie.produs;
-  const g = parseFloat(String(document.getElementById('nutritieGrame').value).replace(',', '.'));
-  if (!(g > 0 && g <= 5000)) return showToast(tr('Scrie cantitatea în grame.', 'Enter the amount in grams.'), 'error');
-  if (!(await insereazaInJurnal([{ produs: p, grame: g }], nutritie.masa))) return;
-  const kcal = Math.round(valoriPentruGrame(p, g).kcal);
-  showToast(tr(`✓ ${p.nume}: ${kcal} kcal`, `✓ ${p.nume}: ${kcal} kcal`));
-  antrPers.ecran = 'nutritie';
-  document.getElementById('clientaBtnInapoi').style.visibility = 'hidden';
-  randeazaNutritieZi();
+async function adaugaInJurnal(btn) {
+  const p = nutritie.produs, g = grameDeNotat();
+  if (!(g > 0 && g <= 5000)) return showToast(tr('Scrie cantitatea.', 'Enter the amount.'), 'error');
+  btn.disabled = true;
+  const ok = await insereazaInJurnal([{ produs: p, grame: g }], nutritie.masa);
+  btn.disabled = false;
+  if (!ok) return;
+  tinePortia(p);
+  inchideFoaieObiectiv();
+  showToast(`✓ ${p.nume}: ${Math.round(valoriPentruGrame(p, g).kcal)} kcal`);
+  dupaAdaugareNutritie();
 }
 
 // ---- Produs nou (lipsește din liste): rămâne în baza comună, pentru toți ----
@@ -8895,7 +10269,8 @@ function deschideProdusNou(p) {
   nutritie.produsEditat = null;
   antrPers.ecran = 'nutritie-produs';
   document.getElementById('clientaTitlu').innerText = tr('Produs nou', 'New product');
-  document.getElementById('clientaContinut').innerHTML = htmlFormularProdusNou(nutritie.produs, 'deschideAdaugaAliment(nutritie.masa)');
+  document.getElementById('clientaContinut').innerHTML = htmlFormularProdusNou(nutritie.produs);
+  pregatesteProdusNou();
 }
 
 // Produsul adăugat de client (RLS: doar cel care l-a creat îl poate modifica): același formular, salvarea îl actualizează
@@ -8906,43 +10281,97 @@ function editeazaProdusPropriu() {
   document.getElementById('clientaTitlu').innerText = tr('Valorile produsului', 'Product values');
 }
 
-// Formularul de produs nou: la client (Nutriție) și la antrenor (Verifică un produs), cu același salvare
-function htmlFormularProdusNou(x, actiuneRenunta) {
-  const camp = (id, et, v, text) => `<label class="produs-nou-rand"><span>${et}</span><input type="${text ? 'text' : 'text'}" inputmode="${text ? 'text' : 'decimal'}" id="produsNou_${id}" value="${v ?? ''}" autocomplete="off"></label>`;
-  return `<div class="produs-nou">
-      <div class="profil-nota">${tr('Valorile de pe etichetă, la 100 g. Produsul rămâne salvat și pentru ceilalți.', 'Values from the label, per 100 g. The product stays saved for others too.')}</div>
-      <div class="lista-sticla">${camp('nume', tr('Nume *', 'Name *'), escAttr(x.nume || ''), true)}${camp('marca', tr('Marcă', 'Brand'), escAttr(x.marca || ''), true)}${camp('cod', tr('Cod de bare', 'Barcode'), escAttr(x.cod || ''), true)}</div>
-      <div class="lista-titlu">${tr('La 100 g', 'Per 100 g')}</div>
-      <div class="lista-sticla">${camp('kcal', tr('Calorii (kcal) *', 'Calories (kcal) *'), x.kcal ?? '')}${camp('proteine', tr('Proteine (g)', 'Protein (g)'), x.proteine ?? '')}${camp('carbo', tr('Carbohidrați (g)', 'Carbohydrates (g)'), x.carbo ?? '')}${camp('grasimi', tr('Grăsimi (g)', 'Fat (g)'), x.grasimi ?? '')}</div>
-      <div class="lista-titlu">${tr('Opțional, de pe etichetă', 'Optional, from the label')}</div>
-      <div class="lista-sticla">${camp('saturate', tr('din care saturate (g)', 'of which saturates (g)'), x.saturate ?? '')}${camp('zaharuri', tr('din care zaharuri (g)', 'of which sugars (g)'), x.zaharuri ?? '')}${camp('fibre', tr('Fibre (g)', 'Fibre (g)'), x.fibre ?? '')}${camp('sare', tr('Sare (g)', 'Salt (g)'), x.sare ?? '')}</div>
-      <div class="lista-sticla">${camp('portie', tr('Porție (g, opțional)', 'Serving (g, optional)'), x.portie_g ?? '')}</div>
-      <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="salveazaProdusNou()">${tr('Salvează produsul', 'Save product')}</button>
-      <button type="button" class="produs-nou-renunta" onclick="${actiuneRenunta}">${tr('Renunță', 'Cancel')}</button>
+// Un câmp pe rând, în cardurile de formular: eticheta la stânga, valoarea la dreapta
+const htmlCampRand = (id, et, v, text, indiciu) => `<label class="produs-nou-rand"><span>${et}</span><input type="text" inputmode="${text ? 'text' : 'decimal'}" maxlength="${text ? 120 : 8}" id="${id}" value="${v ?? ''}" placeholder="${indiciu ?? (text ? tr('Scrie', 'Type') : '–')}" autocomplete="off"></label>`;
+
+// Formularul de produs nou: la client (Nutriție), la antrenor (Verifică un produs) și în rețetă (dinReteta), cu aceeași salvare.
+//   Obligatorii: numele și cele patru valori, în ordinea de pe etichetă; restul stă închis sub „Mai multe de pe etichetă”
+function htmlFormularProdusNou(x, actiuneRenunta, dinReteta) {
+  const camp = (id, ...rest) => htmlCampRand('produsNou_' + id, ...rest);
+  // Fără calorii (produs incomplet din Open Food Facts), un macronutrient 0 înseamnă necunoscut
+  const val = k => areValoare(x[k]) && (areValoare(x.kcal) || Number(x[k])) ? x[k] : '';
+  const valoare = (id, et, unitate, ultimul) => `<label class="produs-nou-rand jz-ed-rand"><span>${et}</span><input type="text" inputmode="decimal" maxlength="8" id="produsNou_${id}" value="${val(id)}" placeholder="–" autocomplete="off" enterkeyhint="${ultimul ? 'done' : 'next'}" oninput="verificaValoriProdus()" onkeydown="if (event.key === 'Enter') campUrmatorProdus(this)"><small>${unitate}</small></label>`;
+  return `<div class="produs-nou"${dinReteta ? ' data-reteta' : ''}>
+      <div class="profil-nota">${tr('Scrie numele și cele patru valori de pe etichetă. Produsul rămâne salvat și pentru ceilalți.', 'Type the name and the four values from the label. The product stays saved for others too.')}</div>
+      <div class="lista-sticla"><label class="produs-nou-rand"><span>${tr('Nume', 'Name')}</span><input type="text" maxlength="120" id="produsNou_nume" value="${escAttr(x.nume || '')}" placeholder="${tr('ex. Iaurt 3,5%', 'e.g. Yogurt 3.5%')}" autocomplete="off" enterkeyhint="next" onkeydown="if (event.key === 'Enter') campUrmatorProdus(this)"></label></div>
+      <div class="lista-titlu">${tr('La 100 g sau 100 ml', 'Per 100 g or 100 ml')}</div>
+      <div class="lista-sticla">${valoare('kcal', tr('Calorii', 'Calories'), 'kcal')}${valoare('grasimi', tr('Grăsimi', 'Fat'), 'g')}${valoare('carbo', tr('Carbohidrați', 'Carbohydrates'), 'g')}${valoare('proteine', tr('Proteine', 'Protein'), 'g', true)}</div>
+      <div class="produs-nou-verificare" id="produsNou_verificare" aria-live="polite"></div>
+      <details class="lista-sticla produs-nou-extra"${x.id ? ' open' : ''}><summary class="produs-nou-rand"><span>${tr('Mai multe de pe etichetă', 'More from the label')}</span><small>${tr('opțional', 'optional')}</small><svg class="summary-sageata" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        ${camp('marca', tr('Marcă', 'Brand'), escAttr(x.marca || ''), true)}${camp('portie', tr('Porție (g)', 'Serving (g)'), x.portie_g ?? '')}${camp('saturate', tr('din care saturate (g)', 'of which saturates (g)'), x.saturate ?? '')}${camp('zaharuri', tr('din care zaharuri (g)', 'of which sugars (g)'), x.zaharuri ?? '')}${camp('fibre', tr('Fibre (g)', 'Fibre (g)'), x.fibre ?? '')}${camp('sare', tr('Sare (g)', 'Salt (g)'), x.sare ?? '')}${camp('cod', tr('Cod de bare', 'Barcode'), escAttr(x.cod || ''), true)}</details>
+      <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="salveazaProdusNou(this)">${tr('Salvează produsul', 'Save product')}</button>
+      ${actiuneRenunta ? `<button type="button" class="produs-nou-renunta" onclick="${actiuneRenunta}">${tr('Renunță', 'Cancel')}</button>` : ''}
     </div>`;
 }
 
-async function salveazaProdusNou() {
-  const v = id => (document.getElementById('produsNou_' + id).value || '').trim();
-  const n = id => { const x = parseFloat(v(id).replace(',', '.')); return isNaN(x) ? null : x; };
+// Câmpul din formularul de pe ecranul deschis: sub Verifică un produs poate rămâne altul, cu aceleași id-uri
+const campProdus = id => (verificareDeschisa() ? document.getElementById('verificaProdusContinut') : elRetete()).querySelector('#produsNou_' + id);
+const numarProdus = id => { const x = parseFloat(campProdus(id).value.replace(',', '.')); return isNaN(x) ? null : x; };
+
+// Enter trece la valoarea următoare; după ultima închide tastatura
+function campUrmatorProdus(el) {
+  const lant = ['nume', 'kcal', 'grasimi', 'carbo', 'proteine'].map(campProdus), urm = lant[lant.indexOf(el) + 1];
+  if (urm) { urm.focus(); urm.select(); } else el.blur();
+}
+
+// Primul câmp gol primește tastatura: după scanare se scrie imediat
+function pregatesteProdusNou() {
+  const gol = ['nume', 'kcal'].map(campProdus).find(x => x && !x.value);
+  if (gol) gol.focus({ preventScroll: true });
+  verificaValoriProdus();
+}
+
+// Valorile scrise se verifică între ele: caloriile trebuie să iasă cam 4 / 4 / 9 kcal pe gram. Prinde greșelile de tastare și valoarea
+//   în kJ scrisă în loc de kcal; doar avertizează (alcoolul, fibrele și îndulcitorii dau diferențe reale)
+function verificaValoriProdus() {
+  const zona = campProdus('verificare');
+  if (!zona) return;
+  const [kcal, p, c, g] = ['kcal', 'proteine', 'carbo', 'grasimi'].map(numarProdus);
+  let clasa = '', text = '';
+  if ((p || 0) + (c || 0) + (g || 0) > 101) {
+    clasa = 'atentie'; text = tr('Grăsimile, carbohidrații și proteinele trec împreună de 100 g. Verifică eticheta.', 'Fat, carbs and protein add up to more than 100 g. Check the label.');
+  } else if (![kcal, p, c, g].includes(null)) {
+    const calcul = Math.round(p * 4 + c * 4 + g * 9 + (numarProdus('fibre') || 0) * 2), dinKj = Math.round(kcal / 4.184);
+    const aproape = v => Math.abs(v - calcul) <= Math.max(15, calcul * 0.2);
+    if (aproape(kcal)) { clasa = 'bun'; text = tr('✓ Valorile se potrivesc între ele.', '✓ The values match each other.'); }
+    else if (aproape(dinKj) && kcal > calcul) {
+      clasa = 'atentie'; text = `${tr(`${formatKg(kcal)} pare valoarea în kJ.`, `${formatKg(kcal)} looks like the kJ value.`)} <button type="button" onclick="campProdus('kcal').value = '${dinKj}'; verificaValoriProdus()">${tr(`Pune ${dinKj} kcal`, `Use ${dinKj} kcal`)}</button>`;
+    } else { clasa = 'atentie'; text = tr(`Din aceste valori ar ieși cam ${calcul} kcal. Verifică încă o dată eticheta.`, `These values would give about ${calcul} kcal. Check the label again.`); }
+  }
+  zona.className = 'produs-nou-verificare ' + clasa;
+  zona.innerHTML = text;
+}
+
+async function salveazaProdusNou(btn) {
+  const v = id => campProdus(id).value.trim(), n = numarProdus;
   const rand = { nume: v('nume').slice(0, 120), marca: v('marca').slice(0, 80), cod: v('cod').replace(/\D/g, '') || null,
-    kcal: n('kcal'), proteine: n('proteine') || 0, carbo: n('carbo') || 0, grasimi: n('grasimi') || 0, portie_g: n('portie'),
+    kcal: n('kcal'), proteine: n('proteine'), carbo: n('carbo'), grasimi: n('grasimi'), portie_g: n('portie'),
     // Opționale: necompletat = necunoscut (nu 0); doar valori de pe o etichetă reală (la 100 g)
     ...Object.fromEntries(NUTRIENTI_EXTRA.map(x => [x, n(x)]).filter(([x, val]) => val !== null && val >= 0 && val <= 100)) };
-  if (!rand.nume) return showToast(tr('Scrie numele produsului.', 'Enter the product name.'), 'error');
-  if (rand.kcal === null || rand.kcal < 0 || rand.kcal > 1000) return showToast(tr('Scrie caloriile la 100 g (de pe etichetă).', 'Enter the calories per 100 g (from the label).'), 'error');
+  // O valoare lipsă nu se salvează ca 0: ar strica tăcut macronutrienții tuturor
+  const lipsa = [['nume', 'Scrie numele produsului.', 'Enter the product name.'], ['kcal', 'Scrie caloriile la 100 g.', 'Enter the calories per 100 g.'], ['grasimi', 'Scrie grăsimile la 100 g. Dacă nu are, scrie 0.', 'Enter the fat per 100 g. If there is none, type 0.'],
+    ['carbo', 'Scrie carbohidrații la 100 g. Dacă nu are, scrie 0.', 'Enter the carbs per 100 g. If there are none, type 0.'], ['proteine', 'Scrie proteinele la 100 g. Dacă nu are, scrie 0.', 'Enter the protein per 100 g. If there is none, type 0.']].find(([k]) => rand[k] === null || rand[k] === '');
+  if (lipsa) { campProdus(lipsa[0]).focus(); return showToast(tr(lipsa[1], lipsa[2]), 'error'); }
+  if (rand.kcal < 0 || rand.kcal > 1000) return showToast(tr('Caloriile la 100 g sunt între 0 și 1000. Verifică să nu fie valoarea în kJ.', 'Calories per 100 g are between 0 and 1000. Check it isn’t the kJ value.'), 'error');
   if (rand.cod && !/^\d{6,14}$/.test(rand.cod)) rand.cod = null;
   if ([rand.proteine, rand.carbo, rand.grasimi].some(x => x < 0 || x > 100)) return showToast(tr('Proteinele, carbohidrații și grăsimile: între 0 și 100 g.', 'Protein, carbs and fat: between 0 and 100 g.'), 'error');
+  if (rand.proteine + rand.carbo + rand.grasimi > 101) return showToast(tr('Grăsimile, carbohidrații și proteinele trec împreună de 100 g.', 'Fat, carbs and protein add up to more than 100 g.'), 'error');
+  const inReteta = btn.parentElement.hasAttribute('data-reteta');
+  btn.disabled = true;
   const idEditat = antrPers.ecran === 'nutritie-produs' ? nutritie.produsEditat : null;
   const { data, error } = await scrieCuNutrientiExtra(r => (idEditat ? supabaseClient.from('alimente').update(r).eq('id', idEditat) : supabaseClient.from('alimente').insert(r)).select().single(), rand);
+  btn.disabled = false;
   // Codul există deja (l-a adăugat altcineva între timp): folosim produsul lor
-  if (error && rand.cod && /duplicate|unique/i.test(error.message || '')) return gasesteDupaCod(rand.cod);
+  if (error && rand.cod && /duplicate|unique/i.test(error.message || '')) return inReteta ? ingredientDupaCod(rand.cod) : gasesteDupaCod(rand.cod);
   if (error || !data) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
   showToast(tr('✓ Produs salvat', '✓ Product saved'));
+  if (inReteta) { inchideProdusReteta(); return deschideCantitate(Object.assign(produsPropriu(data), { ingredient: retete.editor.ingrediente.length })); }
   if (rolUtilizator === 'antrenor' || verificareDeschisa()) {
     verificare = { cautare: '', rezultate: [], produs: null, negasit: '', grame: 100, alta: false, alternative: [] };
     return arataProdusVerificat(produsPropriu(data), true);
   }
+  nutritie.create = undefined;
+  dupaAdaugareNutritie();
   deschideCantitate(Object.assign({}, data, { kcal: Number(data.kcal), proteine: Number(data.proteine), carbo: Number(data.carbo), grasimi: Number(data.grasimi), sursa: 'propriu' }));
 }
 
@@ -8988,11 +10417,13 @@ async function pornesteScanare() {
   document.body.appendChild(strat);
   const video = strat.querySelector('video');
   scanare = { video, oprit: false, stream: null, cititor: null };
+  // Rezoluție mare: la cea implicită (640×480) barele codurilor mici se lipesc între ele
+  const camera = (width, height) => ({ video: { facingMode: 'environment', width: { ideal: width }, height: { ideal: height } }, audio: false });
   try {
     const formate = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
     const areDetector = 'BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats().catch(() => [])).some(f => formate.includes(f));
     if (areDetector) {
-      scanare.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      scanare.stream = await navigator.mediaDevices.getUserMedia(camera(1920, 1080));
       video.srcObject = scanare.stream;
       await video.play().catch(() => {});
       pregatesteLanterna(scanare.stream);
@@ -9008,8 +10439,9 @@ async function pornesteScanare() {
       await incarcaZxing();
       if (!scanare || scanare.oprit) return;
       const indicii = new Map([[ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]]]);
-      scanare.cititor = new ZXing.BrowserMultiFormatReader(indicii, 300);
-      await scanare.cititor.decodeFromConstraints({ video: { facingMode: 'environment' }, audio: false }, video, (rezultat) => {
+      // Fără TRY_HARDER: îl blochează pe cadrele inversate și nu mai citește nimic. Biblioteca inversează un cadru din două, deci 150 ms
+      scanare.cititor = new ZXing.BrowserMultiFormatReader(indicii, 150);
+      await scanare.cititor.decodeFromConstraints(camera(1280, 720), video, (rezultat) => {
         if (rezultat && scanare && !scanare.oprit && /^\d{6,14}$/.test(rezultat.getText())) codGasitScanare(rezultat.getText());
       });
       setTimeout(() => pregatesteLanterna(video.srcObject), 500);
@@ -9059,6 +10491,7 @@ function opresteScanare() {
 function codGasitScanare(cod) {
   if (navigator.vibrate) navigator.vibrate(60);
   opresteScanare();
+  if (document.getElementById('retetaCauta')?.getClientRects().length) return ingredientDupaCod(cod);
   gasesteDupaCod(cod);
 }
 
@@ -9068,7 +10501,7 @@ function codManualScanare() {
   codGasitScanare(cod);
 }
 
-// ---- Meniu › Verifică un produs (antrenor și client): scanare sau căutare, doar ca să vezi eticheta. Nu se notează nicăieri
+// ---- Verifică un produs (antrenorul din meniu, clientul din foaia de cantitate a unui produs cu cod): scanare sau căutare, doar ca să vezi eticheta. Nu se notează nicăieri
 // (antrenorul nu scrie în jurnalul clientului); doar „Adaugă produsul în bază” scrie în baza comună (alimente). ----
 let verificare = { cautare: '', rezultate: [], produs: null, negasit: '', grame: 100, alta: false, alternative: [], compara: null, comparatie: null };
 const CHEIE_VERIFICATE = 'BFIT_VERIFICATE_RECENT';
@@ -9087,6 +10520,11 @@ function deschideVerificaProdus() {
 // din produs / formular la căutare, din căutare în meniu
 function inapoiVerificaProdus() {
   if (verificare.dinChat && verificare.produs && !verificare.comparatie) return inchideMeniuLateral();
+  // Din foaia de cantitate: de la o alternativă la produsul scanat, de la el înapoi în foaie
+  if (verificare.dinCantitate && verificare.produs) {
+    if (verificare.produs === verificare.dinCantitate) return inchideMeniuLateral();
+    return arataProdusVerificat(verificare.dinCantitate);
+  }
   if (verificare.comparatie || (verificare.compara && !verificare.produs)) {
     const p = verificare.compara || verificare.comparatie[0];
     verificare.comparatie = null;
@@ -9098,7 +10536,7 @@ function inapoiVerificaProdus() {
     verificare.formular = null;
     return randeazaVerificaProdus();
   }
-  navigheazaSubMeniu('main');
+  if (rolUtilizator === 'antrenor') navigheazaSubMeniu('main'); else inchideMeniuLateral(); // clientul nu are ecranul în meniu
 }
 
 // Ultimele produse verificate, pe acest dispozitiv (doar o comoditate, nu date importante)
@@ -9141,7 +10579,7 @@ function arataProdusVerificat(p, faraAlternative) {
   verificare.formular = null;
   verificare.grame = 100;
   verificare.alta = false;
-  verificare.alternative = faraAlternative ? [] : alternativeMaiBune(p, Array.isArray(verificare.rezultate) ? verificare.rezultate : []);
+  verificare.alternative = p === verificare.dinCantitate ? verificare.variante || [] : faraAlternative ? [] : alternativeMaiBune(p, Array.isArray(verificare.rezultate) ? verificare.rezultate : []);
   tineMinteVerificat(p);
   randeazaVerificaProdus();
   document.querySelector('#drawerVerificaProdusView .drawer-body')?.scrollTo(0, 0);
@@ -9190,6 +10628,45 @@ function alternativeMaiBune(p, lista) {
       || (protKcal(p) > 0 && x.proteine >= 5 && protKcal(x) >= protKcal(p) * 1.3)))
     .sort((x, y) => ((nota(x) < 0 ? 9 : nota(x)) - (nota(y) < 0 ? 9 : nota(y))) || protKcal(y) - protKcal(x))
     .slice(0, 3);
+}
+
+// Din foaia de cantitate (rămâne deschisă dedesubt): ce știm deja pe loc, apoi alergenii și ingredientele după cod, apoi alternativele
+async function verificaDinCantitate() {
+  const p = nutritie.produs;
+  deschideMeniuLateral();
+  deschideVerificaProdus();
+  const v = verificare;
+  v.dinCantitate = p;
+  arataProdusVerificat(p, true);
+  const { produs, complet } = await produsDupaCod(p.cod).catch(() => ({}));
+  if (verificare !== v || v.produs !== p) return;
+  if (complet) arataProdusVerificat(v.dinCantitate = produs, true);
+  v.variante = await cautaAlternative(v.dinCantitate);
+  if (verificare === v && v.produs === v.dinCantitate) arataAlternative(v.variante);
+}
+
+function arataAlternative(lista) {
+  verificare.alternative = lista || [];
+  const grame = verificare.grame, alta = verificare.alta;
+  randeazaVerificaProdus();
+  Object.assign(verificare, { grame, alta });
+  randeazaCantitateVerificare();
+}
+
+// Produse din aceeași categorie Open Food Facts, de la cea mai precisă la cea mai largă, până apare ceva mai bun.
+//   Cu Nutri-Score pe etichetă contează doar o literă mai bună (proteina în plus nu face „mai bun” un produs tot cu E)
+async function cautaAlternative(p) {
+  const nume = new Set();
+  if (!(p.categorii || []).length) return; // fără categorie (baza noastră) sau fără răspuns: nu spunem că nu există ceva mai bun
+  for (const categorie of p.categorii) {
+    const lista = await fetch(`${URL_POZE_ANTR}/off-cautare?q=${encodeURIComponent(categorie)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!Array.isArray(lista)) return;
+    const bune = alternativeMaiBune(p, lista.map(x => produsDinOff(x))
+      .filter(x => x && x.kcal !== null && x.cod !== p.cod && (!/^[a-e]$/i.test(p.nutriscore) || (/^[a-e]$/i.test(x.nutriscore) && x.nutriscore < p.nutriscore))
+        && !nume.has(cheieNume(x.nume)) && nume.add(cheieNume(x.nume))));
+    if (bune.length) return bune;
+  }
+  return [];
 }
 
 // Un rând de produs: poza, numele, marca, caloriile la 100 g și litera Nutri-Score
@@ -9303,13 +10780,13 @@ function randeazaVerificaProdus() {
       <div class="lista-titlu">${tr('Cantitate', 'Amount')}</div>
       <div class="verifica-cantitate" id="verificaCantitate"></div>
       ${htmlPeScurt(p)}
-      ${v.alternative.length ? `<div class="lista-titlu">${tr('Alternative mai bune din căutare', 'Better options from the search')}</div>
-        <div class="lista-sticla">${v.alternative.map((x, k) => htmlVerificaRand(x, `arataProdusVerificat(verificare.alternative[${k}])`)).join('')}</div>` : ''}
+      ${v.alternative.length ? `<div class="lista-titlu">${v.dinCantitate ? tr('Alternative mai bune', 'Better options') : tr('Alternative mai bune din căutare', 'Better options from the search')}</div>
+        <div class="lista-sticla">${v.alternative.map((x, k) => htmlVerificaRand(x, `arataProdusVerificat(verificare.alternative[${k}])`)).join('')}</div>` : v.variante && p === v.dinCantitate ? `<div class="profil-nota">${tr('Nu am găsit o variantă mai bună de același fel.', 'We didn’t find a better option of the same kind.')}</div>` : ''}
       ${htmlAlergeniIngrediente(p)}
       ${htmlEtichetaVerificare(p)}
       <!-- Clientul: îl poate nota în jurnal; antrenorul: îl trimite în conversația unui client (nu scrie în jurnalul lui) -->
       <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="${client ? 'noteazaProdusVerificat()' : 'trimiteProdusInChat()'}">
-        ${client ? tr('Notează în jurnal', 'Add to my log') : tr('Trimite unui client în chat', 'Send to a client in chat')}</button>
+        ${p === v.dinCantitate ? tr('Înapoi la cantitate', 'Back to the amount') : client ? tr('Notează în jurnal', 'Add to my log') : tr('Trimite unui client în chat', 'Send to a client in chat')}</button>
       <div class="pastile-egale">
         <button type="button" onclick="trimiteProdusVerificat()">${icActiune('distribuie')}${tr('Distribuie', 'Share')}</button>
         <button type="button" onclick="incepeComparatia()">${tr('Compară', 'Compare')}</button>
@@ -9324,6 +10801,7 @@ function randeazaVerificaProdus() {
   // Produs negăsit sau fără calorii: oricine îl poate adăuga în baza comună, de pe etichetă
   if (v.formular) {
     el.innerHTML = htmlFormularProdusNou(v.formular, 'verificare.formular = null; randeazaVerificaProdus()');
+    pregatesteProdusNou();
     return;
   }
   el.innerHTML = `<div class="orar-titlu-mare"><div class="orar-titlu-text"><h1>${v.compara ? tr('Compară', 'Compare') : tr('Verifică un produs', 'Check a product')}</h1></div></div>
@@ -9360,7 +10838,7 @@ function randeazaRezultateVerificare() {
   el.innerHTML = `${v.negasit ? `<div class="profil-nota">${escAttr(v.negasit)}</div>` : ''}
     ${v.negasit && v.cod ? `<div class="lista-sticla"><button type="button" class="setari-lista-adauga" onclick="verificare.formular = Object.assign({ cod: verificare.cod }, verificare.partial || {}); randeazaVerificaProdus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${tr('Adaugă produsul în bază', 'Add the product to the database')}</button></div>` : ''}
     ${v.rezultate === 'cautare' ? `<div class="profil-nota">${tr('Se caută...', 'Searching...')}</div>`
-      : v.rezultate.length ? `<div class="lista-titlu">${tr('Rezultate', 'Results')}</div><div class="lista-sticla">${v.rezultate.map((p, i) => htmlVerificaRand(p, `alegeProdus('verificare', ${i})`)).join('')}</div>${htmlMaiMulteOff(v.rezultate, 'verificare')}`
+      : v.rezultate.length ? `<div class="lista-titlu">${titluRezultate(v.rezultate)}</div><div class="lista-sticla">${v.rezultate.map((p, i) => htmlVerificaRand(p, `alegeProdus('verificare', ${i})`)).join('')}</div>${htmlMaiMulteOff(v.rezultate, 'verificare')}`
       : v.cautare ? `<div class="profil-nota">${tr('Nu am găsit produsul. Încearcă alt nume sau scanează codul.', 'Product not found. Try another name or scan the code.')}</div>`
       : recente.length ? `<div class="lista-titlu verifica-titlu-rand"><span>${tr('Verificate recent', 'Recently checked')}</span><button type="button" class="verifica-titlu-btn" onclick="stergeVerificateRecent()">${tr('Șterge', 'Clear')}</button></div><div class="lista-sticla">${recente.map((p, i) => htmlVerificaRand(p, `arataProdusVerificat(verificateRecent()[${i}], true)`)).join('')}</div>` : ''}`;
 }
@@ -9369,16 +10847,19 @@ function randeazaRezultateVerificare() {
 async function noteazaProdusVerificat() {
   const p = verificare.produs;
   if (!p) return;
+  // Din foaia de cantitate: același produs rămâne cum era, o alternativă îi ia locul, la aceeași masă
+  if (verificare.dinCantitate) {
+    inchideMeniuLateral();
+    return p === verificare.dinCantitate ? undefined : deschideCantitate(p, verificare.grame !== 100 ? verificare.grame : 0);
+  }
   const ora = new Date().getHours();
   const masa = ora < 11 ? 'mic_dejun' : ora < 16 ? 'pranz' : ora < 21 ? 'cina' : 'gustare';
   const grame = verificare.grame;
   inchideMeniuLateral();
   // Deschis din chat: conversația se închide, ca Nutriția să nu rămână sub ea
   if (!document.getElementById('panouMesaje').classList.contains('auth-hidden')) inchidePanouMesaje();
-  await deschideAdaugaAliment(masa, true);
-  deschideCantitate(p);
-  const camp = document.getElementById('nutritieGrame');
-  if (camp && grame !== 100) { camp.value = grame; actualizeazaCalculCantitate(); }
+  await deschideAdaugaAliment(masa);
+  deschideCantitate(p, grame !== 100 ? grame : 0);
 }
 
 function textRezumatProdus(p) {
@@ -9468,15 +10949,27 @@ async function verificaProdusCod(cod) {
   randeazaVerificaProdus();
 }
 
-// Înapoi din ecranele de nutriție: din adăugare/cantitate/produs nou la ziua deschisă, din zi la Acasă
+// Înapoi din ecranele de nutriție, până la ziua deschisă, din zi la Acasă
 function inapoiNutritie() {
+  const e = antrPers.ecran;
   opresteScanare();
-  if (['nutritie-reteta', 'nutritie-reteta-editor', 'nutritie-cumparaturi'].includes(antrPers.ecran)) {
-    if (antrPers.ecran === 'nutritie-reteta-editor' && retete.editor && retete.editor.id) { retete.vedere = 'reteta'; antrPers.ecran = 'nutritie-reteta'; }
+  // Compararea deschisă dintr-un aliment: înapoi în lista sau ziua de dedesubt, cu foaia lui și gramele scrise
+  if (e === 'nutritie-comparare' && nutritie.compara.din) { dupaAdaugareNutritie(); return deschideCantitate(nutritie.produs, nutritie.compara.din); }
+  // Deschise din lista de adăugare: înapoi în listă, unde a rămas
+  if (['nutritie-produs', retete.dinAdauga ? 'nutritie-reteta' : 'nutritie-retete'].includes(e) && nutritie.dinLista) return dupaAdaugareNutritie();
+  if (e === 'nutritie-reteta-editor' && inapoiInEditorReteta(inapoiNutritie)) return;
+  if (['nutritie-reteta', 'nutritie-reteta-editor'].includes(e)) {
+    if (e === 'nutritie-reteta-editor' && retete.editor && retete.editor.id) { retete.vedere = 'reteta'; antrPers.ecran = 'nutritie-reteta'; }
     else { retete.vedere = 'lista'; antrPers.ecran = 'nutritie-retete'; }
     return randeazaRetete();
   }
-  if (antrPers.ecran !== 'nutritie') { antrPers.ecran = 'nutritie'; document.getElementById('clientaBtnInapoi').style.visibility = 'hidden'; randeazaNutritieZi(); return; }
+  if (e === 'nutritie-cumparaturi' && retete.cosDinPlan) {
+    antrPers.ecran = 'nutritie-plan-alim';
+    document.getElementById('clientaTitlu').innerText = tr('Planul alimentar', 'Meal plan');
+    return rerandeazaPlanAlimDeschis();
+  }
+  if (e === 'nutritie-calculator') return deschideObiectiveNutritie();
+  if (e !== 'nutritie') { antrPers.ecran = 'nutritie'; document.getElementById('clientaBtnInapoi').style.visibility = 'hidden'; randeazaNutritieZi(); return; }
   antrPers.ecran = null;
   randeazaHomeClienta();
 }
@@ -9486,7 +10979,7 @@ let nutritieFisa = null; // { client, setari, zile: [{ data, totaluri, randuri }
 
 // Nutriția în fișa antrenorului: rezumatul perioadei (calorii, macronutrienți și planul față de țintă); barele zilelor
 // aleg ziua de dedesubt, cu mesele ei. Apoi țintele pe un rând (✎ deschide câmpurile, obiectivul și ținta propusă) și greutatea.
-// Aceleași date și salvări ca înainte; ecranul clientului își păstrează rapoartele lui (htmlRapoarte).
+// Aceleași date și salvări ca înainte; raportul clientului e htmlRaport.
 let nutritieEditorDeschis = false;
 let nutritieZiAleasa = null; // ziua deschisă sub grafic (iso); null = ultima zi notată
 
@@ -9508,18 +11001,20 @@ function htmlNutritieAntrenor() {
         <button type="button" class="istoric-toate" onclick="comutaEditorNutritie(this)">${nutritieEditorDeschis ? tr('Închide', 'Close') : tr('Modifică', 'Edit')}</button>
       </div>
       <div class="nutritie-tinte-valori">${tinte.map(([k, et, u]) => `<span><b>${s[k] ? nr(s[k]) : '–'}</b><small>${k === 'kcal' ? 'kcal' : `${et.toLowerCase()} (${u})`}</small></span>`).join('')}</div>
-      ${pauza}
+      ${pauza}${textTinteZile(s) ? `<div class="nutritie-tinte-pauza">${textTinteZile(s)} kcal</div>` : ''}
       <div class="nutritie-editor">
         <div class="antr-pers-campuri nutritie-tinte">
           ${tinte.map(([k, et, u]) => `<label>${et} (${u})<input type="number" inputmode="numeric" id="tintaNutA_${k}" class="plan-ex-input" value="${s[k] ?? ''}"></label>`).join('')}
           ${htmlCampCarboPauza('tintaNutA_', s, false)}
         </div>
+        <div class="nutritie-sursa">${textZiAntrenament()}</div>${htmlTinteZile('tintaNutA_', n.setari)}
         <button type="button" class="istoric-toate nutritie-tinte-salveaza" onclick="salveazaTinteNutritieAntrenor()">${tr('Salvează țintele', 'Save targets')}</button>
-        ${htmlAdaptiv(n.adaptiv, s, (n.client.fisaInscriere || {}).inaltime, true)}
+        ${htmlIstoricTinte(s)}${htmlAdaptiv(n.adaptiv, s, (n.client.fisaInscriere || {}).inaltime, true)}
       </div>
     </div>`;
-  if (ascuns) return randTinte + `<div class="progres-gol">${tr('Clientul a ascuns jurnalul alimentar.', 'The client has hidden their food log.')}</div>`;
-  if (raport.jurnal === null) return randTinte + `<div class="progres-gol">${tr('Jurnalul nu e disponibil acum. Verifică internetul.', 'The log is not available right now. Check your internet.')}</div>`;
+  const randuriMasuri = htmlRanduriMasuri(n.masuratori, s), masuri = randuriMasuri ? `<div class="lista-titlu">${tr('Măsurători', 'Measurements')}</div><div class="lista-sticla nutritie-masuri">${randuriMasuri}</div>${textGrasimeEstimata(grasimeEstimata(n.masuratori, n.client.fisaInscriere))}` : '';
+  if (ascuns) return randTinte + masuri + `<div class="progres-gol">${tr('Clientul a ascuns jurnalul alimentar.', 'The client has hidden their food log.')}</div>`;
+  if (raport.jurnal === null) return randTinte + masuri + `<div class="progres-gol">${tr('Jurnalul nu e disponibil acum. Verifică internetul.', 'The log is not available right now. Check your internet.')}</div>`;
 
   // Perioada (7 / 30 de zile): mediile folosesc doar zilele încheiate și notate (azi e încă în curs)
   const zile = zileRaport(raport.zile);
@@ -9565,11 +11060,12 @@ function htmlNutritieAntrenor() {
   const st = stare(ziua);
   const pas = d => { const x = notate[notate.indexOf(ziua) + d]; return x ? `alegeZiNutritie('${x.data}')` : ''; };
   const sageata = (d, cale, et, en) => `<button type="button" class="drawer-nav-btn" onclick="${pas(d)}"${pas(d) ? '' : ' disabled'} aria-label="${tr(et, en)}"><svg viewBox="0 0 24 24"><path d="${cale}"/></svg></button>`;
-  const mese = zi ? MESE_NUTRITIE.map(([cod, ro, en]) => {
+  const mese = zi ? meseJurnal(s, zi.randuri).map(([cod, ro, en]) => {
     const r = zi.randuri.filter(x => x.masa === cod);
     if (!r.length) return '';
     return `<div class="nutritie-masa"><div class="nutritie-masa-sus"><b>${tr(ro, en)}</b><span>${nr(r.reduce((t, x) => t + Number(x.kcal || 0), 0))} kcal</span></div>
-      ${r.map(x => `<div class="nutritie-aliment"><span>${escAttr(x.nume)}</span><small>${formatKg(Number(x.cantitate_g))} g · ${Math.round(x.kcal)} kcal</small></div>`).join('')}</div>`;
+      ${(n.poze[zi.data] || {})[cod] ? `<img class="jz-poza" data-poza-masa="${zi.data}|${cod}|${n.poze[zi.data][cod]}" alt="${tr('Poza mesei', 'Meal photo')}" onclick="this.classList.toggle('mare')">` : ''}
+      ${r.map(x => `<div class="nutritie-aliment"><span>${escAttr(x.nume)}</span><small>${Number(x.cantitate_g) === 1 ? '' : `${formatKg(Number(x.cantitate_g))} g · `}${Math.round(x.kcal)} kcal</small></div>`).join('')}</div>`;
   }).join('') : '';
   const ziCard = `<div class="lista-sticla nutritie-ziua">
       <div class="istoric-luna">${sageata(-1, 'M15 6l-6 6 6 6', 'Ziua notată anterioară', 'Previous logged day')}<b>${ziua.azi ? tr('Azi', 'Today') : escAttr(etichetaDataAntrPers(ziua.data))}</b>${sageata(1, 'M9 6l6 6-6 6', 'Ziua notată următoare', 'Next logged day')}</div>
@@ -9582,7 +11078,8 @@ function htmlNutritieAntrenor() {
       </div>
       ${mese || `<div class="progres-gol">${tr('Nimic notat în ziua asta.', 'Nothing logged this day.')}</div>`}
     </div>`;
-  return perioade + htmlConcluzieNutritie(n, { zile, complete, medie, tintaKcal, kcalMedie }) + rezumat + ziCard + randTinte;
+  if (zi && !n.poze[zi.data]) incarcaPozeMeseAntrenor(n, zi.data);
+  return perioade + htmlConcluzieNutritie(n, { zile, complete, medie, tintaKcal, kcalMedie }) + rezumat + ziCard + randTinte + masuri;
 }
 
 // Concluzia perioadei, deasupra cifrelor: leagă greutatea de obiectiv și de calorii, ca antrenorul să știe ce are de făcut
@@ -9680,13 +11177,14 @@ function schimbaPerioadaNutritie(zile) {
 
 // Respectarea planului alimentar într-o zi: o masă din plan e „ținută” dacă la ea s-a notat cel puțin un aliment
 //   dintr-o variantă a ei (după numele din plan sau alimentul din bază, ca la „Notează azi” și la căutarea manuală)
+function masaPlanTinuta(m, randuri) {
+  const nume = new Set(m.variante.flatMap(v => (v.ingrediente || []).filter(i => !i.text).flatMap(i => [i.nume, i.aliment].filter(Boolean).map(faraDiacritice))));
+  return randuri.some(r => r.masa === m.cod && nume.has(faraDiacritice(r.nume)));
+}
+
 function respectarePlanZi(plan, randuri) {
   const mese = ((plan && plan.continut && plan.continut.mese) || []).filter(m => (m.variante || []).length);
-  const tinute = mese.filter(m => {
-    const nume = new Set(m.variante.flatMap(v => (v.ingrediente || []).filter(i => !i.text).flatMap(i => [i.nume, i.aliment].filter(Boolean).map(faraDiacritice))));
-    return randuri.some(r => r.masa === m.cod && nume.has(faraDiacritice(r.nume)));
-  });
-  return { tinute: tinute.length, total: mese.length };
+  return { tinute: mese.filter(m => masaPlanTinuta(m, randuri)).length, total: mese.length };
 }
 
 // Planul alimentar în perioadă (de la `deLa`): mesele ținute din cele din plan, ca rândurile macronutrienților
@@ -9698,14 +11196,24 @@ function htmlRespectarePlan(n, deLa) {
   return `<div class="nutritie-macro-rand ${p >= 80 ? 'in' : p >= 50 ? 'sub' : 'peste'}" title="${escAttr(n.planAlim.titlu)}"><span>${tr('Din plan', 'From plan')}</span><i><em style="width:${p}%"></em></i><b>${t}<small> / ${tot} ${tr('mese', 'meals')}</small></b></div>`;
 }
 
+// Pozele meselor din ziua aleasă; ziua se ține minte, deci se cere o singură dată
+async function incarcaPozeMeseAntrenor(n, zi) {
+  n.poze[zi] = {};
+  const r = await cerePozeAntr('GET', '/masa-poze', { client: n.client.id, d: zi }), lista = r && r.ok ? await r.json().catch(() => null) : null;
+  if (!Array.isArray(lista) || !lista.length) return;
+  n.poze[zi] = Object.fromEntries(lista.map(x => [x.m, Number(x.t) || 0]));
+  if (nutritieFisa === n && progresDeschis === 'nutritie' && !nutritieEditorDeschis) deseneazaFoaieProgres();
+}
+
 // Ultimele 30 de zile: rapoartele (7 / 30) și, sub grafic, alimentele zilei alese
 async function incarcaNutritieAntrenor(client) {
   const iso = isoDinData(new Date(Date.now() - 30 * 86400000));
-  const [resJ, resS, resA, resP] = await Promise.all([
-    supabaseClient.from('jurnal_alimente').select('*').eq('client_id', client.id).gte('data', iso).order('data', { ascending: false }).order('created_at'),
+  const [resJ, resS, resA, resP, resM] = await Promise.all([
+    supabaseClient.from('jurnal_alimente').select('*').eq('client_id', client.id).gte('data', iso).lte('data', aziIsoAntrPers()).order('data', { ascending: false }).order('created_at'), // fără mesele planificate înainte
     supabaseClient.from('setari_nutritie').select('*').eq('client_id', client.id).maybeSingle(),
     supabaseClient.from('apa_zilnica').select('data, pahare').eq('client_id', client.id).gte('data', iso),
-    supabaseClient.from('planuri_alimentare').select('*').eq('client_id', client.id).order('updated_at', { ascending: false }).limit(1)
+    supabaseClient.from('planuri_alimentare').select('*').eq('client_id', client.id).order('updated_at', { ascending: false }).limit(1),
+    supabaseClient.from('masuratori').select('data, valori').eq('client_id', client.id).order('data')
   ]);
   if (resJ.error && resS.error) { nutritieFisa = null; return; }
   const peZi = new Map();
@@ -9713,7 +11221,7 @@ async function incarcaNutritieAntrenor(client) {
   // Planul cel mai nou, de la data lui încolo (zilele de dinainte nu aveau plan)
   const planAlim = (resP && !resP.error && (resP.data || [])[0]) || null;
   const deLa = planAlim ? String(planAlim.created_at || planAlim.updated_at || '').slice(0, 10) : '';
-  nutritieFisa = { client, setari: resS.data || null, planAlim,
+  nutritieFisa = { client, setari: resS.data || null, planAlim, masuratori: resM.data || [], poze: {},
     zile: [...peZi.entries()].map(([data, randuri]) => ({ data, randuri, totaluri: totaluriNutritie(randuri),
       respectare: planAlim && data >= deLa ? respectarePlanZi(planAlim, randuri) : null })),
     adaptiv: await incarcaDateAdaptive(client.id) };
@@ -9725,7 +11233,9 @@ async function salveazaTinteNutritieAntrenor() {
   const n = nutritieFisa;
   if (!n) return;
   const v = k => { const x = parseInt(document.getElementById('tintaNutA_' + k).value, 10); return isNaN(x) ? null : x; };
-  const camp = Object.assign({ kcal: v('kcal'), proteine: v('proteine'), carbo: v('carbo'), grasimi: v('grasimi') }, campCarboPauza('tintaNutA_'));
+  const camp = Object.assign({ kcal: v('kcal'), proteine: v('proteine'), carbo: v('carbo'), grasimi: v('grasimi') }, campCarboPauza('tintaNutA_')), peZile = campTinteZile('tintaNutA_');
+  if (!peZile) return;
+  Object.assign(camp, peZile);
   if (camp.kcal !== null && (camp.kcal < 500 || camp.kcal > 10000)) return showToast(tr('Caloriile: între 500 și 10.000.', 'Calories: between 500 and 10,000.'), 'error');
   const q = n.setari ? supabaseClient.from('setari_nutritie').update(camp).eq('client_id', n.client.id)
     : supabaseClient.from('setari_nutritie').insert(Object.assign({ client_id: n.client.id, user_id: utilizatorCurent.id }, camp));
@@ -10046,7 +11556,7 @@ async function incarcaMembruComunitate() {
 }
 
 // Membrii, activitățile din ultimele ~6 luni, bravo-urile celor mai noi 60 și provocările (client și antrenor).
-// Din activitățile mai vechi doar câte trei coloane, pentru numărul total de antrenamente (medaliile de 10 / 25 / 50 / 100)
+// Din activitățile mai vechi doar coloanele necesare, pentru numărul total de antrenamente (medaliile de 10 / 25 / 50 / 100)
 async function incarcaComunitate(antrenorId) {
   const de = new Date(); de.setDate(de.getDate() - 190);
   const maine = isoDinData(new Date(Date.now() + 86400000));
@@ -10055,7 +11565,7 @@ async function incarcaComunitate(antrenorId) {
     supabaseClient.from('comunitate_activitati').select('*').eq('user_id', antrenorId).gte('data', isoDinData(de))
       .order('data', { ascending: false }).order('created_at', { ascending: false }).limit(1500),
     supabaseClient.from('provocari').select('*').eq('user_id', antrenorId).order('de', { ascending: false }).limit(30),
-    supabaseClient.from('comunitate_activitati').select('client_id, tip, ascuns').eq('user_id', antrenorId).lt('data', isoDinData(de)).limit(20000),
+    supabaseClient.from('comunitate_activitati').select('client_id, data, tip, ascuns').eq('user_id', antrenorId).lt('data', isoDinData(de)).limit(20000),
     // Câți vin mâine (sql/2026-12-12_rezervari_comunitate.sql): doar numărul, fără nume
     supabaseClient.rpc('rezervari_comunitate', { p_de: maine, p_pana: maine })
   ]);
@@ -10067,7 +11577,7 @@ async function incarcaComunitate(antrenorId) {
   comunitate.provocari = (resP.error ? [] : (resP.data || [])).concat(provocariLunii());
   // null = necunoscut: fără numărătoarea veche, medaliile de antrenamente nu se arată (ar putea fi greșite)
   comunitate.vechi = resV.error ? null : (resV.data || []).filter(activitatePublica)
-    .reduce((nr, a) => nr.set(a.client_id, (nr.get(a.client_id) || 0) + 1), new Map());
+    .reduce((zile, a) => zile.set(a.client_id, (zile.get(a.client_id) || new Set()).add(a.data)), new Map());
   const ids = comunitate.activitati.slice(0, 60).map(a => a.id);
   const resB = ids.length ? await supabaseClient.from('comunitate_bravo').select('*').in('activitate_id', ids) : { data: [] };
   comunitate.bravo = resB.error ? [] : (resB.data || []);
@@ -10188,7 +11698,7 @@ function htmlCursaComunitate(laAntrenor) {
     <div class="lista-sticla comunitate-rand-mic">${htmlRandSticla('deschideClasamentComunitate()', '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>', tr('Tot clasamentul', 'Full leaderboard'), tr('Săptămâna, luna și cine urcă', 'Week, month and who is climbing'))}</div>`;
 }
 
-// Îndemnul (high-five-ul de la Peloton): cine e la 1–2 zile de o medalie de provocare și n-a primit încă Bravo de la tine
+// Îndemnul (high-five-ul de la Peloton): cine e la 1–2 zile de o medalie de provocare și n-a primit încă aplauze de la tine
 function htmlIndemnComunitate(laAntrenor) {
   const eu = utilizatorCurent.id, azi = aziIsoAntrPers();
   const euId = comunitate.membru && !laAntrenor ? comunitate.membru.client_id : null;
@@ -10234,12 +11744,15 @@ function htmlRecapComunitate() {
 
 // Medaliile pentru numărul de antrenamente (ca „Century Club” la Peloton)
 const MEDALII_ANTRENAMENTE = [10, 25, 50, 100, 150, 200, 300, 400, 500];
-const textAntrenamentNr = n => tr(`Al ${n}-lea antrenament`, `${ordinalEn(n)} workout`);
+const textAntrenamentNr = n => tr(`Al ${n}-lea antrenament în comunitate`, `${ordinalEn(n)} workout in the community`);
 
-// Antrenamentele publice ale unui membru, de la intrarea în comunitate (null: numărătoarea veche nu s-a încărcat)
+// Antrenamentele unui membru, cel mult unul pe zi. La tine, toate (ca în pagina Medalii); la ceilalți (și în „Vezi cum te văd
+// ceilalți”), cele publice, de la intrarea în comunitate (null: numărătoarea veche nu s-a încărcat)
+const esteProfilulMeu = clientId => !!comunitate.membru && comunitate.membru.client_id === clientId && !comunitate.caAltii && !!(dateClienta.acasa || {}).prezente;
 function totalAntrenamente(clientId) {
+  if (esteProfilulMeu(clientId)) return nrAntrenamenteClient();
   if (!comunitate.vechi) return null;
-  return (comunitate.vechi.get(clientId) || 0) + comunitate.activitati.filter(a => a.client_id === clientId && activitatePublica(a)).length;
+  return (comunitate.vechi.get(clientId) || new Set()).size + zileActiveMembru(clientId, '', '9999').size;
 }
 
 // Momentele din flux, calculate (nimeni nu postează nimic): provocarea terminată, seria de 4 / 8 / 12 săptămâni
@@ -10263,11 +11776,11 @@ function momenteComunitate() {
       if (a) adauga(a.id, '🏆', tr(`A terminat „${p.titlu}”`, `Completed “${p.titlu}”`));
     });
     if (comunitate.vechi) {
-      const inainte = comunitate.vechi.get(clientId) || 0;
-      // La pragurile medaliei pe trepte (10 / 25 / 50 / 100), și treapta: „Argint · Al 25-lea antrenament”
-      lista.forEach((a, k) => {
-        const n = inainte + k + 1, t = [10, 25, 50, 100].indexOf(n);
-        if (MEDALII_ANTRENAMENTE.includes(n)) adauga(a.id, '🏅', (t >= 0 ? tr(TREPTE_MEDALII[t][1], TREPTE_MEDALII[t][2]) + ' · ' : '') + textAntrenamentNr(n));
+      const inainte = (comunitate.vechi.get(clientId) || new Set()).size, zile = new Set();
+      lista.forEach(a => {
+        if (zile.has(a.data)) return;
+        const n = inainte + zile.add(a.data).size;
+        if (MEDALII_ANTRENAMENTE.includes(n)) adauga(a.id, '🏅', textAntrenamentNr(n));
       });
     }
     // Seria: prima activitate dintr-o săptămână care face 4 / 8 / 12 săptămâni la rând
@@ -10297,7 +11810,7 @@ function htmlComunitateAcasa() {
       <span class="acasa-rand-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.2 3.2 0 0 1 0 6.3M18 14.3c1.8.8 3 2.7 3 4.9"/></svg></span>
       <div class="acasa-rand-text"><div class="acasa-eticheta">${tr('Comunitatea', 'Community')}</div>
       <b>${tr('Antrenează-te alături de ceilalți', 'Train alongside the others')}</b>
-      <div class="acasa-antrenament-detalii">${tr('Vezi cine s-a antrenat, dă „Bravo” și intră în provocări. Opțional.', 'See who trained, give “Well done” and join challenges. Optional.')}</div></div>
+      <div class="acasa-antrenament-detalii">${tr('Vezi cine s-a antrenat, trimite aplauze și intră în provocări. Opțional.', 'See who trained, give kudos and join challenges. Optional.')}</div></div>
       <button type="button" class="notificare-x nutritie-sterge" onclick="event.stopPropagation(); ascundeInvitatieComunitate()" aria-label="${tr('Închide', 'Close')}">×</button>
     </div>`;
   }
@@ -10357,7 +11870,7 @@ function randeazaComunitate() {
     const prenume = ((dateClienta.fisa && dateClienta.fisa.nume) || '').trim().split(' ')[0];
     el.innerHTML = `<div class="client-sticla card ciclu-intro">
         <b>${tr('Comunitatea', 'The community')}</b>
-        <p>${tr('Vezi cine s-a antrenat, dă „Bravo”, urcă în clasament și intră în provocările antrenorului.', 'See who trained, give “Well done”, climb the leaderboard and join your trainer’s challenges.')}</p>
+        <p>${tr('Vezi cine s-a antrenat, trimite aplauze, urcă în clasament și intră în provocările antrenorului.', 'See who trained, give kudos, climb the leaderboard and join your trainer’s challenges.')}</p>
         <div class="comunitate-ce-vad">
           <b>${tr('Ce văd ceilalți membri', 'What other members see')}</b>
           <span>✓ ${tr('Numele afișat, ales mai jos', 'Your display name, chosen below')}</span>
@@ -10397,7 +11910,7 @@ function htmlProfilMembru(clientId) {
   const dinData = membru.created_at ? new Date(membru.created_at).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { month: 'long', year: 'numeric' }) : '';
   let html = `<div class="orar-titlu-mare comunitate-profil-sus"><span class="mesaje-avatar">${avatarSlotHtml({ nume: membru.nume_afisat || numeMembru(clientId), authUserId: membru.auth_user_id })}</span>
       <div class="orar-titlu-text">${dinData ? `<span>${tr(`Membru din ${dinData}`, `Member since ${dinData}`)}</span>` : ''}<h1>${escAttr(numeMembru(clientId))}</h1></div></div>
-    <div class="orar-cifre">${htmlCifra(zileActiveMembru(clientId, ...intervalPerioada('luna')).size, tr('zile luna asta', 'days this month'), 'accent')}${htmlCifra(`🔥 ${serieMembru(clientId)}`, tr('săpt. la rând', 'weeks in a row'))}${totalAntrenamente(clientId) === null ? '' : htmlCifra(totalAntrenamente(clientId), tr('antrenamente', 'workouts'))}</div>`;
+    <div class="orar-cifre">${htmlCifra(zileActiveMembru(clientId, ...intervalPerioada('luna')).size, tr('zile luna asta', 'days this month'), 'accent')}${htmlCifra(`🔥 ${serieProfil(clientId)}`, tr('săpt. la rând', 'weeks in a row'))}${totalAntrenamente(clientId) === null ? '' : htmlCifra(totalAntrenamente(clientId), tr('antrenamente', 'workouts'))}</div>`;
   // Profilul tău: numele, confidențialitatea și „Vezi cum te văd ceilalți”, sus (ca rândurile din Meniu); în previzualizare, banda de sus
   if (eu) html += `<div class="lista-sticla comunitate-profil-setari">
       ${htmlRandSticla('deschideNumeComunitate()', '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', tr('Numele afișat', 'Display name'), escAttr(m.nume_afisat))}
@@ -10479,15 +11992,19 @@ function comutaCaAltiiComunitate() {
   document.getElementById('clientaScreen')?.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// Seria în curs de pe profil: la tine, cea de pe Acasă; la ceilalți, din activitățile publice
+const serieProfil = clientId => esteProfilulMeu(clientId) ? dateClienta.acasa.serie || 0 : serieMembru(clientId);
+
 // Cea mai lungă serie de săptămâni la rând (din activitățile publice încărcate), pentru medalii
 function serieMaximaMembru(clientId) {
+  if (esteProfilulMeu(clientId)) return dateClienta.acasa.recordSerie || 0;
   const sapt = [...new Set(comunitate.activitati.filter(a => a.client_id === clientId && activitatePublica(a)).map(a => lunaSaptamanii(dataDinIso(a.data))))].sort((a, b) => a - b);
   let max = 0, n = 0;
   sapt.forEach((s, k) => { n = k && s - sapt[k - 1] <= 8 * 86400000 ? n + 1 : 1; max = Math.max(max, n); });
   return max;
 }
 
-// Fluxul: cele mai noi 60 de activități, cu „Bravo”; fiecare cu numele afișat (și al tău). laAntrenor: cu ștergere (moderare)
+// Fluxul: cele mai noi 60 de activități, cu „Aplauze”; fiecare cu numele afișat (și al tău). laAntrenor: cu ștergere (moderare)
 function htmlFluxComunitate(laAntrenor, doarClient) {
   const eu = utilizatorCurent.id;
   const euId = !laAntrenor && comunitate.membru && !comunitate.caAltii ? comunitate.membru.client_id : null;
@@ -10505,16 +12022,16 @@ function htmlFluxComunitate(laAntrenor, doarClient) {
   const cineVede = (a, scurt) => `<button type="button" class="ciclu-simptom comunitate-cine" onclick="comutaAscunsActivitate('${a.id}', this)" title="${tr('Cine vede', 'Who can see')}">${activitatePublica(a) ? `🌐${scurt ? '' : ' ' + tr('Comunitatea', 'Community')}` : `🔒${scurt ? '' : ' ' + tr('Doar tu', 'Only you')}`}</button>`;
   const butonBravo = (a, scurt) => {
     const bravo = comunitate.bravo.filter(b => b.activitate_id === a.id);
-    return `<button type="button" class="ciclu-simptom comunitate-bravo-btn${bravo.some(b => b.auth_user_id === eu) ? ' active' : ''}" onclick="comutaBravo('${a.id}', this)">👏${scurt ? '' : ' ' + tr('Bravo', 'Well done')}${bravo.length ? ` · ${bravo.length}` : ''}</button>`;
+    return `<button type="button" class="ciclu-simptom comunitate-bravo-btn${bravo.some(b => b.auth_user_id === eu) ? ' active' : ''}" onclick="comutaBravo('${a.id}', this)">👏${scurt ? '' : ' ' + tr('Aplauze', 'Kudos')}${bravo.length ? ` · ${bravo.length}` : ''}</button>`;
   };
-  // Cine a dat Bravo: avatarele suprapuse, antrenorul primul și evidențiat
+  // Cine a trimis aplauze: avatarele suprapuse, antrenorul primul și evidențiat
   const cineADat = a => {
     const cine = comunitate.bravo.filter(b => b.activitate_id === a.id).map(b => ({ nume: numeBravo(b.auth_user_id), authUserId: b.auth_user_id }))
       .filter(x => x.nume).sort((x, y) => (y.authUserId === comunitate.antrenorId) - (x.authUserId === comunitate.antrenorId));
     if (!cine.length) return '';
     const antrenor = cine[0].authUserId === comunitate.antrenorId;
     return `<div class="comunitate-bravo-cine${antrenor ? ' antrenor' : ''}"><span class="comunitate-cine-avatare">${cine.slice(0, 3).map(x => `<span class="mesaje-avatar">${avatarSlotHtml(x)}</span>`).join('')}</span>
-      <span><b>${escAttr(cine[0].nume)}</b> ${cine.length === 1 ? tr('a dat Bravo', 'gave Well done') : tr(`și încă ${cine.length - 1} au dat Bravo`, `and ${cine.length - 1} more gave Well done`)}</span></div>`;
+      <span><b>${escAttr(cine[0].nume)}</b> ${cine.length === 1 ? tr('a trimis aplauze', 'gave kudos') : tr(`și încă ${cine.length - 1} au trimis aplauze`, `and ${cine.length - 1} more gave kudos`)}</span></div>`;
   };
   const etichete = a => momente.has(a.id) ? `<div class="comunitate-etichete">${momente.get(a.id).map(([e, t]) => `<span>${e} ${escAttr(t)}</span>`).join('')}</div>` : '';
   // Cifrele de sub titlu (ca la Strava): durata / distanța / exercițiile, dacă membrul le arată, plus zilele active din săptămâna aceea
@@ -10588,7 +12105,7 @@ function trimiteActivitateComunitate(id) {
   partajeaza(tr(`M-am antrenat${titlu} 💪`, `I trained${titlu} 💪`), URL_APLICATIE);
 }
 
-// Dublă atingere pe cardul altcuiva: Bravo (ca la Instagram); dă, nu retrage. Un singur listener, pe document
+// Dublă atingere pe cardul altcuiva: aplauze (ca la Instagram); dă, nu retrage. Un singur listener, pe document
 let atingereCard = { id: null, t: 0 };
 document.addEventListener('click', e => {
   const card = e.target.closest && e.target.closest('.comunitate-activitate[data-activitate]');
@@ -10654,12 +12171,13 @@ const htmlMedalie = (emoji, eticheta, castigata, mare) =>
 // Medaliile pe trepte (ca la Garmin, fără puncte și fără plată): aceeași medalie urcă bronz → argint → aur → platină,
 // calculată din tot ce e în comunitate (sala, planul, antrenamentele proprii). Dedesubt, provocările terminate
 const TREPTE_MEDALII = [['bronz', 'Bronz', 'Bronze'], ['argint', 'Argint', 'Silver'], ['aur', 'Aur', 'Gold'], ['platina', 'Platină', 'Platinum']];
-function htmlMedaliePeTrepte(emoji, nume, valoare, praguri) {
+// acum = cât are spre treapta următoare (la serie, seria în curs, nu recordul)
+function htmlMedaliePeTrepte(emoji, nume, valoare, praguri, acum = valoare) {
   const t = praguri.filter(n => valoare >= n).length, urm = praguri[t];
   const treapta = t ? TREPTE_MEDALII[t - 1] : null;
   return `<div class="comunitate-treapta${treapta ? ' treapta-' + treapta[0] : ''}">${htmlMedalie(emoji, '', t > 0, true)}
       <b>${escAttr(nume)}</b><small>${treapta ? tr(treapta[1], treapta[2]) : tr(`la ${praguri[0]}`, `at ${praguri[0]}`)}</small>
-      ${urm ? `<small class="comunitate-treapta-urm">${tr(`încă ${urm - valoare} până la ${TREPTE_MEDALII[t][1].toLowerCase()}`, `${urm - valoare} more to ${TREPTE_MEDALII[t][2].toLowerCase()}`)}</small>` : ''}</div>`;
+      ${urm ? `<small class="comunitate-treapta-urm">${tr(`încă ${urm - acum} până la ${TREPTE_MEDALII[t][1].toLowerCase()}`, `${urm - acum} more to ${TREPTE_MEDALII[t][2].toLowerCase()}`)}</small>` : ''}</div>`;
 }
 
 function htmlMedalii(clientId) {
@@ -10669,7 +12187,7 @@ function htmlMedalii(clientId) {
   const total = totalAntrenamente(clientId);
   return `<div class="card comunitate-trepte">
       ${total === null ? '' : htmlMedaliePeTrepte('🏅', tr('Antrenamente', 'Workouts'), total, [10, 25, 50, 100])}
-      ${htmlMedaliePeTrepte('🔥', tr('Săpt. la rând', 'Weeks in a row'), serieMaximaMembru(clientId), [4, 8, 12, 26])}
+      ${htmlMedaliePeTrepte('🔥', tr('Săpt. la rând', 'Weeks in a row'), serieMaximaMembru(clientId), [4, 8, 12, 26], serieProfil(clientId))}
       ${htmlMedaliePeTrepte('🏆', tr('Provocări', 'Challenges'), terminate.length, [1, 3, 6, 12])}
     </div>
     ${terminate.length ? `<div class="card comunitate-medalii">${terminate.map(p => htmlMedalie('🏆', p.titlu, true)).join('')}</div>` : ''}`;
@@ -11071,7 +12589,7 @@ function stergeActivitateComunitate(id) {
 // ---- Rețete (sql/2026-11-06_retete.sql): ale clientului (private) și ale antrenorului (pentru toți clienții lui) ----
 // Clientul le vede în Nutriție (ecranele antrPers.ecran = 'nutritie-retete', '-reteta', '-reteta-editor', '-cumparaturi'),
 // antrenorul în meniu › Rețete. vedere: 'lista' | 'reteta' | 'editor' | 'cumparaturi'
-let retete = { lista: null, vedere: 'lista', curenta: null, editor: null, cautare: '', rezultate: [] };
+let retete = { lista: null, idei: null, vedere: 'lista', curenta: null, editor: null, cautare: '', rezultate: [], masa: '', cauta: '', filtre: new Set(), cate: 30, portiiAlese: 1 };
 const ECRANE_RETETE = { lista: 'nutritie-retete', reteta: 'nutritie-reteta', editor: 'nutritie-reteta-editor', cumparaturi: 'nutritie-cumparaturi' };
 
 function laAntrenorRetete() {
@@ -11090,7 +12608,8 @@ async function incarcaRetete() {
 // Totalurile rețetei, pe porție și la 100 g (ca rețeta să intre în jurnal ca un aliment, cu grame reale)
 function valoriReteta(r) {
   const ing = r.ingrediente || [];
-  const grame = ing.reduce((t, i) => t + (Number(i.cantitate_g) || 0), 0);
+  // Greutatea după gătit (orezul, pastele cresc), dacă e scrisă: de ea depind gramele unei porții
+  const grame = Number((r.detalii || {}).greutate_g) || ing.reduce((t, i) => t + (Number(i.cantitate_g) || 0), 0);
   const total = ing.reduce((t, i) => { const v = valoriPentruGrame(i, Number(i.cantitate_g) || 0); return { kcal: t.kcal + v.kcal, proteine: t.proteine + v.proteine, carbo: t.carbo + v.carbo, grasimi: t.grasimi + v.grasimi }; }, { kcal: 0, proteine: 0, carbo: 0, grasimi: 0 });
   const p = Number(r.portii) || 1;
   const per = k => rotunjeste1(total[k] / p);
@@ -11099,18 +12618,25 @@ function valoriReteta(r) {
     la100: { kcal: la100('kcal'), proteine: la100('proteine'), carbo: la100('carbo'), grasimi: la100('grasimi') } };
 }
 
-async function deschideRetete() {
+// masa: deschisă de la o masă, cu filtrul ei
+async function deschideRetete(masa) {
+  retete.dinAdauga = false;
   retete.vedere = 'lista';
+  if (masa) { retete.masa = MESE_NUTRITIE.some(m => m[0] === masa) ? masa : ''; retete.cate = PAS_RETETE; }
   if (!laAntrenorRetete()) { antrPers.ecran = 'nutritie-retete'; arataInapoiAntrPers(); }
   if (retete.lista === null) elRetete().innerHTML = `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
   else randeazaRetete();
   await incarcaRetete();
   randeazaRetete();
+  if (retete.lista === null) return;
+  try { await incarcaIdeiRetete(); } catch (e) { retete.idei = []; retete.ideiLimba = null; }
+  arataRezultateRetete();
 }
 
 // Înapoi din antet: din editor la rețetă (sau listă), din rețetă la listă, din listă în meniu
 function inapoiReteteAntrenor() {
   if (retete.vedere === 'lista') return navigheazaSubMeniu('main');
+  if (retete.vedere === 'editor' && inapoiInEditorReteta(inapoiReteteAntrenor)) return;
   retete.vedere = retete.vedere === 'editor' && retete.editor && retete.editor.id ? 'reteta' : 'lista';
   randeazaRetete();
 }
@@ -11128,107 +12654,254 @@ function randeazaRetete() {
     if (!String(antrPers.ecran).startsWith('nutritie-ret') && antrPers.ecran !== 'nutritie-cumparaturi') return;
     antrPers.ecran = ECRANE_RETETE[retete.vedere];
     document.getElementById('clientaTitlu').innerText = retete.vedere === 'cumparaturi' ? tr('Cumpărături', 'Shopping list')
-      : retete.vedere === 'editor' ? (retete.editor && retete.editor.id ? tr('Editează rețeta', 'Edit recipe') : tr('Rețetă nouă', 'New recipe')) : tr('Rețete', 'Recipes');
+      : retete.vedere === 'editor' ? titluEditorReteta() : retete.vedere === 'reteta' ? tr('Rețetă', 'Recipe') : tr('Rețete', 'Recipes');
   }
-  if (retete.lista === null) { el.innerHTML = `<div class="progres-gol">${tr('Rețetele nu sunt disponibile acum. Verifică internetul.', 'Recipes are not available right now. Check your internet.')}</div>`; return; }
-  const titlu = !laAntrenorRetete() ? '' : retete.vedere === 'reteta' ? titluPlanAlim(retete.curenta.nume, tr('Rețeta ta', 'Your recipe'), 'reteteTitluAntet')
-    : retete.vedere === 'editor' ? titluPlanAlim(retete.editor && retete.editor.id ? tr('Editează rețeta', 'Edit recipe') : tr('Rețetă nouă', 'New recipe'), '', 'reteteTitluAntet')
+  if (retete.lista === null && retete.vedere !== 'cumparaturi') { el.innerHTML = `<div class="progres-gol">${tr('Rețetele nu sunt disponibile acum. Verifică internetul.', 'Recipes are not available right now. Check your internet.')}</div>`; return; }
+  const titlu = !laAntrenorRetete() && retete.vedere !== 'editor' ? '' : retete.vedere === 'reteta' ? titluPlanAlim(retete.curenta.nume, '', 'reteteTitluAntet')
+    : retete.vedere === 'editor' ? titluPlanAlim(titluEditorReteta(), '', 'reteteTitluAntet')
     : titluPlanAlim(tr('Rețete', 'Recipes'), '', 'reteteTitluAntet');
   el.innerHTML = titlu + (retete.vedere === 'reteta' ? htmlReteta() : retete.vedere === 'editor' ? htmlEditorReteta() : retete.vedere === 'cumparaturi' ? htmlCumparaturi() : htmlListaRetete());
+  umplePozeRetete();
 }
 
-function htmlRandReteta(r) {
+// ---- Biblioteca de rețete: cele de start (sabloane.js), gata de căutat, filtrat și pus în jurnal, lângă cele scrise de antrenor și de client ----
+// Filtrele: [cod, ro, en, potrivește(rețeta)]. Dieta se caută în ingrediente, cu aceleași reguli ca la planurile alimentare
+//   și în condimente (ex. sos de soia), care în planuri sunt doar text
+const contineRestrictii = (r, lista, nota) => (r.ingrediente || []).concat((r.condimenteRo || []).map(nume => ({ nume }))).some(i => restrictiiAliment(i, lista, nota).length);
+const faraIngrediente = id => r => !contineRestrictii(r, [id], '');
+const FILTRE_RETETE = [
+  ['incap', 'Încap azi', 'Fit today', r => r.portie.kcal <= caloriiRamaseRetete()],
+  ['proteine', 'Multe proteine', 'High protein', r => r.portie.proteine * 4 >= r.portie.kcal * 0.3],
+  ['usoare', 'Sub 300 kcal', 'Under 300 kcal', r => r.portie.kcal < 300],
+  ['vegetarian', 'Vegetariene', 'Vegetarian', faraIngrediente('vegetarian')],
+  ['post', 'De post', 'Vegan', faraIngrediente('vegan')],
+  ['lactate', 'Fără lactate', 'Dairy-free', faraIngrediente('lactoza')],
+  ['gluten', 'Fără gluten', 'Gluten-free', faraIngrediente('gluten')],
+  ['favorite', 'Favorite', 'Favourites', r => esteFavorit(r)],
+  ['mele', 'Scrise de mine', 'Written by me', r => !r.idee && (laAntrenorRetete() ? !r.client_id : !!r.client_id)],
+  ['antrenor', 'De la antrenor', 'From your trainer', r => !r.idee && !r.client_id],
+  // Al cincilea câmp: grupa din foaia „Filtre” (una pe rând la calorii); pe ecran apar doar cât sunt alese
+  ...[[0, 200], [200, 400], [400, 600], [600, 800], [800, 9999]].map(([de, la]) => [`kcal${de}`, !de ? 'Sub 200 kcal' : la > 999 ? 'Peste 800 kcal' : `${de} - ${la} kcal`, !de ? 'Under 200 kcal' : la > 999 ? 'Over 800 kcal' : `${de} - ${la} kcal`, r => r.portie.kcal >= de && r.portie.kcal < la, 'kcal']),
+  ['lowcarb', 'Puțini carbohidrați', 'Low carb', r => r.portie.carbo * 4 < r.portie.kcal * 0.2, 'macro'],
+  ['lowfat', 'Puține grăsimi', 'Low fat', r => r.portie.grasimi * 9 < r.portie.kcal * 0.2, 'macro'],
+  ['keto', 'Keto', 'Keto', r => r.portie.grasimi * 9 > r.portie.kcal * 0.7 && r.portie.carbo * 4 < r.portie.kcal * 0.1, 'macro'],
+  // Regulamentul (CE) 1924/2006: „bogat în fibre” = cel puțin 3 g la 100 kcal
+  ['fibre', 'Multe fibre', 'High fibre', r => (r.ingrediente || []).reduce((s, i) => s + Number(i.fibre || 0) * Number(i.cantitate_g || 0) / 100, 0) / (Number(r.portii) || 1) >= r.portie.kcal * 0.03, 'macro']
+];
+const SORTARI_RETETE = [['', 'Altele în fiecare zi', 'New mix every day'], ['kcal', 'Calorii, crescător', 'Calories, low to high'], ['-kcal', 'Calorii, descrescător', 'Calories, high to low'], ['-proteine', 'Cele mai multe proteine', 'Most protein']];
+const PAS_RETETE = 30;
+
+const caloriiRamaseRetete = () => {
+  const sz = laAntrenorRetete() ? null : tinteZiClient(nutritie.zi || aziIsoAntrPers());
+  return sz && sz.kcal ? Math.max(0, Math.round(sz.kcal - totaluriNutritie(nutritie.lista || []).kcal)) : 0;
+};
+
+// Numele ingredientelor și ordinea lor sunt la fel în ambele limbi: cheia rețetei (favorite) rămâne aceeași
+const cheieIdee = (cod, v) => { let h = 5381; for (const c of cod + (v.ingrediente || []).map(i => `${i.nume}${i.cantitate_g}`).join()) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return 'idee-' + h.toString(36); };
+
+async function incarcaIdeiRetete() {
+  if (retete.idei && retete.ideiLimba === currentLang) return;
+  const limba = currentLang, start = await reteteDeStart();
+  retete.idei = start.map(({ cod, v }) => {
+    const r = { id: cheieIdee(cod, v), idee: true, nume: v.titlu, portii: 1, timp_min: null, mese: [cod], instructiuni: v.preparare || '', tranzit: v.tranzit || '',
+      condimenteRo: (v.ingrediente || []).filter(i => i.text).map(i => i.nume), condimente: (v.ingrediente || []).filter(i => i.text).map(i => numeIngrLimba(i.nume)), ingrediente: (v.ingrediente || []).filter(i => !i.text && !i.negasit).map(i => Object.assign({}, i, { eticheta: numeIngrLimba(i.nume) })) };
+    return Object.assign(r, { portie: valoriReteta(r).portie });
+  }).filter(r => r.nume && r.ingrediente.length);
+  retete.ideiLimba = limba;
+}
+
+// Toate rețetele clientului, fără cele cu ce nu poate mânca (fișa de obiective › Alimentație)
+function toateRetetele() {
+  const f = laAntrenorRetete() ? {} : (dateClienta.fisa || {}).fisa_inscriere || {}, lista = Array.isArray(f.alimentatie) ? f.alimentatie : [], nota = String(f.alimentatieNota || '').trim();
+  const idei = retete.idei || [], permise = lista.length || nota ? idei.filter(r => !contineRestrictii(r, lista, nota)) : idei;
+  return { lista: (retete.lista || []).map(r => Object.assign(r, { portie: valoriReteta(r).portie })).concat(permise), scoase: idei.length - permise.length, motiv: textRestrictii({ lista, nota }) };
+}
+
+const gasesteReteta = id => (retete.lista || []).concat(retete.idei || []).find(r => r.id === id) || null;
+
+// Rețeta ca aliment din jurnal: porția ei în grame și valorile la 100 g
+function produsReteta(r) {
   const v = valoriReteta(r);
-  return `<button type="button" class="plan-zi-card nutritie-produs" onclick="deschideReteta('${r.id}')">
-    <span class="nutritie-imagine mica reteta-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
-    <span class="plan-zi-card-text"><span class="plan-zi-card-titlu">${escAttr(r.nume)}</span>
-    <span class="plan-zi-card-detalii"><b>${Math.round(v.portie.kcal)} kcal</b> ${tr('pe porție', 'per serving')} · ${r.portii} ${Number(r.portii) === 1 ? tr('porție', 'serving') : tr('porții', 'servings')}${r.timp_min ? ` · ${r.timp_min} min` : ''}</span></span>
-    <span class="progres-ex-dif">›</span>
-  </button>`;
+  return Object.assign({ nume: r.nume, marca: tr('Rețetă', 'Recipe'), cod: null, imagine: '', portie_g: Math.max(1.1, rotunjeste1(v.gramePortie)), reteta: r.id }, v.la100);
 }
 
-function htmlListaRetete() {
-  const antrenor = laAntrenorRetete();
-  const aleAntrenorului = retete.lista.filter(r => !r.client_id);
-  const aleMele = retete.lista.filter(r => r.client_id);
-  // Antrenorul: rândul „Rețetă nouă” spune deja că o văd clienții
-  let html = antrenor
-    ? ''
-    : `<div class="nutritie-scurtaturi"><button type="button" class="btn" onclick="deschideEditorReteta(null)">${icActiune('adauga')}${tr('Rețetă nouă', 'New recipe')}</button>
-        <button type="button" class="btn btn-clear" onclick="retete.vedere = 'cumparaturi'; randeazaRetete()">🛒 ${tr('Cumpărături', 'Shopping')}${listaCumparaturi().length ? ` (${listaCumparaturi().filter(x => !x.bifat).length})` : ''}</button></div>`;
-  if (antrenor) {
-    const rand = r => { const v = valoriReteta(r); return randPlanAlim(`deschideReteta('${r.id}')`, 'reteta', escAttr(r.nume),
-      `${Math.round(v.portie.kcal)} kcal ${tr('pe porție', 'per serving')} · ${r.portii} ${Number(r.portii) === 1 ? tr('porție', 'serving') : tr('porții', 'servings')}${(r.mese || []).length ? ' · ' + r.mese.map(c => numeMasaPlan(c)).join(', ') : ''}`); };
-    html += `<div class="lista-sticla">${randPlanAlim('deschideEditorReteta(null)', 'nou', tr('Rețetă nouă', 'New recipe'))}</div>
-      <div class="lista-titlu">${tr('Rețetele tale', 'Your recipes')}</div>`;
-    html += aleAntrenorului.length ? `<div class="lista-sticla">${aleAntrenorului.map(rand).join('')}</div>` : `<div class="progres-gol">${tr('Încă nicio rețetă. Adaugă una: clienții o văd imediat.', 'No recipes yet. Add one: your clients see it right away.')}</div>`;
-    return html;
+// Cuvintele căutate, în nume sau în ingrediente („pui orez” găsește și „Bowl mexican” care le are pe amândouă)
+function cautaInRetete(lista, text) {
+  const cuv = faraDiacritice(text).split(/\s+/).filter(x => x.length > 1);
+  return lista.filter(r => { const t = faraDiacritice([r.nume].concat((r.ingrediente || []).map(i => `${i.nume} ${i.eticheta || ''}`)).join(' ')); return cuv.every(c => t.includes(c)); });
+}
+
+// Ordinea se schimbă în fiecare zi (aceeași toată ziua), ca lista să nu înceapă mereu cu aceleași rețete; cele scrise de om rămân primele
+function reteteFiltrate() {
+  const t = toateRetetele(), zi = aziIsoAntrPers().slice(-2), amesteca = id => { let h = +zi; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  let lista = t.lista.filter(r => (!retete.masa || meseReteta(r).includes(retete.masa)) && FILTRE_RETETE.every(([cod, , , f]) => !retete.filtre.has(cod) || f(r)));
+  if (retete.cauta) lista = cautaInRetete(lista, retete.cauta);
+  const camp = (retete.sortare || '').replace('-', ''), semn = (retete.sortare || '')[0] === '-' ? -1 : 1;
+  if (camp) return Object.assign(t, { lista: lista.slice().sort((a, b) => semn * (a.portie[camp] - b.portie[camp])) });
+  return Object.assign(t, { lista: lista.map(r => [r.idee ? 1 : 0, amesteca(String(r.id)), r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]) });
+}
+
+// Farfuria rețetei, desenată din ingredientele ei: cele mai hrănitoare trei, fiecare cu iconița și culoarea categoriei
+function htmlFarfurie(r) {
+  const cat = new Map();
+  (r.ingrediente || []).map(i => [categorieAliment(i.nume), Number(i.kcal) * Number(i.cantitate_g) || 0]).filter(([k]) => k && !['grasime', 'ierburi', 'sos'].includes(k[0])).sort((a, b) => b[1] - a[1]).forEach(([k]) => cat.set(k[0], k));
+  const trei = [...cat.values()].slice(0, 3), ce = trei.length ? trei : [categorieAliment(r.nume) || ['', null, ICONITA_ALIMENT_IMPLICITA]];
+  const loc = [[[60, 45, 2.1]], [[44, 45, 1.35], [76, 45, 1.35]], [[60, 31, 1.3], [44, 58, 1.1], [76, 58, 1.1]]][ce.length - 1];
+  return `<span class="jz-farfurie" style="--nuanta:${nuantaAliment(ce[0])}"><svg viewBox="0 0 120 90" aria-hidden="true"><circle cx="60" cy="45" r="41"/><circle cx="60" cy="45" r="34"/>${ce.map((k, i) => {
+    const [x, y, m] = loc[i];
+    return `<g style="--nuanta:${nuantaAliment(k)}" transform="translate(${x - 12 * m} ${y - 12 * m}) scale(${m})">${k[2]}</g>`;
+  }).join('')}</svg>${(r.detalii || {}).poza ? `<img class="jz-farfurie-poza" data-poza-reteta="${escAttr(r.id)}|${escAttr(r.detalii.poza)}" alt="">` : ''}${r.idee ? '' : `<em>${r.client_id || laAntrenorRetete() ? tr('Rețeta ta', 'Your recipe') : tr('De la antrenor', 'From your trainer')}</em>`}</span>`;
+}
+
+// Poza rețetei, în R2 prin Worker (o citește oricine vede rețeta). Până se încarcă sau dacă lipsește, rămâne farfuria desenată
+const cachePozeRetete = new Map(); // `id|pusă la` -> Promise<object URL>
+function umplePozeRetete() {
+  document.querySelectorAll('img[data-poza-reteta]:not([src])').forEach(async img => {
+    const k = img.dataset.pozaReteta;
+    if (!cachePozeRetete.has(k)) cachePozeRetete.set(k, cerePozeAntr('GET', '/reteta-poza', { id: k.split('|')[0] }).then(r => r && r.ok ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : ''));
+    const src = await cachePozeRetete.get(k);
+    if (src) img.src = src; else { cachePozeRetete.delete(k); img.remove(); }
+  });
+}
+
+function htmlCardReteta(r) {
+  return `<button type="button" class="jz-reteta" onclick="deschideReteta('${r.id}')">${htmlFarfurie(r)}
+    <span class="jz-nume">${escAttr(r.nume)}</span><span class="jz-detalii"><b>${Math.round(r.portie.kcal)} kcal</b> · P ${Math.round(r.portie.proteine)} g</span></button>`;
+}
+
+function comutaFiltruRetete(cod) {
+  if (!retete.filtre.delete(cod)) {
+    if (cod.startsWith('kcal')) FILTRE_RETETE.forEach(x => { if (x[4] === 'kcal') retete.filtre.delete(x[0]); });
+    retete.filtre.add(cod);
   }
-  if (aleAntrenorului.length) html += `<div class="antr-pers-sectiune">${tr('De la antrenorul tău', 'From your trainer')}</div>` + aleAntrenorului.map(htmlRandReteta).join('');
-  html += `<div class="antr-pers-sectiune">${tr('Rețetele mele', 'My recipes')}</div>`
-    + (aleMele.length ? aleMele.map(htmlRandReteta).join('') : `<div class="progres-gol">${tr('Pune ingredientele o dată și aplicația îți calculează caloriile pe porție.', 'Add the ingredients once and the app works out the calories per serving.')}</div>`);
-  return html;
-}
-
-function deschideReteta(id) {
-  retete.curenta = (retete.lista || []).find(r => r.id === id) || null;
-  if (!retete.curenta) return;
-  retete.vedere = 'reteta';
-  if (!laAntrenorRetete()) { antrPers.ecran = 'nutritie-reteta'; arataInapoiAntrPers(); }
+  retete.cate = PAS_RETETE;
   randeazaRetete();
 }
 
-function htmlReteta() {
-  const r = retete.curenta, v = valoriReteta(r);
-  const editabila = laAntrenorRetete() ? !r.client_id : !!r.client_id;
-  const placa = (k, ro, en) => `<div class="nutritie-macro ${k}"><span>${tr(ro, en)}</span><b>${formatKg(v.portie[k])} g</b></div>`;
-  const masa = nutritie.masa || masaImplicita();
-  return `<div class="lista-sticla plan-alim-sticla reteta-card">
-      <b class="nutritie-produs-nume">${escAttr(r.nume)}</b>
-      <div class="acasa-antrenament-detalii">${r.client_id ? tr('Rețeta ta', 'Your recipe') : laAntrenorRetete() ? tr('Rețeta ta · o văd clienții tăi', 'Your recipe · your clients see it') : tr('De la antrenor', 'From your trainer')} · ${r.portii} ${Number(r.portii) === 1 ? tr('porție', 'serving') : tr('porții', 'servings')} · ~${formatKg(Math.round(v.gramePortie))} g ${tr('porția', 'per serving')}${r.timp_min ? ` · ${r.timp_min} min` : ''}</div>
-      <div class="nutritie-calcul">
-        <div class="nutritie-kcal-mare"><b>${Math.round(v.portie.kcal)}</b> kcal <span>${tr('pe porție', 'per serving')}</span></div>
-        <div class="nutritie-macro-uri">${placa('proteine', 'Proteine', 'Protein')}${placa('carbo', 'Carbohidrați', 'Carbohydrates')}${placa('grasimi', 'Grăsimi', 'Fat')}</div>
+// Foaia cu filtrele mai rare: calorii pe porție, macronutrienți, sortare
+function deschideFiltreRetete() {
+  const grupa = (titlu, butoane) => `<div class="lista-titlu">${titlu}</div><div class="antr-pers-activitati">${butoane}</div>`;
+  const buton = (et, ales, fct) => `<button type="button" class="antr-pers-activitate${ales ? ' activ' : ''}" onclick="${fct}; deschideFiltreRetete()">${et}</button>`;
+  const toate = toateRetetele().lista, ale = g => FILTRE_RETETE.filter(x => x[4] === g && (retete.filtre.has(x[0]) || toate.some(x[3]))).map(([cod, ro, en]) => buton(tr(ro, en), retete.filtre.has(cod), `comutaFiltruRetete('${cod}')`)).join('');
+  foaieNutritie(tr('Filtre și sortare', 'Filter and sort'), grupa(tr('Calorii pe porție', 'Calories per serving'), ale('kcal')) + grupa(tr('Macronutrienți', 'Macros'), ale('macro'))
+    + grupa(tr('Ordinea', 'Order'), SORTARI_RETETE.map(([cod, ro, en]) => buton(tr(ro, en), (retete.sortare || '') === cod, `retete.sortare = '${cod}'; randeazaRetete()`)).join(''))
+    + `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="inchideFoaieObiectiv()">${(n => `${tr('Vezi', 'Show')} ${n} ${n === 1 ? tr('rețetă', 'recipe') : tr(deNumar(n) + 'rețete', 'recipes')}`)(reteteFiltrate().lista.length)}</button>`);
+}
+
+function htmlListaRetete() {
+  const antrenor = laAntrenorRetete(), ramase = caloriiRamaseRetete();
+  const filtre = FILTRE_RETETE.filter(([cod, , , , grupa]) => (!grupa || retete.filtre.has(cod)) && (cod !== 'incap' || ramase > 0) && (!antrenor || !['favorite', 'antrenor'].includes(cod)) && (cod !== 'antrenor' || (retete.lista || []).some(r => !r.client_id)));
+  return `<div class="jz-legaturi"><button type="button" class="jz-leg" onclick="deschideEditorReteta(null)">+ ${tr('Rețetă nouă', 'New recipe')}</button>
       </div>
-      ${laAntrenorRetete() ? '' : `<div class="checkin-eticheta" style="margin-top:12px;">${tr('Adaugă în jurnal', 'Add to the log')}</div>
-      <div class="antr-pers-activitati" id="retetaMese">${MESE_NUTRITIE.map(([cod, ro, en]) => `<button type="button" class="antr-pers-activitate${cod === masa ? ' activ' : ''}" data-masa="${cod}" onclick="this.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('activ', b === this))">${tr(ro, en)}</button>`).join('')}</div>
-      <div class="reteta-portii-rand">
-        <label class="ciclu-camp">${tr('Porții', 'Servings')}<input type="number" inputmode="decimal" id="retetaPortii" class="plan-ex-input" value="1" min="0.25" max="20" step="0.25"></label>
-        <button type="button" class="btn" onclick="adaugaRetetaInJurnal(this)">${tr('Adaugă', 'Add')}</button>
-      </div>`}
-    </div>
-    <div class="lista-titlu">${tr('Ingrediente', 'Ingredients')} <small>(${tr('pentru toată rețeta', 'for the whole recipe')})</small></div>
-    <div class="lista-sticla plan-alim-sticla">${(r.ingrediente || []).map(i => `<div class="nutritie-rand">${htmlImagineProdus(i.imagine, 'mica', i.nume)}
-        <div class="nutritie-rand-text"><div class="nutritie-rand-nume">${escAttr(i.nume)}${i.marca ? ` <small>${escAttr(i.marca)}</small>` : ''}</div>
-        <div class="acasa-antrenament-detalii">${formatKg(Number(i.cantitate_g))} g · ${Math.round(valoriPentruGrame(i, Number(i.cantitate_g)).kcal)} kcal</div></div></div>`).join('')}</div>
-    ${r.instructiuni ? `<div class="lista-titlu">${tr('Mod de preparare', 'Method')}</div><div class="lista-sticla plan-alim-sticla reteta-instructiuni">${escAttr(r.instructiuni)}</div>` : ''}
-    <div class="nutritie-adauga-jos">
-      ${laAntrenorRetete() ? '' : `<button type="button" class="btn btn-clear" onclick="adaugaLaCumparaturi()">🛒 ${tr('Pune ingredientele pe lista de cumpărături', 'Add the ingredients to the shopping list')}</button>`}
-      ${editabila ? `<button type="button" class="btn btn-clear" onclick="deschideEditorReteta('${r.id}')">${tr('Editează', 'Edit')}</button>
-        <button type="button" class="btn btn-clear ciclu-opreste" onclick="stergeReteta('${r.id}')">${tr('Șterge rețeta', 'Delete recipe')}</button>` : ''}
-    </div>`;
+    <div class="jz-cauta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" maxlength="60" value="${escAttr(retete.cauta)}" placeholder="${tr('Caută o rețetă sau un ingredient', 'Search a recipe or ingredient')}" enterkeyhint="search" oninput="retete.cauta = this.value.trim(); retete.cate = PAS_RETETE; arataRezultateRetete()">
+      <button type="button" onclick="deschideFiltreRetete()" aria-label="${tr('Filtre și sortare', 'Filter and sort')}">${icNutritie('filtre')}</button></div>
+    <div class="jz-file">${MESE_NUTRITIE.map(([cod, ro, en], i) => `<button type="button" class="${retete.masa === cod ? 'ales' : ''}" style="--nuanta:${[32, 130, 255, 0][i]}" onclick="retete.masa = retete.masa === '${cod}' ? '' : '${cod}'; retete.cate = PAS_RETETE; randeazaRetete()"><span>${icNutritie(cod)}</span>${tr(ro, en)}</button>`).join('')}</div>
+    <div class="plan-chips banda-filtre">${filtre.map(([cod, ro, en]) => `<button type="button" class="plan-chip${retete.filtre.has(cod) ? ' is-activ' : ''}" onclick="comutaFiltruRetete('${cod}')">${tr(ro, en)}${cod === 'incap' ? ` · ${ramase} kcal` : ''}</button>`).join('')}</div>
+    <div id="reteteRezultate">${htmlRezultateRetete()}</div>`;
+}
+
+function htmlRezultateRetete() {
+  if (!retete.idei) return `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
+  const { lista, scoase, motiv } = reteteFiltrate();
+  return `${scoase ? `<div class="jz-numar">${tr('Filtrate după alimentația ta:', 'Filtered by your diet:')} ${escAttr(motiv.toLowerCase())}</div>` : ''}
+    ${lista.length ? `<div class="jz-grila">${lista.slice(0, retete.cate).map(htmlCardReteta).join('')}</div>` : `<div class="progres-gol">${tr('Nicio rețetă cu filtrele astea. Scoate un filtru sau caută alt ingredient.', 'No recipes match. Remove a filter or search another ingredient.')}</div>`}
+    ${lista.length > retete.cate ? `<button type="button" class="fisa-scurta-actiune jz-lat" onclick="retete.cate += PAS_RETETE; arataRezultateRetete()">${tr('Arată mai multe', 'Show more')}</button>` : ''}`;
+}
+
+function arataRezultateRetete() {
+  const el = document.getElementById('reteteRezultate');
+  if (!el || retete.vedere !== 'lista') return;
+  el.innerHTML = htmlRezultateRetete();
+  umplePozeRetete();
+}
+
+// masa: cea pentru care s-a cerut sugestia
+function deschideReteta(id, masa) {
+  retete.curenta = gasesteReteta(id);
+  if (!retete.curenta) return;
+  retete.pentru = masa || (nutritie.dinLista ? nutritie.masa : (retete.curenta.mese || [])[0] || nutritie.masa || masaImplicita());
+  retete.vedere = 'reteta';
+  retete.portiiAlese = 1;
+  if (!laAntrenorRetete()) { antrPers.ecran = 'nutritie-reteta'; arataInapoiAntrPers(); nutritie.produs = produsReteta(retete.curenta); }
+  randeazaRetete();
+}
+
+function alegePortiiReteta(p) {
+  retete.portiiAlese = p >= 0.25 && p <= 20 ? p : 1;
+  randeazaRetete();
+}
+
+// O rețetă din bibliotecă, deschisă în editor ca rețetă proprie (biblioteca rămâne neschimbată)
+function variantaMeaReteta() {
+  const r = retete.curenta;
+  deschideEditorReteta(null);
+  Object.assign(retete.editor, { nume: r.nume, portii: 1, instructiuni: (r.condimente.length ? `${tr('Condimente', 'Seasoning')}: ${r.condimente.join(', ')}\n` : '') + r.instructiuni, mese: r.mese.slice(),
+    ingrediente: r.ingrediente.map(i => alimentDeSalvat(Object.assign({}, i, { nume: i.eticheta || i.nume }), i.cantitate_g)) });
+  randeazaRetete();
+}
+
+// Inelul cu împărțirea caloriilor și macronutrienții în grame și procente (rețeta, raportul); tinta = țintele, dacă se arată lângă
+function htmlMacroCuInel(t, tinta) {
+  const p = procenteMacro(t), pt = tinta && tinta.kcal ? procenteMacro({ proteine: tinta.proteine || 0, carbo: tinta.carbo || 0, grasimi: tinta.grasimi || 0 }) : null;
+  return `<div class="jz-macro-inel">${htmlInelMasaNutritie(t)}<div>${pt ? `<div class="jz-cap"><span></span><b>${tr('Consumat', 'Eaten')}</b><b>${tr('Obiectiv', 'Goal')}</b></div>` : ''}${[['proteine', 'Proteine', 'Protein'], ['carbo', 'Carbohidrați', 'Carbs'], ['grasimi', 'Grăsimi', 'Fat']].map(([k, ro, en], i) =>
+    `<div class="${k}"><span>${tr(ro, en)}</span><b>${formatKg(pt ? Math.round(t[k]) : rotunjeste1(t[k]))} g <small>${p[i]}%</small></b>${pt ? `<b>${tinta[k] ? `${Math.round(tinta[k])} g <small>${pt[i]}%</small>` : '–'}</b>` : ''}</div>`).join('')}</div></div>`;
+}
+
+function htmlReteta() {
+  const r = retete.curenta, v = valoriReteta(r), antrenor = laAntrenorRetete(), p = retete.portiiAlese, nr = Number(r.portii) || 1;
+  const editabila = !r.idee && (antrenor ? !r.client_id : !!r.client_id), mancata = antrenor ? [] : [...new Set((nutritie.istoric || []).filter(x => x.nume === r.nume && x.data <= aziIsoAntrPers()).map(x => x.data))];
+  // Biblioteca: gramele pentru porțiile alese. Rețetele scrise (mai multe porții deodată): gramele oalei întregi
+  const cate = p.toLocaleString(tr('ro-RO', 'en-GB'), { maximumFractionDigits: 2 }), f = r.idee ? p : 1, ramase = caloriiRamaseRetete(), potrivit = Math.round(ramase / v.portie.kcal * 20) / 20;
+  const t = Object.fromEntries(Object.entries(v.portie).map(([k, x]) => [k, x * p])), extra = totaluriNutritie((r.ingrediente || []).map(i => valoriPentruGrame(i, Number(i.cantitate_g) * p / nr))), n = (r.ingrediente || []).length;
+  const fav = !antrenor && nutritie.salvate, masa = retete.pentru, d = r.detalii || {}, timp = (Number(r.timp_min) || 0) + (Number(d.gatit_min) || 0);
+  const cifra = (ic, val, et) => `<span>${icNutritie(ic)}<b>${val}</b>${et}</span>`;
+  return `<div class="jz-reteta-erou">${htmlFarfurie(r)}<div>
+        <button type="button" class="jz-inima" onclick="trimiteReteta()" aria-label="${tr('Trimite rețeta', 'Share the recipe')}">${icNutritie('trimite')}</button>
+        ${fav ? `<button type="button" class="jz-inima${esteFavorit(nutritie.produs) ? ' activ' : ''}" onclick="comutaFavorit(this)" aria-label="${tr('Favorit', 'Favourite')}">${icNutritie('inima')}</button>` : ''}</div></div>
+    ${antrenor ? '' : `<h2 class="jz-reteta-nume">${escAttr(r.nume)}</h2>`}
+    ${mancata.length ? `<div class="jz-numar">${tr(`Ai mâncat-o ${mancata.length === 1 ? 'o dată' : `de ${mancata.length} ori`} în ultimele două luni, ultima dată pe ${formatZiLuna(dataDinIso(mancata[0]))}`, `You had it ${mancata.length === 1 ? 'once' : `${mancata.length} times`} in the last two months, last on ${formatZiLuna(dataDinIso(mancata[0]))}`)}</div>` : ''}
+    <div class="card jz-card jz-trei">${cifra('pranz', nr, nr === 1 ? tr('porție', 'serving') : tr('porții', 'servings'))}${timp ? cifra('ceas', `${timp} min`, d.gatit_min && r.timp_min ? tr(`${d.gatit_min} la gătit`, `${d.gatit_min} cooking`) : d.gatit_min ? tr('gătit', 'cooking') : tr('preparare', 'to make')) : cifra('carte', n, n === 1 ? tr('ingredient', 'ingredient') : tr('ingrediente', 'ingredients'))}${cifra('cantar', `${formatKg(Math.round(v.gramePortie))} g`, tr('o porție', 'a serving'))}</div>
+    <div class="card jz-card"><div class="jz-masa-sus"><b>${p === 1 ? tr('Valori pentru o porție', 'Values for one serving') : `${tr('Valori pentru', 'Values for')} ${cate} ${tr('porții', 'servings')}`}</b></div>${htmlMacroCuInel(t)}${htmlZaharSare(extra, true)}
+      ${antrenor ? '' : `<div class="jz-portii"><span>${tr('Câte porții mănânci?', 'How many servings?')}</span><button type="button" class="apa-btn" onclick="alegePortiiReteta(Math.max(0.25, retete.portiiAlese - 0.25))" aria-label="${tr('Mai puțin', 'Less')}">−</button><b>${cate}</b><button type="button" class="apa-btn plus" onclick="alegePortiiReteta(retete.portiiAlese + 0.25)" aria-label="${tr('Mai mult', 'More')}">+</button></div>
+      ${ramase > 0 && potrivit >= 0.25 && potrivit <= 3 && Math.abs(potrivit - p) > 0.04 ? `<button type="button" class="jz-leg jz-potriveste" onclick="alegePortiiReteta(${potrivit})">${icNutritie('tinta')}${tr('Potrivește porția pe ce mi-a rămas', 'Fit the serving to what I have left')}: ${ramase} kcal</button>` : ''}
+      ${retete.dinAdauga ? '' : `<div class="antr-pers-activitati">${meseJurnal(nutritie.setari).map(([cod, ro, en]) => `<button type="button" class="antr-pers-activitate${cod === masa ? ' activ' : ''}" onclick="retete.pentru = '${cod}'; randeazaRetete()">${tr(ro, en)}</button>`).join('')}</div>`}`}</div>
+    <div class="card jz-card"><div class="jz-masa-sus"><b>${tr('Ingrediente', 'Ingredients')}</b><span>${r.idee ? `${tr('pentru', 'for')} ${cate} ${p === 1 ? tr('porție', 'serving') : tr('porții', 'servings')}` : tr('pentru toată rețeta', 'for the whole recipe')}</span></div>
+      ${(r.ingrediente || []).map(i => `<div class="jz-rand">${htmlImagineProdus(i.imagine, 'mica', i.nume)}<div><div class="jz-nume">${escAttr(i.eticheta || i.nume)}${i.marca ? ` <small>${escAttr(i.marca)}</small>` : ''}</div>
+        <div class="jz-detalii">${formatKg(rotunjeste1(i.cantitate_g * f))} g · <b>${Math.round(valoriPentruGrame(i, i.cantitate_g * f).kcal)} kcal</b></div></div></div>`).join('')}
+      ${(r.condimente || []).length ? `<div class="jz-detalii jz-condimente">${escAttr(r.condimente.join(', '))}</div>` : ''}</div>
+    ${r.instructiuni ? `<div class="card jz-card"><div class="jz-masa-sus"><b>${tr('Mod de preparare', 'Method')}</b></div><div class="reteta-instructiuni">${escAttr(r.instructiuni)}</div></div>` : ''}
+    ${/^https?:\/\//i.test(d.link || '') ? `<a class="jz-leg jz-potriveste" href="${escAttr(d.link)}" target="_blank" rel="noopener noreferrer">${icNutritie('inainte')}${tr('Deschide rețeta originală', 'Open the original recipe')}</a>` : ''}
+    ${r.tranzit ? `<div class="card jz-card"><div class="jz-masa-sus"><b>${tr('Fără gătit, din supermarket', 'No cooking, from the supermarket')}</b></div><div class="reteta-instructiuni">${escAttr(r.tranzit)}</div></div>` : ''}
+    ${htmlActiuniNutritie([
+      !antrenor && [IC_NUTRITIE.cos, tr('Pune ingredientele la cumpărături', 'Add the ingredients to shopping'), 'adaugaLaCumparaturi()'],
+      r.idee && [IC_NUTRITIE.copiaza, tr('Creează-ți propria versiune', 'Create your own version'), 'variantaMeaReteta()'],
+      editabila && [IC_NUTRITIE.creion, tr('Editează rețeta', 'Edit the recipe'), `deschideEditorReteta('${r.id}')`],
+      editabila && [IC_NUTRITIE.gunoi, tr('Șterge rețeta', 'Delete the recipe'), `stergeReteta('${r.id}')`, true]])}
+    ${antrenor ? '' : `<div class="jz-bara-jos"><button type="button" onclick="adaugaRetetaInJurnal(this)"><span>${Math.round(t.kcal)} kcal</span><b>${tr('Adaugă la', 'Add to')} ${numeMasa(masa, nutritie.setari).toLowerCase()}</b></button></div>`}`;
+}
+
+// Rețeta ca text, prin meniul de partajare al telefonului
+function trimiteReteta() {
+  const r = retete.curenta, v = valoriReteta(r).portie;
+  trimiteText([r.nume, `${Math.round(v.kcal)} kcal · ${textMacro(v)} (${tr('o porție', 'one serving')})`, '', `${tr('Ingrediente', 'Ingredients')}:`, ...(r.ingrediente || []).map(i => `• ${i.eticheta || i.nume}: ${formatKg(rotunjeste1(i.cantitate_g))} g`),
+    ...((r.condimente || []).length ? [`• ${r.condimente.join(', ')}`] : []), ...(r.instructiuni ? ['', r.instructiuni] : [])].join('\n'));
 }
 
 // Rețeta în jurnal: un rând cu numele ei, cu gramele porțiilor și valorile la 100 g ale rețetei
 async function adaugaRetetaInJurnal(btn) {
-  const r = retete.curenta, v = valoriReteta(r);
-  const portii = parseFloat(String(document.getElementById('retetaPortii').value).replace(',', '.'));
-  if (!(portii > 0 && portii <= 20)) return showToast(tr('Câte porții? (între 0,25 și 20)', 'How many servings? (0.25 to 20)'), 'error');
-  const masa = (document.querySelector('#retetaMese .activ') || {}).dataset?.masa || masaImplicita();
-  const produs = Object.assign({ nume: r.nume, marca: tr('Rețetă', 'Recipe'), cod: null, imagine: '' }, v.la100);
+  const r = retete.curenta, p = produsReteta(r), portii = retete.portiiAlese;
   btn.disabled = true;
-  if (!nutritie.zi) nutritie.zi = aziIsoAntrPers();
-  const ok = await insereazaInJurnal([{ produs, grame: Math.max(1.1, v.gramePortie * portii) }], masa);
+  const ok = await insereazaInJurnal([{ produs: p, grame: Math.max(1.1, rotunjeste1(p.portie_g * portii)) }], retete.pentru);
   btn.disabled = false;
   if (!ok) return;
-  showToast(tr(`✓ ${r.nume}: ${Math.round(v.portie.kcal * portii)} kcal`, `✓ ${r.nume}: ${Math.round(v.portie.kcal * portii)} kcal`));
-  antrPers.ecran = 'nutritie';
-  document.getElementById('clientaBtnInapoi').style.visibility = 'hidden';
-  randeazaNutritieZi();
+  showToast(`✓ ${r.nume}: ${Math.round(valoriPentruGrame(p, p.portie_g * portii).kcal)} kcal`);
+  dupaAdaugareNutritie();
 }
 
 function stergeReteta(id) {
   customConfirm(tr('Ștergi rețeta?', 'Delete the recipe?'), tr('Ce ai notat deja în jurnal rămâne.', 'What you already logged stays.'), async () => {
+    if (((gasesteReteta(id) || {}).detalii || {}).poza) await cerePozeAntr('DELETE', '/reteta-poza', { id });
     const { error } = await supabaseClient.from('retete').delete().eq('id', id);
     if (error) return showToast(tr('Nu s-a putut șterge. Verifică internetul.', 'Could not delete. Check your internet.'), 'error');
     retete.lista = retete.lista.filter(r => r.id !== id);
@@ -11238,56 +12911,157 @@ function stergeReteta(id) {
   });
 }
 
-// ---- Editorul: nume, porții, timp, ingrediente (căutate ca la jurnal), mod de preparare ----
+// ---- Editorul, în trei pași: detalii (poză, nume, porții, timpi), ingrediente (căutate pe ecranul lor, editor.cauta), preparare ----
+// Ce nu are coloana lui stă în retete.detalii (sql/2026-12-16_retete_detalii.sql): { gatit_min, greutate_g, link, poza: pusă la }
+const PASI_RETETA = [['Detalii', 'Details'], ['Ingrediente', 'Ingredients'], ['Preparare', 'Method']];
+
 function deschideEditorReteta(id) {
   const r = id ? (retete.lista || []).find(x => x.id === id) : null;
-  retete.editor = r ? JSON.parse(JSON.stringify({ id: r.id, nume: r.nume, portii: r.portii, timp_min: r.timp_min, instructiuni: r.instructiuni, ingrediente: r.ingrediente, mese: r.mese || [] }))
-    : { id: null, nume: '', portii: 4, timp_min: null, instructiuni: '', ingrediente: [], mese: [] };
+  retete.editor = r ? JSON.parse(JSON.stringify({ id: r.id, nume: r.nume, portii: r.portii, timp_min: r.timp_min, instructiuni: r.instructiuni, ingrediente: r.ingrediente, mese: r.mese || [], detalii: r.detalii || {} }))
+    : { id: null, nume: '', portii: 4, timp_min: null, instructiuni: '', ingrediente: [], mese: [], detalii: {} };
+  retete.initial = stareEditorReteta();
+  retete.editor.pas = 0;
   retete.cautare = '';
   retete.rezultate = [];
   retete.vedere = 'editor';
   if (!laAntrenorRetete()) { antrPers.ecran = 'nutritie-reteta-editor'; arataInapoiAntrPers(); }
   randeazaRetete();
+  susEditorReteta();
+}
+
+const titluEditorReteta = () => (retete.editor || {}).produsNou ? tr('Produs nou', 'New product') : (retete.editor || {}).cauta ? tr('Adaugă ingrediente', 'Add ingredients') : (retete.editor || {}).id ? tr('Editează rețeta', 'Edit recipe') : tr('Rețetă nouă', 'New recipe');
+const stareEditorReteta = () => { const { pas, cauta, favorite, pozaNoua, produsNou, ...e } = retete.editor; return JSON.stringify(e) + (pozaNoua ? pozaNoua.url : ''); };
+const susEditorReteta = () => { const el = elRetete().closest('#clientaScreen, .drawer-body'); if (el) el.scrollTop = 0; };
+
+function pasReteta(i) {
+  Object.assign(retete.editor, { pas: i, cauta: false });
+  randeazaRetete();
+  susEditorReteta();
+}
+
+// Înapoi din antet: de la căutare la ingrediente, apoi la pasul dinainte. Din primul pas iese, cu întrebare dacă s-a schimbat ceva
+function inapoiInEditorReteta(iesi) {
+  const e = retete.editor;
+  if (!e) return false;
+  if (e.produsNou) { inchideProdusReteta(); return true; }
+  if (e.cauta || e.pas) { pasReteta(e.cauta ? 1 : e.pas - 1); return true; }
+  if (stareEditorReteta() === retete.initial) return false;
+  customConfirm(tr('Ieși fără să salvezi?', 'Leave without saving?'), tr('Ce ai scris la rețeta asta se pierde.', 'What you wrote for this recipe will be lost.'), () => { retete.initial = stareEditorReteta(); iesi(); });
+  return true;
 }
 
 function htmlEditorReteta() {
+  const e = retete.editor, d = e.detalii;
+  if (e.produsNou) return htmlFormularProdusNou(e.produsNou, 'inchideProdusReteta()', true);
+  if (e.cauta) return htmlCautareIngrediente();
+  const numar = (et, val, unitate, scrie, max) => `<label class="produs-nou-rand jz-ed-rand"><span>${et}</span><input type="text" inputmode="numeric" maxlength="${max}" value="${val || ''}" placeholder="–" oninput="${scrie}"><small>${unitate}</small></label>`;
+  const pas = [() => `${htmlFotoReteta()}
+    <label class="obiectiv-camp">${tr('Numele rețetei', 'Recipe name')}<input type="text" maxlength="120" class="cautare-client-camp" value="${escAttr(e.nume)}" placeholder="${tr('ex. Ciorbă de legume', 'e.g. Vegetable soup')}" oninput="retete.editor.nume = this.value" autocomplete="off"></label>
+    <div class="lista-sticla">
+      <div class="produs-nou-rand jz-ed-rand"><span>${tr('Câte porții iese', 'Servings')}</span><button type="button" class="apa-btn" onclick="pasPortiiReteta(-1)" aria-label="${tr('Mai puțin', 'Less')}">−</button><b id="retetaPortii">${e.portii}</b><button type="button" class="apa-btn plus" onclick="pasPortiiReteta(1)" aria-label="${tr('Mai mult', 'More')}">+</button></div>
+      ${numar(tr('Preparare', 'Prep time'), e.timp_min, 'min', 'retete.editor.timp_min = Math.min(1440, parseInt(this.value, 10)) || null', 4)}
+      ${numar(tr('Gătit', 'Cook time'), d.gatit_min, 'min', "detaliuReteta('gatit_min', Math.min(1440, parseInt(this.value, 10)))", 4)}
+      ${numar(tr('Greutatea după gătit', 'Weight after cooking'), d.greutate_g, 'g', "detaliuReteta('greutate_g', Math.min(20000, parseInt(this.value, 10)))", 5)}
+    </div>
+    <div class="jz-ed-nota">${tr('Opțional. Orezul și pastele cântăresc mai mult după gătit. Cu greutatea oalei, gramele unei porții ies exacte.', 'Optional. Rice and pasta weigh more once cooked. With the weight of the whole pot, the grams in a serving are exact.')}</div>
+    ${laAntrenorRetete() ? `<div class="lista-titlu">${tr('Potrivită pentru', 'Good for')}</div>
+      <div class="antr-pers-activitati">${MESE_NUTRITIE.map(([cod, ro, en]) => `<button type="button" class="antr-pers-activitate${(e.mese || []).includes(cod) ? ' activ' : ''}" onclick="comutaMasaReteta('${cod}')">${cod === 'gustare' ? tr('Gustare', 'Snack') : tr(ro, en)}</button>`).join('')}</div>` : ''}`,
+  () => `${e.ingrediente.length ? `<div class="card jz-card"><div class="jz-masa-sus"><b>${tr('O porție', 'One serving')}</b><span>${formatKg(Math.round(valoriReteta(e).gramePortie))} g</span></div>${htmlMacroCuInel(valoriReteta(e).portie)}</div>
+      <div class="card jz-card"><div class="jz-masa-sus"><b>${tr('Pentru toată rețeta', 'For the whole recipe')}</b></div>${e.ingrediente.map((i, k) => `<div class="jz-rand"><button type="button" class="jz-rand-corp" onclick="editeazaIngredient(${k})">${htmlImagineProdus(i.imagine, 'mica', i.nume)}
+        <span><span class="jz-nume">${escAttr(i.nume)}</span><span class="jz-detalii">${formatKg(Number(i.cantitate_g))} g · <b>${Math.round(valoriPentruGrame(i, Number(i.cantitate_g)).kcal)} kcal</b></span></span></button>
+        <button type="button" class="jz-ic" onclick="retete.editor.ingrediente.splice(${k}, 1); randeazaRetete()" aria-label="${tr('Scoate', 'Remove')} ${escAttr(i.nume)}">${icNutritie('gunoi')}</button></div>`).join('')}</div>`
+      : `<div class="card jz-card jz-ed-gol">${icNutritie('bol')}<b>${tr('Ce pui în oală?', 'What goes in the pot?')}</b><span>${tr('Adaugă ingredientele pentru toată rețeta. Caloriile unei porții se calculează singure.', 'Add the ingredients for the whole recipe. Calories per serving are worked out for you.')}</span></div>`}
+    <button type="button" class="fisa-scurta-actiune jz-lat" onclick="deschideCautareIngrediente()">+ ${tr('Adaugă un ingredient', 'Add an ingredient')}</button>`,
+  () => `<label class="obiectiv-camp">${tr('Mod de preparare', 'Method')}<textarea class="cautare-client-camp jz-ed-text" rows="8" maxlength="4000" placeholder="${tr('Pașii, pe rând. Opțional', 'The steps, in order. Optional')}" oninput="retete.editor.instructiuni = this.value">${escAttr(e.instructiuni || '')}</textarea></label>
+    <label class="obiectiv-camp">${tr('Linkul rețetei (opțional)', 'Recipe link (optional)')}<input type="url" inputmode="url" maxlength="500" class="cautare-client-camp" value="${escAttr(d.link || '')}" placeholder="https://" oninput="detaliuReteta('link', this.value.trim())" autocomplete="off"></label>`][e.pas];
+  return `<div class="pastile-egale jz-ed-pasi">${PASI_RETETA.map(([ro, en], i) => `<button type="button"${i === e.pas ? ' class="active" aria-current="step"' : ''} onclick="pasReteta(${i})">${tr(ro, en)}</button>`).join('')}</div>
+    <div class="jz-ed-corp">${pas()}</div>
+    <div class="jz-bara-jos jz-ed-jos"><button type="button" onclick="salveazaReteta(this)"><b>${tr('Salvează rețeta', 'Save recipe')}</b></button></div>`;
+}
+
+// Poza: cea aleasă acum, cea salvată sau farfuria desenată din ingrediente
+function htmlFotoReteta() {
+  const e = retete.editor, areIngr = e.ingrediente.length, noua = e.pozaNoua, are = noua || e.detalii.poza;
+  return `<div class="jz-ed-foto${are || areIngr ? ' plina' : ''}">${noua ? `<img src="${noua.url}" alt="">` : are || areIngr ? htmlFarfurie(Object.assign({}, e, { idee: true })) : ''}
+    <label><input type="file" accept="image/*" hidden onchange="alegePozaReteta(this)">${icNutritie('aparat')}<span>${are ? tr('Schimbă poza', 'Change photo') : tr('Adaugă o poză', 'Add a photo')}</span></label>
+    ${are ? `<button type="button" class="jz-ic" onclick="scoatePozaReteta()" aria-label="${tr('Scoate poza', 'Remove photo')}">${icNutritie('gunoi')}</button>` : ''}</div>`;
+}
+
+async function alegePozaReteta(input) {
+  const fisier = input.files && input.files[0], e = retete.editor;
+  if (!fisier) return;
+  try { const blob = await micsoreazaPozaJpeg(fisier, 1200); e.pozaNoua = { blob, url: URL.createObjectURL(blob) }; }
+  catch (err) { return showToast(tr('Poza nu a putut fi citită. Încearcă alta.', 'The photo could not be read. Try another one.'), 'error'); }
+  if (retete.editor === e) randeazaRetete();
+}
+
+function scoatePozaReteta() {
+  delete retete.editor.pozaNoua;
+  delete retete.editor.detalii.poza;
+  randeazaRetete();
+}
+
+function detaliuReteta(camp, val) {
+  if (val) retete.editor.detalii[camp] = val; else delete retete.editor.detalii[camp];
+}
+
+function pasPortiiReteta(d) {
   const e = retete.editor;
-  const v = valoriReteta(e);
-  return `<div class="lista-sticla plan-alim-sticla obiectiv-form">
-      <div class="antr-pers-campuri"><label>${tr('Numele rețetei *', 'Recipe name *')}<input type="text" class="plan-ex-input" maxlength="120" value="${escAttr(e.nume)}" placeholder="${tr('ex. Ciorbă de legume', 'e.g. Vegetable soup')}" oninput="retete.editor.nume = this.value"></label></div>
-      <div class="antr-pers-campuri">
-        <label>${tr('Câte porții iese', 'Servings')}<input type="number" inputmode="numeric" class="plan-ex-input" min="1" max="50" value="${e.portii}" onchange="retete.editor.portii = Math.max(1, Math.min(50, parseInt(this.value, 10) || 1)); randeazaRetete()"></label>
-        <label>${tr('Timp (min, opțional)', 'Time (min, optional)')}<input type="number" inputmode="numeric" class="plan-ex-input" min="1" max="1440" value="${e.timp_min ?? ''}" oninput="retete.editor.timp_min = parseInt(this.value, 10) || null"></label>
-      </div>
-      ${laAntrenorRetete() ? `<div class="checkin-eticheta">${tr('Potrivită pentru', 'Good for')}</div>
-      <div class="antr-pers-activitati">${MESE_NUTRITIE.map(([cod, ro, en]) => `<button type="button" class="antr-pers-activitate${(e.mese || []).includes(cod) ? ' activ' : ''}" onclick="comutaMasaReteta('${cod}')">${cod === 'gustare' ? tr('Gustare', 'Snack') : tr(ro, en)}</button>`).join('')}</div>` : ''}
-    </div>
-    <div class="lista-titlu">${tr('Ingrediente', 'Ingredients')} <small>(${tr('pentru toată rețeta', 'for the whole recipe')})</small></div>
-    <div class="lista-sticla plan-alim-sticla">
-      ${e.ingrediente.length ? e.ingrediente.map((i, k) => `<div class="nutritie-rand">${htmlImagineProdus(i.imagine, 'mica', i.nume)}
-        <div class="nutritie-rand-text"><div class="nutritie-rand-nume">${escAttr(i.nume)}</div>
-        <div class="acasa-antrenament-detalii">${formatKg(Number(i.cantitate_g))} g · ${Math.round(valoriPentruGrame(i, Number(i.cantitate_g)).kcal)} kcal</div></div>
-        <button type="button" class="notificare-x nutritie-sterge" onclick="retete.editor.ingrediente.splice(${k}, 1); randeazaRetete()" aria-label="${tr('Scoate', 'Remove')}">×</button></div>`).join('')
-        : `<div class="acasa-antrenament-detalii">${tr('Caută ingredientele mai jos și scrie cantitatea pentru toată rețeta.', 'Search the ingredients below and enter the amount for the whole recipe.')}</div>`}
-      ${e.ingrediente.length ? `<div class="reteta-total">${tr('Pe porție', 'Per serving')}: <b>${Math.round(v.portie.kcal)} kcal</b> · ${tr('Proteine', 'Protein')} ${formatKg(v.portie.proteine)} g · ${tr('Carbohidrați', 'Carbohydrates')} ${formatKg(v.portie.carbo)} g · ${tr('Grăsimi', 'Fat')} ${formatKg(v.portie.grasimi)} g</div>` : ''}
-      <div class="antr-pers-adauga" style="margin-top:10px;">
-        <input type="search" id="retetaCauta" class="plan-ex-input" maxlength="60" value="${escAttr(retete.cautare)}" placeholder="${tr('Caută ingredientul (ex: morcovi)', 'Search the ingredient (e.g. carrots)')}" enterkeyhint="search" oninput="cautaIngredientPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautareIngredient); cautaIngredient(); }">
-      </div>
-      <div id="retetaCautaRez">${htmlRezultateIngredient()}</div>
-    </div>
-    <div class="lista-titlu">${tr('Mod de preparare (opțional)', 'Method (optional)')}</div>
-    <div class="lista-sticla plan-alim-sticla"><textarea class="plan-ex-textarea" rows="5" maxlength="4000" oninput="retete.editor.instructiuni = this.value">${escAttr(e.instructiuni || '')}</textarea></div>
-    <div class="antr-pers-actiuni" style="margin:12px 0 0;">
-      <button type="button" class="btn" onclick="salveazaReteta(this)">${tr('Salvează rețeta', 'Save recipe')}</button>
-      <button type="button" class="btn btn-clear" onclick="retete.vedere = '${e.id ? 'reteta' : 'lista'}'; randeazaRetete()">${tr('Renunță', 'Cancel')}</button>
-    </div>`;
+  e.portii = Math.max(1, Math.min(50, (Number(e.portii) || 1) + d));
+  document.getElementById('retetaPortii').textContent = e.portii;
+}
+
+// ---- Ecranul de căutare a ingredientelor: fără text, ce s-a folosit de curând (clientul) sau ce e în rețetele antrenorului ----
+async function deschideCautareIngrediente() {
+  Object.assign(retete.editor, { cauta: true, favorite: false });
+  retete.cautare = '';
+  retete.rezultate = [];
+  randeazaRetete();
+  susEditorReteta();
+  if (laAntrenorRetete()) return;
+  await Promise.all([nutritie.recente && nutritie.recente.length ? null : incarcaRecenteNutritie(), nutritie.salvate ? null : incarcaSalvateNutritie()]);
+  if (!retete.cautare) arataRezultateIngredient();
+}
+
+function listaIngrediente(fel) {
+  if (fel === 'reteta') return Array.isArray(retete.rezultate) ? retete.rezultate : [];
+  if (fel === 'favorite') return listaAdauga('favorite').filter(p => !p.reteta);
+  if (!laAntrenorRetete()) return (nutritie.recente || []).filter(p => !p.reteta);
+  const vazute = new Map();
+  (retete.lista || []).flatMap(r => r.ingrediente || []).forEach(i => { if (!vazute.has(cheieAliment(i))) vazute.set(cheieAliment(i), Object.assign({}, i, { sursa: 'recent', portie_g: Number(i.cantitate_g) })); });
+  return [...vazute.values()].slice(0, 20);
+}
+
+function htmlCautareIngrediente() {
+  const e = retete.editor, n = e.ingrediente.length;
+  return `<div class="jz-cauta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" id="retetaCauta" maxlength="60" value="${escAttr(retete.cautare)}" placeholder="${tr('Caută un ingredient', 'Search an ingredient')}" enterkeyhint="search" oninput="cautaIngredientPauza()" onkeydown="if (event.key === 'Enter') { clearTimeout(pauzaCautareIngredient); cautaIngredient(); this.blur(); }"></div>
+    <div class="jz-mari${laAntrenorRetete() ? ' una' : ' doua'}">${laAntrenorRetete() ? '' : `<button type="button" onclick="retete.editor.favorite = !retete.editor.favorite; golesteCautareIngredient()">${icNutritie('inima')}${tr('Alege din favorite', 'Pick from favourites')}</button>`}
+      <button type="button" onclick="pornesteScanare()">${icNutritie('scaneaza')}${tr('Scanează codul de bare', 'Scan the barcode')}</button></div>
+    <div id="retetaCautaRez">${htmlRezultateIngredient()}</div>
+    ${n ? `<div class="jz-bara-jos"><button type="button" onclick="pasReteta(1)"><span>${n} ${n === 1 ? tr('ingredient', 'ingredient') : tr(deNumar(n) + 'ingrediente', 'ingredients')} · ${Math.round(valoriReteta(e).portie.kcal)} kcal ${tr('o porție', 'a serving')}</span><b>${tr('Vezi lista', 'See the list')}</b></button></div>` : ''}`;
 }
 
 function htmlRezultateIngredient() {
-  const rez = retete.rezultate;
-  return rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
-    : rez.length ? rez.map((p, i) => htmlProdusRand(p, i, 'reteta')).join('') + htmlMaiMulteOff(rez, 'reteta')
-    : retete.cautare ? `<div class="progres-gol">${tr('Nu am găsit ingredientul.', 'Ingredient not found.')}</div>` : '';
+  const rez = retete.rezultate, fel = retete.cautare ? 'reteta' : retete.editor.favorite ? 'favorite' : 'recente';
+  if (rez === 'cautare') return `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`;
+  const lista = listaIngrediente(fel);
+  if (!lista.length) return fel === 'recente' ? '' : `<div class="progres-gol">${fel === 'favorite' ? tr('Niciun favorit. Deschide un aliment și apasă inima.', 'No favourites yet. Open a food and tap the heart.') : tr('Nu am găsit ingredientul.', 'Ingredient not found.')}</div>${fel === 'reteta' ? `<div class="lista-sticla"><button type="button" class="setari-lista-adauga" onclick="produsNouInReteta({ nume: retete.cautare })"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${tr('Adaugă-l de pe etichetă', 'Add it from the label')}</button></div>` : ''}`;
+  const titlu = { reteta: titluRezultate(rez || []), favorite: tr('Favorite', 'Favourites'), recente: tr('Folosite de curând', 'Used recently') }[fel];
+  return `<div class="lista-titlu">${titlu}</div><div class="card jz-card">${lista.map((p, i) => { const g = grameObisnuite(p); return `<button type="button" class="jz-rand jz-rand-corp" onclick="alegeIngredient('${fel}', ${i})">${htmlImagineProdus(p.imagine, 'mica', p.nume)}
+      <span><span class="jz-nume">${escAttr(p.nume)}${p.marca ? ` <small>${escAttr(p.marca)}</small>` : ''}</span><span class="jz-detalii">${formatKg(rotunjeste1(g))} g · <b>${Math.round(valoriPentruGrame(p, g).kcal)} kcal</b></span></span></button>`; }).join('')}</div>${fel === 'reteta' ? htmlMaiMulteOff(rez, 'reteta') : ''}`;
+}
+
+function arataRezultateIngredient() {
+  const el = document.getElementById('retetaCautaRez');
+  if (el && retete.vedere === 'editor') el.innerHTML = htmlRezultateIngredient();
+}
+
+function golesteCautareIngredient() {
+  clearTimeout(pauzaCautareIngredient);
+  retete.cautare = '';
+  retete.rezultate = [];
+  randeazaRetete();
 }
 
 // Caută singură la o pauză în scris; rezultatele se schimbă pe loc, fără re-randarea paginii (tastatura rămâne deschisă)
@@ -11299,31 +13073,60 @@ function cautaIngredientPauza() {
 
 async function cautaIngredient() {
   const q = ((document.getElementById('retetaCauta') || {}).value || '').trim();
-  const arata = () => { const el = document.getElementById('retetaCautaRez'); if (el && retete.vedere === 'editor') el.innerHTML = htmlRezultateIngredient(); };
+  const arata = arataRezultateIngredient;
+  if (q === retete.cautare) return;
   if (q.length < 2) { retete.cautare = ''; retete.rezultate = []; return arata(); }
   retete.cautare = q;
   retete.rezultate = 'cautare';
   arata();
-  const lista = await cautaProduse(q);
-  // Un răspuns mai vechi nu-l acoperă pe cel nou
-  if (retete.cautare !== q) return;
-  retete.rezultate = lista;
-  arata();
+  // Un răspuns mai vechi nu-l acoperă pe cel nou; alimentele noastre se arată fără să aștepte magazinul
+  const pune = lista => { if (retete.cautare === q) { retete.rezultate = lista; arata(); } };
+  pune(await cautaProduse(q, lista => lista.length && pune(lista)));
 }
 
-// Ingredientul ales: cantitatea pentru toată rețeta (implicit porția lui sau 100 g)
-function alegeIngredient(i) {
-  const p = retete.rezultate[i];
-  if (!p) return;
-  const implicit = p.portie_g || ((p.portii || [])[0] || {}).g || 100;
-  customConfirm(p.nume, tr('Câte grame pentru toată rețeta?', 'How many grams for the whole recipe?'), valoare => {
-    const g = parseFloat(String(valoare).replace(',', '.'));
-    if (!(g > 0 && g <= 10000)) return showToast(tr('Scrie cantitatea în grame.', 'Enter the amount in grams.'), 'error');
-    retete.editor.ingrediente.push(alimentDeSalvat(p, rotunjeste1(g)));
-    retete.cautare = '';
-    retete.rezultate = [];
-    randeazaRetete();
-  }, { valoare: String(implicit), placeholder: tr('grame', 'grams') });
+// Ingredientul ales: cantitatea pentru toată rețeta, în aceeași foaie cu porții ca la jurnal. p.ingredient = locul lui în listă
+function alegeIngredient(fel, i) {
+  const p = listaIngrediente(fel)[i];
+  if (p) deschideCantitate(Object.assign({}, p, { ingredient: retete.editor.ingrediente.length }));
+}
+
+function editeazaIngredient(k) {
+  const i = retete.editor.ingrediente[k];
+  deschideCantitate(Object.assign({}, i, { ingredient: k, sursa: 'recent', portie_g: Number(i.cantitate_g) }), Number(i.cantitate_g));
+}
+
+function puneIngredient() {
+  const p = nutritie.produs, g = grameCantitate();
+  if (!(g > 0 && g <= 10000)) return showToast(tr('Scrie cantitatea.', 'Enter the amount.'), 'error');
+  tinePortia(p);
+  retete.editor.ingrediente[p.ingredient] = alimentDeSalvat(p, rotunjeste1(g));
+  inchideFoaieObiectiv();
+  if (retete.editor.cauta) showToast(`✓ ${p.nume}: ${Math.round(valoriPentruGrame(p, g).kcal)} kcal`);
+  golesteCautareIngredient();
+}
+
+// Produsul care lipsește se adaugă de pe etichetă fără să ieși din rețetă; după salvare se alege cantitatea
+function produsNouInReteta(p) {
+  retete.editor.produsNou = p;
+  randeazaRetete();
+  susEditorReteta();
+  pregatesteProdusNou();
+}
+
+function inchideProdusReteta() {
+  retete.editor.produsNou = null;
+  randeazaRetete();
+}
+
+// Codul scanat din căutarea de ingrediente
+async function ingredientDupaCod(cod) {
+  const { produs, complet } = await produsDupaCod(cod);
+  if (!complet) {
+    showToast(tr('Produs negăsit. Adaugă-l de pe etichetă, o singură dată.', 'Product not found. Add it from the label, once.'), 'error');
+    return produsNouInReteta(Object.assign({ cod }, produs || {}));
+  }
+  if (retete.editor.produsNou) inchideProdusReteta();
+  deschideCantitate(Object.assign({}, produs, { ingredient: retete.editor.ingrediente.length }));
 }
 
 function comutaMasaReteta(cod) {
@@ -11347,17 +13150,28 @@ async function scrieReteta(id, rand) {
 
 async function salveazaReteta(btn) {
   const e = retete.editor;
-  if (!(e.nume || '').trim()) return showToast(tr('Dă un nume rețetei.', 'Give the recipe a name.'), 'error');
-  if (!e.ingrediente.length) return showToast(tr('Adaugă cel puțin un ingredient.', 'Add at least one ingredient.'), 'error');
+  if (!(e.nume || '').trim()) { pasReteta(0); return showToast(tr('Dă un nume rețetei.', 'Give the recipe a name.'), 'error'); }
+  if (!e.ingrediente.length) { pasReteta(1); return showToast(tr('Adaugă cel puțin un ingredient.', 'Add at least one ingredient.'), 'error'); }
+  const vechi = ((retete.lista || []).find(r => r.id === e.id) || {}).detalii, detalii = Object.assign({}, e.detalii);
+  if (detalii.link && !/^https?:\/\//i.test(detalii.link)) detalii.link = 'https://' + detalii.link;
   const proprietar = laAntrenorRetete() ? { user_id: utilizatorCurent.id, client_id: null } : { user_id: dateClienta.fisa.user_id, client_id: dateClienta.fisa.id };
   const rand = Object.assign({ nume: e.nume.trim().slice(0, 120), portii: e.portii, timp_min: e.timp_min || null, ingrediente: e.ingrediente,
-    instructiuni: (e.instructiuni || '').slice(0, 4000), updated_at: new Date().toISOString() }, e.id ? {} : proprietar, laAntrenorRetete() ? { mese: e.mese || [] } : {});
+    instructiuni: (e.instructiuni || '').slice(0, 4000), updated_at: new Date().toISOString() }, e.id ? {} : proprietar, laAntrenorRetete() ? { mese: e.mese || [] } : {}, vechi || Object.keys(detalii).length ? { detalii } : {});
   btn.disabled = true;
-  const { data, error } = await scrieReteta(e.id, rand);
+  let { data, error } = await scrieReteta(e.id, rand);
+  if (error || !data) { btn.disabled = false; return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error'); }
+  // Poza, după rețetă: îi trebuie id-ul. Dacă nu se încarcă, rețeta rămâne salvată fără ea
+  let pozaPusa = true;
+  if (e.pozaNoua) {
+    const t = Date.now(), r = await cerePozeAntr('PUT', '/reteta-poza', { id: data.id }, e.pozaNoua.blob);
+    const cu = r && r.ok ? await scrieReteta(data.id, { detalii: Object.assign({}, detalii, { poza: t }) }) : null;
+    pozaPusa = !!(cu && cu.data);
+    if (pozaPusa) { data = cu.data; cachePozeRetete.set(`${data.id}|${t}`, Promise.resolve(e.pozaNoua.url)); }
+  } else if (vechi && vechi.poza && !detalii.poza) cerePozeAntr('DELETE', '/reteta-poza', { id: data.id });
   btn.disabled = false;
-  if (error || !data) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
   retete.lista = (retete.lista || []).filter(r => r.id !== data.id).concat(data).sort((a, b) => a.nume.localeCompare(b.nume));
-  showToast(tr('✓ Rețetă salvată', '✓ Recipe saved'));
+  if (pozaPusa) showToast(tr('✓ Rețetă salvată', '✓ Recipe saved'));
+  else showToast(tr('Rețeta e salvată, dar poza nu s-a încărcat.', 'The recipe is saved, but the photo was not uploaded.'), 'error');
   deschideReteta(data.id);
 }
 
@@ -11958,13 +13772,18 @@ function limbaReteteText(text) {
   }).join('\n');
 }
 
-async function incarcaBibliotecaAlim() {
-  if (planAlim.biblioteca) return planAlim.biblioteca;
+// Rețetele de start, cu valorile alimentelor din bază: [{ cod: masa, v: varianta }]. Pentru generatorul de planuri și pentru ecranul Rețete
+async function reteteDeStart() {
   const start = parseazaPlanAlimText(limbaReteteText(BIBLIOTECA_RETETE_START));
-  // Rețetele de start sunt scrise pe numele din bază: potrivirile lor nu mai trec prin „De verificat”
+  // Scrise pe numele din bază: potrivirile lor nu mai trec prin „De verificat”
   (await rezolvaIngredientePlan(start)).forEach(i => { delete i.verifica; });
   if (currentLang === 'en') numeEnBaza = new Map((await toateAlimenteleBaza().catch(() => [])).filter(a => a.r.nume_en).map(a => [cheieAliasAlim(a.r.nume), a.r.nume_en]));
-  const lista = [], vazute = new Set();
+  return start.continut.mese.flatMap(m => (m.variante || []).map(v => ({ cod: m.cod, v })));
+}
+
+async function incarcaBibliotecaAlim() {
+  if (planAlim.biblioteca) return planAlim.biblioteca;
+  const start = await reteteDeStart(), lista = [], vazute = new Set();
   const adaugaUna = (cod, v) => {
     const k = cod + '|' + cheieAliasAlim(v.titlu || '');
     if (!(v.titlu || '').trim() || vazute.has(k) || !(v.ingrediente || []).some(i => !i.text && !i.negasit)) return;
@@ -11975,7 +13794,7 @@ async function incarcaBibliotecaAlim() {
   if (retete.lista === null) await incarcaRetete();
   (retete.lista || []).filter(r => !r.client_id).forEach(r => { const v = variantaDinReteta(r); meseReteta(r).forEach(cod => adaugaUna(cod, v)); });
   (planAlim.lista || []).forEach(p => adauga(p.continut.mese));
-  adauga(start.continut.mese);
+  start.forEach(x => adaugaUna(x.cod, x.v));
   await completeazaNutrientiPlan(lista.map(x => x.v));
   return (planAlim.biblioteca = lista);
 }
@@ -13422,7 +15241,7 @@ function htmlRezultateCautarePlan(c, vechi) {
   const rez = c.rezultate;
   if (c.tip === 'text') return String(c.q || '').trim() ? `<div class="antr-pers-activitati plan-alim-alimente"><button type="button" class="antr-pers-activitate" onclick="adaugaTextCautarePlan()">+ ${tr('Adaugă', 'Add')} „${escAttr(String(c.q).trim())}”</button></div>` : '';
   return rez === 'cautare' ? `<div class="progres-gol">${tr('Se caută...', 'Searching...')}</div>`
-    : rez.length ? rez.map((p, k) => htmlProdusRandPlan(p, k, vechi)).join('') + htmlMaiMulteOff(rez, 'plan')
+    : rez.length ? htmlCautareCorectata(rez) + rez.map((p, k) => htmlProdusRandPlan(p, k, vechi)).join('') + htmlMaiMulteOff(rez, 'plan')
     : c.cautat ? `<div class="progres-gol">${tr('Nu am găsit alimentul.', 'Food not found.')}</div>` : '';
 }
 
@@ -14524,9 +16343,8 @@ async function rezolvaIngredientePlan(plan) {
 //   Mese (ziua aleasă din săptămână), Cumpărături (zilele alese, pe raioane; doar în aplicație), Detalii (ținte, sfaturi, toate variantele)
 function htmlPlanAlimCitire(plan, laClient) {
   const tab = plan.tab === 'cumparaturi' && !laClient ? 'mese' : plan.tab || 'mese';
-  const nr = laClient ? listaCumparaturi().filter(x => !x.bifat).length : 0;
   const taburi = [['mese', 'Mese', 'Meals'], ...(laClient ? [['cumparaturi', 'Cumpărături', 'Shopping']] : []), ['detalii', 'Detalii', 'Details']];
-  return `<div class="pastile-egale plan-alim-taburi">${taburi.map(([k, ro, en]) => `<button type="button"${tab === k ? ' class="active"' : ''} onclick="planAlimDeschis.tab = '${k}'; rerandeazaPlanAlimDeschis()">${tr(ro, en)}${k === 'cumparaturi' && nr ? ` <small>${nr}</small>` : ''}</button>`).join('')}</div>
+  return `<div class="pastile-egale plan-alim-taburi">${taburi.map(([k, ro, en]) => `<button type="button"${tab === k ? ' class="active"' : ''} onclick="planAlimDeschis.tab = '${k}'; rerandeazaPlanAlimDeschis()">${tr(ro, en)}</button>`).join('')}</div>
     ${tab === 'cumparaturi' ? htmlCumparaturiPlanAlim(plan) : tab === 'detalii' ? htmlDetaliiPlanAlim(plan) : htmlMeseAziPlanAlim(plan, laClient)}`;
 }
 
@@ -14599,41 +16417,43 @@ function htmlMeseAziPlanAlim(plan, laClient) {
   const c = plan.continut, repaus = !!(c.tinteRepaus && plan.repaus), t = repaus ? c.tinteRepaus : c.tinte;
   const azi = aziIsoAntrPers(), zile = zileSaptamanaPlanAlim(plan.saptamana || 0);
   const zi = zile.includes(plan.zi) ? plan.zi : plan.saptamana ? zile[0] : azi;
-  const total = { kcal: 0, proteine: 0, carbo: 0, grasimi: 0, fibre: 0 };
+  const total = { kcal: 0, proteine: 0, carbo: 0, grasimi: 0, fibre: 0 }, randuri = laClient ? randuriZiNutritie(zi) : [];
+  // În jurnal se poate nota din ziua în care a venit planul până la o săptămână înainte
+  const potNota = laClient && zi >= String(plan.created_at || plan.updated_at || '').slice(0, 10) && zi <= ziPlus(azi, ZILE_INAINTE_NUTRITIE), deNotat = [];
   let cuFibre = true; // fibrele zilei doar dacă le știm la fiecare masă
   const mese = c.mese.map((m, mi) => {
     if (!(m.variante || []).length) return '';
-    const vi = variantaAziPlanAlim(plan, mi, zi), v = m.variante[vi], nume = numeMasaInPlan(c.mese, mi);
+    const v = m.variante[variantaAziPlanAlim(plan, mi, zi)], nume = numeMasaInPlan(c.mese, mi), tinuta = laClient && masaPlanTinuta(m, randuri);
     const tot = valoriVariantaPlan({ ingrediente: repaus ? ingredienteRepaus(plan, m, v) : v.ingrediente || [] });
     if (!areValoare(tot.fibre)) cuFibre = false;
     Object.keys(total).forEach(k => { total[k] += Number(tot[k]) || 0; });
-    return htmlMasaPlanAlim(plan, m, v, nume, laClient && zi === azi
-      ? `<button type="button" class="btn btn-clear plan-alim-noteaza" onclick="noteazaVariantaPlanAlim(${mi}, ${vi}, this)">✓ ${tr(`Notează la ${nume}`, `Log at ${nume}`)}</button>` : '');
+    const pot = potNota && !tinuta && alimenteMasaPlan(plan, m, v).length;
+    if (pot) deNotat.push(mi);
+    return htmlMasaPlanAlim(plan, m, v, nume + (tinuta ? ` · ✓ ${tr('notată', 'logged')}` : ''), pot
+      ? `<button type="button" class="btn btn-clear plan-alim-noteaza" onclick="noteazaMesePlan('${zi}', [${mi}], this)">${tr(`Notează la ${nume.toLowerCase()}`, `Log at ${nume.toLowerCase()}`)}</button>` : '');
   }).join('');
   if (!mese) return '';
-  const placa = (k, ro, en) => `<div class="nutritie-macro ${k}"><span>${tr(ro, en)}</span><b>${Math.round(total[k])}${t ? `<small>/${t[k]}</small>` : ''} g</b>${t ? `<i style="width:${Math.min(100, Math.round(total[k] / (t[k] || 1) * 100))}%"></i>` : ''}</div>`;
+  const macro = (k, ro, en) => `<div class="${k}"><span>${tr(ro, en)}</span><i><u style="width:${t && t[k] ? Math.min(100, total[k] / t[k] * 100) : 0}%"></u></i><b>${Math.round(total[k])}${t ? ` / ${t[k]}` : ''} g</b></div>`;
   const tipZi = c.tinteRepaus ? `<div class="pastile-egale plan-alim-tip-zi">
       <button type="button"${repaus ? '' : ' class="active"'} onclick="comutaZiPlanAlim(false)">${tr('Cu antrenament', 'Training day')}</button>
       <button type="button"${repaus ? ' class="active"' : ''} onclick="comutaZiPlanAlim(true)">${tr('Fără antrenament', 'Rest day')}</button></div>` : '';
-  return `<div class="lista-sticla plan-alim-sticla plan-alim-erou">
+  return `${htmlSaptamanaPlanAlim(plan, z => z === zi, 'alegeZiPlanAlim')}
+    <div class="card jz-card plan-alim-erou">
       <small>${escAttr(plan.titlu || '')}</small>
       <div class="plan-alim-erou-kcal"><b>${Math.round(total.kcal)}</b><span>kcal ${zi === azi ? tr('azi', 'today') : tr('în ziua aleasă', 'that day')}${t ? ` · ${tr('ținta', 'target')} ${t.kcal}` : ''}</span></div>
-      <div class="nutritie-macro-uri">${placa('proteine', 'Proteine', 'Protein')}${placa('carbo', 'Carbohidrați', 'Carbs')}${placa('grasimi', 'Grăsimi', 'Fat')}</div>
+      <div class="jz-bare">${macro('proteine', 'Proteine', 'Protein')}${macro('carbo', 'Carbohidrați', 'Carbs')}${macro('grasimi', 'Grăsimi', 'Fat')}</div>
       ${cuFibre ? `<div class="acasa-antrenament-detalii nutritie-extra">${tr(`~${Math.round(total.fibre)} g fibre (recomandat ~${tintaFibre(t && t.kcal)} g)`, `~${Math.round(total.fibre)} g fibre (recommended ~${tintaFibre(t && t.kcal)} g)`)}</div>` : ''}
       ${tipZi}
     </div>
-    ${htmlSaptamanaPlanAlim(plan, z => z === zi, 'alegeZiPlanAlim')}
     <div class="lista-sticla">${mese}</div>
-    ${laClient ? `<button type="button" class="drawer-nav-card plan-alim-spre-cump" onclick="mergiLaCumparaturiPlanAlim()">
-      <div class="drawer-nav-card-left"><div class="drawer-nav-icon">🛒</div><div><div class="drawer-nav-title">${tr('Cumpărăturile pentru zilele astea', 'Shopping for these days')}</div>
-      <div class="drawer-nav-desc">${tr('Alegi zilele, lista se face singură, pe raioane', 'Pick the days, the list builds itself by aisle')}</div></div></div><div class="drawer-nav-arrow">›</div></button>` : ''}`;
+    ${deNotat.length > 1 ? `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat plan-alim-toata" onclick="noteazaMesePlan('${zi}', [${deNotat}], this)">${zi > azi ? tr('Pune toată ziua în jurnal', 'Put the whole day in the diary') : tr(`Notează toate cele ${deNotat.length} mese`, `Log all ${deNotat.length} meals`)}</button>` : ''}`;
 }
 
 // ---- Cumpărături din plan: zilele alese (din săptămâna afișată), adunate pe ingredient și pe raioane ----
 function htmlCumparaturiPlanAlim(plan) {
   const zile = zileSaptamanaPlanAlim(plan.saptamana || 0), alese = (plan.zileCump || []).filter(z => zile.includes(z));
-  const ing = ingredienteZilePlanAlim(plan, alese);
-  return `<div class="lista-sticla plan-alim-sticla plan-alim-cump-alege">
+  const ing = ingredienteZilePlanAlim(plan, alese), peLista = listaCumparaturi().filter(x => !x.bifat).length;
+  return `<div class="card jz-card plan-alim-cump-alege">
       <b>${tr('Pentru ce zile cumperi?', 'Which days are you shopping for?')}</b>
       <small>${tr('Atinge zilele. Gramajele țin cont de zilele cu și fără antrenament.', 'Tap the days. Amounts follow training and rest days.')}</small>
       ${htmlSaptamanaPlanAlim(plan, z => alese.includes(z), 'comutaZiCumparaturiPlanAlim')}
@@ -14641,11 +16461,10 @@ function htmlCumparaturiPlanAlim(plan) {
         <button type="button" onclick="alegeZileCumparaturiPlanAlim('rest')">${tr('De azi', 'From today')}</button>
         <button type="button" onclick="alegeZileCumparaturiPlanAlim('tot')">${tr('Toată săptămâna', 'Whole week')}</button>
       </div>
-      <div class="nutritie-adauga-jos"><button type="button" class="btn" onclick="adaugaZileCumparaturiPlanAlim()"${alese.length ? '' : ' disabled'}>
-        ${alese.length ? tr(`Pune pe listă · ${alese.length} ${alese.length === 1 ? 'zi' : 'zile'}, ${ing.length} ingrediente`, `Add to list · ${alese.length} ${alese.length === 1 ? 'day' : 'days'}, ${ing.length} items`) : tr('Alege cel puțin o zi', 'Pick at least one day')}</button></div>
+      <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="adaugaZileCumparaturiPlanAlim()"${alese.length ? '' : ' disabled'}>
+        ${alese.length ? tr(`Pune pe listă · ${alese.length} ${alese.length === 1 ? 'zi' : 'zile'}, ${ing.length} ${deNumar(ing.length)}ingrediente`, `Add to list · ${alese.length} ${alese.length === 1 ? 'day' : 'days'}, ${ing.length} items`) : tr('Alege cel puțin o zi', 'Pick at least one day')}</button>
     </div>
-    <div class="lista-titlu">${tr('Lista ta, pe raioane', 'Your list, by aisle')}</div>
-    ${htmlCumparaturi()}`;
+    ${htmlActiuniNutritie([[IC_NUTRITIE.cos, `${tr('Lista de cumpărături', 'Shopping list')}${peLista ? ` <small>· ${peLista}</small>` : ''}`, 'deschideListaCumparaturi(true)']])}`;
 }
 
 // Ingredientele zilelor alese, cu gramajele zilei (cu / fără antrenament), adunate pe ingredient
@@ -14665,12 +16484,6 @@ function ingredienteZilePlanAlim(plan, zile) {
   return [...total.values()];
 }
 
-// Din Mese: zilele rămase din săptămâna afișată (de azi sau de la ziua aleasă)
-function mergiLaCumparaturiPlanAlim() {
-  planAlimDeschis.tab = 'cumparaturi';
-  alegeZileCumparaturiPlanAlim('rest');
-}
-
 function alegeZileCumparaturiPlanAlim(fel) {
   const zile = zileSaptamanaPlanAlim(planAlimDeschis.saptamana || 0), de = planAlimDeschis.zi && zile.includes(planAlimDeschis.zi) ? planAlimDeschis.zi : aziIsoAntrPers();
   planAlimDeschis.zileCump = fel === 'tot' ? zile.slice() : zile.filter(z => z >= de);
@@ -14688,7 +16501,7 @@ function adaugaZileCumparaturiPlanAlim() {
   if (!alese.length) return;
   puneIngredienteCumparaturi(ingredienteZilePlanAlim(planAlimDeschis, alese), 1, '');
   planAlimDeschis.zileCump = [];
-  rerandeazaPlanAlimDeschis();
+  deschideListaCumparaturi(true);
 }
 
 // Clientul în aplicație (#clientaContinut) sau linkul fără cont (#planAlimentarPublic)
@@ -14716,11 +16529,6 @@ function comutaZiPlanAlim(repaus) {
   rerandeazaPlanAlimDeschis();
 }
 
-// Gramajele variantei pentru ziua aleasă în plan
-function ingredienteZiPlanAlim(m, v) {
-  return planAlimDeschis.repaus ? ingredienteRepaus(planAlimDeschis, m, v) : (v.ingrediente || []);
-}
-
 let planAlimDeschis = null;
 
 // Clientul: planurile de la antrenor (cel mai nou primul), încărcate odată cu Nutriția
@@ -14730,41 +16538,66 @@ async function incarcaPlanuriAlimClient() {
   nutritie.planuriAlim = error ? [] : (data || []);
 }
 
-function htmlPlanAlimInNutritie() {
+// Planul la client, cu gramajele zilei: cu sau fără antrenament, după antrenamentele din aplicație. Doar din ziua în care a primit planul
+function planAlimZi(zi) {
   const p = (nutritie.planuriAlim || [])[0];
-  if (!p) return '';
-  return `<button type="button" class="plan-zi-card nutritie-produs plan-alim-intrare" onclick="deschidePlanAlimClient()">
-    <span class="nutritie-imagine mica reteta-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${PATH_PLAN_ALIM}</svg></span>
-    <span class="plan-zi-card-text"><span class="plan-zi-card-titlu">${tr('Planul tău alimentar', 'Your meal plan')}</span>
-    <span class="plan-zi-card-detalii">${escAttr(p.titlu)}${p.continut.tinte ? ` · <b>${p.continut.tinte.kcal} kcal</b>` : ''}</span></span>
-    <span class="progres-ex-dif">›</span></button>`;
+  return p && zi >= String(p.created_at || p.updated_at || '').slice(0, 10) ? Object.assign({}, p, { repaus: !!(p.continut.tinteRepaus && nutritie.zileAntr && !nutritie.zileAntr.has(zi)) }) : null;
 }
 
-function deschidePlanAlimClient() {
+// Alimentele unei mese din plan care pot intra în jurnal (fără condimente și fără ce nu e în bază)
+const alimenteMasaPlan = (plan, m, v) => (plan.repaus ? ingredienteRepaus(plan, m, v) : v.ingrediente || []).filter(i => !i.text && !i.negasit && Number(i.cantitate_g) > 0);
+
+// În jurnal, la masa ei: ce a pus antrenorul pentru ziua asta, gata de notat dintr-o atingere
+function htmlMesePlanInJurnal(cod, randuri) {
+  const plan = planAlimZi(nutritie.zi);
+  if (!plan) return '';
+  const ale = plan.continut.mese.map((m, mi) => ({ m, mi })).filter(x => x.m.cod === cod && (x.m.variante || []).length && !masaPlanTinuta(x.m, randuri));
+  // Masa are deja altceva notat: propunerea rămâne doar dacă planul are mai multe mese de felul ei (gustările)
+  if (randuri.length && plan.continut.mese.filter(m => m.cod === cod).length < 2) return '';
+  return ale.map(({ m, mi }) => {
+    const v = m.variante[variantaAziPlanAlim(plan, mi, nutritie.zi)], ing = alimenteMasaPlan(plan, m, v);
+    return `<div class="jz-propunere din-plan"><button type="button" class="jz-rand-corp" onclick="deschidePlanAlimClient('${nutritie.zi}')"><span><small>${tr('Din planul tău', 'From your plan')}</small>
+      <span>${escAttr(v.titlu || ing.map(i => i.nume).join(', '))} · <b>${Math.round(valoriVariantaPlan({ ingrediente: ing }).kcal)} kcal</b></span></span></button>
+      ${ing.length ? `<button type="button" class="nutritie-masa-plus" onclick="noteazaMesePlan('${nutritie.zi}', [${mi}], this)" aria-label="${tr('Notează masa din plan', 'Log the plan meal')}">+</button>` : ''}</div>`;
+  }).join('');
+}
+
+function htmlPlanAlimInNutritie() {
+  const p = (nutritie.planuriAlim || [])[0], plan = planAlimZi(nutritie.zi);
+  if (!p) return '';
+  const r = plan && respectarePlanZi(plan, nutritie.lista);
+  return `<button type="button" class="card jz-card jz-plan" onclick="deschidePlanAlimClient('${nutritie.zi}')"><svg viewBox="0 0 24 24" aria-hidden="true">${PATH_PLAN_ALIM}</svg>
+    <span><span class="jz-nume">${tr('Planul tău alimentar', 'Your meal plan')}</span><span class="jz-detalii">${r && r.total ? tr(`<b>${r.tinute} din ${r.total}</b> mese din plan notate`, `<b>${r.tinute} of ${r.total}</b> plan meals logged`) : escAttr(p.titlu)}</span></span><span class="plan-alim-sageata">›</span></button>`;
+}
+
+function deschidePlanAlimClient(zi, tab) {
   const p = (nutritie.planuriAlim || [])[0];
   if (!p) return;
-  // Azi fără antrenament (după antrenamentele din aplicație): gramajele de repaus
-  const repaus = !!(p.continut.tinteRepaus && !(nutritie.zileAntr && nutritie.zileAntr.has(aziIsoAntrPers())));
-  planAlimDeschis = Object.assign({ clienta: (dateClienta.fisa || {}).nume || '', laClient: true, repaus, zileAntr: nutritie.zileAntr || null }, p);
+  // O zi trecută sau de peste lună nu e în săptămânile planului: se deschide pe azi
+  const azi = aziIsoAntrPers(), sapt = zi ? [0, 1, 2, 3].find(s => zileSaptamanaPlanAlim(s).includes(zi)) : 0;
+  planAlimDeschis = Object.assign({ clienta: (dateClienta.fisa || {}).nume || '', laClient: true, zileAntr: nutritie.zileAntr || null, saptamana: sapt || 0, tab: tab || 'mese' }, p);
   antrPers.ecran = 'nutritie-plan-alim';
   arataInapoiAntrPers();
   document.getElementById('clientaTitlu').innerText = tr('Planul alimentar', 'Meal plan');
-  document.getElementById('clientaContinut').innerHTML = htmlPlanAlimCitire(planAlimDeschis, true);
+  alegeZiPlanAlim(zi && sapt !== undefined ? zi : azi);
+  if (tab === 'cumparaturi') alegeZileCumparaturiPlanAlim('rest');
   const deschis = planAlimDeschis;
-  completeazaNutrientiPlan(deschis.continut.mese.flatMap(m => m.variante || [])).then(s => { if (s && planAlimDeschis === deschis) rerandeazaPlanAlimDeschis(); });
+  completeazaNutrientiPlan(deschis.continut.mese.flatMap(m => m.variante || [])).then(s => { if (s && planAlimDeschis === deschis && antrPers.ecran === 'nutritie-plan-alim') rerandeazaPlanAlimDeschis(); });
 }
 
-// Varianta aleasă intră în jurnalul de azi, aliment cu aliment (fără condimente și fără ce nu e în bază)
-async function noteazaVariantaPlanAlim(mi, vi, btn) {
-  const m = planAlimDeschis.continut.mese[mi], v = m && m.variante[vi], cod = m && m.cod;
-  const lista = (v ? ingredienteZiPlanAlim(m, v) : []).filter(i => !i.text && !i.negasit && Number(i.cantitate_g) > 0)
-    .map(i => ({ produs: { nume: i.nume, marca: '', cod: null, imagine: '', kcal: i.kcal, proteine: i.proteine, carbo: i.carbo, grasimi: i.grasimi }, grame: Number(i.cantitate_g) }));
+// Mesele alese din plan intră în jurnalul zilei, aliment cu aliment. Din jurnal sau din plan (toată ziua deodată)
+async function noteazaMesePlan(zi, care, btn) {
+  const dinPlan = antrPers.ecran === 'nutritie-plan-alim', plan = dinPlan ? planAlimDeschis : planAlimZi(zi);
+  const lista = care.flatMap(mi => { const m = plan.continut.mese[mi]; return alimenteMasaPlan(plan, m, m.variante[variantaAziPlanAlim(plan, mi, zi)])
+    .map(i => ({ masa: m.cod, grame: Number(i.cantitate_g), produs: Object.assign({ nume: i.nume, marca: '', cod: null, imagine: '', kcal: i.kcal, proteine: i.proteine, carbo: i.carbo, grasimi: i.grasimi }, extraDinProdus(i)) })); });
   if (!lista.length) return;
   btn.disabled = true;
-  nutritie.zi = aziIsoAntrPers();
-  const ok = await insereazaInJurnal(lista, cod);
+  const ok = await insereazaInJurnal(lista, lista[0].masa, zi);
   btn.disabled = false;
-  if (ok) showToast(tr(`✓ Notat la ${numeMasaInPlan(planAlimDeschis.continut.mese, mi)}`, `✓ Logged at ${numeMasaInPlan(planAlimDeschis.continut.mese, mi)}`));
+  if (!ok) return;
+  if (navigator.vibrate) navigator.vibrate(15);
+  showToast(tr(`✓ ${care.length === 1 ? numeMasaInPlan(plan.continut.mese, care[0]) : 'Ziua din plan'}, în jurnal`, `✓ ${care.length === 1 ? numeMasaInPlan(plan.continut.mese, care[0]) : 'Plan day'} added to the diary`));
+  if (dinPlan) rerandeazaPlanAlimDeschis(); else randeazaNutritieZi();
 }
 
 // Linkul ?alimentar=<id>: planul fără cont, doar de citit (funcția citeste_plan_alimentar_share)
@@ -14945,11 +16778,18 @@ function salveazaCumparaturi(lista) {
   try { localStorage.setItem(cheieCumparaturi(), JSON.stringify(lista)); } catch (e) {}
 }
 
+// Rândurile din jurnal puse deja pe listă
+function jurnalPeLista() {
+  try { return new Set(JSON.parse(localStorage.getItem(cheieCumparaturi() + '_JURNAL') || '[]')); } catch (e) { return new Set(); }
+}
+
+function salveazaJurnalPeLista(id) {
+  try { localStorage.setItem(cheieCumparaturi() + '_JURNAL', JSON.stringify(id)); } catch (e) {}
+}
+
 // Ingredientele rețetei deschise, pentru porțiile alese (sau toată rețeta); același ingredient se adună
 function adaugaLaCumparaturi() {
-  const r = retete.curenta;
-  const portii = parseFloat(String((document.getElementById('retetaPortii') || {}).value || '').replace(',', '.')) || Number(r.portii);
-  puneIngredienteCumparaturi(r.ingrediente || [], portii / (Number(r.portii) || 1));
+  puneIngredienteCumparaturi(retete.curenta.ingrediente || [], retete.curenta.idee ? retete.portiiAlese : 1);
 }
 
 // Comun pentru rețete și planul alimentar: același ingredient se adună
@@ -14988,18 +16828,27 @@ function raionCumparatura(nume) {
 }
 
 function htmlCumparaturi() {
-  const lista = listaCumparaturi();
-  if (!lista.length) return `<div class="progres-gol">${tr('Lista e goală. Deschide o rețetă sau planul alimentar și pune ingredientele pe lista de cumpărături.', 'The list is empty. Open a recipe or your meal plan and add the ingredients to the shopping list.')}</div>`;
-  const grupe = [...RAIOANE_CUMPARATURI.map(() => []), []];
+  const lista = listaCumparaturi(), grupe = [...RAIOANE_CUMPARATURI.map(() => []), []], bifate = lista.filter(x => x.bifat).length;
   lista.forEach((x, i) => { const r = raionCumparatura(x.nume); grupe[r < 0 ? grupe.length - 1 : r].push(i); });
-  const cantitate = x => (x.u ? `≈ ${formatKg(Math.max(1, Math.round(x.g / x.u.g)))} × ${escAttr(x.u.nume)} · ` : '') + grameCumparatura(x.g);
-  return `<div class="card">${grupe.map((g, r) => !g.length ? '' : `<div class="cumparaturi-raion">${r < RAIOANE_CUMPARATURI.length ? tr(RAIOANE_CUMPARATURI[r].ro, RAIOANE_CUMPARATURI[r].en) : tr('Altele', 'Other')}</div>`
-    + g.map(i => { const x = lista[i]; return `<label class="checkin-bifa cumparaturi-rand${x.bifat ? ' bifat' : ''}"><input type="checkbox" ${x.bifat ? 'checked' : ''} onchange="bifeazaCumparatura(${i}, this.checked)"><span>${escAttr(x.nume)} <small>${cantitate(x)}</small></span></label>`; }).join('')).join('')}</div>
-    <div class="nutritie-adauga-jos">
-      <button type="button" class="btn btn-cu-ic" onclick="trimiteCumparaturi()">${icActiune('distribuie')}${tr('Distribuie lista', 'Share the list')}</button>
-      <button type="button" class="btn btn-clear" onclick="golesteCumparaturi(true)">${tr('Scoate ce am bifat', 'Remove ticked items')}</button>
-      <button type="button" class="btn btn-clear ciclu-opreste" onclick="golesteCumparaturi(false)">${tr('Golește lista', 'Clear the list')}</button>
-    </div>`;
+  const cantitate = x => !x.g ? '' : ` <small>${x.u ? `≈ ${formatKg(Math.max(1, Math.round(x.g / x.u.g)))} × ${escAttr(x.u.nume)} · ` : ''}${grameCumparatura(x.g)}</small>`;
+  return `<div class="jz-cauta jz-cos-nou"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input type="text" id="cumparaturaNoua" maxlength="60" placeholder="${tr('Adaugă ceva pe listă', 'Add something to the list')}" enterkeyhint="done" onkeydown="if (event.key === 'Enter') adaugaCumparaturaScrisa()">
+      <button type="button" onclick="adaugaCumparaturaScrisa()">${tr('Adaugă', 'Add')}</button></div>
+    ${!lista.length ? `<div class="jz-lista-goala">${icNutritie('cos')}<b>${tr('Lista e goală', 'The list is empty')}</b><span>${tr('Se umple doar cu ce alegi tu: scrie mai sus sau ia ingredientele de mai jos. Se așază singure pe raioane.', 'Only what you pick lands here: type above or take the ingredients below. They sort themselves by aisle.')}</span></div>`
+    : `<div class="jz-numar">${bifate} ${tr('din', 'of')} ${lista.length} ${tr('în coș', 'in the basket')}</div><div class="card jz-card">${grupe.map((g, r) => !g.length ? '' : `<div class="cumparaturi-raion">${r < RAIOANE_CUMPARATURI.length ? tr(RAIOANE_CUMPARATURI[r].ro, RAIOANE_CUMPARATURI[r].en) : tr('Altele', 'Other')}</div>`
+    + g.map(i => { const x = lista[i]; return `<label class="checkin-bifa cumparaturi-rand${x.bifat ? ' bifat' : ''}"><input type="checkbox" ${x.bifat ? 'checked' : ''} onchange="bifeazaCumparatura(${i}, this.checked)"><span>${escAttr(x.nume)}${cantitate(x)}</span></label>`; }).join('')).join('')}</div>
+    ${htmlActiuniNutritie([bifate < lista.length && [IC_NUTRITIE.trimite, tr('Trimite lista', 'Send the list'), 'trimiteCumparaturi()'],
+      bifate && [IC_NUTRITIE.cos, tr('Scoate ce am bifat', 'Remove ticked items'), 'golesteCumparaturi(true)'],
+      [IC_NUTRITIE.gunoi, tr('Golește lista', 'Clear the list'), 'golesteCumparaturi(false)', true]])}`}
+    ${htmlSurseCumparaturi()}`;
+}
+
+function adaugaCumparaturaScrisa() {
+  const nume = (document.getElementById('cumparaturaNoua').value || '').trim();
+  if (!nume) return;
+  const lista = listaCumparaturi();
+  if (!lista.some(x => !x.bifat && faraDiacritice(x.nume) === faraDiacritice(nume))) salveazaCumparaturi(lista.concat({ nume, g: 0, bifat: false }));
+  randeazaRetete();
+  document.getElementById('cumparaturaNoua').focus();
 }
 
 function bifeazaCumparatura(i, bifat) {
@@ -15007,28 +16856,27 @@ function bifeazaCumparatura(i, bifat) {
   if (!lista[i]) return;
   lista[i].bifat = bifat;
   salveazaCumparaturi(lista);
-  reafiseazaCumparaturi();
+  randeazaRetete();
 }
 
 function golesteCumparaturi(doarBifate) {
   salveazaCumparaturi(doarBifate ? listaCumparaturi().filter(x => !x.bifat) : []);
-  reafiseazaCumparaturi();
-}
-
-// Lista apare în Rețete și în tabul Cumpărături al planului
-function reafiseazaCumparaturi() {
-  if (antrPers.ecran === 'nutritie-plan-alim' && planAlimDeschis) rerandeazaPlanAlimDeschis(); else randeazaRetete();
+  if (!doarBifate) salveazaJurnalPeLista([]);
+  randeazaRetete();
 }
 
 // Meniul de partajare al telefonului (WhatsApp, notițe...), cu ce nu e bifat
 async function trimiteCumparaturi() {
   const ramase = listaCumparaturi().filter(x => !x.bifat), n = RAIOANE_CUMPARATURI.length;
-  const text = tr('Cumpărături', 'Shopping list') + ':' + [...RAIOANE_CUMPARATURI, { ro: 'Altele', en: 'Other' }].map((r, k) => {
+  trimiteText(tr('Cumpărături', 'Shopping list') + ':' + [...RAIOANE_CUMPARATURI, { ro: 'Altele', en: 'Other' }].map((r, k) => {
     const din = ramase.filter(x => { const i = raionCumparatura(x.nume); return (i < 0 ? n : i) === k; });
-    return din.length ? `\n\n${tr(r.ro, r.en)}:\n` + din.map(x => `• ${x.nume} (${x.u ? `${formatKg(Math.max(1, Math.round(x.g / x.u.g)))} × ${x.u.nume}, ` : ''}${grameCumparatura(x.g)})`).join('\n') : '';
-  }).join('');
+    return din.length ? `\n\n${tr(r.ro, r.en)}:\n` + din.map(x => `• ${x.nume}${x.g ? ` (${x.u ? `${formatKg(Math.max(1, Math.round(x.g / x.u.g)))} × ${x.u.nume}, ` : ''}${grameCumparatura(x.g)})` : ''}`).join('\n') : '';
+  }).join(''));
+}
+
+async function trimiteText(text) {
   if (navigator.share) { try { await navigator.share({ text }); } catch (e) {} return; }
-  try { await navigator.clipboard.writeText(text); showToast(tr('✓ Lista copiată', '✓ List copied')); } catch (e) {}
+  try { await navigator.clipboard.writeText(text); showToast(tr('✓ Copiat', '✓ Copied')); } catch (e) {}
 }
 
 // Rândul unei zile (antrenor, client, link partajat), ca în bibliotecă: numărul zilei în bulină, numele cu culoarea tipului
@@ -16637,16 +18485,19 @@ async function randeazaFisaMeaClienta(checkinProaspat = false) {
   document.getElementById('clientaTitlu').innerText = tr('Progres', 'Progress');
   const corp = document.getElementById('clientaContinut');
   corp.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">${tr('Se încarcă...', 'Loading...')}</div>`;
-  const [{ data, error }, resGreutati] = await Promise.all([
+  const [{ data, error }, resGreutati, resZilnic] = await Promise.all([
     supabaseClient.from('checkin_saptamanal').select('*').eq('client_id', dateClienta.fisa.id),
     supabaseClient.from('greutati').select('*').eq('client_id', dateClienta.fisa.id),
+    supabaseClient.from('greutate_zilnica').select('data, kg').eq('client_id', dateClienta.fisa.id),
     incarcaListaPoze(dateClienta.fisa.id),
     antrPers.lista === null ? incarcaAntrPers() : null,
     incarcaObiectiveClient()
   ]);
   if (clientaTabCurent !== 'fisa') return;
   checkinuriClienta = error ? [] : (data || []);
-  dateClienta.greutati = resGreutati.error ? [] : (resGreutati.data || []);
+  // Cântăririle de la sală și cele de acasă (Nutriție, Obiective), câte una pe zi
+  const deAcasa = resZilnic.error ? [] : (resZilnic.data || []).map(x => ({ data: x.data, greutate: x.kg }));
+  dateClienta.greutati = (resGreutati.error ? [] : (resGreutati.data || [])).filter(x => !deAcasa.some(y => y.data === x.data)).concat(deAcasa);
   checkinFormular = null;
   dateClienta.checkinProaspat = checkinProaspat;
   // Venit de pe cardul de pe Acasă: formularul se deschide după ce s-au încărcat check-in-urile
@@ -17316,9 +19167,9 @@ function htmlPozeCheckin() {
 }
 
 // Poza se micșorează în telefon (max. 1600 px, JPEG) înainte de încărcare: câteva sute de KB în loc de câțiva MB
-async function micsoreazaPozaJpeg(fisier) {
+async function micsoreazaPozaJpeg(fisier, maxim = 1600) {
   const bmp = await createImageBitmap(fisier);
-  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const k = Math.min(1, maxim / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bmp.width * k);
   canvas.height = Math.round(bmp.height * k);
@@ -18000,12 +19851,12 @@ function htmlZileSiOreClienta(grupuri) {
         return `<button type="button" class="day-btn ora-pastila${i === ales ? ' active' + (anim ? ' pop' : '') : ''}${aTa ? ' ora-ta' : ''}" onclick="alegeOraClienta(${grupuri[i].data.getTime()})">
           <b>${ora}</b>${aTa ? `<span class="day-date-sub">${tr('ora ta', 'your time')}</span>` : ''}</button>`;
       }).join('')}</div>`;
-    if (ales === undefined) html += `<button type="button" class="btn programare-rezerva programare-confirma" disabled>${tr('Alege o oră', 'Pick a time')}</button>`;
+    if (ales === undefined) html += `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala programare-confirma" disabled>${tr('Alege o oră', 'Pick a time')}</button>`;
     else {
       const d = grupuri[ales].data, k = cheieZiClienta(d);
       const zi = k === cheieZiClienta(new Date()) ? tr('azi', 'today') : k === cheieZiClienta(new Date(Date.now() + 86400000)) ? tr('mâine', 'tomorrow')
         : d.toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { weekday: 'long' });
-      html += `<button type="button" class="btn programare-rezerva programare-confirma${anim ? ' intra-jos' : ''}" onclick="${muta ? 'mutaRezervareClienta' : 'rezervaClienta'}(${ales})">${muta
+      html += `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala programare-confirma${anim ? ' intra-jos' : ''}" onclick="${muta ? 'mutaRezervareClienta' : 'rezervaClienta'}(${ales})">${muta
         ? tr(`Mută ${zi} la ${oraSlot(d)}`, `Move to ${zi} at ${oraSlot(d)}`) : tr(`Rezervă ${zi} la ${oraSlot(d)}`, `Book ${zi} at ${oraSlot(d)}`)}</button>`;
     }
   }
@@ -18106,16 +19957,17 @@ function puneSaptamanaPauza() {
   });
 }
 
-// Insignele clientului: ședințe, serii de săptămâni și check-in-uri; cele neobținute arată cât mai e
+// Insignele clientului: antrenamente (tip 'sedinte': sala, planul și cele proprii), serii de săptămâni și check-in-uri; cele neobținute arată cât mai e
 const INSIGNE = [
   { tip: 'sedinte', prag: 1, ro: 'Primul antrenament', en: 'First workout' },
-  { tip: 'sedinte', prag: 10, ro: '10 ședințe', en: '10 sessions' },
-  { tip: 'sedinte', prag: 25, ro: '25 de ședințe', en: '25 sessions' },
-  { tip: 'sedinte', prag: 50, ro: '50 de ședințe', en: '50 sessions' },
-  { tip: 'sedinte', prag: 100, ro: '100 de ședințe', en: '100 sessions' },
+  { tip: 'sedinte', prag: 10, ro: '10 antrenamente', en: '10 workouts' },
+  { tip: 'sedinte', prag: 25, ro: '25 de antrenamente', en: '25 workouts' },
+  { tip: 'sedinte', prag: 50, ro: '50 de antrenamente', en: '50 workouts' },
+  { tip: 'sedinte', prag: 100, ro: '100 de antrenamente', en: '100 workouts' },
   { tip: 'serie', prag: 4, ro: '4 săptămâni la rând', en: '4 weeks in a row' },
   { tip: 'serie', prag: 8, ro: '8 săptămâni la rând', en: '8 weeks in a row' },
   { tip: 'serie', prag: 12, ro: '12 săptămâni la rând', en: '12 weeks in a row' },
+  { tip: 'serie', prag: 26, ro: '26 de săptămâni la rând', en: '26 weeks in a row' },
   { tip: 'checkin', prag: 1, ro: 'Primul check-in', en: 'First check-in' },
   { tip: 'checkin', prag: 10, ro: '10 check-in-uri', en: '10 check-ins' },
   { tip: 'proprii', prag: 1, ro: 'Primul antrenament propriu', en: 'First own workout' },
@@ -18138,13 +19990,18 @@ const ICONITE_INSIGNE = {
 // culoare, următoarea cu bara ei, restul estompate; check-in-urile și obiectivele le vede doar clientul; dedesubt provocările
 // terminate în comunitate. Deschisă din Progres, de pe insigna nouă de pe Acasă și din profilul tău din Comunitate
 const ICON_MEDALIE = '<circle cx="12" cy="9" r="6"/><path d="m9 14.2-1 7.8 4-2 4 2-1-7.8"/>';
-const CATEGORII_INSIGNE = [['sedinte', 'Ședințe la sală', 'Gym sessions'], ['proprii', 'Antrenamente proprii', 'Own workouts'],
+const CATEGORII_INSIGNE = [['sedinte', 'Antrenamente', 'Workouts'], ['proprii', 'Antrenamente proprii', 'Own workouts'],
   ['serie', 'Săptămâni la rând', 'Weeks in a row'], ['checkin', 'Check-in-uri', 'Check-ins', true], ['obiective', 'Obiective', 'Goals', true]];
+
+// Toate antrenamentele (sala, planul, cele proprii), cel mult unul pe zi: aceeași zi la sală și în plan e un singur antrenament
+function nrAntrenamenteClient() {
+  return new Set(((dateClienta.acasa || {}).prezente || []).map(t => new Date(t)).concat(zileAntrPers().map(x => x.d), zilePlanClient()).map(cheieZiClienta)).size;
+}
 
 // Ce se știe fără încărcare (din rezumatul de pe Acasă); check-in-urile se adaugă pe pagina medaliilor
 function valoriInsigneClient(nrCheckin) {
   const a = dateClienta.acasa || {};
-  return { sedinte: a.nrSedinte || 0, serie: a.recordSerie || 0, checkin: nrCheckin || 0, proprii: antrenamentePersFacute().length, obiective: obiectiveAtinse().length };
+  return { sedinte: nrAntrenamenteClient(), serie: a.recordSerie || 0, checkin: nrCheckin || 0, proprii: antrenamentePersFacute().length, obiective: obiectiveAtinse().length };
 }
 
 // Cât are acum spre insigna următoare: la serie contează seria în curs, nu recordul (după care s-au câștigat cele dinainte)
@@ -18166,9 +20023,18 @@ function deschideMedaliiClient(dinComunitate) {
   dateClienta.medaliiDinComunitate = !!dinComunitate;
   antrPers.ecran = 'medalii';
   arataInapoiAntrPers();
-  marcheazaInsigneVazute();
   document.getElementById('clientaScreen')?.scrollTo({ top: 0, behavior: 'auto' });
   randeazaMedaliiClient();
+}
+
+// Medaliile de la antrenor, cea mai nouă prima: textul și ziua (pagina clientului; la antrenor, cu ștergere)
+function htmlMedaliiAntrenor(lista, cuStergere) {
+  return lista.slice().reverse().map(m => `<div class="insigna obtinuta">
+      <span class="insigna-icon"><svg viewBox="0 0 24 24">${ICON_MEDALIE}</svg></span>
+      <span class="insigna-nume">${escAttr(m.text)}</span>
+      <span class="insigna-cat">${formatZiLuna(new Date(m.created_at))}</span>
+      ${cuStergere ? `<button type="button" class="notificare-x nutritie-sterge" onclick="stergeMedalieAntrenor('${m.id}')" aria-label="${tr('Șterge medalia', 'Delete the medal')}">×</button>` : ''}
+    </div>`).join('');
 }
 
 async function randeazaMedaliiClient() {
@@ -18178,9 +20044,11 @@ async function randeazaMedaliiClient() {
   const [{ count }] = await Promise.all([
     supabaseClient.from('checkin_saptamanal').select('saptamana', { count: 'exact', head: true }).eq('client_id', dateClienta.fisa.id),
     antrPers.lista === null ? incarcaAntrPersUsor() : null,
-    incarcaObiectiveClient()
+    incarcaObiectiveClient(),
+    incarcaMedaliiClient()
   ]);
   if (antrPers.ecran !== 'medalii') return;
+  marcheazaInsigneVazute();
   const v = valoriInsigneClient(count);
   const obtinute = INSIGNE.filter(i => v[i.tip] >= i.prag).length;
   const grupa = ([tip, ro, en, privat]) => {
@@ -18199,6 +20067,7 @@ async function randeazaMedaliiClient() {
   const eu = comunitate.membru && comunitate.membru.client_id;
   const provocari = eu && comunitate.provocari ? comunitate.provocari.filter(p => zileActiveMembru(eu, p.de, p.pana).size >= p.tinta) : [];
   corp.innerHTML = `<div class="client-sticla"><div class="orar-titlu-mare"><div class="orar-titlu-text"><span>${tr(`${obtinute} din ${INSIGNE.length} câștigate`, `${obtinute} of ${INSIGNE.length} earned`)}</span><h1>${tr('Medalii', 'Medals')}</h1></div></div>
+    ${(dateClienta.medalii || []).length ? `<div class="lista-titlu">${tr('De la antrenor', 'From your trainer')} <small class="insigne-privat">· ${tr('doar tu', 'only you')}</small></div><div class="card insigne-grila">${htmlMedaliiAntrenor(dateClienta.medalii)}</div>` : ''}
     ${CATEGORII_INSIGNE.map(grupa).join('')}
     ${provocari.length ? `<div class="lista-titlu">${tr('Provocări terminate', 'Challenges completed')}</div><div class="card comunitate-medalii">${provocari.map(p => htmlMedalie('🏆', p.titlu, true)).join('')}</div>` : ''}</div>`;
 }
@@ -18632,6 +20501,7 @@ async function incarcaRezumatAcasa() {
     supabaseClient.from('checkin_saptamanal').select('saptamana').eq('client_id', dateClienta.fisa.id).eq('saptamana', lunaSaptamaniiCurente()),
     incarcaAntrPersUsor(),
     incarcaObiectiveClient(),
+    incarcaMedaliiClient(),
     incarcaNutritieZi(aziIsoAntrPers()),
     incarcaCicluClient(),
     incarcaMembruComunitate()
@@ -18660,15 +20530,15 @@ async function incarcaRezumatAcasa() {
     // null = necunoscut (eroare la citire): cardul de check-in nu apare
     checkinFacut: resCheckin.error ? null : (resCheckin.data || []).length > 0,
     checkinSaptamana: lunaSaptamaniiCurente(),
-    // Pentru inelul săptămânii și „încă puțin până la...”: zilele cu ședință săptămâna asta, totalul ședințelor, recordul de serie
+    // Pentru inelul săptămânii și „încă puțin până la...”: zilele cu ședință săptămâna asta, recordul de serie
     zilePrezenteSapt: [...new Set(lista.filter(p => lunaSaptamanii(p.d) === saptamana).map(p => cheieZiClienta(p.d)))],
     // Toate prezențele (timp), pentru banda de pe Acasă pe săptămânile trecute
     prezente: lista.map(p => +p.d),
     asteptare: nebifateClienta(resOrar.data).map(p => +p.d),
-    nrSedinte: lista.length,
     recordSerie: calculeazaSerie(cuProprii).record
   };
-  nutritie.zileAntr = zileAntrenamentIso(resPrez.data, resOrar.data, dateClienta.planuri, antrenamentePersFacute());
+  nutritie.zileAntrBaza = zileAntrenamentIso(resPrez.data, resOrar.data, dateClienta.planuri);
+  refaZileAntr();
   salveazaCacheClienta();
   verificaObiectivSaptamanaAtins();
   if (clientaTabCurent !== 'acasa' || dateClienta.planCurent) return;
@@ -18750,6 +20620,29 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 293, data: '2026-12-17',
+    client: [
+      ['Jurnalul din Nutriție e refăcut: săptămâna cu inele, caloriile rămase și fiecare masă cu totalul ei. „+” din stânga sus adaugă mese, apă, activități sau greutate.', 'The Nutrition diary is redesigned: your week in rings, calories left and a total for each meal. The “+” at the top left adds meals, water, activities or weight.'],
+      ['Adaugi mai repede: „+” pune direct cantitatea ta obișnuită, iar la multe alimente alegi bucata, felia sau cana în loc de grame.', 'Log faster: “+” adds your usual amount, and for many foods you can pick a piece, slice or cup instead of grams.'],
+      ['Căutarea de alimente trece peste greșelile de scriere și arată întâi alimentele obișnuite. Găsești și 64 de mâncăruri românești, cu valori estimate din rețete de casă.', 'Food search handles typos and shows everyday foods first. You will also find 64 Romanian dishes, with values estimated from home recipes.'],
+      ['Un produs lipsește? Îl adaugi repede de pe etichetă, din căutare, după scanare sau dintr-o rețetă. Aplicația te avertizează dacă valorile nu se potrivesc între ele.', 'Product missing? Add it quickly from its label, from search, after a scan or inside a recipe. The app warns you if the values don’t add up.'],
+      ['„Sugerează-mi o masă” propune ce se potrivește cu ce ți-a rămas din zi. Poți pune și o poză la fiecare masă.', '“Suggest a meal” offers what fits the rest of your day. You can also add a photo to each meal.'],
+      ['Peste 470 de rețete cu ingrediente și mod de preparare. Le poți adăuga și pe ale tale, cu poză, timp de gătit și link.', 'Over 470 recipes with ingredients and steps. Add your own too, with a photo, cooking time and link.'],
+      ['Lista de cumpărături se face din mesele tale, din planul alimentar sau dintr-o rețetă.', 'Build your shopping list from your meals, your meal plan or a recipe.'],
+      ['Nou în Nutriție: măsurători cu grafic, post intermitent, pași, notițe și tranzit, plus remindere la orele alese de tine.', 'New in Nutrition: measurements with a chart, intermittent fasting, steps, notes and digestion, plus reminders at the times you choose.'],
+      ['Raportul arată ziua, săptămâna, luna sau ce interval vrei, comparat cu perioada dinainte. Îl salvezi ca PDF sau Excel.', 'The report covers a day, week, month or any range, compared with the period before. Save it as PDF or Excel.'],
+      ['Poți primi medalii de la antrenor. Medalia „Antrenamente” numără acum sala, planul și antrenamentele proprii.', 'You can now earn medals from your trainer. The “Workouts” medal now counts gym sessions, plan days and your own workouts.'],
+      ['În Comunitate, „Bravo” se numește acum „Aplauze”.', 'In the Community, “Well done” is now called “Kudos”.']
+    ],
+    antrenor: [
+      ['Dai o medalie unui client din fișa lui, la Progres › Medalii. Scrii textul sau alegi o propunere din recordurile și obiectivele lui.', 'Give a client a medal from their profile, under Progress › Medals. Write the text or pick a suggestion from their records and goals.'],
+      ['În fișa clientului vezi măsurătorile lui și pozele meselor, cât timp jurnalul e vizibil pentru tine.', 'In the client’s profile you can see their measurements and meal photos, as long as their log is visible to you.'],
+      ['Poți seta calorii diferite pe zilele săptămânii. Zilele trecute își păstrează ținta de atunci.', 'You can set different calories for each day of the week. Past days keep the target they had.'],
+      ['Rețetele sunt într-o grilă cu imagini, cu ingrediente și mod de preparare.', 'Recipes are now in a picture grid, with ingredients and steps.'],
+      ['Căutarea de alimente trece peste greșelile de scriere și are 64 de mâncăruri românești. Un produs lipsă îl adaugi de pe etichetă, și direct dintr-o rețetă.', 'Food search handles typos and includes 64 Romanian dishes. Add a missing product from its label, even from inside a recipe.'],
+      ['În Comunitate, „Bravo” se numește acum „Aplauze”.', 'In the Community, “Well done” is now called “Kudos”.'],
+      ['De verificat: o zi primește ținta de antrenament doar cu ședință, zi din plan, antrenament de forță sau cel puțin 30 de minute de sport intens. Plimbarea, yoga și stretchingul nu o schimbă.', 'To review: a day gets the training-day target only with a session, a plan day, strength work or at least 30 minutes of intense sport. Walking, yoga and stretching don’t change it.']
+    ] },
   { v: 290, data: '2026-12-15',
     client: [
       ['Progresul e refăcut: vezi dintr-o privire cum stai la forță, greutate, energie, somn și prezență față de luna trecută și care e pasul următor.', 'Progress is redesigned: see at a glance how your strength, weight, energy, sleep and attendance compare with last month, and what to do next.'],
@@ -19441,12 +21334,12 @@ const NOUTATI = [
     antrenor: [] },
   { v: 171, data: '2026-11-05',
     client: [
-      ['Comunitatea (opțional): intră de pe Acasă, alege-ți numele afișat și vezi cine s-a antrenat. Dă „Bravo” celorlalți.', 'Community (optional): join from Home, choose your display name and see who trained. Give others a “Well done”.'],
+      ['Comunitatea (opțional): intră de pe Acasă, alege-ți numele afișat și vezi cine s-a antrenat. Trimite aplauze celorlalți.', 'Community (optional): join from Home, choose your display name and see who trained. Give others kudos.'],
       ['Clasament pe săptămână și lună, după zilele active, și provocări de la antrenor, cu 🏆 la final.', 'Weekly and monthly leaderboard by active days, plus challenges from your trainer, with a 🏆 at the end.'],
       ['Confidențialitate ca la Strava: alegi ce tipuri de activitate se văd, dacă apar durata și distanța, dacă apari în clasament, și poți face orice activitate „Doar tu”. Greutățile și datele despre sănătate nu ajung niciodată în comunitate.', 'Strava-style privacy: choose which activity types are shown, whether duration and distance appear, whether you are on the leaderboard, and make any activity “Only you”. Weights and health data never reach the community.']
     ],
     antrenor: [
-      ['Comunitate: din meniu › Comunitate creezi provocări („12 zile active în noiembrie”), vezi clasamentul și activitatea studioului și dai „Bravo”. Clienții se înscriu în Comunitate de pe ecranul Acasă.', 'Community: in the menu › Community create challenges (“12 active days in November”), see the leaderboard and the studio activity, and give “Well done”. Clients join the Community from their Home screen.']
+      ['Comunitate: din meniu › Comunitate creezi provocări („12 zile active în noiembrie”), vezi clasamentul și activitatea studioului și trimiți aplauze. Clienții se înscriu în Comunitate de pe ecranul Acasă.', 'Community: in the menu › Community create challenges (“12 active days in November”), see the leaderboard and the studio activity, and give kudos. Clients join the Community from their Home screen.']
     ] },
   { v: 170, data: '2026-11-05',
     client: [
@@ -22396,7 +24289,7 @@ function verificaAnimatieFinal() {
 // X de golire: apare în dreapta câmpului de text cât timp scrii în el (nume client, căutări, liste)
 // și îl golește dintr-o atingere; anunță schimbarea ca la ștergerea cu tastatura (evenimentul „input”)
 (function initGolireCamp() {
-  const SELECTOR = 'input.slot-input:not([readonly]), input[list]:not([readonly]), input[type="search"], input.cautare-client-camp, .incasare-suma input';
+  const SELECTOR = 'input.slot-input:not([readonly]), input[list]:not([readonly]), input[type="search"]:not(#nutritieCauta), input.cautare-client-camp:not([inputmode="decimal"]), .incasare-suma input';
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'camp-goleste';
@@ -26113,11 +28006,12 @@ const TIPURI_NOTIFICARI = {
     [['plan_nou', 'plan_alimentar_nou'], ['Plan nou', 'New plan'], ['Când primești un plan de antrenament sau alimentar', 'When you get a workout or meal plan']],
     [['mesaj_nou'], ['Mesaje', 'Messages'], ['Când antrenorul îți scrie', 'When your trainer writes to you']],
     [['nota_noua'], ['Notă de la antrenor', 'Note from your trainer'], ['Când antrenorul îți schimbă nota', 'When your trainer updates your note']],
+    [['medalie_noua'], ['Medalii', 'Medals'], ['Când primești o medalie de la antrenor', 'When your trainer gives you a medal']],
     [['checkin_memento'], ['Check-in săptămânal', 'Weekly check-in'], ['Memento dacă nu l-ai trimis', 'Reminder if you haven’t sent it']],
     [['obiectiv_saptamana', 'serie_pericol'], ['Obiective și serie', 'Goals and streak'], ['Joi, dacă ești în urmă; duminică, dacă seria e în pericol', 'Thursday if you’re behind; Sunday if your streak is at risk']],
     [['fisa_modificata'], ['Fișa de obiective', 'Goal-setting form'], ['Când antrenorul îți modifică fișa', 'When your trainer changes your form']],
     [['programari_saptamana'], ['Programările săptămânii', 'This week’s bookings'], ['Luni și miercuri seara, dacă nu ți-ai programat toate ședințele', 'Monday and Wednesday evening if you haven’t booked all your sessions']],
-    [['masa_nenotata'], ['Nutriție', 'Nutrition'], ['La 13 și la 20, dacă n-ai notat mesele (doar când folosești jurnalul)', 'At 1 pm and 8 pm if you haven’t logged your meals (only when you use the log)']],
+    [['masa_nenotata'], ['Nutriție', 'Nutrition'], ['Mese, apă și măsurători, la orele alese în Nutriție › Opțiuni › Remindere', 'Meals, water and measurements, at the times set in Nutrition › Options › Reminders']],
     [['abonament_expira', 'sedinte_putine'], ['Abonament', 'Subscription'], ['Când expiră sau mai ai puține ședințe', 'When it ends or few sessions are left']]
   ],
   antrenor: [
@@ -26282,6 +28176,7 @@ function textNotificare(n) {
     lipsa_checkin: [tr('Check-in-uri lipsă', 'Missing check-ins'), tr(`${d.nr} ${plural(d.nr, 'client n-a', 'clienți n-au')} trimis check-in-ul săptămânii trecute. Trimite-le un memento.`, `${d.nr} ${plural(d.nr, 'client', 'clients')} didn’t send last week’s check-in. Send them a reminder.`)],
     abonamente_expira: [tr('Abonamente care expiră', 'Subscriptions ending'), tr(`${d.nr} ${plural(d.nr, 'abonament expiră', 'abonamente expiră')} săptămâna asta: ${listaNume}${d.nr > 3 ? '…' : ''}`, `${d.nr} ${plural(d.nr, 'subscription ends', 'subscriptions end')} this week: ${listaNume}${d.nr > 3 ? '…' : ''}`)],
     plan_nou: [tr('Plan nou de antrenament', 'New workout plan'), tr(`Antrenorul ți-a trimis „${d.titlu || ''}”.`, `Your trainer sent you “${d.titlu || ''}”.`)],
+    medalie_noua: [tr('Ai primit o medalie 🏅', 'You earned a medal 🏅'), tr(`De la antrenor: „${d.titlu || ''}”.`, `From your trainer: “${d.titlu || ''}”.`)],
     obicei_format: [tr(`${d.nume || 'Clientul'} a format un obicei`, `${d.nume || 'The client'} built a habit`),
       tr(`„${d.titlu || ''}”: 4 săptămâni reușite la rând. Atinge ca să-i dai următorul obicei.`, `“${d.titlu || ''}”: 4 good weeks in a row. Tap to give them the next habit.`)],
     ciclu_terminat: [tr(`${d.nume || 'Clientul'} a terminat ciclul ${d.ciclu || ''}`, `${d.nume || 'The client'} finished cycle ${d.ciclu || ''}`),
@@ -26300,7 +28195,10 @@ function textNotificare(n) {
       ? tr(`Mai ai 1 antrenament până la obiectivul săptămânii (${d.facute} din ${d.tinta}).`, `1 more workout to reach this week’s goal (${d.facute} of ${d.tinta}).`)
       : tr(`Mai ai ${d.ramase} antrenamente până la obiectivul săptămânii (${d.facute} din ${d.tinta}).`, `${d.ramase} more workouts to reach this week’s goal (${d.facute} of ${d.tinta}).`)],
     serie_pericol: [tr('Seria ta e în pericol', 'Your streak is at risk'), tr(`Seria ta de ${d.serie} săptămâni se încheie azi. Un antrenament scurt o păstrează.`, `Your ${d.serie}-week streak ends today. A short workout keeps it going.`)],
-    masa_nenotata: d.masa === 'cina' ? [tr('Notează cina', 'Log your dinner'), tr('Câteva secunde și ziua e completă: scanezi sau alegi din favorite.', 'A few seconds and your day is complete: scan or pick from favourites.')]
+    masa_nenotata: d.masa === 'apa' ? [tr('Un pahar de apă?', 'A glass of water?'), tr(`Ai ${d.pahare || 0} din ${d.tinta || 8} pahare azi.`, `You’re at ${d.pahare || 0} of ${d.tinta || 8} glasses today.`)]
+      : d.masa === 'masuratori' ? [tr('Ziua de măsurători', 'Measurement day'), tr('Cinci minute cu banda, înainte de micul dejun.', 'Five minutes with the tape, before breakfast.')]
+      : d.nume ? [tr(`Notează: ${d.nume}`, `Log: ${d.nume}`), tr('Câteva secunde: scanezi sau alegi din favorite.', 'A few seconds: scan or pick from favourites.')]
+      : d.masa === 'cina' ? [tr('Notează cina', 'Log your dinner'), tr('Câteva secunde și ziua e completă: scanezi sau alegi din favorite.', 'A few seconds and your day is complete: scan or pick from favourites.')]
       : [tr('Ce ai mâncat azi?', 'What did you eat today?'), tr('Notează micul dejun și prânzul, cât le ții minte.', 'Log breakfast and lunch while you remember them.')],
     programari_saptamana: [tr('Programează-ți ședințele', 'Book your sessions'), tr(`Săptămâna asta ai programate ${d.facute} din ${d.tinta} ședințe. Alege-ți ${d.tinta - d.facute === 1 ? 'ora' : 'orele'} din aplicație.`, `This week you have ${d.facute} of ${d.tinta} sessions booked. Pick your ${d.tinta - d.facute === 1 ? 'time' : 'times'} in the app.`)],
     ziua_maine: [tr('Ziua de mâine', 'Tomorrow'), tr(`Mâine ai ${d.nr} ${plural(d.nr, 'client programat', 'clienți programați')}: ${Array.isArray(d.nume) ? d.nume.join(', ') : ''}${d.nr > 4 ? '…' : ''}`, `Tomorrow you have ${d.nr} ${d.nr === 1 ? 'client' : 'clients'} booked: ${Array.isArray(d.nume) ? d.nume.join(', ') : ''}${d.nr > 4 ? '…' : ''}`)],
@@ -26419,6 +28317,7 @@ const SECTIUNE_NOTIFICARE = {
   incasari: ['abonament_expira', 'abonamente_expira', 'sedinte_putine'],
   mesaje: ['mesaj_nou', 'nota_noua'],
   progres: ['checkin_nou', 'checkin_memento', 'lipsa_checkin'],
+  medalii: ['medalie_noua'],
   plan: ['plan_nou', 'ciclu_terminat'],
   nutritie: ['plan_alimentar_nou', 'masa_nenotata'],
   fisa: ['fisa_modificata'],
@@ -26426,7 +28325,7 @@ const SECTIUNE_NOTIFICARE = {
   obiceiuri: ['obiectiv_saptamana', 'serie_pericol', 'obicei_format']
 };
 const CULOARE_NOTIFICARE = {
-  'nf-verde': ['obicei_format', 'rezervare', 'checkin_nou', 'programare_maine', 'programari_saptamana', 'ziua_maine', 'loc_liber'],
+  'nf-verde': ['medalie_noua', 'obicei_format', 'rezervare', 'checkin_nou', 'programare_maine', 'programari_saptamana', 'ziua_maine', 'loc_liber'],
   'nf-rosu': ['anulare', 'lipsa_checkin', 'programari_lipsa', 'serie_pericol'],
   'nf-portocaliu': ['abonament_expira', 'abonamente_expira', 'sedinte_putine']
 };
@@ -26437,9 +28336,10 @@ const ICON_SECTIUNE = {
   mesaje: '<svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg>',
   progres: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/><path d="M15 8h5v5"/></svg>',
   plan: ICON_ANTRENAMENT,
-  nutritie: '<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7"/><path d="M12 11V5a2 2 0 0 1 2-2h2v1a2 2 0 0 1-2 2h-2"/><path d="M10 10.5c1.3.7 2.7.7 4 0"/></svg>',
+  nutritie: '<svg viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-5.5 8.3h-7A9 9 0 0 1 3 12z"/><path d="M12 12c0-5 2.5-8 7-8.5.3 4.5-2.5 7-7 8.5z"/><path d="M12 12C11 9 9 7.5 5.5 7.3"/></svg>',
   fisa: '<svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>',
   clienti: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="9.8" r="3"/><path d="M6.4 18.4c1.2-2.3 3.2-3.5 5.6-3.5s4.4 1.2 5.6 3.5"/></svg>',
+  medalii: `<svg viewBox="0 0 24 24">${ICON_MEDALIE}</svg>`,
   obiceiuri: `<svg viewBox="0 0 24 24">${ICON_OBICEI}</svg>`,
   general: '<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>'
 };
@@ -26520,7 +28420,7 @@ function stergeToateNotificarile() {
 // Tipurile care duc undeva în aplicație; restul (tip necunoscut, client șters) rămân doar de citit
 function areDestinatieNotificare(n) {
   const d = n.date || {};
-  if (rolUtilizator === 'clienta') return ['plan_nou', 'plan_alimentar_nou', 'checkin_memento', 'abonament_expira', 'sedinte_putine', 'programare_maine', 'nota_noua', 'loc_liber', 'mesaj_nou', 'obiectiv_saptamana', 'serie_pericol', 'masa_nenotata', 'programari_saptamana', 'fisa_modificata'].includes(n.tip);
+  if (rolUtilizator === 'clienta') return ['plan_nou', 'plan_alimentar_nou', 'checkin_memento', 'abonament_expira', 'sedinte_putine', 'programare_maine', 'nota_noua', 'loc_liber', 'mesaj_nou', 'obiectiv_saptamana', 'serie_pericol', 'masa_nenotata', 'programari_saptamana', 'fisa_modificata', 'medalie_noua'].includes(n.tip);
   if (['checkin_nou', 'mesaj_nou', 'fisa_modificata', 'ciclu_terminat', 'obicei_format'].includes(n.tip)) return (DB.clienti || []).some(c => c.id === d.client_id);
   return ['cerere_noua', 'rezervare', 'anulare', 'lipsa_checkin', 'abonamente_expira', 'programari_lipsa', 'ziua_maine'].includes(n.tip);
 }
@@ -26540,12 +28440,16 @@ function deschideNotificare(id) {
   if (rolUtilizator === 'clienta') {
     if (n.tip === 'checkin_memento') { clientaTab('fisa'); return; }
     if (n.tip === 'fisa_modificata') { deschideContulMeuClienta(); return; }
+    if (n.tip === 'medalie_noua') { clientaTab('acasa'); deschideMedaliiClient(); return; }
     if (n.tip === 'mesaj_nou') { clientaTab('acasa'); deschideMesajeClienta(); return; }
     if (n.tip === 'plan_alimentar_nou') { nutritie.deschidePlanAlim = true; deschideNutritie(); return; }
     if (n.tip === 'masa_nenotata') {
       // Pe ziua notificării (cea de aseară notează pe ieri), nu pe azi
       const zi = isoDinData(new Date(n.created_at));
-      const masa = (n.date || {}).masa === 'cina' ? 'cina' : masaImplicita();
+      const ceruta = (n.date || {}).masa;
+      if (ceruta === 'apa') return deschideNutritie(aziIsoAntrPers());
+      if (ceruta === 'masuratori') { clientaTab('nutritie'); return deschideMasuratori(); }
+      const masa = (n.date || {}).nume || ceruta === 'cina' ? ceruta : masaImplicita();
       if (zi === nutritie.zi) return deschideAdaugaAliment(masa);
       nutritie.zi = null;
       incarcaNutritieZi(zi).then(() => deschideAdaugaAliment(masa));
@@ -26668,13 +28572,14 @@ async function incarcaProgresFisa(forta) {
   if (!activ()) return;
   // Fără „Se încarcă”: plăci goale de aceeași mărime cât vin datele (prima deschidere a clientului în sesiune)
   if (!corp.innerHTML) corp.innerHTML = `<div class="progres-placi">${'<div class="lista-sticla progres-placa schelet"></div>'.repeat(4)}</div>`;
-  const [{ data, error }, resGreutati, , resAntrPers, resObiective] = await Promise.all([
+  const [{ data, error }, resGreutati, , resAntrPers, resObiective, resMedalii] = await Promise.all([
     supabaseClient.from('checkin_saptamanal').select('*').eq('client_id', client.id),
     supabaseClient.from('greutati').select('*').eq('client_id', client.id),
     incarcaListaPoze(client.id),
     supabaseClient.from('antrenamente_personale').select('*').eq('client_id', client.id).eq('fel', 'antrenament')
       .order('data', { ascending: false }).limit(150),
     supabaseClient.from('obiective').select('*').eq('client_id', client.id).order('created_at'),
+    supabaseClient.from('medalii').select('id, text, created_at').eq('client_id', client.id).order('created_at'),
     incarcaNutritieAntrenor(client),
     incarcaCicluAntrenor(client)
   ]);
@@ -26698,12 +28603,14 @@ async function incarcaProgresFisa(forta) {
     ? tr('Clientul nu a făcut încă niciun check-in. Îl face din tab-ul „Fișa mea”.', 'No check-ins yet. The client does it from the “My profile” tab.')
     : tr('Check-in-ul săptămânal apare după ce clientul își face cont.', 'Weekly check-ins appear once the client creates an account.')}</div>`;
   const extra = { greutati: greutatiFisa, obiectiv: client.obiectiv, antrenor: true };
-  progresParti = { id: client.id, checkinuri, antrenamente: antrenamenteClient, desen: {
+  // medalii: null = fără tabel sau eroare la citire, placa nu apare
+  progresParti = { id: client.id, checkinuri, antrenamente: antrenamenteClient, medalii: resMedalii.error ? null : resMedalii.data || [], desen: {
     greutate: () => htmlProgres(client.fisaInscriere, checkinuri, extra),
     checkin: () => checkinuri.length ? htmlCheckinuri(checkinuri) + htmlPozeProgres(checkinuri) : faraCheckin,
     exercitii: () => htmlProgresExercitii(sursaEx) + htmlAntrPersAntrenor(antrenamenteClient.slice(0, 20)),
     nutritie: () => htmlNutritieAntrenor(),
     obiective: () => obiectiveUI ? `<div id="obiectiveContinut">${htmlObiective()}</div>` : '',
+    medalii: () => htmlMedaliiDate(),
     ciclu: () => htmlCicluAntrenor()
   } };
   // Lista exercițiilor cu progres (pentru placă și pentru deschideProgresExercitiu)
@@ -26808,7 +28715,7 @@ function raspundeCheckin(saptamana) {
 
 const TITLURI_PROGRES = {
   greutate: ['Greutate', 'Weight'], checkin: ['Check-in', 'Check-in'], exercitii: ['Exerciții', 'Exercises'],
-  nutritie: ['Nutriție', 'Nutrition'], obiective: ['Obiective', 'Goals'], ciclu: ['Ciclu', 'Cycle']
+  nutritie: ['Nutriție', 'Nutrition'], obiective: ['Obiective', 'Goals'], medalii: ['Medalii', 'Medals'], ciclu: ['Ciclu', 'Cycle']
 };
 
 // Check-in-ul cel mai nou văzut de antrenor pe acest dispozitiv (bulina „nou” de pe placă)
@@ -26855,6 +28762,10 @@ function randeazaPlaciProgres(client) {
     const n = obiectiveUI.lista.length;
     placi.push(placa('obiective', n || '–', n ? (n === 1 ? tr('obiectiv', 'goal') : tr('obiective', 'goals')) : tr('Adaugă un obiectiv', 'Add a goal')));
   }
+  if (p.medalii) {
+    const u = p.medalii[p.medalii.length - 1];
+    placi.push(placa('medalii', p.medalii.length || '–', u ? escAttr(u.text) : tr('Dă prima medalie', 'Give the first medal')));
+  }
   if (cicluFisa) {
     const c = calculeazaCiclu(cicluFisa.setari, cicluFisa.menstruatii, aziIsoAntrPers());
     const f = c && FAZE_CICLU[c.faza];
@@ -26889,12 +28800,66 @@ function deseneazaFoaieProgres() {
   corp.innerHTML = progresParti.desen[progresDeschis]() || `<div class="progres-gol">${tr('Nimic de arătat încă.', 'Nothing to show yet.')}</div>`;
   umplePoze(corp);
   umplePozeAntr(corp);
+  umplePozeMese(corp, client.id);
   // Check-in-urile deschise sunt văzute: bulina „nou” dispare
   if (progresDeschis === 'checkin' && progresParti.checkinuri.length) {
     const ultim = progresParti.checkinuri.map(momentCheckin).sort().pop();
     try { localStorage.setItem(cheieCheckinVazut(client.id), ultim); } catch (e) {}
     randeazaPlaciProgres(client);
   }
+}
+
+// Medaliile date de antrenor: textul scris sau ales din propuneri (întâi reușitele clientului: recordurile la exerciții și
+// obiectivele atinse, apoi câteva generale), dedesubt cele date deja
+function propuneriMedalii() {
+  const date = new Set(progresParti.medalii.map(m => m.text.toLowerCase()));
+  const recorduri = (listaProgresEx || []).filter(o => textSchimbareEx(o).sus && masuraEx(o) === 'kg')
+    .map(o => `${o.nume}: ${formatKg(Math.max(...o.puncte.map(p => p.kg || 0)))} kg`);
+  const atinse = obiectiveUI ? obiectiveUI.lista.filter(o => o.atins_la && o.exercitiu).map(o => `${o.exercitiu}: ${formatKg(Number(o.tinta))} kg`) : [];
+  const generale = [tr('Prima tracțiune fără ajutor', 'First unassisted pull-up'), tr('Tehnică impecabilă', 'Flawless technique'), tr('Nu a lipsit nicio ședință', 'Never missed a session'), tr('Progresul lunii', 'Progress of the month')];
+  return [...new Set(atinse.concat(recorduri).slice(0, 4).concat(generale))].filter(x => x.length <= 60 && !date.has(x.toLowerCase()));
+}
+
+function htmlMedaliiDate() {
+  if (!progresParti.medalii) return '';
+  return `<div class="obiectiv-form">
+      <input type="text" id="medalieText" class="cautare-client-camp" maxlength="60" placeholder="${tr('Scrie pentru ce e medalia', 'Write what the medal is for')}">
+      <div class="comunitate-pastile">${propuneriMedalii().map(x => `<button type="button" class="ciclu-simptom" onclick="document.getElementById('medalieText').value = this.textContent">${escAttr(x)}</button>`).join('')}</div>
+      <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="daMedalie(this)"><span>${tr('Dă medalia', 'Give the medal')}</span></button>
+      <p class="obiectiv-nota">${tr('O vede doar clientul, în Medalii și pe Acasă.', 'Only the client sees it, in Medals and on Home.')}</p>
+    </div>
+    ${progresParti.medalii.length ? `<div class="lista-titlu">${tr('Date până acum', 'Given so far')}</div><div class="card insigne-grila">${htmlMedaliiAntrenor(progresParti.medalii, true)}</div>` : ''}`;
+}
+
+async function daMedalie(btn) {
+  const text = document.getElementById('medalieText').value.trim();
+  const parti = progresParti;
+  if (!text) return showToast(tr('Scrie pentru ce e medalia sau alege o propunere.', 'Write what the medal is for or pick a suggestion.'), 'error');
+  btn.disabled = true;
+  const { data, error } = await supabaseClient.from('medalii').insert({ client_id: parti.id, text }).select('id, text, created_at').single();
+  btn.disabled = false;
+  if (error || !data) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
+  parti.medalii.push(data);
+  dupaSchimbareMedalii(parti);
+  showToast(tr('✓ Medalie dată', '✓ Medal given'));
+}
+
+function stergeMedalieAntrenor(id) {
+  const parti = progresParti;
+  customConfirm(tr('Ștergi medalia?', 'Delete the medal?'), tr('Dispare și la client.', 'It disappears for the client too.'), async () => {
+    const { error } = await supabaseClient.from('medalii').delete().eq('id', id);
+    if (error) return showToast(tr('Nu s-a putut șterge. Verifică internetul.', 'Could not delete. Check your internet.'), 'error');
+    parti.medalii = parti.medalii.filter(m => m.id !== id);
+    dupaSchimbareMedalii(parti);
+  });
+  document.getElementById('modalBtnConfirm').innerText = tr('Șterge', 'Delete');
+}
+
+function dupaSchimbareMedalii(parti) {
+  const client = clientaFisaCurenta();
+  if (progresParti !== parti || !client || client.id !== parti.id) return;
+  randeazaPlaciProgres(client);
+  deseneazaFoaieProgres();
 }
 
 function randeazaFisaInscriereDeschisa() {
@@ -30693,19 +32658,19 @@ const OPTIUNI_SCALA = ['1', '2', '3', '4', '5'].map(n => ({ id: n, ro: n, en: n 
 // Alergii / restricții alimentare (fișa de obiective › alimentatie): verificate în editorul planului alimentar.
 // cuv: începuturi de cuvinte (nume fără diacritice, ro + en); scoate: expresii care nu sunt problema („unt de arahide” la lactoză)
 const RESTRICTII_ALIMENTARE = [
-  { id: 'lactoza', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', ro: 'Lapte (alergie)', en: 'Milk (allergy)', scoate: /(unt|lapte) de (arahide|migdale|cocos|soia|ovaz|orez)|(peanut|almond|soy|oat|coconut|rice) (butter|milk)/g,
-    cuv: ['chefir', 'cottage', 'lapte batut', 'zer(?![a-z])', 'whey', 'lapte', 'iaurt', 'branz', 'smantan', 'unt(?![a-z])', 'cascaval', 'telemea', 'mozzarella', 'parmezan', 'ricotta', 'kefir', 'frisca', 'milk', 'yog', 'cheese', 'butter', 'cream', 'whey'] },
+  { id: 'lactoza', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', ro: 'Lapte (alergie)', en: 'Milk (allergy)', scoate: /(unt|lapte) de (arahide|migdale|cocos|soia|ovaz|orez|caju|cacao|shea|seminte)|(peanut|almond|soy|oat|coconut|rice) (butter|milk)|butternut|butterhead/g,
+    cuv: ['skyr', 'halloumi', 'mascarpone', 'urda(?![a-z])', 'cas(?![a-z])', 'brie(?![a-z])', 'camembert', 'cheddar', 'gouda', 'emmental', 'gorgonzola', 'burrata', 'pesto', 'chefir', 'cottage', 'lapte batut', 'zer(?![a-z])', 'whey', 'lapte', 'iaurt', 'branz', 'smantan', 'unt(?![a-z])', 'cascaval', 'telemea', 'mozzarella', 'parmezan', 'ricotta', 'kefir', 'frisca', 'milk', 'yog', 'cheese', 'butter', 'cream', 'whey'] },
   // Cerealele cu gluten din anexa II: grâu (și spelta, kamut), secară, orz, ovăz; derivații rafinați (sirop de glucoză, maltodextrină) nu contează
-  { id: 'gluten', ro: 'Gluten', en: 'Gluten', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', scoate: /.*(fara gluten|gluten[- ]free).*|faina de (orez|porumb|migdale|cocos|naut|hrisca|cartofi|tapioca)|(rice|corn|almond|coconut|chickpea|buckwheat|potato|tapioca) flour|sirop de glucoza|maltodextrin/g,
-    cuv: ['paine', 'paste', 'faina', 'grau', 'orz(?![a-z])', 'secara', 'ovaz', 'tarate', 'spelt', 'kamut', 'khorasan', 'cuscus', 'biscuit', 'bulgur', 'gris', 'covrig', 'lipie', 'bread', 'pasta', 'spaghet', 'tagliatel', 'wheat', 'flour', 'barley', 'rye', 'oat', 'couscous', 'semolina', 'cracker', 'tortilla', 'bagel', 'toast', 'granola', 'musli', 'muesli', 'malt'] },
+  { id: 'gluten', ro: 'Gluten', en: 'Gluten', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', scoate: /pastarnac|pasta de (?:tomate|ardei|curry|susan|migdale|arahide)|(?:rice|glass) noodles?|tamari|.*(fara gluten|gluten[- ]free).*|faina de (orez|porumb|migdale|cocos|naut|hrisca|cartofi|tapioca)|(rice|corn|almond|coconut|chickpea|buckwheat|potato|tapioca) flour|sirop de glucoza|maltodextrin/g,
+    cuv: ['arpacas', 'taitei(?! de orez)', 'noodle', 'sos de soia', 'soy sauce', 'bors(?![a-z])', 'seitan', 'paine', 'paste', 'faina', 'grau', 'orz(?![a-z])', 'secara', 'ovaz', 'tarate', 'spelt', 'kamut', 'khorasan', 'cuscus', 'biscuit', 'bulgur', 'gris', 'covrig', 'lipie', 'bread', 'pasta', 'spaghet', 'tagliatel', 'wheat', 'flour', 'barley', 'rye', 'oat', 'couscous', 'semolina', 'cracker', 'tortilla', 'bagel', 'toast', 'granola', 'musli', 'muesli', 'malt'] },
   // „nuci” vechi (din fișele de până acum) = nuci și arahide; în liste apar separat, ca în anexa II
   { id: 'nuci', ascuns: true, ro: 'Nuci și arahide', en: 'Nuts and peanuts', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', cuv: [], plus: ['nuci_coaja', 'arahide'] },
   // Fructele cu coajă din anexa II: migdale, alune de pădure, nuci, caju, pecan, nuci braziliene, fistic, macadamia (nu castane, semințe de pin, cocos)
-  { id: 'nuci_coaja', ro: 'Nuci, migdale, alune', en: 'Tree nuts', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', scoate: /nuca de cocos|nuci de cocos|coconut/g, cuv: ['nuci(?![a-z])', 'nuca(?![a-z])', 'migdal', 'alun(?![a-z]|e de padure)', 'alune de padure', 'caju', 'fistic', 'pecan', 'braziliene', 'macadamia', 'almond', 'hazelnut', 'walnut', 'cashew', 'pistachio', 'brazil nut', 'mix de nuci'] },
+  { id: 'nuci_coaja', ro: 'Nuci, migdale, alune', en: 'Tree nuts', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', scoate: /nuca de cocos|nuci de cocos|coconut/g, cuv: ['pesto', 'granola', 'musli', 'muesli', 'nuci(?![a-z])', 'nuca(?![a-z])', 'migdal', 'alun(?![a-z]|e de padure)', 'alune de padure', 'caju', 'fistic', 'pecan', 'braziliene', 'macadamia', 'almond', 'hazelnut', 'walnut', 'cashew', 'pistachio', 'brazil nut', 'mix de nuci'] },
   { id: 'oua', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', ro: 'Ouă', en: 'Eggs', cuv: ['ou[al]?(?![a-z])', 'albus', 'galbenus', 'omlet', 'eggs?(?![a-z])', 'egg white', 'omelet', 'mayo', 'maioneza'] },
-  { id: 'peste', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', ro: 'Pește, fructe de mare', en: 'Fish, seafood', cuv: ['caracatit', 'octopus', 'scoic', 'clam', 'stridi', 'oyster', 'homar', 'lobster', 'langust', 'crab', 'sepie', 'cuttlefish', 'icre', 'roe', 'ansoa', 'anchov', 'raci(?![a-z])', 'crayfish', 'midii', 'mussel', 'melc de mare', 'whelk', 'pollock', 'polac', 'halibut', 'calcan', 'sturion', 'stiuca', 'salau', 'biban', 'crap', 'chefal', 'lutjan', 'tipar', 'peste', 'somon', 'ton(?![a-z])', 'pastrav', 'cod(?![a-z])', 'hering', 'sardin', 'macrou', 'crevet', 'midii', 'calamar', 'fish', 'salmon', 'tuna', 'trout', 'shrimp', 'prawn', 'mackerel', 'seafood'] },
+  { id: 'peste', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', ro: 'Pește, fructe de mare', en: 'Fish, seafood', scoate: /peste \d+/g, cuv: ['dorad', 'sea bream', 'caracatit', 'octopus', 'scoic', 'clam', 'stridi', 'oyster', 'homar', 'lobster', 'langust', 'crab', 'sepie', 'cuttlefish', 'icre', 'roe', 'ansoa', 'anchov', 'raci(?![a-z])', 'crayfish', 'midii', 'mussel', 'melci? de mare', 'whelk', 'pollock', 'polac', 'halibut', 'calcan', 'sturion', 'stiuca', 'salau', 'biban', 'crap', 'chefal', 'lutjan', 'tipar', 'peste', 'somon', 'ton(?![a-z])', 'pastrav', 'cod(?![a-z])', 'hering', 'sardin', 'macrou', 'crevet', 'midii', 'calamar', 'fish', 'salmon', 'tuna', 'trout', 'shrimp', 'prawn', 'mackerel', 'seafood'] },
   { id: 'porc', sursa: '', ro: 'Carne de porc', en: 'Pork', cuv: ['porc', 'sunca', 'bacon', 'slanina', 'pork', 'ham(?![a-z])', 'prosciutto'] },
-  { id: 'vegetarian', ro: 'Vegetarian', en: 'Vegetarian', sursa: 'Vegetarian Society: fără carne, pește și pui', cuv: ['caprioar', 'mistret', 'iepure', 'gasc', 'prepelit', 'fazan', 'bibilic', 'porumbel', 'bizon', 'cerb', 'elan', 'strut', 'emu(?![a-z])', 'vanat', 'venison', 'boar', 'rabbit', 'goose', 'quail', 'pheasant', 'bison', 'elk', 'creier', 'rinichi', 'inim(?![a-z]* de palmier)', 'burta', 'pipot', 'momit', 'limba', 'parizer', 'crenvurst', 'kielbasa', 'chiftel', 'drob', 'pate(?![a-z])', 'seu(?![a-z])', 'untura', 'slanina', 'carne', 'pui(?![a-z])', 'porc', 'vit[ae](?![a-z])', 'vitel', 'curcan', 'sunca', 'bacon', 'carnat', 'salam', 'mici(?![a-z])', 'ficat', 'miel', 'rata(?![a-z])', 'meat', 'chicken', 'pork', 'beef', 'turkey', 'ham(?![a-z])', 'sausage', 'lamb', 'duck', 'veal', 'burger', 'chorizo', 'pastrama', 'mortadela'], plus: ['peste'] },
+  { id: 'vegetarian', ro: 'Vegetarian', en: 'Vegetarian', sursa: 'Vegetarian Society: fără carne, pește și pui', scoate: /ou[al]? de prepelit\w*|quail eggs?|(cartofi|merisoare|clatite|piscoturi) mici|anghinare, inima|inim[ai] de anghinare/g, cuv: ['maduva', 'melci(?! de mare)(?![a-z])', 'dorad', 'sea bream', 'caprioar', 'mistret', 'iepure', 'gasc', 'prepelit', 'fazan', 'bibilic', 'porumbel', 'bizon', 'cerb', 'elan', 'strut', 'emu(?![a-z])', 'vanat', 'venison', 'boar', 'rabbit', 'goose', 'quail', 'pheasant', 'bison', 'elk', 'creier', 'rinichi', 'inim(?![a-z]* de palmier)', 'burta', 'pipot', 'momit', 'limba', 'parizer', 'crenvurst', 'kielbasa', 'chiftel', 'drob', 'pate(?![a-z])', 'seu(?![a-z])', 'untura', 'slanina', 'carne', 'pui(?![a-z])', 'porc', 'vit[ae](?![a-z])', 'vitel', 'curcan', 'sunca', 'bacon', 'carnat', 'salam', 'mici(?![a-z])', 'ficat', 'miel', 'rata(?![a-z])', 'meat', 'chicken', 'pork', 'beef', 'turkey', 'ham(?![a-z])', 'sausage', 'lamb', 'duck', 'veal', 'burger', 'chorizo', 'pastrama', 'mortadela'], plus: ['peste'] },
   { id: 'vegan', ro: 'Vegan', en: 'Vegan', sursa: 'Vegan Society: fără carne, pește, fructe de mare, lactate, ouă, miere', cuv: ['miere', 'honey', 'gelatin'], plus: ['vegetarian', 'peste', 'lactoza', 'oua'] },
   { id: 'soia', ro: 'Soia', en: 'Soy', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', scoate: /ulei de soia|soybean oil|lecitina de soia/g, cuv: ['soia', 'soy', 'tofu', 'edamame', 'tempeh', 'miso', 'natto', 'okara'] },
   // Fructoza (malabsorbție): partea de fructoză din foaia low FODMAP a spitalului CUH (NHS); zahărul obișnuit, strugurii, citricele, fructele de pădure rămân
@@ -30718,7 +32683,7 @@ const RESTRICTII_ALIMENTARE = [
   // Intoleranța la lactoză (nu alergia la lapte): alimentele bogate în lactoză din foaia CUH (NHS); rămân brânzeturile maturate
   //   (cheddar, parmezan, edam, emmental), feta, telemeaua, mozzarella, brie, brânza de capră, untul și produsele fără lactoză
   { id: 'lactoza_intol', ro: 'Lactoză', en: 'Lactose', sursa: 'Cambridge University Hospitals (NHS), foaia „Low FODMAP diet”, partea despre lactoză', scoate: /.*(fara lactoza|lactose[- ]free|lactofree).*|(lapte|unt|iaurt|smantana) (de|din) (arahide|migdale|cocos|soia|ovaz|orez)|(almond|soy|oat|coconut|rice) (milk|yog)/g,
-    cuv: ['lapte(?! de migdale| de cocos| de soia| de ovaz| de orez)', 'milk', 'lapte batut', 'buttermilk', 'lapte praf', 'lapte condensat', 'iaurt', 'yog', 'smantan', 'cream(?! cheese)', 'frisca', 'chefir', 'kefir', 'inghetat', 'ice cream', 'branza topita', 'processed cheese', 'mascarpone', 'crema de branza', 'budinca', 'custard', 'ciocolata cu lapte', 'milk chocolate', 'ciocolata alba', 'white chocolate'] },
+    cuv: ['skyr', 'lapte(?! de migdale| de cocos| de soia| de ovaz| de orez)', 'milk', 'lapte batut', 'buttermilk', 'lapte praf', 'lapte condensat', 'iaurt', 'yog', 'smantan', 'cream(?! cheese)', 'frisca', 'chefir', 'kefir', 'inghetat', 'ice cream', 'branza topita', 'processed cheese', 'mascarpone', 'crema de branza', 'budinca', 'custard', 'ciocolata cu lapte', 'milk chocolate', 'ciocolata alba', 'white chocolate'] },
   { id: 'arahide', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', ro: 'Arahide', en: 'Peanuts', cuv: ['arahid', 'peanut'] },
   { id: 'crustacee', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', ro: 'Crustacee', en: 'Crustaceans', cuv: ['crevet', 'shrimp', 'prawn', 'crab', 'homar', 'lobster', 'langust', 'raci(?![a-z])', 'crayfish'] },
   { id: 'moluste', ro: 'Moluște', en: 'Molluscs', sursa: 'Regulamentul UE 1169/2011, anexa II (ghidul FSA)', cuv: ['midii', 'mussel', 'scoic', 'clam', 'scallop', 'stridi', 'oyster', 'caracatit', 'octopus', 'calamar', 'squid', 'sepie', 'cuttlefish', 'melc', 'snail', 'whelk', 'winkle', 'cockle', 'abalone'] },
@@ -30776,7 +32741,8 @@ function restrictiiAliment(i, restrictii, nota) {
   const text = faraDiacritice(`${i.nume || ''} | ${i.aliment || ''}`);
   const loveste = r => {
     const t = r.scoate ? text.replace(r.scoate, ' ') : text;
-    return new RegExp(`(^|[^a-z])(${r.cuv.join('|')})`).test(t) || (r.plus || []).some(id => loveste(RESTRICTII_ALIMENTARE.find(x => x.id === id)));
+    // Restricția făcută doar din altele („nuci” vechi) nu are cuvinte: regexul gol s-ar potrivi cu orice aliment
+    return (r.cuv.length > 0 && new RegExp(`(^|[^a-z])(${r.cuv.join('|')})`).test(t)) || (r.plus || []).some(id => loveste(RESTRICTII_ALIMENTARE.find(x => x.id === id)));
   };
   return RESTRICTII_ALIMENTARE.filter(r => restrictii.includes(r.id) && loveste(r))
     .concat(libere.filter(x => new RegExp(`(^|[^a-z])${x.slice(0, Math.max(4, x.length - 2))}`).test(text)).map(x => ({ id: x, ro: x, en: x })));
@@ -31080,8 +33046,8 @@ function mergiLaPasInscriere(i) {
 // „4 noiembrie 2026” (valorile vechi, scrise altfel, rămân ca atare); gol: „Alege data”
 // Pastila de dată generată din cod (aceeași ca în index.html): `gol` = textul fără dată; luna prescurtată, fiindcă stă
 // pe un rând cu alte câmpuri (greutatea și termenul)
-function htmlPastilaData(id, valoare, gol) {
-  return `<span class="pastila-data" data-scurt data-gol="${escAttr(gol)}" data-gol-en="${escAttr(gol)}"><button type="button" class="istoric-toate${valoare ? ' activ' : ''}" tabindex="-1"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="4.5"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>${escAttr(valoare ? textDataInscriere(valoare, true) : gol)}</span></button><input type="date" id="${id}" value="${escAttr(valoare)}" onclick="deschideCalendarData(this)" onchange="actualizeazaPastilaData(this)"></span>`;
+function htmlPastilaData(id, valoare, gol, atribute = '', laSchimbare = 'actualizeazaPastilaData(this)') {
+  return `<span class="pastila-data" data-scurt data-gol="${escAttr(gol)}" data-gol-en="${escAttr(gol)}"><button type="button" class="istoric-toate${valoare ? ' activ' : ''}" tabindex="-1"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="4.5"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>${escAttr(valoare ? textDataInscriere(valoare, true) : gol)}</span></button><input type="date" id="${id}" value="${escAttr(valoare)}" ${atribute} onclick="deschideCalendarData(this)" onchange="${laSchimbare}"></span>`;
 }
 
 // `scurt`: luna prescurtată („2 dec. 2026”), pentru pastilele așezate două pe rând

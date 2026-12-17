@@ -1229,6 +1229,7 @@ Tranzit: 2–3 ouă fierte; 1 felie pâine integrală; roșii și castraveți ||
 - Avocado — 40 g
 - Ardei gras — 100 g
 - Salată verde — 50 g
+Preparare: Fierbi ouăle 8-10 minute și le feliezi. Întinzi brânza pe lipie, adaugi avocado, ardeiul și salata, apoi rulezi strâns. || Boil the eggs for 8-10 minutes and slice them. Spread the cheese on the flatbread, add the avocado, pepper and lettuce, then roll it up tightly.
 Tranzit: 150 g brânză de vaci; 1 lipie integrală; roșii cherry || 150 g cottage cheese; 1 wholegrain flatbread; cherry tomatoes
 ## Terci proteic de ovăz cu banană || Protein oat porridge with banana
 - Fulgi de ovăz — 35 g
@@ -1242,11 +1243,13 @@ Tranzit: 200 g iaurt grecesc; 1 banană medie; 15 g mix de semințe || 200 g Gre
 - Iaurt grecesc 2% — 200 g
 - Caju — 15 g
 - Piersici — 120 g
+Preparare: Tai piersicile cuburi și le pui peste iaurt, cu caju deasupra. || Dice the peaches, add them to the yogurt and top with the cashews.
 Tranzit: 300 ml chefir; 15 g caju; 1 piersică || 300 ml kefir; 15 g cashews; 1 peach
 ## Ouă fierte cu pâine și legume crocante || Boiled eggs with bread and crunchy vegetables
 - Ouă — 2 buc
 - Pâine integrală — 35 g
 - Castraveți — 100 g
+Preparare: Fierbi ouăle 8-10 minute, le răcești în apă rece și le cureți. Le servești cu pâinea și castraveții tăiați bețe. || Boil the eggs for 8-10 minutes, cool them in cold water and peel. Serve with the bread and cucumber sticks.
 Tranzit: 2 ouă fierte; 1 felie pâine integrală; 1 castravete || 2 boiled eggs; 1 slice of wholegrain bread; 1 cucumber
 ## Clătite proteice || Protein pancakes
 - Ouă — 1 buc
@@ -1261,12 +1264,14 @@ Tranzit: 1 iaurt proteic; 1 baton proteic || 1 protein yogurt; 1 protein bar
 - Humus — 50 g
 - Roșii — 100 g
 - Busuioc, sare, piper
+Preparare: Prăjești pâinea, întinzi humusul și pui roșiile feliate, busuiocul, sarea și piperul. || Toast the bread, spread the hummus and top with sliced tomatoes, basil, salt and pepper.
 Tranzit: 1 sandviș integral cu hummus; 1 roșie || 1 wholegrain hummus sandwich; 1 tomato
 ## Toast cu ricotta, fistic și miere || Toast with ricotta, pistachios and honey
 - Pâine integrală — 50 g
 - Ricotta — 50 g
 - Fistic — 10 g
 - Miere — 10 g
+Preparare: Prăjești pâinea, întinzi ricotta, presari fisticul tocat și adaugi mierea la final. || Toast the bread, spread the ricotta, sprinkle with chopped pistachios and finish with the honey.
 Tranzit: 1 iaurt grecesc; 1 felie pâine integrală; 1 linguriță miere || 1 Greek yogurt; 1 slice of wholegrain bread; 1 teaspoon of honey
 ## Ovăz peste noapte cu mure și nuci || Overnight oats with blackberries and walnuts
 - Fulgi de ovăz — 30 g
@@ -1282,30 +1287,36 @@ Tranzit: 1 iaurt cu fructe; 1 pumn de nuci || 1 fruit yogurt; 1 handful of nuts
 - Chefir — 250 ml
 - Piersici — 150 g
 - Mix de semințe — 10 g
+Preparare: Tai piersicile, le amesteci cu chefirul (sau le mixezi) și presari semințele. || Chop the peaches, stir them into the kefir (or blend) and sprinkle with the seeds.
 Tranzit: 1 sticlă de ayran (300 ml); 1 banană mică || 1 bottle of ayran (300 ml); 1 small banana
 ## Iaurt cu unt de arahide și prune || Yogurt with peanut butter and plums
 - Iaurt grecesc 2% — 150 g
 - Unt de arahide — 12 g
 - Prune — 100 g
+Preparare: Amesteci untul de arahide în iaurt până se omogenizează și adaugi prunele tăiate. || Stir the peanut butter into the yogurt until smooth and add the chopped plums.
 Tranzit: 150 g iaurt grecesc; 15 g caju; 2 prune || 150 g Greek yogurt; 15 g cashews; 2 plums
 ## Lapte bătut cu caju și măr || Buttermilk with cashews and apple
 - Lapte bătut — 250 ml
 - Caju — 15 g
 - Măr — 100 g
+Preparare: Bei laptele bătut rece, cu mărul feliat și caju alături. || Serve the buttermilk cold, with the sliced apple and cashews on the side.
 Tranzit: 250 ml lapte bătut; 15 g caju || 250 ml buttermilk; 15 g cashews
 ## Avocado toast pe lipie || Avocado toast on flatbread
 - Lipie integrală — 30 g
 - Avocado — 45 g
 - Ouă — 1 buc
 - Roșii — 80 g
+Preparare: Fierbi oul 8-10 minute. Pasezi avocado cu sare și piper, îl întinzi pe lipia încălzită și adaugi roșiile și oul feliat. || Boil the egg for 8-10 minutes. Mash the avocado with salt and pepper, spread it on the warmed flatbread and add the tomatoes and sliced egg.
 Tranzit: 1 iaurt de băut simplu; 1 piersică || 1 plain drinking yogurt; 1 peach
 ## Brânză de vaci cu fructe || Cottage cheese with fruit
 - Brânză de vaci — 150 g
 - Afine — 100 g
+Preparare: Pui afinele peste brânza de vaci și amesteci ușor. || Add the blueberries to the cottage cheese and stir gently.
 Tranzit: 1 cutie de brânză de vaci; 1 măr || 1 tub of cottage cheese; 1 apple
 ## Măr cu unt de arahide || Apple with peanut butter
 - Măr — 150 g
 - Unt de arahide — 15 g
+Preparare: Tai mărul felii și îl servești cu untul de arahide. || Slice the apple and serve with the peanut butter.
 Tranzit: 1 măr; 1 pumn de migdale || 1 apple; 1 handful of almonds
 # PRÂNZ
 ## Pulpe de pui și cartofi la cuptor || Baked chicken thighs and potatoes
@@ -1321,6 +1332,7 @@ Tranzit: 150 g piept de pui la grătar; 1 cartof copt; salată || 150 g grilled 
 - Pesto — 15 g
 - Parmezan — 10 g
 - Usturoi, piper, busuioc
+Preparare: Fierbi pastele. Călești creveții cu usturoi 3-4 minute, până devin roz și opaci, apoi îi amesteci cu pastele, pesto și 2 linguri din apa de la paste. Parmezanul la final. || Cook the pasta. Sauté the prawns with garlic for 3-4 minutes until pink and opaque, then toss with the pasta, pesto and 2 tablespoons of pasta water. Finish with the Parmesan.
 Tranzit: 1 salată cu creveți; 1 lipie integrală || 1 shrimp salad; 1 wholegrain flatbread
 ## Gulaș de vită cu mămăligă || Beef goulash with polenta
 - Mușchi de vită — 170 g
@@ -1343,6 +1355,7 @@ Tranzit: 150 g piept de curcan la grătar; salată; 1 lipie integrală || 150 g 
 - Ulei de măsline — 10 g
 - Varză — 150 g
 - Ardei gras — 50 g
+Preparare: Fierbi lintea 20-25 de minute. Gătești curcanul la grătar 5-6 minute pe fiecare parte, până e pătruns. Amesteci varza și ardeiul tăiate fin cu uleiul. || Simmer the lentils for 20-25 minutes. Grill the turkey for 5-6 minutes per side until cooked through. Toss the finely sliced cabbage and pepper with the oil.
 Tranzit: 150 g piept de curcan la grătar; salată mare de varză; 1 lipie integrală mică || 150 g grilled turkey breast; large cabbage salad; 1 small wholegrain flatbread
 ## Pui cu orez și broccoli || Chicken with rice and broccoli
 - Piept de pui — 150 g
@@ -1350,6 +1363,7 @@ Tranzit: 150 g piept de curcan la grătar; salată mare de varză; 1 lipie integ
 - Ulei de măsline — 10 g
 - Broccoli — 200 g
 - Usturoi
+Preparare: Fierbi orezul și gătești broccoli la abur 5-6 minute. Rumenești puiul feliat în ulei cu usturoi 7-8 minute, până e pătruns, și servești împreună. || Cook the rice and steam the broccoli for 5-6 minutes. Brown the sliced chicken in the oil with garlic for 7-8 minutes until cooked through, then serve together.
 Tranzit: 150 g piept de pui la grătar; 3–4 linguri de orez; legume la grătar || 150 g grilled chicken breast; 3–4 tablespoons of rice; grilled vegetables
 ## Bowl cu ton și năut || Tuna and chickpea bowl
 - Ton în apă — 130 g
@@ -1357,6 +1371,7 @@ Tranzit: 150 g piept de pui la grătar; 3–4 linguri de orez; legume la grătar
 - Ulei de măsline — 10 g
 - Roșii — 90 g
 - Castraveți — 90 g
+Preparare: Scurgi tonul și năutul, adaugi roșiile și castraveții tăiați cuburi și amesteci cu uleiul. || Drain the tuna and chickpeas, add the diced tomatoes and cucumbers and toss with the oil.
 Tranzit: 1 conservă de ton; 1 conservă mică de năut; roșii cherry || 1 can of tuna; 1 small can of chickpeas; cherry tomatoes
 ## Pește alb cu cartofi copți || White fish with baked potatoes
 - Pește alb — 170 g
@@ -1364,6 +1379,7 @@ Tranzit: 1 conservă de ton; 1 conservă mică de năut; roșii cherry || 1 can 
 - Ulei de măsline — 10 g
 - Roșii — 100 g
 - Castraveți — 100 g
+Preparare: Coci cartofii tăiați sferturi 35 de minute la 200°C, cu jumătate din ulei. Adaugi peștele în tavă în ultimele 12-15 minute. Servești cu salată de roșii și castraveți. || Roast the potato wedges for 35 minutes at 200°C with half the oil. Add the fish to the tray for the last 12-15 minutes. Serve with a tomato and cucumber salad.
 Tranzit: 1 conservă de ton; 1 cartof copt; salată asortată || 1 can of tuna; 1 baked potato; mixed salad
 ## Mușchiuleț de porc cu cartof copt || Pork tenderloin with baked potato
 - Mușchiuleț de porc — 150 g
@@ -1371,6 +1387,7 @@ Tranzit: 1 conservă de ton; 1 cartof copt; salată asortată || 1 can of tuna; 
 - Ulei de măsline — 10 g
 - Roșii — 100 g
 - Castraveți — 100 g
+Preparare: Coci cartofii 40 de minute la 200°C. Rumenești mușchiulețul în ulei, apoi îl dai la cuptor 15-20 de minute, până e pătruns. Îl lași 5 minute înainte să-l feliezi. Salata alături. || Bake the potatoes for 40 minutes at 200°C. Sear the tenderloin in the oil, then roast for 15-20 minutes until cooked through. Rest for 5 minutes before slicing. Serve with the salad.
 Tranzit: 150 g fâșii de porc la caserolă; 1 lipie integrală; roșii cherry || 150 g pork strips in a container; 1 wholegrain flatbread; cherry tomatoes
 ## Tocăniță de vită cu orez || Beef stew with rice
 - Carne tocată de vită slabă — 140 g
@@ -1378,6 +1395,7 @@ Tranzit: 150 g fâșii de porc la caserolă; 1 lipie integrală; roșii cherry |
 - Ulei de măsline — 10 g
 - Roșii — 100 g
 - Ardei gras — 100 g
+Preparare: Rumenești carnea în ulei 6-7 minute, adaugi ardeiul și roșiile tăiate și fierbi acoperit 20 de minute. Servești cu orezul fiert. || Brown the mince in the oil for 6-7 minutes, add the chopped pepper and tomatoes and simmer covered for 20 minutes. Serve with the cooked rice.
 Tranzit: 150 g friptură de vită slabă; 1 lipie integrală; roșii cherry || 150 g lean roast beef; 1 wholegrain flatbread; cherry tomatoes
 ## Penne cu roșii și pui || Penne with tomatoes and chicken
 - Paste integrale — 50 g
@@ -1385,6 +1403,7 @@ Tranzit: 150 g friptură de vită slabă; 1 lipie integrală; roșii cherry || 1
 - Roșii cherry — 150 g
 - Sos de roșii — 80 g
 - Busuioc, ierburi de Provence
+Preparare: Fierbi pastele. Rumenești puiul feliat 7-8 minute într-o tigaie antiaderentă, adaugi roșiile cherry și sosul, mai fierbi 5 minute și amesteci cu pastele și ierburile. || Cook the pasta. Brown the sliced chicken in a non-stick pan for 7-8 minutes, add the cherry tomatoes and sauce, simmer for 5 minutes and toss with the pasta and herbs.
 Tranzit: 1 salată cu pui; 1 lipie integrală || 1 chicken salad; 1 wholegrain flatbread
 # CINĂ
 ## Paste cu somon, roșii și telemea || Pasta with salmon, tomatoes and feta
@@ -1394,6 +1413,7 @@ Tranzit: 1 salată cu pui; 1 lipie integrală || 1 chicken salad; 1 wholegrain f
 - Roșii cherry — 100 g
 - Spanac — 50 g
 - Usturoi, oregano
+Preparare: Coci somonul 12-15 minute la 200°C. Fierbi pastele. Înăbuși roșiile și spanacul cu usturoi 3-4 minute, adaugi pastele și somonul rupt bucăți, apoi telemeaua. || Bake the salmon for 12-15 minutes at 200°C. Cook the pasta. Soften the tomatoes and spinach with garlic for 3-4 minutes, add the pasta and flaked salmon, then the cheese.
 Tranzit: 1 conservă de somon; 1 lipie integrală; roșii cherry || 1 can of salmon; 1 wholegrain flatbread; cherry tomatoes
 ## Salată de creveți cu quinoa și avocado || Shrimp salad with quinoa and avocado
 - Creveți — 150 g
@@ -1403,6 +1423,7 @@ Tranzit: 1 conservă de somon; 1 lipie integrală; roșii cherry || 1 can of sal
 - Roșii — 150 g
 - Salată verde — 70 g
 - Lămâie, sare, piper
+Preparare: Fierbi quinoa 15 minute și o lași la răcit. Gătești creveții 3-4 minute, până devin roz. Amesteci totul cu legumele, avocado și zeama de lămâie. || Simmer the quinoa for 15 minutes and let it cool. Cook the prawns for 3-4 minutes until pink. Toss everything with the vegetables, avocado and lemon juice.
 Tranzit: 1 salată cu creveți; 1 pâine integrală mică || 1 shrimp salad; 1 small wholegrain bread roll
 ## Poke bowl cu tofu și edamame || Poke bowl with tofu and edamame
 - Tofu — 100 g
@@ -1412,12 +1433,14 @@ Tranzit: 1 salată cu creveți; 1 pâine integrală mică || 1 shrimp salad; 1 s
 - Ardei gras — 50 g
 - Ridichi — 50 g
 - Sos de soia, ghimbir, lămâie
+Preparare: Fierbi quinoa 15 minute și edamame 5 minute. Rumenești tofu cuburi 6-8 minute într-o tigaie antiaderentă. Așezi totul în bol cu legumele tăiate fin și sosul de soia cu ghimbir. || Simmer the quinoa for 15 minutes and the edamame for 5. Brown the diced tofu in a non-stick pan for 6-8 minutes. Arrange in a bowl with the finely sliced vegetables and the soy and ginger sauce.
 Tranzit: 1 salată cu tofu sau năut; 1 lipie integrală || 1 tofu or chickpea salad; 1 wholegrain flatbread
 ## Dovlecei spiralați cu ton și fasole albă || Courgette noodles with tuna and white beans
 - Ton în apă — 100 g
 - Dovlecei — 300 g
 - Fasole albă fiartă — 50 g
 - Pătrunjel, lămâie
+Preparare: Tai dovleceii spirale și îi gătești 2-3 minute în tigaie. Adaugi fasolea și tonul scurs, încălzești 2 minute și termini cu pătrunjel și lămâie. || Spiralise the courgettes and cook for 2-3 minutes in a pan. Add the beans and drained tuna, warm for 2 minutes and finish with parsley and lemon.
 Tranzit: 1 conservă de ton; 1 conservă mică de fasole albă; castraveți || 1 can of tuna; 1 small can of white beans; cucumbers
 ## Pește alb cu legume coapte || White fish with roasted vegetables
 - Pește alb — 180 g
@@ -1425,6 +1448,7 @@ Tranzit: 1 conservă de ton; 1 conservă mică de fasole albă; castraveți || 1
 - Conopidă — 125 g
 - Ulei de măsline — 10 g
 - Smântână 12% — 30 g
+Preparare: Coci vinetele și conopida cu uleiul 25 de minute la 200°C. Adaugi peștele în ultimele 12-15 minute. Smântâna o pui la servire. || Roast the aubergine and cauliflower with the oil for 25 minutes at 200°C. Add the fish for the last 12-15 minutes. Serve with the sour cream.
 Tranzit: 1 conservă de ton; 1 pungă de salată verde; 1 lipie integrală || 1 can of tuna; 1 bag of lettuce; 1 wholegrain flatbread
 ## Creveți cu ciuperci și mămăligă || Shrimp with mushrooms and polenta
 - Creveți — 180 g
@@ -1432,12 +1456,14 @@ Tranzit: 1 conservă de ton; 1 pungă de salată verde; 1 lipie integrală || 1 
 - Ulei de măsline — 5 g
 - Mălai — 40 g
 - Smântână 12% — 30 g
+Preparare: Fierbi mălaiul în apă cu sare 15-20 de minute, amestecând. Călești ciupercile în ulei 6 minute, adaugi creveții 3-4 minute și termini cu smântâna. || Cook the cornmeal in salted water for 15-20 minutes, stirring. Sauté the mushrooms in the oil for 6 minutes, add the prawns for 3-4 minutes and finish with the sour cream.
 Tranzit: 200 g brânză de vaci; 1 lipie integrală; ardei gras și castraveți || 200 g cottage cheese; 1 wholegrain flatbread; bell pepper and cucumbers
 ## Pui cu fasole și varză || Chicken with beans and cabbage
 - Piept de pui — 150 g
 - Fasole albă fiartă — 110 g
 - Ulei de măsline — 10 g
 - Varză — 150 g
+Preparare: Rumenești puiul feliat în jumătate din ulei 7-8 minute, până e pătruns. Călești varza tăiată fin în restul de ulei 10 minute și adaugi fasolea la final, cât se încălzește. || Brown the sliced chicken in half the oil for 7-8 minutes until cooked through. Sauté the finely sliced cabbage in the remaining oil for 10 minutes and add the beans at the end to warm through.
 Tranzit: 1 conservă mică de fasole albă; 1 conservă de piept de pui; roșii cherry || 1 small can of white beans; 1 can of chicken breast; cherry tomatoes
 ## Wrap cald cu ton și mozzarella || Warm tuna and mozzarella wrap
 - Lipie integrală — 45 g
@@ -1445,6 +1471,7 @@ Tranzit: 1 conservă mică de fasole albă; 1 conservă de piept de pui; roșii 
 - Mozzarella — 30 g
 - Ardei gras — 50 g
 - Salată verde — 50 g
+Preparare: Pui tonul scurs, mozzarella și ardeiul pe lipie, rulezi și încălzești 2-3 minute pe fiecare parte într-o tigaie antiaderentă. Adaugi salata la servire. || Place the drained tuna, mozzarella and pepper on the flatbread, roll up and heat for 2-3 minutes per side in a non-stick pan. Serve with the lettuce.
 Tranzit: 1 lipie integrală; 1 conservă de ton; 30 g mozzarella; castraveți || 1 wholegrain flatbread; 1 can of tuna; 30 g mozzarella; cucumbers
 ## Mușchi de vită cu legume || Beef tenderloin with vegetables
 - Mușchi de vită — 150 g
@@ -1453,6 +1480,7 @@ Tranzit: 1 lipie integrală; 1 conservă de ton; 30 g mozzarella; castraveți ||
 - Dovlecei — 75 g
 - Ulei de măsline — 10 g
 - Smântână 12% — 30 g
+Preparare: Gătești mușchiul 3-4 minute pe fiecare parte, după cât de făcut îl vrei, și îl lași 5 minute. Călești legumele în ulei 8 minute. Smântâna alături. || Cook the beef for 3-4 minutes per side, to your liking, and rest for 5 minutes. Sauté the vegetables in the oil for 8 minutes. Serve with the sour cream.
 Tranzit: 150 g friptură de vită rece; salată verde; 1 lipie integrală || 150 g cold roast beef; lettuce; 1 wholegrain flatbread
 ## Chiftele de vită la cuptor || Baked beef meatballs
 - Carne tocată de vită slabă — 140 g
@@ -1460,32 +1488,38 @@ Tranzit: 150 g friptură de vită rece; salată verde; 1 lipie integrală || 150
 - Ciuperci — 125 g
 - Ulei de măsline — 10 g
 - Smântână 12% — 30 g
+Preparare: Condimentezi carnea, formezi chiftele și le coci 18-20 de minute la 200°C, până sunt pătrunse. Conopida și ciupercile, cu uleiul, în aceeași tavă. Smântâna la servire. || Season the mince, shape into meatballs and bake for 18-20 minutes at 200°C until cooked through, with the cauliflower, mushrooms and oil on the same tray. Serve with the sour cream.
 Tranzit: 150 g friptură de vită slabă; salată asortată; 1 lipie integrală || 150 g lean roast beef; mixed salad; 1 wholegrain flatbread
 # GUSTARE
 ## Iaurt grecesc cu miere și nuci || Greek yogurt with honey and walnuts
 - Iaurt grecesc 2% — 170 g
 - Miere — 10 g
 - Nuci — 10 g
+Preparare: Pui mierea și nucile sparte peste iaurt. || Top the yogurt with the honey and chopped walnuts.
 Tranzit: 1 iaurt grecesc; 1 pumn de nuci || 1 Greek yogurt; 1 handful of nuts
 ## Ouă fierte cu castravete și pâine || Boiled eggs with cucumber and bread
 - Ouă — 2 buc
 - Castraveți — 150 g
 - Pâine integrală — 25 g
+Preparare: Fierbi ouăle 8-10 minute și le servești cu castravetele feliat și pâinea. || Boil the eggs for 8-10 minutes and serve with the sliced cucumber and bread.
 Tranzit: 2 ouă fierte; 1 castravete || 2 boiled eggs; 1 cucumber
 ## Brânză cottage cu roșii || Cottage cheese with tomatoes
 - Brânză cottage — 150 g
 - Roșii — 100 g
 - Pâine integrală — 30 g
+Preparare: Pui brânza cottage pe pâine, cu roșiile feliate, sare și piper. || Spread the cottage cheese on the bread and top with sliced tomatoes, salt and pepper.
 Tranzit: 1 caserolă de brânză cottage; roșii cherry || 1 tub of cottage cheese; cherry tomatoes
 ## Humus cu legume crocante || Hummus with crunchy vegetables
 - Humus — 60 g
 - Morcovi — 80 g
 - Castraveți — 80 g
 - Ardei gras — 60 g
+Preparare: Tai legumele bețe și le servești cu humusul. || Cut the vegetables into sticks and serve with the hummus.
 Tranzit: 1 cutie mică de humus; legume tăiate la caserolă || 1 small tub of hummus; chopped vegetables in a container
 ## Banană cu unt de arahide || Banana with peanut butter
 - Banană — 100 g
 - Unt de arahide — 12 g
+Preparare: Tai banana felii și pui untul de arahide deasupra. || Slice the banana and top with the peanut butter.
 Tranzit: 1 banană; 1 pumn de arahide || 1 banana; 1 handful of peanuts
 ## Shake proteic cu banană || Banana protein shake
 - Proteină whey — 25 g
@@ -1497,30 +1531,36 @@ Tranzit: 1 shake proteic gata făcut || 1 ready-made protein shake
 - Chefir — 250 ml
 - Fulgi de ovăz — 20 g
 - Căpșuni — 100 g
+Preparare: Amesteci chefirul cu ovăzul, lași 10 minute să se înmoaie și adaugi căpșunile. || Mix the kefir with the oats, leave for 10 minutes to soften and add the strawberries.
 Tranzit: 1 sticlă de chefir; 1 măr || 1 bottle of kefir; 1 apple
 ## Mozzarella cu roșii și busuioc || Mozzarella with tomatoes and basil
 - Mozzarella — 50 g
 - Roșii — 150 g
 - Ulei de măsline — 3 g
 - Busuioc, sare, piper
+Preparare: Feliezi mozzarella și roșiile, le așezi alternativ și adaugi uleiul, busuiocul, sarea și piperul. || Slice the mozzarella and tomatoes, layer them and add the oil, basil, salt and pepper.
 Tranzit: 1 salată caprese la caserolă || 1 caprese salad in a container
 ## Sandviș cu pastramă de curcan || Turkey pastrami sandwich
 - Pastramă de curcan — 60 g
 - Pâine de secară — 40 g
 - Castraveți — 80 g
+Preparare: Pui pastrama și castraveții feliați între feliile de pâine. || Layer the turkey pastrami and sliced cucumber between the slices of bread.
 Tranzit: 1 sandviș cu curcan || 1 turkey sandwich
 ## Iaurt cu zmeură și semințe || Yogurt with raspberries and seeds
 - Iaurt grecesc 2% — 150 g
 - Zmeură — 100 g
 - Semințe de dovleac — 10 g
+Preparare: Pui zmeura și semințele peste iaurt. || Top the yogurt with the raspberries and seeds.
 Tranzit: 1 iaurt cu fructe; 1 pumn de semințe || 1 fruit yogurt; 1 handful of seeds
 ## Kiwi cu migdale || Kiwi with almonds
 - Kiwi — 150 g
 - Migdale — 15 g
+Preparare: Cureți și tai kiwi, iar migdalele le mănânci alături. || Peel and slice the kiwi and serve with the almonds.
 Tranzit: 2 kiwi; 1 pumn de migdale || 2 kiwis; 1 handful of almonds
 ## Edamame cu sare de mare || Edamame with sea salt
 - Edamame — 120 g
 - Sare de mare
+Preparare: Fierbi edamame 5 minute în apă cu sare, le scurgi și presari sarea de mare. || Boil the edamame for 5 minutes in salted water, drain and sprinkle with sea salt.
 Tranzit: 1 punguță de edamame || 1 small bag of edamame
 # MIC DEJUN
 ## Omletă cu ciuperci și spanac || Omelette with mushrooms and spinach
@@ -1530,12 +1570,14 @@ Tranzit: 1 punguță de edamame || 1 small bag of edamame
 - Spanac — 50 g
 - Pâine integrală — 35 g
 - Ulei de măsline — 5 g
+Preparare: Călești ciupercile în ulei 5 minute, adaugi spanacul 1 minut, apoi ouăle bătute cu albușul. Gătești acoperit, la foc mic, 4-5 minute. Pâinea alături. || Sauté the mushrooms in the oil for 5 minutes, add the spinach for 1 minute, then the eggs beaten with the egg white. Cook covered over low heat for 4-5 minutes. Serve with the bread.
 Tranzit: 2–3 ouă fierte; 1 felie pâine integrală || 2–3 boiled eggs; 1 slice of wholegrain bread
 ## Sandviș cu ou și avocado || Egg and avocado sandwich
 - Pâine de secară — 60 g
 - Ouă — 2 buc
 - Avocado — 40 g
 - Roșii — 60 g
+Preparare: Fierbi ouăle 8-10 minute. Pasezi avocado pe pâine și adaugi ouăle și roșiile feliate. || Boil the eggs for 8-10 minutes. Mash the avocado onto the bread and top with the sliced eggs and tomatoes.
 Tranzit: 1 sandviș cu ou; 1 roșie || 1 egg sandwich; 1 tomato
 ## Ovăz cu lapte, măr și scorțișoară || Oats with milk, apple and cinnamon
 - Fulgi de ovăz — 40 g
@@ -1550,6 +1592,7 @@ Tranzit: 1 iaurt proteic; 1 măr || 1 protein yogurt; 1 apple
 - Brânză cottage — 120 g
 - Roșii — 100 g
 - Castraveți — 50 g
+Preparare: Întinzi brânza pe pâine și pui roșiile și castraveții feliați deasupra. || Spread the cottage cheese on the bread and top with the sliced tomatoes and cucumbers.
 Tranzit: 1 caserolă de brânză cottage; 1 chiflă integrală || 1 tub of cottage cheese; 1 wholegrain bread roll
 ## Budincă de chia cu zmeură || Chia pudding with raspberries
 - Semințe de chia — 25 g
@@ -1563,6 +1606,7 @@ Tranzit: 1 iaurt grecesc; fructe de sezon || 1 Greek yogurt; seasonal fruit
 - Ouă — 2 buc
 - Pastramă de curcan — 40 g
 - Ardei gras — 50 g
+Preparare: Faci jumări din ouă într-o tigaie antiaderentă, 2-3 minute. Le pui pe tortilla încălzită, cu pastrama și ardeiul, apoi rulezi. || Scramble the eggs in a non-stick pan for 2-3 minutes. Spoon onto the warmed tortilla with the pastrami and pepper, then roll up.
 Tranzit: 1 wrap cu curcan de la magazin || 1 shop-bought turkey wrap
 # PRÂNZ
 ## Pui cu quinoa și legume || Chicken with quinoa and vegetables
@@ -1571,18 +1615,21 @@ Tranzit: 1 wrap cu curcan de la magazin || 1 shop-bought turkey wrap
 - Dovlecei — 100 g
 - Ardei gras — 80 g
 - Ulei de măsline — 10 g
+Preparare: Fierbi quinoa 15 minute. Rumenești puiul cuburi în ulei 7-8 minute, până e pătruns, adaugi dovleceii și ardeiul încă 5 minute și amesteci cu quinoa. || Simmer the quinoa for 15 minutes. Brown the diced chicken in the oil for 7-8 minutes until cooked through, add the courgettes and pepper for another 5 minutes and mix with the quinoa.
 Tranzit: 150 g piept de pui la grătar; 1 salată cu quinoa || 150 g grilled chicken breast; 1 quinoa salad
 ## Cotlet de porc cu fasole verde și cartofi || Pork chop with green beans and potatoes
 - Cotlet de porc — 140 g
 - Cartofi — 150 g
 - Fasole verde — 150 g
 - Ulei de măsline — 5 g
+Preparare: Fierbi cartofii 20 de minute și fasolea verde 6-8 minute. Gătești cotletul în ulei 5-6 minute pe fiecare parte, până e pătruns. || Boil the potatoes for 20 minutes and the green beans for 6-8 minutes. Cook the chop in the oil for 5-6 minutes per side until cooked through.
 Tranzit: 150 g friptură de porc la caserolă; salată || 150 g roast pork in a container; salad
 ## Vită cu cartofi dulci și broccoli || Beef with sweet potatoes and broccoli
 - Pulpă de vită — 150 g
 - Cartofi dulci — 200 g
 - Broccoli — 150 g
 - Ulei de măsline — 8 g
+Preparare: Coci cartofii dulci cuburi, cu jumătate din ulei, 25-30 de minute la 200°C. Gătești carnea feliată subțire 3-4 minute în restul de ulei. Broccoli la abur, 5-6 minute. || Roast the diced sweet potatoes with half the oil for 25-30 minutes at 200°C. Cook the thinly sliced beef for 3-4 minutes in the remaining oil. Steam the broccoli for 5-6 minutes.
 Tranzit: 150 g friptură de vită; 1 cartof copt || 150 g roast beef; 1 baked potato
 ## Chili cu vită și fasole roșie || Beef and kidney bean chili
 - Carne tocată de vită slabă — 130 g
@@ -1600,6 +1647,7 @@ Tranzit: 1 conservă de chili cu fasole; 1 lipie integrală || 1 can of bean chi
 - Broccoli — 150 g
 - Parmezan — 10 g
 - Ulei de măsline — 5 g
+Preparare: Fierbi pastele și adaugi broccoli în ultimele 5 minute. Rumenești curcanul feliat în ulei 7-8 minute, până e pătruns. Amesteci totul cu parmezanul. || Cook the pasta, adding the broccoli for the last 5 minutes. Brown the sliced turkey in the oil for 7-8 minutes until cooked through. Toss everything with the Parmesan.
 Tranzit: 150 g piept de curcan la grătar; 1 salată de paste || 150 g grilled turkey breast; 1 pasta salad
 ## Somon cu cartofi și salată verde || Salmon with potatoes and green salad
 - Somon — 140 g
@@ -1607,6 +1655,7 @@ Tranzit: 150 g piept de curcan la grătar; 1 salată de paste || 150 g grilled t
 - Salată verde — 80 g
 - Ulei de măsline — 5 g
 - Lămâie, mărar
+Preparare: Coci somonul cu lămâie și mărar 12-15 minute la 200°C. Fierbi cartofii 20 de minute. Salata cu uleiul, alături. || Bake the salmon with lemon and dill for 12-15 minutes at 200°C. Boil the potatoes for 20 minutes. Serve with the dressed lettuce.
 Tranzit: 1 conservă de somon; 1 cartof copt; salată || 1 can of salmon; 1 baked potato; salad
 ## Paste integrale cu ton și roșii || Wholegrain pasta with tuna and tomatoes
 - Paste integrale — 60 g
@@ -1614,6 +1663,7 @@ Tranzit: 1 conservă de somon; 1 cartof copt; salată || 1 can of salmon; 1 bake
 - Roșii cherry — 150 g
 - Ulei de măsline — 8 g
 - Busuioc, usturoi
+Preparare: Fierbi pastele. Călești usturoiul și roșiile în ulei 5 minute, adaugi tonul scurs și pastele, apoi busuiocul. || Cook the pasta. Soften the garlic and tomatoes in the oil for 5 minutes, add the drained tuna and pasta, then the basil.
 Tranzit: 1 salată de paste cu ton || 1 tuna pasta salad
 ## Pui cu bulgur și salată de castraveți || Chicken with bulgur and cucumber salad
 - Piept de pui — 150 g
@@ -1621,6 +1671,7 @@ Tranzit: 1 salată de paste cu ton || 1 tuna pasta salad
 - Castraveți — 150 g
 - Iaurt grecesc 2% — 50 g
 - Mărar, usturoi
+Preparare: Hidratezi bulgurul în apă clocotită 12-15 minute, acoperit. Gătești puiul la grătar 5-6 minute pe fiecare parte, până e pătruns. Amesteci castraveții cu iaurtul, mărarul și usturoiul. || Soak the bulgur in boiling water, covered, for 12-15 minutes. Grill the chicken for 5-6 minutes per side until cooked through. Mix the cucumbers with the yogurt, dill and garlic.
 Tranzit: 150 g piept de pui la grătar; 1 lipie integrală; castraveți || 150 g grilled chicken breast; 1 wholegrain flatbread; cucumbers
 ## Porc cu varză călită || Pork with braised cabbage
 - Mușchiuleț de porc — 150 g
@@ -1629,6 +1680,7 @@ Tranzit: 150 g piept de pui la grătar; 1 lipie integrală; castraveți || 150 g
 - Pâine integrală — 40 g
 - Ulei de măsline — 8 g
 - Cimbru, piper, foi de dafin
+Preparare: Călești varza în ulei 10 minute, adaugi sosul de roșii și condimentele și fierbi acoperit 20 de minute. Gătești mușchiulețul feliat 4-5 minute pe fiecare parte, până e pătruns. Pâinea alături. || Sauté the cabbage in the oil for 10 minutes, add the tomato sauce and spices and simmer covered for 20 minutes. Cook the sliced tenderloin for 4-5 minutes per side until cooked through. Serve with the bread.
 Tranzit: 150 g friptură de porc; salată de varză; 1 felie pâine integrală || 150 g roast pork; cabbage salad; 1 slice of wholegrain bread
 # CINĂ
 ## Omletă cu legume și mozzarella || Omelette with vegetables and mozzarella
@@ -1637,6 +1689,7 @@ Tranzit: 150 g friptură de porc; salată de varză; 1 felie pâine integrală |
 - Ciuperci — 80 g
 - Mozzarella — 25 g
 - Ulei de măsline — 5 g
+Preparare: Călești ardeiul și ciupercile în ulei 6 minute, adaugi ouăle bătute și gătești la foc mic 4-5 minute. Mozzarella deasupra în ultimul minut, acoperit. || Sauté the pepper and mushrooms in the oil for 6 minutes, add the beaten eggs and cook over low heat for 4-5 minutes. Add the mozzarella for the last minute, covered.
 Tranzit: 3 ouă fierte; legume tăiate la caserolă || 3 boiled eggs; chopped vegetables in a container
 ## Salată de pui cu avocado || Chicken salad with avocado
 - Piept de pui — 130 g
@@ -1645,6 +1698,7 @@ Tranzit: 3 ouă fierte; legume tăiate la caserolă || 3 boiled eggs; chopped ve
 - Roșii — 100 g
 - Ulei de măsline — 5 g
 - Lămâie, sare, piper
+Preparare: Gătești puiul la grătar 5-6 minute pe fiecare parte, până e pătruns, și îl feliezi. Îl pui peste salată, roșii și avocado, cu ulei și lămâie. || Grill the chicken for 5-6 minutes per side until cooked through, then slice. Serve over the lettuce, tomatoes and avocado with the oil and lemon.
 Tranzit: 1 salată cu pui de la magazin || 1 shop-bought chicken salad
 ## Curcan cu legume la cuptor || Turkey with roasted vegetables
 - Piept de curcan — 150 g
@@ -1653,12 +1707,14 @@ Tranzit: 1 salată cu pui de la magazin || 1 shop-bought chicken salad
 - Ceapă — 50 g
 - Cartofi — 120 g
 - Ulei de măsline — 8 g
+Preparare: Tai cartofii și legumele cuburi, le amesteci cu uleiul și le coci 20 de minute la 200°C. Adaugi curcanul cuburi și mai coci 18-20 de minute, până e pătruns. || Dice the potatoes and vegetables, toss with the oil and roast for 20 minutes at 200°C. Add the diced turkey and roast for another 18-20 minutes until cooked through.
 Tranzit: 150 g piept de curcan la grătar; legume la grătar || 150 g grilled turkey breast; grilled vegetables
 ## Cod cu cartofi dulci și spanac || Cod with sweet potatoes and spinach
 - Cod — 180 g
 - Cartofi dulci — 150 g
 - Spanac — 80 g
 - Ulei de măsline — 8 g
+Preparare: Coci cartofii dulci, cu jumătate din ulei, 25-30 de minute la 200°C. Adaugi codul în ultimele 12 minute. Spanacul îl călești 2 minute în restul de ulei. || Roast the sweet potatoes with half the oil for 25-30 minutes at 200°C. Add the cod for the last 12 minutes. Wilt the spinach for 2 minutes in the remaining oil.
 Tranzit: 1 conservă de ton; 1 cartof copt; salată verde || 1 can of tuna; 1 baked potato; green salad
 ## Salată de ton cu ou și fasole albă || Tuna salad with egg and white beans
 - Ton în apă — 100 g
@@ -1667,6 +1723,7 @@ Tranzit: 1 conservă de ton; 1 cartof copt; salată verde || 1 can of tuna; 1 ba
 - Salată verde — 80 g
 - Roșii — 80 g
 - Ulei de măsline — 5 g
+Preparare: Fierbi oul 8-10 minute. Amesteci tonul scurs, fasolea, salata și roșiile cu uleiul și pui oul tăiat sferturi deasupra. || Boil the egg for 8-10 minutes. Toss the drained tuna, beans, lettuce and tomatoes with the oil and top with the quartered egg.
 Tranzit: 1 conservă de ton; 1 conservă mică de fasole albă; roșii cherry || 1 can of tuna; 1 small can of white beans; cherry tomatoes
 ## Tofu cu orez și legume la wok || Tofu with rice and stir-fried vegetables
 - Tofu — 150 g
@@ -1676,6 +1733,7 @@ Tranzit: 1 conservă de ton; 1 conservă mică de fasole albă; roșii cherry ||
 - Broccoli — 80 g
 - Ulei de măsline — 5 g
 - Sos de soia, ghimbir
+Preparare: Fierbi orezul. Rumenești tofu cuburi în ulei 6-8 minute, adaugi legumele feliate subțire încă 5 minute, la foc mare, apoi sosul de soia și ghimbirul. || Cook the rice. Brown the diced tofu in the oil for 6-8 minutes, add the thinly sliced vegetables for another 5 minutes over high heat, then the soy sauce and ginger.
 Tranzit: 1 salată cu tofu sau năut; 1 lipie integrală || 1 tofu or chickpea salad; 1 wholegrain flatbread
 ## Vită cu ciuperci, dovlecei și orez || Beef with mushrooms, courgettes and rice
 - Pulpă de vită — 140 g
@@ -1683,6 +1741,7 @@ Tranzit: 1 salată cu tofu sau năut; 1 lipie integrală || 1 tofu or chickpea s
 - Dovlecei — 100 g
 - Ciuperci — 100 g
 - Ulei de măsline — 5 g
+Preparare: Fierbi orezul. Rumenești carnea feliată subțire în ulei 3-4 minute și o scoți. Călești ciupercile și dovleceii 6-7 minute, apoi pui carnea la loc. || Cook the rice. Brown the thinly sliced beef in the oil for 3-4 minutes and set aside. Sauté the mushrooms and courgettes for 6-7 minutes, then return the beef to the pan.
 Tranzit: 150 g friptură de vită; salată verde || 150 g roast beef; green salad
 ## Cotlet de porc cu salată de varză || Pork chop with cabbage salad
 - Cotlet de porc — 140 g
@@ -1690,6 +1749,7 @@ Tranzit: 150 g friptură de vită; salată verde || 150 g roast beef; green sala
 - Morcovi — 50 g
 - Pâine integrală — 40 g
 - Ulei de măsline — 5 g
+Preparare: Gătești cotletul la grătar 5-6 minute pe fiecare parte, până e pătruns. Amesteci varza și morcovii tăiați fin cu uleiul și puțină sare. Pâinea alături. || Grill the chop for 5-6 minutes per side until cooked through. Toss the finely sliced cabbage and carrots with the oil and a little salt. Serve with the bread.
 Tranzit: 150 g friptură de porc slabă; salată de varză || 150 g lean roast pork; cabbage salad
 ## Păstrăv cu broccoli și cartofi || Trout with broccoli and potatoes
 - Păstrăv — 180 g
@@ -1697,6 +1757,7 @@ Tranzit: 150 g friptură de porc slabă; salată de varză || 150 g lean roast p
 - Cartofi — 120 g
 - Ulei de măsline — 5 g
 - Lămâie, usturoi
+Preparare: Coci cartofii, cu uleiul, 30 de minute la 200°C. Adaugi păstrăvul cu lămâie și usturoi în ultimele 15 minute. Broccoli la abur, 5-6 minute. || Roast the potatoes with the oil for 30 minutes at 200°C. Add the trout with lemon and garlic for the last 15 minutes. Steam the broccoli for 5-6 minutes.
 Tranzit: 1 conservă de somon sau ton; 1 cartof copt; salată || 1 can of salmon or tuna; 1 baked potato; salad
 # MIC DEJUN
 ## Hrișcă cu lapte, pară și nuci || Buckwheat with milk, pear and walnuts
@@ -1720,12 +1781,14 @@ Tranzit: 2–3 ouă fierte; 1 felie pâine de secară; 1 bucată de cașcaval ||
 - Mango — 100 g
 - Fulgi de ovăz — 20 g
 - Semințe de in — 10 g
+Preparare: Amesteci iaurtul cu ovăzul și semințele, lași 10 minute să se înmoaie și pui mango cuburi deasupra. || Mix the yogurt with the oats and seeds, leave for 10 minutes to soften and top with the diced mango.
 Tranzit: 1 iaurt grecesc; 1 fruct; 1 pumn de semințe || 1 Greek yogurt; 1 piece of fruit; 1 handful of seeds
 ## Rondele de orez cu unt de migdale și cottage || Rice cakes with almond butter and cottage cheese
 - Rondele de orez — 25 g
 - Unt de migdale — 15 g
 - Brânză cottage 2% — 150 g
 - Banană — 80 g
+Preparare: Întinzi untul de migdale pe rondele, pui banana feliată și servești cu brânza cottage alături. || Spread the almond butter on the rice cakes, top with the sliced banana and serve with the cottage cheese.
 Tranzit: 150 g brânză cottage; 2 rondele de orez; 1 banană || 150 g cottage cheese; 2 rice cakes; 1 banana
 ## Ouă ochiuri cu sparanghel || Fried eggs with asparagus
 - Ouă — 2 buc
@@ -1748,39 +1811,47 @@ Tranzit: 200 g iaurt grecesc; 1 portocală; 1 pumn de migdale || 200 g Greek yog
 - Ouă — 1 buc
 - Roșii — 100 g
 - Castraveți — 100 g
+Preparare: Fierbi oul 8-10 minute. Pui telemeaua, oul feliat, roșiile și castraveții între feliile de pâine. || Boil the egg for 8-10 minutes. Layer the cheese, sliced egg, tomatoes and cucumbers between the slices of bread.
 Tranzit: 1 sandviș cu brânză din pâine integrală; 1 ou fiert; roșii cherry || 1 wholegrain cheese sandwich; 1 boiled egg; cherry tomatoes
 # GUSTARE
 ## Pară cu cottage și nuci || Pear with cottage cheese and walnuts
 - Brânză cottage 2% — 120 g
 - Pară — 120 g
 - Nuci — 10 g
+Preparare: Tai para cuburi, o pui peste brânza cottage și presari nucile. || Dice the pear, add it to the cottage cheese and sprinkle with the walnuts.
 Tranzit: 1 iaurt proteic; 1 pară || 1 protein yogurt; 1 pear
 ## Brânză de vaci cu struguri || Cottage cheese with grapes
 - Brânză de vaci — 120 g
 - Struguri — 100 g
+Preparare: Tai strugurii în jumătate și îi amesteci cu brânza de vaci. || Halve the grapes and mix them with the cottage cheese.
 Tranzit: 1 iaurt proteic; 1 ciorchine mic de struguri || 1 protein yogurt; 1 small bunch of grapes
 ## Iaurt cu ananas || Yogurt with pineapple
 - Iaurt grecesc 0% — 200 g
 - Ananas — 120 g
+Preparare: Tai ananasul cuburi și îl pui peste iaurt. || Dice the pineapple and add it to the yogurt.
 Tranzit: 1 iaurt grecesc; 1 caserolă de ananas || 1 Greek yogurt; 1 tub of pineapple
 ## Iaurt cu curmale și alune || Yogurt with dates and hazelnuts
 - Iaurt grecesc 2% — 150 g
 - Curmale — 25 g
 - Alune de pădure — 10 g
+Preparare: Tai curmalele fără sâmburi, le amesteci în iaurt și presari alunele tocate. || Chop the pitted dates, stir into the yogurt and sprinkle with the chopped hazelnuts.
 Tranzit: 1 iaurt grecesc; 2 curmale; 1 pumn mic de alune || 1 Greek yogurt; 2 dates; 1 small handful of hazelnuts
 ## Rondele de orez cu humus și pastramă || Rice cakes with hummus and pastrami
 - Rondele de orez — 20 g
 - Humus — 30 g
 - Pastramă de curcan — 50 g
+Preparare: Întinzi humusul pe rondele și pui pastrama deasupra. || Spread the hummus on the rice cakes and top with the pastrami.
 Tranzit: 1 pachet mic de pastramă de curcan; 2 rondele de orez || 1 small pack of turkey pastrami; 2 rice cakes
 ## Iaurt cu cireșe || Yogurt with cherries
 - Iaurt grecesc 2% — 170 g
 - Cireșe — 120 g
+Preparare: Scoți sâmburii cireșelor și le pui peste iaurt. || Pit the cherries and add them to the yogurt.
 Tranzit: 1 iaurt grecesc; 1 caserolă de cireșe || 1 Greek yogurt; 1 tub of cherries
 ## Pepene galben cu telemea || Melon with feta
 - Pepene galben — 200 g
 - Telemea — 40 g
 - Pâine integrală — 25 g
+Preparare: Tai pepenele cuburi, sfărâmi telemeaua deasupra și servești cu pâinea. || Dice the melon, crumble the cheese on top and serve with the bread.
 Tranzit: 1 caserolă de pepene; 1 bucată de telemea || 1 tub of melon; 1 piece of feta
 # PRÂNZ
 ## Macrou la cuptor cu cartofi și sfeclă || Baked mackerel with potatoes and beetroot
@@ -1804,6 +1875,7 @@ Tranzit: 150 g piept de curcan la grătar; 1 salată cu cușcuș || 150 g grille
 - Mazăre verde — 80 g
 - Morcovi — 60 g
 - Ulei de măsline — 5 g
+Preparare: Fierbi orezul brun 25-30 de minute. Rumenești puiul cuburi în ulei 7-8 minute, până e pătruns, adaugi morcovii și mazărea încă 6-7 minute și amesteci cu orezul. || Cook the brown rice for 25-30 minutes. Brown the diced chicken in the oil for 7-8 minutes until cooked through, add the carrots and peas for another 6-7 minutes and mix with the rice.
 Tranzit: 150 g piept de pui la grătar; 3–4 linguri de orez; legume || 150 g grilled chicken breast; 3–4 tablespoons of rice; vegetables
 ## Vită cu hrișcă și ciuperci || Beef with buckwheat and mushrooms
 - Mușchi de vită — 140 g
@@ -1825,6 +1897,7 @@ Tranzit: 1 conservă de somon; 1 salată cu quinoa || 1 can of salmon; 1 quinoa 
 - Orez brun — 50 g
 - Varză de Bruxelles — 120 g
 - Ulei de măsline — 5 g
+Preparare: Fierbi orezul brun 25-30 de minute. Coci varza de Bruxelles tăiată în jumătate, cu uleiul, 20-25 de minute la 200°C. Gătești curcanul la grătar 5-6 minute pe fiecare parte, până e pătruns. || Cook the brown rice for 25-30 minutes. Roast the halved Brussels sprouts with the oil for 20-25 minutes at 200°C. Grill the turkey for 5-6 minutes per side until cooked through.
 Tranzit: 150 g piept de curcan la grătar; 3–4 linguri de orez; legume la grătar || 150 g grilled turkey breast; 3–4 tablespoons of rice; grilled vegetables
 ## Tortilla cu pui, porumb și fasole || Tortilla with chicken, corn and beans
 - Tortilla integrală — 60 g
@@ -1833,6 +1906,7 @@ Tranzit: 150 g piept de curcan la grătar; 3–4 linguri de orez; legume la gră
 - Fasole roșie — 50 g
 - Ardei gras — 60 g
 - Salată verde — 40 g
+Preparare: Rumenești puiul feliat cu ardeiul într-o tigaie antiaderentă 7-8 minute, până e pătruns. Adaugi porumbul și fasolea fiartă 2 minute, pui totul pe tortilla cu salata și rulezi. || Brown the sliced chicken with the pepper in a non-stick pan for 7-8 minutes until cooked through. Add the sweetcorn and cooked beans for 2 minutes, spoon onto the tortilla with the lettuce and roll up.
 Tranzit: 1 wrap cu pui din supermarket; 1 fruct || 1 supermarket chicken wrap; 1 piece of fruit
 ## Paste cu curcan tocat și sos de roșii || Pasta with minced turkey and tomato sauce
 - Paste integrale — 60 g
@@ -1847,6 +1921,7 @@ Tranzit: 1 salată de paste cu pui || 1 chicken pasta salad
 - Cartofi — 120 g
 - Ceapă — 40 g
 - Castraveți — 100 g
+Preparare: Fierbi cartofii 20 de minute și îi tai cuburi. Îi amesteci cu ceapa tăiată fin și castraveții și pui heringul deasupra. || Boil the potatoes for 20 minutes and dice them. Mix with the finely sliced onion and cucumbers and top with the herring.
 Tranzit: 1 conservă de pește; 1 cartof copt; salată || 1 can of fish; 1 baked potato; salad
 ## Salată cu ton, porumb și rucola || Salad with tuna, corn and rocket
 - Ton în apă — 130 g
@@ -1855,6 +1930,7 @@ Tranzit: 1 conservă de pește; 1 cartof copt; salată || 1 can of fish; 1 baked
 - Roșii cherry — 100 g
 - Ulei de măsline — 5 g
 - Pâine integrală — 30 g
+Preparare: Scurgi tonul și porumbul, le amesteci cu rucola, roșiile și uleiul. Pâinea alături. || Drain the tuna and sweetcorn and toss with the rocket, tomatoes and oil. Serve with the bread.
 Tranzit: 1 salată cu ton; 1 felie pâine integrală || 1 tuna salad; 1 slice of wholegrain bread
 ## Pește alb cu praz și orez brun || White fish with leeks and brown rice
 - Pește alb — 160 g
@@ -1876,18 +1952,21 @@ Tranzit: 150 g piept de pui la grătar; salată cu semințe || 150 g grilled chi
 - Praz — 80 g
 - Telemea — 30 g
 - Pâine de secară — 30 g
+Preparare: Înăbuși prazul tăiat fin 6-7 minute într-o tigaie antiaderentă, cu puțină apă. Adaugi ouăle bătute cu albușul și telemeaua și gătești acoperit 5 minute. Pâinea alături. || Soften the finely sliced leek for 6-7 minutes in a non-stick pan with a little water. Add the eggs beaten with the egg white and the cheese and cook covered for 5 minutes. Serve with the bread.
 Tranzit: 2–3 ouă fierte; 1 bucată de telemea; legume crude || 2–3 boiled eggs; 1 piece of feta; raw vegetables
 ## Salată de vită cu varză roșie și cușcuș || Beef salad with red cabbage and couscous
 - Mușchi de vită — 130 g
 - Varză roșie — 120 g
 - Cușcuș — 40 g
 - Ulei de măsline — 5 g
+Preparare: Hidratezi cușcușul în apă clocotită 5 minute, acoperit. Gătești mușchiul 3-4 minute pe fiecare parte, îl lași 5 minute și îl feliezi. Amesteci varza tăiată fin cu uleiul și cușcușul. || Soak the couscous in boiling water, covered, for 5 minutes. Cook the beef for 3-4 minutes per side, rest for 5 minutes and slice. Toss the finely sliced cabbage with the oil and couscous.
 Tranzit: 150 g vită la grătar; 1 salată de varză || 150 g grilled beef; 1 cabbage salad
 ## Curcan cu sfeclă coaptă și telemea || Turkey with roasted beetroot and feta
 - Piept de curcan — 150 g
 - Sfeclă roșie — 150 g
 - Telemea — 25 g
 - Rucola — 40 g
+Preparare: Coci sfecla învelită în folie 50-60 de minute la 200°C (sau folosești sfeclă gata coaptă). Gătești curcanul la grătar 5-6 minute pe fiecare parte, până e pătruns. Servești cu rucola și telemeaua. || Bake the beetroot wrapped in foil for 50-60 minutes at 200°C (or use ready-cooked beetroot). Grill the turkey for 5-6 minutes per side until cooked through. Serve with the rocket and cheese.
 Tranzit: 150 g piept de curcan la grătar; salată cu brânză || 150 g grilled turkey breast; salad with cheese
 ## Tofu cu hrișcă și legume || Tofu with buckwheat and vegetables
 - Tofu — 150 g
@@ -1923,6 +2002,7 @@ Tranzit: 1 wrap cu ou din supermarket; 1 fruct || 1 egg wrap from the supermarke
 - Kiwi — 100 g
 - Semințe de chia — 10 g
 - Granola — 25 g
+Preparare: Amesteci chia în iaurt, lași 10 minute și adaugi kiwi feliat și granola. || Stir the chia into the yogurt, leave for 10 minutes and add the sliced kiwi and granola.
 Tranzit: 1 iaurt grecesc; 1 kiwi; 1 baton proteic || 1 Greek yogurt; 1 kiwi; 1 protein bar
 ## Terci de ovăz cu dovleac și scorțișoară || Pumpkin spice oatmeal
 - Fulgi de ovăz — 45 g
@@ -2011,6 +2091,7 @@ Tranzit: 1 pachet mic de năut copt || 1 small pack of roasted chickpeas
 - Iaurt grecesc 0% — 170 g
 - Mure — 80 g
 - Migdale — 10 g
+Preparare: Pui murele și migdalele tocate peste iaurt. || Top the yogurt with the blackberries and chopped almonds.
 Tranzit: 1 iaurt grecesc; 1 pumn de migdale || 1 Greek yogurt; 1 handful of almonds
 ## Rulouri de curcan cu castravete || Turkey and cucumber roll-ups
 - Pastramă de curcan — 70 g
@@ -2021,21 +2102,25 @@ Tranzit: 1 pachet de pastramă de curcan; 1 castravete || 1 pack of sliced turke
 ## Edamame cu lămâie și chili || Edamame with lime and chili
 - Edamame — 120 g
 - Lămâie, fulgi de chili
+Preparare: Fierbi edamame 5 minute în apă cu sare, le scurgi și adaugi zeama de lămâie și fulgii de chili. || Boil the edamame for 5 minutes in salted water, drain and add the lemon juice and chilli flakes.
 Tranzit: 1 pachet de edamame || 1 pack of edamame
 ## Măr cu brânză cottage și scorțișoară || Apple with cottage cheese and cinnamon
 - Măr — 150 g
 - Brânză cottage 2% — 120 g
 - Scorțișoară
+Preparare: Tai mărul cuburi, îl pui peste brânza cottage și presari scorțișoară. || Dice the apple, add it to the cottage cheese and sprinkle with cinnamon.
 Tranzit: 1 iaurt proteic; 1 măr || 1 protein yogurt; 1 apple
 ## Shake de cafea proteic || Protein coffee shake
 - Lapte 1,5% — 250 g
 - Proteină whey — 25 g
 - Cafea, gheață
+Preparare: Pui laptele, pudra proteică, cafeaua răcită și gheața în blender și mixezi 30 de secunde. || Blend the milk, protein powder, cooled coffee and ice for 30 seconds.
 Tranzit: 1 shake proteic gata făcut || 1 ready-to-drink protein shake
 ## Ou fiert cu ridichi și pâine de secară || Boiled egg with radishes and rye
 - Ouă — 2 buc
 - Ridichi — 80 g
 - Pâine de secară — 25 g
+Preparare: Fierbi ouăle 8-10 minute și le servești cu ridichile feliate și pâinea. || Boil the eggs for 8-10 minutes and serve with the sliced radishes and bread.
 Tranzit: 2 ouă fierte; 1 felie pâine de secară || 2 boiled eggs; 1 slice rye bread
 ## Tzatziki cu legume crocante || Tzatziki with crunchy vegetables
 - Iaurt grecesc 2% — 120 g
@@ -2049,11 +2134,13 @@ Tranzit: 1 iaurt grecesc; legume crude || 1 Greek yogurt; raw vegetables
 - Iaurt grecesc 0% — 150 g
 - Mango — 100 g
 - Lime
+Preparare: Tai mango cuburi, îl pui peste iaurt și adaugi coajă rasă și zeamă de lime. || Dice the mango, add it to the yogurt and finish with lime zest and juice.
 Tranzit: 1 iaurt grecesc; 1 caserolă de mango || 1 Greek yogurt; 1 tub of mango
 ## Rondele de orez cu ricotta și căpșuni || Rice cakes with ricotta and strawberries
 - Rondele de orez — 20 g
 - Ricotta — 60 g
 - Căpșuni — 80 g
+Preparare: Întinzi ricotta pe rondele și pui căpșunile feliate deasupra. || Spread the ricotta on the rice cakes and top with the sliced strawberries.
 Tranzit: 2 rondele de orez; 1 iaurt || 2 rice cakes; 1 yogurt
 ## Bile energizante cu curmale și ovăz || Date and oat energy balls
 - Curmale — 25 g
@@ -2067,6 +2154,7 @@ Tranzit: 1 baton proteic || 1 protein bar
 - Ardei gras — 60 g
 - Ceapă verde — 15 g
 - Pâine de secară — 25 g
+Preparare: Amesteci brânza cu ardeiul cuburi și ceapa verde tocată și o servești pe pâine. || Mix the cheese with the diced pepper and chopped spring onion and serve on the bread.
 Tranzit: 1 iaurt proteic; 1 felie pâine de secară || 1 protein yogurt; 1 slice rye bread
 # PRÂNZ
 ## Bowl mexican cu pui și fasole || Mexican chicken burrito bowl
@@ -2317,6 +2405,7 @@ Tranzit: 2–3 ouă fierte; 1 felie pâine integrală || 2–3 boiled eggs; 1 sl
 - Fulgi de ovăz — 30 g
 - Afine — 100 g
 - Semințe de in — 10 g
+Preparare: Amesteci iaurtul cu ovăzul și semințele, lași 10 minute și adaugi afinele. || Mix the yogurt with the oats and seeds, leave for 10 minutes and add the blueberries.
 Tranzit: 1 iaurt grecesc; 1 caserolă de afine || 1 Greek yogurt; 1 punnet of blueberries
 ## Huevos rancheros ușori || Light huevos rancheros
 - Ouă — 2 buc
@@ -2355,6 +2444,7 @@ Tranzit: 2 ouă fierte; 1 caserolă cu orez || 2 boiled eggs; 1 rice box
 - Unt de arahide — 15 g
 - Banană — 80 g
 - Iaurt grecesc 0% — 150 g
+Preparare: Prăjești pâinea, întinzi untul de arahide și pui banana feliată. Iaurtul alături. || Toast the bread, spread the peanut butter and top with the sliced banana. Serve with the yogurt.
 Tranzit: 1 sandviș cu unt de arahide; 1 iaurt || 1 peanut butter sandwich; 1 yogurt
 ## Mămăligă cu brânză și ou || Polenta with cheese and egg
 - Mălai — 40 g
@@ -2403,27 +2493,32 @@ Tranzit: 1 caserolă de hummus; morcovi || 1 tub of hummus; carrots
 ## Pepene galben cu pastramă de curcan || Melon with turkey ham
 - Pepene galben — 200 g
 - Pastramă de curcan — 50 g
+Preparare: Tai pepenele felii și îl înfășori în pastramă. || Slice the melon and wrap it in the pastrami.
 Tranzit: 1 caserolă de pepene; 1 pachet mic de pastramă || 1 tub of melon; 1 small pack of turkey ham
 ## Iaurt cu piersici și granola || Yogurt with peaches and granola
 - Iaurt grecesc 2% — 150 g
 - Piersici — 100 g
 - Granola — 20 g
+Preparare: Tai piersicile cuburi, le pui peste iaurt și adaugi granola chiar înainte să mănânci. || Dice the peaches, add them to the yogurt and top with the granola just before eating.
 Tranzit: 1 iaurt grecesc; 1 fruct || 1 Greek yogurt; 1 fruit
 ## Lapte bătut cu fulgi de ovăz și mure || Buttermilk with oats and blackberries
 - Lapte bătut — 250 g
 - Fulgi de ovăz — 20 g
 - Mure — 70 g
+Preparare: Amesteci laptele bătut cu ovăzul, lași 10 minute și adaugi murele. || Mix the buttermilk with the oats, leave for 10 minutes and add the blackberries.
 Tranzit: 1 lapte bătut; 1 fruct || 1 buttermilk; 1 fruit
 ## Ou fiert cu avocado || Boiled egg with avocado
 - Ouă — 2 buc
 - Avocado — 40 g
 - Sare, piper
+Preparare: Fierbi ouăle 8-10 minute, le tai în jumătate și le servești cu avocado, sare și piper. || Boil the eggs for 8-10 minutes, halve them and serve with the avocado, salt and pepper.
 Tranzit: 2 ouă fierte; 1 avocado mic || 2 boiled eggs; 1 small avocado
 ## Ricotta cu pară și miere || Ricotta with pear and honey
 - Ricotta — 80 g
 - Pară — 120 g
 - Miere — 5 g
 - Nuci — 5 g
+Preparare: Pui para feliată peste ricotta, adaugi mierea și nucile. || Top the ricotta with the sliced pear, honey and walnuts.
 Tranzit: 1 iaurt proteic; 1 pară || 1 protein yogurt; 1 pear
 ## Smoothie verde cu spanac și banană || Green spinach and banana smoothie
 - Lapte 1,5% — 200 g
@@ -2438,6 +2533,7 @@ Tranzit: 1 shake proteic; 1 banană || 1 protein shake; 1 banana
 - Ridichi — 60 g
 - Castraveți — 80 g
 - Mărar, usturoi
+Preparare: Amesteci iaurtul cu mărarul, usturoiul zdrobit și puțină sare. Tai legumele bețe și le servești cu sosul. || Mix the yogurt with the dill, crushed garlic and a little salt. Cut the vegetables into sticks and serve with the dip.
 Tranzit: 1 iaurt grecesc; legume crude || 1 Greek yogurt; raw vegetables
 ## Rondele de orez cu ton || Rice cakes with tuna
 - Rondele de orez — 20 g
@@ -2449,15 +2545,18 @@ Tranzit: 1 conservă mică de ton; 2 rondele de orez || 1 small tin of tuna; 2 r
 ## Chefir cu zmeură || Kefir with raspberries
 - Chefir — 250 g
 - Zmeură — 80 g
+Preparare: Mixezi chefirul cu zmeura sau o adaugi întreagă. || Blend the kefir with the raspberries or add them whole.
 Tranzit: 1 chefir; 1 fruct || 1 kefir; 1 fruit
 ## Mozzarella cu pepene și mentă || Mozzarella with melon and mint
 - Mozzarella — 50 g
 - Pepene galben — 150 g
 - Mentă
+Preparare: Tai mozzarella și pepenele cuburi și adaugi frunzele de mentă. || Dice the mozzarella and melon and add the mint leaves.
 Tranzit: 1 mozzarella mică; 1 caserolă de pepene || 1 small mozzarella; 1 tub of melon
 ## Fistic cu portocală || Pistachios with an orange
 - Fistic — 15 g
 - Portocală — 150 g
+Preparare: Cureți portocala și o mănânci cu fisticul alături. || Peel the orange and serve with the pistachios.
 Tranzit: 1 pumn de fistic; 1 portocală || 1 handful of pistachios; 1 orange
 # PRÂNZ
 ## Risotto cu orez brun, pui și ciuperci || Brown rice risotto with chicken and mushrooms
@@ -2720,6 +2819,7 @@ Tranzit: 1 iaurt grecesc; 1 pară || 1 Greek yogurt; 1 pear
 - Humus — 30 g
 - Ouă — 2 buc
 - Spanac — 40 g
+Preparare: Fierbi ouăle 8-10 minute. Întinzi humusul pe pâine și pui spanacul și ouăle feliate. || Boil the eggs for 8-10 minutes. Spread the hummus on the bread and top with the spinach and sliced eggs.
 Tranzit: 2 ouă fierte; 1 sandviș cu humus || 2 boiled eggs; 1 hummus sandwich
 ## Clătite cu brânză cottage și afine || Cottage cheese pancakes with blueberries
 - Brânză cottage 2% — 120 g
@@ -2748,24 +2848,29 @@ Tranzit: 1 shake proteic; 1 banană || 1 protein shake; 1 banana
 ## Caju și mandarine || Cashews and mandarins
 - Caju — 15 g
 - Portocală — 150 g
+Preparare: Cureți mandarinele și le mănânci cu caju alături. || Peel the mandarins and serve with the cashews.
 Tranzit: 1 pumn de caju; 2 mandarine || 1 handful of cashews; 2 mandarins
 ## Iaurt grecesc cu miere și fistic || Greek yogurt with honey and pistachios
 - Iaurt grecesc 0% — 170 g
 - Miere — 7 g
 - Fistic — 10 g
+Preparare: Pui mierea și fisticul tocat peste iaurt. || Top the yogurt with the honey and chopped pistachios.
 Tranzit: 1 iaurt grecesc; 1 pumn mic de fistic || 1 Greek yogurt; 1 small handful of pistachios
 ## Ardei cu humus || Peppers with hummus
 - Ardei gras — 150 g
 - Humus — 50 g
+Preparare: Tai ardeiul fâșii și îl servești cu humusul. || Slice the pepper into strips and serve with the hummus.
 Tranzit: 1 caserolă de humus; 1 ardei || 1 tub of hummus; 1 pepper
 ## Ou fiert cu castraveți murați și pâine || Boiled egg with pickles and bread
 - Ouă — 2 buc
 - Castraveți — 80 g
 - Pâine de secară — 25 g
+Preparare: Fierbi ouăle 8-10 minute și le servești cu castraveții murați și pâinea. || Boil the eggs for 8-10 minutes and serve with the pickled cucumbers and bread.
 Tranzit: 2 ouă fierte; 1 felie pâine || 2 boiled eggs; 1 slice of bread
 ## Brânză cottage cu ananas || Cottage cheese with pineapple
 - Brânză cottage 2% — 150 g
 - Ananas — 100 g
+Preparare: Tai ananasul cuburi și îl amesteci cu brânza cottage. || Dice the pineapple and mix it with the cottage cheese.
 Tranzit: 1 brânză cottage; 1 caserolă de ananas || 1 cottage cheese; 1 tub of pineapple
 ## Smoothie cu chefir și mure || Kefir and blackberry smoothie
 - Chefir — 250 g
@@ -2777,10 +2882,12 @@ Tranzit: 1 chefir; 1 fruct || 1 kefir; 1 fruit
 - Rondele de orez — 20 g
 - Brânză cottage 2% — 100 g
 - Roșii — 80 g
+Preparare: Pui brânza cottage pe rondele și roșiile feliate deasupra. || Spread the cottage cheese on the rice cakes and top with the sliced tomatoes.
 Tranzit: 2 rondele de orez; 1 brânză cottage || 2 rice cakes; 1 cottage cheese
 ## Struguri cu telemea || Grapes with feta
 - Struguri — 120 g
 - Telemea — 30 g
+Preparare: Servești strugurii cu telemeaua tăiată cuburi. || Serve the grapes with the diced cheese.
 Tranzit: 1 ciorchine mic de struguri; 1 bucată de telemea || 1 small bunch of grapes; 1 piece of feta
 # PRÂNZ
 ## Paste cu midii în sos de roșii || Mussels pasta in tomato sauce
@@ -2844,6 +2951,7 @@ Tranzit: 1 burger de curcan; 1 salată || 1 turkey burger; 1 salad
 - Fasole verde — 100 g
 - Roșii — 80 g
 - Ulei de măsline — 5 g
+Preparare: Fierbi pastele și, separat, fasolea verde 6-8 minute, apoi le răcești. Le amesteci cu tonul scurs, roșiile și uleiul. || Cook the pasta and, separately, the green beans for 6-8 minutes, then cool. Toss with the drained tuna, tomatoes and oil.
 Tranzit: 1 salată de paste cu ton || 1 tuna pasta salad
 ## Ciorbă de pui cu legume || Romanian chicken vegetable sour soup
 - Piept de pui — 130 g
@@ -2904,6 +3012,7 @@ Tranzit: 150 g carne la grătar; 1 cartof copt || 150 g grilled meat; 1 baked po
 - Roșii — 80 g
 - Ceapă verde — 15 g
 - Lime, coriandru
+Preparare: Fierbi ouăle 8-10 minute. Amesteci fasolea scursă, porumbul, roșiile și ceapa verde cu zeama de lime și coriandrul și pui ouăle tăiate sferturi deasupra. || Boil the eggs for 8-10 minutes. Toss the drained beans, sweetcorn, tomatoes and spring onion with the lime juice and coriander and top with the quartered eggs.
 Tranzit: 2 ouă fierte; 1 salată de fasole || 2 boiled eggs; 1 bean salad
 ## Cod cu piure de mazăre || Cod with pea purée
 - Cod — 160 g
@@ -4759,6 +4868,212 @@ Tranzit: 1 conservă de somon; salată verde || 1 can of salmon; green salad
 - Oregano, usturoi, busuioc
 Preparare: Dovleceii și roșiile felii, în tavă cu ulei și oregano, 20 de minute la 200°C; mozzarella deasupra încă 5 minute; curcanul la tigaie. || Slice the courgettes and tomatoes and bake with the oil and oregano for 20 minutes at 200°C; add the mozzarella for 5 more minutes; pan-fry the turkey.
 Tranzit: 150 g curcan la grătar; legume la grătar || 150 g grilled turkey; grilled vegetables
+# MIC DEJUN
+## Papanași la cuptor cu smântână și afine || Baked papanași with sour cream and blueberries
+- Brânză de vaci — 150 g
+- Ouă — 1 buc
+- Griș — 30 g
+- Smântână 12% — 30 g
+- Afine — 80 g
+- Miere — 10 g
+- Coajă de lămâie, vanilie
+Preparare: Amesteci brânza cu oul, grișul, coaja de lămâie și vanilia și lași 15 minute. Formezi papanașii și îi coci 20-25 de minute la 180°C, până se rumenesc. Smântâna, afinele și mierea deasupra. || Mix the cheese with the egg, semolina, lemon zest and vanilla and leave for 15 minutes. Shape into small doughnuts and bake for 20-25 minutes at 180°C until golden. Top with the sour cream, blueberries and honey.
+## Salată de vinete cu roșii și pâine || Aubergine spread with tomatoes and bread
+- Vinete — 250 g
+- Ulei de măsline — 10 g
+- Ceapă — 20 g
+- Roșii — 150 g
+- Pâine integrală — 70 g
+- Sare, zeamă de lămâie
+Preparare: Coci vinetele întregi 35-40 de minute la 220°C, le cureți și le scurgi bine. Le toci, adaugi uleiul, ceapa tocată fin, sare și lămâie. Servești cu pâine și roșii. || Roast the whole aubergines for 35-40 minutes at 220°C, peel and drain well. Chop, then mix in the oil, finely chopped onion, salt and lemon. Serve with the bread and tomatoes.
+## Pâine cu fasole bătută și ceapă călită || Bread with mashed beans and fried onions
+- Fasole albă fiartă — 150 g
+- Ceapă — 60 g
+- Ulei de măsline — 8 g
+- Pâine integrală — 60 g
+- Castraveți — 100 g
+- Usturoi, boia, sare
+Preparare: Pasezi fasolea caldă cu usturoi, sare și puțină apă. Călești ceapa în ulei 8-10 minute, la final cu boia. Întinzi fasolea pe pâine și pui ceapa deasupra. Castraveții alături. || Mash the warm beans with garlic, salt and a little water. Fry the onion in the oil for 8-10 minutes, adding the paprika at the end. Spread the beans on the bread and top with the onion. Serve with the cucumbers.
+# GUSTARE
+## Măr copt cu nuci și scorțișoară || Baked apple with walnuts and cinnamon
+- Măr — 180 g
+- Nuci — 12 g
+- Stafide — 10 g
+- Scorțișoară
+Preparare: Scoți cotorul mărului, îl umpli cu nucile tocate, stafidele și scorțișoara și îl coci 25-30 de minute la 180°C. || Core the apple, fill it with the chopped walnuts, raisins and cinnamon and bake for 25-30 minutes at 180°C.
+## Plăcintă cu mere în lipie || Apple pie in flatbread
+- Lipie integrală — 40 g
+- Măr — 150 g
+- Nuci — 8 g
+- Scorțișoară
+Preparare: Înăbuși mărul ras cu scorțișoara 5 minute, îl pui pe lipie cu nucile tocate, împăturești și rumenești 2-3 minute pe fiecare parte într-o tigaie antiaderentă. || Cook the grated apple with the cinnamon for 5 minutes, spoon onto the flatbread with the chopped walnuts, fold and brown for 2-3 minutes per side in a non-stick pan.
+## Salată de sfeclă cu măr și nuci || Beetroot salad with apple and walnuts
+- Sfeclă roșie — 150 g
+- Măr — 80 g
+- Nuci — 10 g
+- Ulei de măsline — 4 g
+- Oțet, sare
+Preparare: Dai pe răzătoare sfecla fiartă sau coaptă și mărul, adaugi uleiul, oțetul și sarea și presari nucile. || Grate the cooked beetroot and the apple, dress with the oil, vinegar and salt and sprinkle with the walnuts.
+# PRÂNZ
+## Mâncare de mazăre cu pui || Pea stew with chicken
+- Piept de pui — 140 g
+- Mazăre verde — 180 g
+- Morcovi — 60 g
+- Ceapă — 40 g
+- Pastă de tomate — 15 g
+- Ulei de măsline — 8 g
+- Pâine integrală — 35 g
+- Mărar, sare, piper
+Preparare: Rumenești puiul cuburi în ulei 5 minute, adaugi ceapa și morcovii încă 5 minute, apoi mazărea, pasta de tomate și o cană de apă. Fierbi acoperit 20 de minute, până e puiul pătruns. Mărarul la final, pâinea alături. || Brown the diced chicken in the oil for 5 minutes, add the onion and carrots for another 5 minutes, then the peas, tomato paste and a cup of water. Simmer covered for 20 minutes until the chicken is cooked through. Finish with dill and serve with the bread.
+## Mâncare de mazăre de post || Vegan pea stew
+- Mazăre verde — 250 g
+- Morcovi — 80 g
+- Ceapă — 50 g
+- Pastă de tomate — 20 g
+- Ulei de măsline — 12 g
+- Pâine integrală — 70 g
+- Mărar, sare, piper
+Preparare: Călești ceapa și morcovii în ulei 6-7 minute, adaugi mazărea, pasta de tomate și o cană de apă și fierbi acoperit 20 de minute. Mărarul la final, pâinea alături. || Sauté the onion and carrots in the oil for 6-7 minutes, add the peas, tomato paste and a cup of water and simmer covered for 20 minutes. Finish with dill and serve with the bread.
+## Iahnie de fasole cu murături || White bean stew with pickles
+- Fasole albă fiartă — 250 g
+- Ceapă — 60 g
+- Morcovi — 50 g
+- Pastă de tomate — 20 g
+- Ulei de măsline — 10 g
+- Pâine integrală — 40 g
+- Castraveți — 100 g
+- Cimbru, foi de dafin, boia
+Preparare: Călești ceapa și morcovii în ulei 7 minute, adaugi fasolea, pasta de tomate, condimentele și o cană de apă și fierbi la foc mic 20 de minute. Servești cu castraveți (proaspeți sau murați) și pâine. || Sauté the onion and carrots in the oil for 7 minutes, add the beans, tomato paste, seasoning and a cup of water and simmer for 20 minutes. Serve with cucumbers (fresh or pickled) and the bread.
+## Ghiveci de legume la cuptor || Baked vegetable casserole
+- Cartofi — 200 g
+- Vinete — 120 g
+- Dovlecei — 120 g
+- Ardei gras — 80 g
+- Morcovi — 60 g
+- Roșii în conservă — 150 g
+- Ulei de măsline — 12 g
+- Pâine integrală — 40 g
+- Cimbru, usturoi, sare
+Preparare: Tai legumele cuburi, le amesteci cu uleiul, roșiile și condimentele și coci acoperit 45 de minute la 190°C, apoi 15 minute descoperit. Pâinea alături. || Dice the vegetables, toss with the oil, tomatoes and seasoning and bake covered for 45 minutes at 190°C, then 15 minutes uncovered. Serve with the bread.
+## Ostropel de pui cu mămăligă || Chicken ostropel with polenta
+- Pulpă de pui fără piele — 160 g
+- Sos de roșii — 150 g
+- Ceapă — 40 g
+- Ulei de măsline — 8 g
+- Mălai — 45 g
+- Usturoi, cimbru, pătrunjel
+Preparare: Rumenești puiul în ulei 8 minute și îl scoți. Călești ceapa, adaugi sosul și o cană de apă, pui puiul la loc și fierbi acoperit 25-30 de minute, până e pătruns. Usturoiul și pătrunjelul la final. Mămăliga fiartă 15-20 de minute. || Brown the chicken in the oil for 8 minutes and set aside. Sauté the onion, add the sauce and a cup of water, return the chicken and simmer covered for 25-30 minutes until cooked through. Add the garlic and parsley at the end. Cook the cornmeal for 15-20 minutes.
+## Tochitură ușoară de porc cu mămăligă și ou || Light pork tochitură with polenta and egg
+- Mușchiuleț de porc — 130 g
+- Ceapă — 40 g
+- Pastă de tomate — 15 g
+- Ulei de măsline — 5 g
+- Mălai — 40 g
+- Ouă — 1 buc
+- Telemea — 15 g
+- Usturoi, boia, cimbru
+Preparare: Rumenești carnea cuburi în ulei 8 minute, adaugi ceapa, pasta de tomate, condimentele și jumătate de cană de apă și fierbi 15 minute, până e pătrunsă. Mămăliga fiartă 15-20 de minute. Oul ochi în tigaie antiaderentă, telemeaua deasupra. || Brown the diced pork in the oil for 8 minutes, add the onion, tomato paste, seasoning and half a cup of water and simmer for 15 minutes until cooked through. Cook the cornmeal for 15-20 minutes. Fry the egg in a non-stick pan and top with the cheese.
+## Musaca de cartofi cu vită || Potato and beef moussaka
+- Carne tocată de vită slabă — 130 g
+- Cartofi — 220 g
+- Ceapă — 40 g
+- Sos de roșii — 80 g
+- Ouă — 1 buc
+- Iaurt 2% — 50 g
+- Ulei de măsline — 4 g
+- Cimbru, sare, piper
+Preparare: Rumenești carnea cu ceapa în ulei 8 minute și adaugi sosul. Pui în tavă straturi de cartofi feliați subțire (fierți 5 minute) și carne, torni oul bătut cu iaurtul și coci 35-40 de minute la 180°C. || Brown the mince with the onion in the oil for 8 minutes and add the sauce. Layer thinly sliced potatoes (parboiled for 5 minutes) with the meat in a dish, pour over the egg beaten with the yogurt and bake for 35-40 minutes at 180°C.
+## Varză à la Cluj ușoară || Light Cluj-style cabbage
+- Varză murată — 200 g
+- Carne tocată de curcan — 130 g
+- Orez alb, crud — 35 g
+- Smântână 12% — 40 g
+- Ceapă — 40 g
+- Ulei de măsline — 6 g
+- Boia, cimbru, piper
+Preparare: Călești varza clătită și stoarsă, în jumătate din ulei, 10 minute. Rumenești carnea cu ceapa în rest 7-8 minute și o amesteci cu orezul fiert pe jumătate. Faci straturi, pui smântâna deasupra și coci 35 de minute la 180°C. || Sauté the rinsed, squeezed cabbage in half the oil for 10 minutes. Brown the mince with the onion in the rest for 7-8 minutes and mix with the half-cooked rice. Layer, top with the sour cream and bake for 35 minutes at 180°C.
+## Sarmale de post cu orez și ciuperci || Vegan cabbage rolls with rice and mushrooms
+- Varză murată — 200 g
+- Orez alb, crud — 55 g
+- Ciuperci — 150 g
+- Morcovi — 50 g
+- Ceapă — 50 g
+- Sos de roșii — 100 g
+- Ulei de măsline — 12 g
+- Cimbru, mărar, foi de dafin
+Preparare: Călești ceapa, morcovii și ciupercile tocate în ulei 8 minute, adaugi orezul și mărarul. Împachetezi în foi de varză, pui sosul și apă cât să le acopere și fierbi la foc mic 75-90 de minute. || Sauté the chopped onion, carrots and mushrooms in the oil for 8 minutes, then add the rice and dill. Wrap in cabbage leaves, add the sauce and enough water to cover and simmer for 75-90 minutes.
+## Saramură de pește cu mămăligă || Grilled fish in brine with polenta
+- Pește alb — 200 g
+- Roșii — 150 g
+- Ardei gras — 80 g
+- Mălai — 50 g
+- Ulei de măsline — 8 g
+- Usturoi, ardei iute, pătrunjel, sare
+Preparare: Gătești peștele, roșiile și ardeiul la grătar, peștele 4-5 minute pe fiecare parte. Faci saramura din apă fierbinte, sare, usturoi, ulei și ardei iute, pui legumele tocate și torni peste pește. Mămăliga fiartă 15-20 de minute. || Grill the fish, tomatoes and pepper, the fish for 4-5 minutes per side. Mix hot water, salt, garlic, oil and chilli into a brine, add the chopped grilled vegetables and pour over the fish. Cook the cornmeal for 15-20 minutes.
+## Curry de năut cu orez || Chickpea curry with rice
+- Năut fiert — 180 g
+- Orez alb, crud — 50 g
+- Roșii în conservă — 150 g
+- Spanac — 60 g
+- Ceapă — 50 g
+- Ulei de măsline — 10 g
+- Curry, ghimbir, usturoi
+Preparare: Călești ceapa cu usturoiul, ghimbirul și curry-ul în ulei 5 minute, adaugi roșiile și năutul și fierbi 15 minute. Spanacul în ultimul minut. Servești cu orezul fiert. || Sauté the onion with the garlic, ginger and curry powder in the oil for 5 minutes, add the tomatoes and chickpeas and simmer for 15 minutes. Add the spinach for the last minute. Serve with the cooked rice.
+## Chili de fasole roșie cu orez || Red bean chilli with rice
+- Fasole roșie — 180 g
+- Orez brun — 45 g
+- Roșii în conservă — 200 g
+- Ardei gras — 80 g
+- Porumb dulce — 50 g
+- Ceapă — 40 g
+- Ulei de măsline — 8 g
+- Chimen, boia, chili
+Preparare: Călești ceapa și ardeiul în ulei 6 minute, adaugi condimentele, roșiile, fasolea gata fiartă și porumbul și fierbi 20 de minute. Servești cu orezul fiert. || Sauté the onion and pepper in the oil for 6 minutes, add the seasoning, tomatoes, cooked beans and sweetcorn and simmer for 20 minutes. Serve with the cooked rice.
+# CINĂ
+## Salată boeuf ușoară cu iaurt || Light beef salad with yogurt
+- Pulpă de vită — 100 g
+- Cartofi — 120 g
+- Morcovi — 60 g
+- Mazăre verde — 60 g
+- Castraveți — 60 g
+- Iaurt grecesc 2% — 80 g
+- Ulei de măsline — 5 g
+- Muștar, sare, piper
+Preparare: Fierbi carnea 60-75 de minute, până e fragedă. Fierbi cartofii, morcovii și mazărea, le răcești și le tai cuburi mici, cu castraveți murați. Legi totul cu iaurtul, muștarul și uleiul. || Simmer the beef for 60-75 minutes until tender. Boil the potatoes, carrots and peas, cool and dice finely with pickled cucumbers. Bind with the yogurt, mustard and oil.
+## Salată orientală cu ton || Romanian potato salad with tuna
+- Cartofi — 220 g
+- Ton în apă — 100 g
+- Ouă — 1 buc
+- Ceapă roșie — 30 g
+- Măsline — 20 g
+- Ulei de măsline — 8 g
+- Oțet, sare, piper
+Preparare: Fierbi cartofii 20 de minute și oul 8-10 minute, le răcești și le tai. Amesteci cu tonul scurs, ceapa feliată, măslinele, uleiul și oțetul. || Boil the potatoes for 20 minutes and the egg for 8-10 minutes, cool and chop. Toss with the drained tuna, sliced onion, olives, oil and vinegar.
+## Pilaf cu ciuperci și morcov || Mushroom and carrot pilaf
+- Orez alb, crud — 65 g
+- Ciuperci — 200 g
+- Morcovi — 80 g
+- Ceapă — 50 g
+- Ulei de măsline — 12 g
+- Semințe de dovleac — 15 g
+- Pătrunjel, piper
+Preparare: Călești ceapa, morcovul și ciupercile în ulei 8-10 minute, adaugi orezul și de două ori și jumătate volumul lui de apă și fierbi acoperit 18 minute. Pătrunjelul și semințele la final. || Sauté the onion, carrot and mushrooms in the oil for 8-10 minutes, add the rice and two and a half times its volume of water and simmer covered for 18 minutes. Finish with the parsley and seeds.
+## Paste de post cu ciuperci și roșii || Vegan pasta with mushrooms and tomatoes
+- Paste integrale — 70 g
+- Ciuperci — 150 g
+- Sos de roșii — 150 g
+- Linte roșie, crudă — 25 g
+- Ulei de măsline — 8 g
+- Usturoi, busuioc
+Preparare: Călești ciupercile cu usturoi în ulei 7 minute, adaugi sosul, lintea și o cană de apă și fierbi 15 minute. Amesteci cu pastele fierte și busuioc. || Sauté the mushrooms with garlic in the oil for 7 minutes, add the sauce, lentils and a cup of water and simmer for 15 minutes. Toss with the cooked pasta and basil.
+## Pulpe de pui cu mujdei și cartofi la cuptor || Chicken thighs with garlic sauce and roast potatoes
+- Pulpă de pui fără piele — 170 g
+- Cartofi — 200 g
+- Varză — 120 g
+- Iaurt 2% — 50 g
+- Ulei de măsline — 8 g
+- Usturoi, boia, cimbru
+Preparare: Coci puiul și cartofii, cu uleiul și condimentele, 40-45 de minute la 200°C, până e puiul pătruns. Mujdeiul îl faci din usturoi pisat, iaurt și sare. Salata de varză alături. || Roast the chicken and potatoes with the oil and seasoning for 40-45 minutes at 200°C until the chicken is cooked through. Make the sauce from crushed garlic, yogurt and salt. Serve with the cabbage salad.
 `;
 
 // Numele ingredientelor din biblioteca de start, în engleză (aplicația în engleză). Căutarea în bază se face tot pe numele românesc.

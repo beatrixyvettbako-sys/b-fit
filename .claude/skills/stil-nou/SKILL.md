@@ -21,6 +21,7 @@ Regulile de cod (modifici în loc să adaugi, ștergi ce rămâne fără efect, 
 - **Card de sticlă:** `background: var(--m-card); border: 1px solid var(--m-border); box-shadow: var(--m-shadow); border-radius: 24px;` (22px la carduri mici, 20px la pastile). Are `position: relative` și copiii lui primesc și ei `position: relative`.
 - **Lumina din stânga-sus:** un `::before` absolut cu `linear-gradient(160deg, rgba(255,255,255,.16) 0%, transparent 32%)` pe tema întunecată și `rgba(255,255,255,.7) 0%, rgba(255,255,255,.12) 30%, transparent 48%` pe tema deschisă.
 - **Câmpuri și butoane mici:** `background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); border-radius: 12px`.
+- **Butonul principal:** sticlă în culoarea accentului (`.fisa-scurta-actiune .fisa-scurta-actiune-principala`), cel secundar `.fisa-scurta-actiune`. Degradeul plin din `.btn` e stilul vechi: nu se folosește la nimic nou. Câmpul selectat primește conturul subțire în culoarea temei, pe colțuri rotunjite.
 - **Antet de tabel / etichete:** `color: var(--m-muted)`, 0.7rem, fără bandă colorată. Separatoarele folosesc `var(--m-divider)`, iar ultimul rând nu are linie.
 - **Cifre mari** (ca `.orar-cifra`): 1.6rem, 800, `letter-spacing: -0.5px`, cu eticheta dedesubt.
 - **Text pe ecran:** pe containerul tab-ului pui `--text: var(--m-text); --text-muted: var(--m-muted); padding: 10px 8px 0;`.
