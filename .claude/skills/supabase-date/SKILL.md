@@ -27,7 +27,10 @@ Majoritatea tabelelor păstrează forma din vechiul Google Sheets: cheia de rân
 - **user_id:** orice citire filtrează `.eq('user_id', uid)` și orice insert setează `user_id`, ca în codul existent. Protecția reală trebuie să vină din RLS în Supabase; filtrul din browser nu e suficient singur.
 - **Ore:** mereu `normalizeazaOraUi()` înainte de scriere și comparare (`06:00`, nu `6:00`).
 - **Date calendaristice:** format românesc `dd.mm.yyyy` prin `formateazaDataRoLocal()`.
-- **Clientele sunt legate prin nume** (`ilike('nume', ...)`), iar `client_id` se completează din `gasesteIdDupaNume`. La redenumire (`actualizeazaDateClienta`) numele se actualizează și în `orar` și `prezente`.
+- **Clienții sunt legați după `client_id`.** Numele e unic la antrenor (indexul `cliente_nume_unic` pe `user_id` + `cheie_nume(nume)`, refuz cu codul `23505`). Pentru altă persoană cu același nume, aplicația propune `numeClientLiber()` („Nume 2”).
+  - Clientul se citește cu `gasesteClientDupaNume()`, după id-ul din `DB.clienti`, iar după nume doar dacă lipsește din listă. Scrierile din fișă merg pe `row`. Nu folosi `ilike('nume')` / `ilike('clienta')` pentru legături.
+  - La redenumire (`actualizeazaDateClienta`) numele se schimbă după `client_id` în `orar`, `prezente`, `confirmari`, `incasari`, `planuri_antrenament`. Numele ocupat întoarce `refuz: 'nume_ocupat'`. Excepție: planurile fără `client_id` se redenumesc și după numele vechi.
+  - Numele rămâne copiat în fiecare tabel pentru afișare. Persoanele fără fișă au `client_id` gol, deci nu e cheie străină obligatorie.
 - **ID clientă:** la creare se inserează, apoi se setează `id = 'cli_' + row`.
 - **Sedințe pe abonament:** `getNrSedinteAbonamentLocal(tip)`; abonamentul durează 30 de zile de la `dataStart`.
 

@@ -1986,6 +1986,21 @@ function cheieNume(nume) {
   return (nume || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
+// Numele e unic la antrenor (baza refuză dublura): pentru altă persoană cu același nume se propune „Nume 2”, „Nume 3”…
+const numeClientOcupat = n => (DB.clienti || []).some(c => cheieNume(c.nume) === cheieNume(n));
+function numeClientLiber(nume) {
+  // Propunerea pornește de la numele scris ca în fișa existentă („Maria Popescu 2”, nu „maria popescu 2”)
+  const baza = ((DB.clienti || []).find(c => cheieNume(c.nume) === cheieNume(nume))?.nume || nume || '').trim().replace(/\s+/g, ' ');
+  let n = baza;
+  for (let i = 2; numeClientOcupat(n); i++) n = `${baza} ${i}`;
+  return n;
+}
+const textNumeOcupat = nume => {
+  const ex = ((DB.clienti || []).find(c => cheieNume(c.nume) === cheieNume(nume)) || {}).nume || nume;
+  return tr(`Ai deja un client numit ${ex}. Alege alt nume, de exemplu ${numeClientLiber(nume)}.`,
+    `You already have a client named ${ex}. Pick another name, for example ${numeClientLiber(nume)}.`);
+};
+
 // Rândul (prezență, încasare etc.) aparține clientului: după client_id, iar fără legătură, după nume
 function randulClientei(rand, client, numeRand) {
   return !!client && (!!client.id && rand.client_id === client.id || cheieNume(numeRand) === cheieNume(client.nume));
@@ -2631,9 +2646,13 @@ async function executaActiuneSupabase(actionName, payload) {
   const sb = supabaseClient;
   const uid = utilizatorCurent ? utilizatorCurent.id : null;
 
+  // Numele e unic la antrenor (index cliente_nume_unic): clientul se citește după id-ul din lista locală;
+  // după nume (exact, fără % și _ ca wildcard) doar dacă lipsește din listă (ex. creat chiar acum pe alt telefon)
   const gasesteClientDupaNume = async (nume) => {
     if (!nume || !nume.trim()) return null;
-    let q = sb.from('cliente').select('*').ilike('nume', nume.trim());
+    const local = (DB.clienti || []).find(c => c.id && cheieNume(c.nume) === cheieNume(nume));
+    let q = sb.from('cliente').select('*');
+    q = local ? q.eq('id', local.id) : q.ilike('nume', nume.trim().replace(/[\\%_]/g, '\\$&'));
     if (uid) q = q.eq('user_id', uid);
     const { data, error } = await q.limit(1);
     if (error) throw error;
@@ -2996,10 +3015,18 @@ async function executaActiuneSupabase(actionName, payload) {
     // Numele scris altfel (diacritice, spații) se potrivește cu clientul existent, nu creează o fișă nouă
     const dinLista = (DB.clienti || []).find(c => cheieNume(c.nume) === cheieNume(payload.nume));
     if (dinLista) payload.nume = dinLista.nume;
-    let qCli = sb.from('cliente').select('*').ilike('nume', payload.nume.trim());
-    if (uid) qCli = qCli.eq('user_id', uid);
-    const { data: exCli } = await qCli.limit(1);
+    const cl = await gasesteClientDupaNume(payload.nume);
+    const exCli = cl ? [cl] : [];
     let idCli = "";
+    // Plățile clientului, după legătura client_id (prinde și încasările de sub un nume vechi); clientul nou nu are plăți
+    const platiClientului = async () => {
+      if (!cl) return [];
+      let q = sb.from('incasari').select('tip').eq('client_id', cl.id || ("cli_" + cl.row));
+      if (uid) q = q.eq('user_id', uid);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data;
+    };
 
     const abonamentActiv = !!(exCli && exCli.length > 0 && areAbonamentActiv(exCli[0]));
     if (esteSedintaUnica && abonamentActiv) return { success: false, refuz: 'abonament_activ' };
@@ -3008,16 +3035,10 @@ async function executaActiuneSupabase(actionName, payload) {
     if (!esteSedintaUnica && (abonamentActiv || neplatit) && !payload.mod) return { success: false, refuz: 'confirma_abonament_activ', neplatit };
     if (esteGratuita) {
       // Orice tip gratuit (din Setări sau cu „gratuit” în nume), nu doar cel ales acum
-      let qG = sb.from('incasari').select('tip').ilike('clienta', payload.nume.trim());
-      if (uid) qG = qG.eq('user_id', uid);
-      const { data: platiClient } = await qG;
-      if ((platiClient || []).some(i => regulaAbonament(i.tip).fel === 'gratuita')) return { success: false, refuz: 'gratuita_folosita' };
+      if ((await platiClientului()).some(i => regulaAbonament(i.tip).fel === 'gratuita')) return { success: false, refuz: 'gratuita_folosita' };
     } else if (regula.oData && payload.mod !== 'doar_plata') {
       // Ofertă „o singură dată per client”: refuzată dacă a mai fost plătită sau e chiar abonamentul lui de acum (inclusiv sub un nume vechi)
-      let qO = sb.from('incasari').select('tip').ilike('clienta', payload.nume.trim());
-      if (uid) qO = qO.eq('user_id', uid);
-      const { data: platiClient } = await qO;
-      const folosita = (platiClient || []).some(i => regulaAbonament(i.tip) === regula)
+      const folosita = (await platiClientului()).some(i => regulaAbonament(i.tip) === regula)
         || !!(exCli && exCli.length > 0 && regulaAbonament(exCli[0].tipAbonament) === regula);
       if (folosita) return { success: false, refuz: 'oferta_folosita' };
     }
@@ -3041,9 +3062,10 @@ async function executaActiuneSupabase(actionName, payload) {
       };
       if (uid) rowCliNou.user_id = uid;
 
-      const { data: ins } = await sb.from('cliente').insert([rowCliNou]).select().single();
-      idCli = ins ? ("cli_" + ins.row) : "";
-      if (ins) await sb.from('cliente').update({ id: idCli }).eq('row', ins.row);
+      const { data: ins, error: errIns } = await sb.from('cliente').insert([rowCliNou]).select().single();
+      if (errIns) throw errIns;
+      idCli = "cli_" + ins.row;
+      await sb.from('cliente').update({ id: idCli }).eq('row', ins.row);
     } else {
       idCli = exCli[0].id || ("cli_" + exCli[0].row);
       await sb.from('cliente').update({
@@ -3141,11 +3163,10 @@ async function executaActiuneSupabase(actionName, payload) {
   if (actionName === "actualizeazaDateClienta") {
     const numeVechi = (payload.numeVechi || "").trim();
     const numeNou = (payload.numeNou && payload.numeNou.trim() !== "") ? payload.numeNou.trim() : numeVechi;
-    let qEx = sb.from('cliente').select('*').ilike('nume', numeVechi);
-    if (uid) qEx = qEx.eq('user_id', uid);
-    const { data: ex } = await qEx.limit(1);
+    const cl = await gasesteClientDupaNume(numeVechi);
+    const ex = cl ? [cl] : [];
 
-    if (ex && ex.length > 0) {
+    if (ex.length > 0) {
       const actualizare = {
         nume: numeNou,
         tipAbonament: payload.tip,
@@ -3159,21 +3180,22 @@ async function executaActiuneSupabase(actionName, payload) {
       };
       // Emailul e cel al invitației; cu cont conectat e emailul contului și nu se schimbă (legarea s-ar pierde)
       if (!ex[0].auth_user_id) actualizare.email_invitatie = (payload.email || "").trim().toLowerCase();
-      await sb.from('cliente').update(actualizare).eq('row', ex[0].row);
+      const { error: errCl } = await sb.from('cliente').update(actualizare).eq('row', ex[0].row);
+      // Numele e deja al altui client (index cliente_nume_unic)
+      if (errCl && errCl.code === '23505') return { success: false, refuz: 'nume_ocupat', numeNou };
+      if (errCl) throw errCl;
 
-      // Numele se schimbă peste tot: după client_id (legătura sigură, prinde și nume rămase vechi din redenumiri anterioare)
-      // și după numele vechi (rândurile fără client_id). La planuri, client_id îl pune baza după nume (trigger leaga_plan_de_client).
+      // Numele afișat se schimbă peste tot după client_id; la planuri, trigger-ul leaga_plan_de_client păstrează legătura
       const idClienta = ex[0].id || ("cli_" + ex[0].row);
-      const tabeleCuNume = [['orar', 'clienta'], ['prezente', 'clienta'], ['confirmari', 'nume'], ['incasari', 'clienta']];
+      const tabeleCuNume = [['orar', 'clienta'], ['prezente', 'clienta'], ['confirmari', 'nume'], ['incasari', 'clienta'], ['planuri_antrenament', 'clienta']];
       const cereri = tabeleCuNume.map(([tabel, col]) => {
         let q = sb.from(tabel).update({ [col]: numeNou }).eq('client_id', idClienta).neq(col, numeNou);
         return uid ? q.eq('user_id', uid) : q;
       });
+      // Plan fără legătură (numele salvat nu s-a potrivit exact la creare): după numele vechi, sigur acum că numele e unic
       if (numeVechi.toLowerCase() !== numeNou.toLowerCase()) {
-        tabeleCuNume.concat([['planuri_antrenament', 'clienta']]).forEach(([tabel, col]) => {
-          let q = sb.from(tabel).update({ [col]: numeNou }).ilike(col, numeVechi);
-          cereri.push(uid ? q.eq('user_id', uid) : q);
-        });
+        let q = sb.from('planuri_antrenament').update({ clienta: numeNou }).is('client_id', null).ilike('clienta', numeVechi.replace(/[\\%_]/g, '\\$&'));
+        cereri.push(uid ? q.eq('user_id', uid) : q);
       }
       // Rândurile vechi fără client_id, cu numele salvat ușor diferit (ex. spațiu la final): vin alese din aplicație
       // după numele afișat (payload.randuri). Primesc numele nou și legătura client_id, ca redenumirile viitoare să le prindă.
@@ -3206,47 +3228,48 @@ async function executaActiuneSupabase(actionName, payload) {
     if (payload.email) rowDirect.email_invitatie = payload.email;
     if (uid) rowDirect.user_id = uid;
 
-    const { data: ins } = await sb.from('cliente').insert([rowDirect]).select().single();
-    if (ins) {
-      await sb.from('cliente').update({ id: "cli_" + ins.row }).eq('row', ins.row);
-    }
+    const { data: ins, error } = await sb.from('cliente').insert([rowDirect]).select().single();
+    if (error) throw error;
+    await sb.from('cliente').update({ id: "cli_" + ins.row }).eq('row', ins.row);
     return { success: true };
   }
 
+  // Acțiunile din fișă: clientul se găsește o dată (după id), apoi se scrie doar rândul lui
+  const clientFisa = async () => {
+    const cl = await gasesteClientDupaNume(payload.nume);
+    if (!cl) throw new Error('Clientul nu a fost găsit');
+    return cl;
+  };
+  const scrieClient = async (cl, upd) => {
+    const { error } = await sb.from('cliente').update(upd).eq('row', cl.row);
+    if (error) throw error;
+  };
+
   if (actionName === "seteazaStatusClienta") {
-    let q = sb.from('cliente').update({ status: payload.statusNou }).ilike('nume', payload.nume.trim());
-    if (uid) q = q.eq('user_id', uid);
-    await q;
+    await scrieClient(await clientFisa(), { status: payload.statusNou });
     return { success: true };
   }
 
   if (actionName === "prelungesteValabilitate") {
+    const cl = await clientFisa();
     let nouaData;
     if (payload.dataManuala) {
       nouaData = new Date(payload.dataManuala);
     } else {
       // +7 / +14 / +30 se adună la expirarea curentă (apăsări repetate se cumulează); expirat sau fără dată: de azi
-      let qExp = sb.from('cliente').select('dataExpirare').ilike('nume', payload.nume.trim());
-      if (uid) qExp = qExp.eq('user_id', uid);
-      const { data: exList } = await qExp.limit(1);
       const azi = new Date(); azi.setHours(0, 0, 0, 0);
-      const expCurenta = parseazaDataOraRo(exList && exList[0] ? exList[0].dataExpirare : '');
+      const expCurenta = parseazaDataOraRo(cl.dataExpirare || '');
       nouaData = new Date(Math.max(azi.getTime(), expCurenta || 0));
       nouaData.setDate(nouaData.getDate() + Number(payload.zile));
     }
     const dataFinalaRo = formateazaDataRoLocal(nouaData);
-    let q = sb.from('cliente').update({ dataExpirare: dataFinalaRo, status: "Activ" }).ilike('nume', payload.nume.trim());
-    if (uid) q = q.eq('user_id', uid);
-    await q;
+    await scrieClient(cl, { dataExpirare: dataFinalaRo, status: "Activ" });
     return { success: true, nouaData: dataFinalaRo };
   }
 
   // Pauză: zilele abonamentului se opresc (fără rezervări și fără notificări de expirare) până la Reia
   if (actionName === "ingheataAbonament" || actionName === "reiaAbonament") {
-    let qC = sb.from('cliente').select('*').ilike('nume', payload.nume.trim());
-    if (uid) qC = qC.eq('user_id', uid);
-    const { data: lista } = await qC.limit(1);
-    const cl = lista && lista[0];
+    const cl = await gasesteClientDupaNume(payload.nume);
     if (!cl) return { success: false };
     const azi = formateazaDataRoLocal(new Date());
     const upd = actionName === "ingheataAbonament"
@@ -3258,9 +3281,9 @@ async function executaActiuneSupabase(actionName, payload) {
   }
 
   if (actionName === "seteazaEmailInvitatie") {
-    let q = sb.from('cliente').update({ email_invitatie: payload.email }).ilike('nume', payload.nume.trim());
-    if (uid) q = q.eq('user_id', uid);
-    const { error } = await q;
+    const cl = await gasesteClientDupaNume(payload.nume);
+    if (!cl) return { success: false };
+    const { error } = await sb.from('cliente').update({ email_invitatie: payload.email }).eq('row', cl.row);
     return { success: !error };
   }
 
@@ -3275,7 +3298,7 @@ async function executaActiuneSupabase(actionName, payload) {
       if (uid) qEx = qEx.eq('user_id', uid);
       ({ data: ex } = await qEx.limit(1));
     }
-    let error;
+    let error, nume = ex && ex.length > 0 ? ex[0].nume : numeClientLiber(cer.nume);
     if (ex && ex.length > 0) {
       const actualizare = { fisa_inscriere: fisa };
       if (!ex[0].telefon && cer.telefon) actualizare.telefon = cer.telefon;
@@ -3283,7 +3306,8 @@ async function executaActiuneSupabase(actionName, payload) {
       ({ error } = await sb.from('cliente').update(actualizare).eq('row', ex[0].row));
     } else {
       const rowNou = {
-        nume: cer.nume.trim(),
+        // Alt client cu același nume (ales „client nou”): primește un nume liber, ex. „Maria Popescu 2”
+        nume,
         tipAbonament: "-",
         incluse: 0,
         efectuate: 0,
@@ -3302,7 +3326,7 @@ async function executaActiuneSupabase(actionName, payload) {
     }
     if (error) return { success: false };
     await sb.from('cereri_inscriere').delete().eq('id', cer.id);
-    return { success: true, nume: (ex && ex.length > 0) ? ex[0].nume : cer.nume.trim() };
+    return { success: true, nume };
   }
 
   // Ștergerea cererii păstrează doar emailul, ca persoana să afle la login că cererea nu mai e activă
@@ -3419,9 +3443,11 @@ function closeCustomModal(confirmed) {
     }).catch(() => {});
   }
   const inp = document.getElementById('modalInput');
-  if (confirmed && modalCallback) modalCallback(inp.value.trim());
+  // Golite înainte de apel: confirmarea poate deschide imediat altă fereastră (ex. numele ales e tot ocupat)
+  const cb = confirmed ? modalCallback : null;
   modalCallback = null;
   modalAltCallback = null;
+  if (cb) cb(inp.value.trim());
 }
 
 // A treia variantă în modalul de confirmare (pe rând separat), după customConfirm
@@ -20695,6 +20721,13 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 300, data: '2026-12-18',
+    client: [],
+    antrenor: [
+      ['Doi clienți nu mai pot avea același nume. Pentru altă persoană cu același nume, aplicația propune singură un nume liber, de exemplu „Maria Popescu 2”, pe care îl poți schimba.', 'Two clients can no longer share the same name. For another person with the same name, the app suggests a free one, for example “Maria Popescu 2”, which you can change.'],
+      ['Programările, încasările, prezențele și planurile rămân legate de client și după ce îl redenumești.', 'Bookings, payments, attendance and plans stay linked to the client even after you rename them.']
+    ]
+  },
   { v: 299, data: '2026-12-18',
     client: [],
     antrenor: [
@@ -24057,7 +24090,11 @@ async function actualizeazaAntrenamentPrezenta(data, ora, clienta, antrenament) 
   const p = (DB.prezente || []).find(x => x && x.data === data && normalizeazaOraUi(x.ora || '') === ora && cheieNume(x.clienta || '') === cheieNume(clienta));
   if (p) p.antrenament = antrenament;
   if (!supabaseClient) return;
-  let q = supabaseClient.from('prezente').update({ antrenament: antrenament || '' }).eq('data', data).eq('ora', ora).ilike('clienta', clienta.trim());
+  // După legătura client_id (aceeași dată și oră), iar persoana fără fișă după rândul prezenței din memorie
+  const cl = (DB.clienti || []).find(c => c.id && cheieNume(c.nume) === cheieNume(clienta));
+  if (!p && !cl) return;
+  let q = supabaseClient.from('prezente').update({ antrenament: antrenament || '' });
+  q = cl ? q.eq('data', data).eq('ora', ora).eq('client_id', cl.id) : q.eq('row', p.row);
   if (utilizatorCurent) q = q.eq('user_id', utilizatorCurent.id);
   const { error } = await q;
   if (error) showToast(tr('Antrenamentul nu s-a salvat în istoric. Verifică internetul și reîncearcă.', 'The workout was not saved to the history. Check your internet and try again.'), 'error');
@@ -29211,6 +29248,10 @@ function salveazaEditareClienta() {
     showToast(t('authInvalidEmailFormat'), 'error');
     return;
   }
+  if (cheieNume(numeNou) !== cheieNume(numeVechi) && numeClientOcupat(numeNou)) {
+    showToast(textNumeOcupat(numeNou), 'error');
+    return false; // foaia rămâne deschisă, ca numele să poată fi corectat
+  }
   // Formularul salvat devine noua referință: un al doilea click (dublu click) nu mai trimite nimic
   const valoriAnterioare = valoriInitialeFisa;
   valoriInitialeFisa = valoriEditareFisa();
@@ -29229,6 +29270,10 @@ function salveazaEditareClienta() {
     numeVechi: numeVechi, numeNou: numeNou, tip: tip, dataStart: dStart, dataExp: dExp,
     incluse: inc, efectuate: ef, ramase: ram, status: st, telefon: telefon, email: email, randuri: randuri
   }, function(res) {
+    if (res && res.refuz === 'nume_ocupat') {
+      valoriInitialeFisa = valoriAnterioare;
+      return showToast(textNumeOcupat(numeNou), 'error');
+    }
     showToast(t('toastDataUpdated'));
     // Planul deschis în memorie păstrează numele nou, altfel la salvare ar readuce numele vechi
     if (planActiv && (planActiv.clienta || '').trim().toLowerCase() === numeVechi.toLowerCase()) planActiv.clienta = numeNou;
@@ -29255,13 +29300,25 @@ function creeazaClientaNouaDirect(confirmatDublura = false) {
   const existent = (DB.clienti || []).find(c => tel.length >= 9 && cifre(c.telefon) === tel)
     || (DB.clienti || []).find(cuEmail)
     || (DB.clienti || []).find(c => cheieNume(c.nume) === cheieNume(nume));
-  if (existent && !confirmatDublura) {
-    const acelasiTel = tel.length >= 9 && cifre(existent.telefon) === tel;
+  // Numele e unic la antrenor: altă persoană cu același nume primește un nume propus („Nume 2”), care se poate schimba
+  const cuNumeNou = numeClientOcupat(nume);
+  if ((existent && !confirmatDublura) || cuNumeNou) {
+    const acelasiTel = !!existent && tel.length >= 9 && cifre(existent.telefon) === tel;
+    const acelasiEmail = !!existent && cuEmail(existent);
+    const daNume = cuNumeNou ? tr(` Dacă e altă persoană, fișa nouă primește numele de mai jos.`, ` If it’s someone else, the new file gets the name below.`)
+      : tr(' Adaugi totuși o fișă nouă?', ' Add a new file anyway?');
     customConfirm(tr('Există deja în listă', 'Already in your list'),
-      acelasiTel ? tr(`${existent.nume} are deja acest număr de telefon. Adaugi totuși o fișă nouă?`, `${existent.nume} already has this phone number. Add a new file anyway?`)
-        : cuEmail(existent) ? tr(`${existent.nume} are deja emailul ${email}. Adaugi totuși o fișă nouă?`, `${existent.nume} already has the email ${email}. Add a new file anyway?`)
-        : tr(`Ai deja un client cu numele ${existent.nume}. Dacă e altă persoană, adaugă fișa. Dacă e aceeași, deschide-i fișa existentă.`, `You already have a client named ${existent.nume}. If it’s someone else, add the file. If it’s the same person, open the existing file.`),
-      () => creeazaClientaNouaDirect(true));
+      (acelasiTel ? tr(`${existent.nume} are deja acest număr de telefon.`, `${existent.nume} already has this phone number.`)
+        : acelasiEmail ? tr(`${existent.nume} are deja emailul ${email}.`, `${existent.nume} already has the email ${email}.`)
+        : tr(`Ai deja un client cu numele ${existent.nume}. Dacă e aceeași persoană, deschide-i fișa existentă.`, `You already have a client named ${existent.nume}. If it’s the same person, open the existing file.`)) + daNume,
+      valoare => {
+        if (cuNumeNou) {
+          const ales = (valoare || '').trim();
+          if (!ales) return showToast(currentLang === 'en' ? "Enter name!" : "Introdu numele!", "error");
+          inp.value = ales;
+        }
+        creeazaClientaNouaDirect(true);
+      }, cuNumeNou ? { placeholder: tr('Nume', 'Name'), valoare: numeClientLiber(nume) } : undefined);
     document.getElementById('modalBtnConfirm').innerText = tr('Adaugă totuși', 'Add anyway');
     return;
   }
