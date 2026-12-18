@@ -4853,15 +4853,15 @@ function randeazaFoaieObicei() {
     ${e.id ? '' : `<div class="checkin-eticheta">${tr('Din bibliotecă', 'From the library')}</div>
       <div class="antr-pers-activitati">${BIBLIOTECA_OBICEIURI.map(([tip, ro, en], k) => pastila(e.titlu === tr(ro, en), `alegeObiceiBiblioteca(${k})`, tr(ro, en))).join('')}</div>`}
     <div class="checkin-eticheta">${tr('Obiceiul', 'The habit')}</div>
-    <input type="text" class="plan-ex-input" maxlength="80" value="${escAttr(e.titlu)}" placeholder="${tr('sau scrie-l tu', 'or write your own')}" oninput="obiceiEditor.titlu = this.value; obiceiEditor.tip = 'manual'">
+    <input type="text" class="cautare-client-camp" maxlength="80" value="${escAttr(e.titlu)}" placeholder="${tr('sau scrie-l tu', 'or write your own')}" oninput="obiceiEditor.titlu = this.value; obiceiEditor.tip = 'manual'">
     ${e.tip !== 'manual' ? `<div class="acasa-antrenament-detalii">${textObiceiAutomat(e.tip)}</div>` : ''}
     <div class="checkin-eticheta">${tr('În ce zile', 'Which days')}</div>
     <div class="antr-pers-activitati obicei-zile-alegere">${ZILE_OBICEI.map(([z, ro, en]) => pastila(e.zile.includes(z), `comutaZiObicei(${z})`, tr(ro, en))).join('')}</div>
     ${e.id ? '' : `<label class="setare-notificare"><span><b>${tr('Și pentru alți clienți', 'For other clients too')}</b><small>${tr('Același obicei, la mai mulți deodată', 'The same habit, for several at once')}</small></span>
       <input type="checkbox" class="comutator" ${e.altii ? 'checked' : ''} onchange="obiceiEditor.altii = this.checked; randeazaFoaieObicei()"></label>
       ${e.altii ? `<div class="antr-pers-activitati">${altii.map(c => pastila(e.clienti.includes(c.id), `comutaClientObicei('${escAttr(c.id)}')`, escAttr(c.nume))).join('')}</div>` : ''}`}
-    <button type="button" class="btn" onclick="salveazaObicei(this)">${e.id ? tr('Salvează', 'Save') : e.clienti.length > 1 ? tr(`Adaugă la ${e.clienti.length} clienți`, `Add to ${e.clienti.length} clients`) : tr('Adaugă', 'Add')}</button>
-    ${e.id ? `<button type="button" class="btn btn-clear ciclu-opreste" onclick="stergeObicei()">${tr('Șterge obiceiul', 'Delete the habit')}</button>` : ''}
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="salveazaObicei(this)"><span>${e.id ? tr('Salvează', 'Save') : e.clienti.length > 1 ? tr(`Adaugă la ${e.clienti.length} clienți`, `Add to ${e.clienti.length} clients`) : tr('Adaugă', 'Add')}</span></button>
+    ${e.id ? `<button type="button" class="fisa-scurta-actiune obiectiv-sterge" onclick="stergeObicei()"><span>${tr('Șterge obiceiul', 'Delete the habit')}</span></button>` : ''}
   </div>`;
 }
 
