@@ -5138,7 +5138,7 @@ function htmlExercitiiZiClienta(p, s, nrSaptamana) {
       ${cuNota ? `<div class="plan-ex-nota"><textarea class="plan-ex-textarea" maxlength="300" placeholder="${tr('Ex: am simțit genunchiul, am scăzut greutatea', 'E.g. knee felt off, lowered the weight')}" oninput="peModificareProgresClienta(${s}, ${e}, 'nota_client', this.value)" onchange="trimiteNotaInConversatie(${s}, ${e}, this.value)">${escAttr(ex.nota_client)}</textarea></div>` : ''}
       ${gata || sarit ? '' : htmlNotaDataTrecuta(notaDataTrecuta(p, ex.exercitiu))}
       ${sarit ? '' : htmlSeriiClienta(ex, s, e, p.id, cuScoate ? (exDeSters(p, s, ex) ? '' : `<button type="button" class="serie-sari" onclick="sariExZi(${s}, ${e})">${tr('Sari peste', 'Skip')}</button>`)
-        + (notareAntrenor ? `<button type="button" class="serie-sari" onclick="stergeExZi(${s}, ${e})">${tr('Șterge', 'Delete')}</button>` : '') : '')}
+        + (notareAntrenor ? `<button type="button" class="serie-sari" onclick="deschideInlocuiesteExercitiu(${s}, ${e}, true)">${tr('Înlocuiește', 'Swap')}</button><button type="button" class="serie-sari" onclick="stergeExZi(${s}, ${e})">${tr('Șterge', 'Delete')}</button>` : '') : '')}
       ${notareAntrenor && ex.nota_client ? `<div class="plan-nota-client"><b>${tr('Clientul', 'Client')}:</b> ${escAttr(ex.nota_client)}</div>` : ''}
     </div>`;
   });
@@ -5192,7 +5192,7 @@ function aduceExercitiulCurent() {
 
 // Exercițiul făcut, strâns: „3 × 12 · 40 kg” (repetările doar când sunt la fel la toate seriile)
 function textExFacut(ex) {
-  const facute = (ex.serii || []).filter(r => r.gata);
+  const facute = (ex.serii || []).filter(serieLucru);
   const rep = new Set(facute.map(r => String(r.rep).trim()));
   const kg = Math.max(0, ...facute.map(r => numarKg(r.kg)));
   return [rep.size === 1 && [...rep][0] ? `${facute.length} × ${[...rep][0]}` : tr(`${facute.length} serii`, `${facute.length} sets`), kg ? `${formatKg(kg)} kg` : ''].filter(Boolean).join(' · ');
@@ -5323,16 +5323,17 @@ function pornesteMutareEx(m) {
   m.scroller = scrollerMutare(m.el);
   m.sus0 = m.scroller.scrollTop;
   m.yAcum = m.y;
-  document.body.classList.add('mutare-ex');
+  // Clasa stă pe lista exercițiilor, nu pe body (altfel la ridicare se recalculează stilul întregii pagini)
+  m.el.parentElement.classList.add('mutare-ex');
   m.el.classList.add('se-muta');
   if (navigator.vibrate) navigator.vibrate(15);
-  // Lângă marginea de sus sau de jos, lista se derulează singură
+  // O singură poziționare pe cadru (nu la fiecare mișcare a degetului); lângă marginea de sus sau de jos, lista se derulează singură
+  const pe = m.scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : m.scroller.getBoundingClientRect();
   const pas = () => {
     if (mutareEx !== m) return;
-    const sus = m.scroller === document.scrollingElement ? 0 : m.scroller.getBoundingClientRect().top;
-    const jos = m.scroller === document.scrollingElement ? innerHeight : m.scroller.getBoundingClientRect().bottom;
-    const d = m.yAcum < sus + 70 ? -8 : m.yAcum > jos - 90 ? 8 : 0;
-    if (d) { m.scroller.scrollTop += d; pozitioneazaMutareEx(m); }
+    const d = m.yAcum < pe.top + 70 ? -8 : m.yAcum > pe.bottom - 90 ? 8 : 0;
+    if (d) m.scroller.scrollTop += d;
+    pozitioneazaMutareEx(m);
     requestAnimationFrame(pas);
   };
   requestAnimationFrame(pas);
@@ -5344,17 +5345,24 @@ function terminaMutareEx(anulat) {
   mutareEx = null;
   clearTimeout(m.timer);
   if (!m.activ) return;
-  sfarsitMutareEx = Date.now();
-  document.body.classList.remove('mutare-ex');
-  m.el.classList.remove('se-muta');
-  const muta = !anulat && m.la !== m.de;
-  // În Notează ordinea nouă rămâne pe ecran cât se salvează (redesenarea pune cardurile la locul lor)
-  if (!muta || m.muta !== mutaExNotare) m.lista.forEach(x => { x.style.transform = ''; });
-  if (muta) m.muta(m.de, m.la);
+  pozitioneazaMutareEx(m);
+  if (anulat) { m.la = m.de; m.lista.forEach(x => { if (x !== m.el) x.style.transform = ''; }); }
+  // Cardul alunecă în locul liber, apoi lista se redesenează în noua ordine (fără salt)
+  const r = m.rect, loc = m.la > m.de ? r[m.la].bottom - r[m.de].bottom : r[m.la].top - r[m.de].top;
+  m.el.classList.add('se-aseaza');
+  m.el.style.transform = loc ? `translateY(${loc}px)` : '';
+  sfarsitMutareEx = Date.now() + 200;
+  setTimeout(() => {
+    m.el.parentElement.classList.remove('mutare-ex');
+    m.el.classList.remove('se-muta', 'se-aseaza');
+    // În Notează ordinea nouă rămâne pe ecran cât se salvează (redesenarea pune cardurile la locul lor)
+    if (m.la === m.de || m.muta !== mutaExNotare) m.lista.forEach(x => { x.style.transform = ''; });
+    if (m.la !== m.de) m.muta(m.de, m.la);
+  }, 200);
 }
 
 document.addEventListener('pointerdown', ev => {
-  if (ev.button > 0 || mutareEx || ev.target.closest('input, textarea, select')) return;
+  if (ev.button > 0 || mutareEx || document.querySelector('.mutare-ex') || ev.target.closest('input, textarea, select')) return;
   const t = tintaMutareEx(ev.target);
   if (!t || t.lista.length < 2) return;
   const m = mutareEx = Object.assign(t, { x: ev.clientX, y: ev.clientY, activ: false });
@@ -5366,7 +5374,6 @@ document.addEventListener('pointermove', ev => {
   if (!m) return;
   if (!m.activ) { if (Math.hypot(ev.clientX - m.x, ev.clientY - m.y) > 8) terminaMutareEx(true); return; }
   m.yAcum = ev.clientY;
-  pozitioneazaMutareEx(m);
 });
 document.addEventListener('pointerup', () => terminaMutareEx(false));
 document.addEventListener('pointercancel', () => terminaMutareEx(true));
@@ -6065,7 +6072,7 @@ function antrPersNou(idxRutina, fel, pesteplan, dupa) {
     antrPers.curent = {
       id: null, fel: fel || 'antrenament', data: aziIsoAntrPers(), titlu: rutina ? rutina.titlu : '', activitate: 'sala',
       durata_min: null, distanta_km: null, nota: '', vizibil_antrenor: true,
-      exercitii: rutina ? JSON.parse(JSON.stringify(rutina.exercitii || [])).map(e => Object.assign(e, { serii: (e.serii || []).map(r => ({ kg: r.kg || '', rep: r.rep || '', gata: false })) })) : []
+      exercitii: rutina ? JSON.parse(JSON.stringify(rutina.exercitii || [])).map(e => Object.assign(e, { serii: (e.serii || []).map(r => ({ kg: r.kg || '', rep: r.rep || '', gata: false, ...(r.inc && { inc: true }) })) })) : []
     };
     antrPers.start = Date.now();
     deschideEditorAntrPers();
@@ -6340,13 +6347,13 @@ function htmlExercitiuAntrPers(ex, e, rutina, eCurent, tendinte) {
   const trecut = rutina ? [] : seriiTrecutAntrPers(ex.exercitiu);
   const record = rutina ? 0 : recordAntrPers(ex.exercitiu);
   const kgAzi = kgMaxExercitiu(ex);
-  const iRecord = record > 0 && kgAzi > record ? (ex.serii || []).findIndex(r => r.gata && numarKg(r.kg) === kgAzi) : -1;
+  const iRecord = record > 0 && kgAzi > record ? (ex.serii || []).findIndex(r => serieLucru(r) && numarKg(r.kg) === kgAzi) : -1;
   const gata = !rutina && (ex.serii || []).length && ex.serii.every(r => r.gata);
   const randuri = (ex.serii || []).map((r, i) => {
     const vechi = trecut[i] || {};
     const textVechi = [vechi.kg ? formatKg(numarKg(vechi.kg)) : '', vechi.rep].filter(Boolean).join('×');
     return `<div class="serie-rand${r.gata ? ' is-gata' : ''}${i === iRecord ? ' is-record' : ''}">
-      ${ex.serii.length > 1 && i === ex.serii.length - 1 && !r.gata ? `<button type="button" class="serie-nr serie-sterge" onclick="antrPersScoateSerie(${e})" aria-label="${tr('Șterge seria', 'Delete set')}">×</button>` : `<span class="serie-nr">${i + 1}</span>`}
+      ${ex.serii.length > 1 && i === ex.serii.length - 1 && !r.gata ? `<button type="button" class="serie-nr serie-sterge" onclick="antrPersScoateSerie(${e})" aria-label="${tr('Șterge seria', 'Delete set')}">×</button>` : htmlNrSerie(ex.serii, i, `antrPersIncalzire(${e}, ${i})`)}
       ${rutina ? '' : textVechi ? `<button type="button" class="serie-trecut" onclick="antrPersCopiazaTrecut(${e}, ${i})">${escAttr(textVechi)}</button>` : '<span class="serie-trecut">–</span>'}
       <input type="text" inputmode="decimal" maxlength="10" class="plan-ex-input serie-camp" value="${escAttr(r.kg)}" placeholder="${escAttr(vechi.kg || 'kg')}" oninput="antrPersSerie(${e}, ${i}, 'kg', this.value)"><span class="serie-x">×</span>
       <input type="text" inputmode="numeric" maxlength="10" class="plan-ex-input serie-camp" value="${escAttr(r.rep)}" placeholder="${escAttr(vechi.rep || '-')}" oninput="antrPersSerie(${e}, ${i}, 'rep', this.value)">
@@ -6361,7 +6368,7 @@ function htmlExercitiuAntrPers(ex, e, rutina, eCurent, tendinte) {
     </div>
     <div class="serii-lista"><div class="serie-rand serie-cap"><span class="serie-nr">${tr('Seria', 'Set')}</span>${rutina ? '' : `<span class="serie-trecut">${tr('Înainte', 'Previous')}</span>`}<span class="serie-camp">Kg</span><span class="serie-x"></span><span class="serie-camp">${tr('Rep', 'Reps')}</span><span class="serie-bifa-loc"></span></div>
       ${randuri}
-      ${(ex.serii || []).length < 10 ? `<button type="button" class="serie-adauga" onclick="antrPersSerieNoua(${e})">${icActiune('adauga')}${tr('Serie', 'Set')}</button>` : ''}</div>
+      ${(ex.serii || []).length < 10 ? `<div class="serii-jos"><button type="button" class="serie-adauga" onclick="antrPersSerieNoua(${e})">${icActiune('adauga')}${tr('Serie', 'Set')}</button>${(ex.serii || []).some(serieLucru) ? '' : htmlBtnIncalzire(`antrPersIncalzireNoua(${e})`)}</div>` : ''}</div>
   </div>`;
 }
 
@@ -6448,7 +6455,7 @@ function antrPersBifa(e, i) {
     if (!String(r.rep).trim()) r.rep = vechi.rep || '';
     const record = recordAntrPers(ex.exercitiu);
     const kg = numarKg(r.kg);
-    if (record > 0 && kg > record && kg > kgInainte) {
+    if (!r.inc && record > 0 && kg > record && kg > kgInainte) {
       showToast(tr(`Record nou: ${formatKg(kg)} kg la ${ex.exercitiu} (înainte ${formatKg(record)} kg)`, `New record: ${formatKg(kg)} kg on ${ex.exercitiu} (was ${formatKg(record)} kg)`));
       if (navigator.vibrate) navigator.vibrate(80);
     }
@@ -6464,6 +6471,22 @@ function antrPersSerieNoua(e) {
   const ex = antrPers.curent?.exercitii?.[e];
   if (!ex || ex.serii.length >= 10) return;
   ex.serii.push({ kg: '', rep: '', gata: false });
+  salveazaCiornaAntrPers();
+  reRandeazaEditorAntrPers();
+}
+
+function antrPersIncalzireNoua(e) {
+  const ex = antrPers.curent?.exercitii?.[e];
+  if (!ex || ex.serii.length >= 10) return;
+  adaugaIncalzire(ex.serii);
+  salveazaCiornaAntrPers();
+  reRandeazaEditorAntrPers();
+}
+
+function antrPersIncalzire(e, i) {
+  const r = antrPers.curent?.exercitii?.[e]?.serii?.[i];
+  if (!r) return;
+  if (r.inc) delete r.inc; else r.inc = true;
   salveazaCiornaAntrPers();
   reRandeazaEditorAntrPers();
 }
@@ -6604,7 +6627,7 @@ async function antrPersSalveazaCaRutina() {
   if (!c) return;
   const rutina = Object.assign({}, c, {
     id: null, fel: 'rutina', titlu: (c.titlu || '').trim() || tr('Rutina mea', 'My routine'), nota: '',
-    exercitii: (c.exercitii || []).map(e => Object.assign({}, e, { serii: (e.serii || []).map(r => ({ kg: r.kg || '', rep: r.rep || '', gata: false })) }))
+    exercitii: (c.exercitii || []).map(e => Object.assign({}, e, { serii: (e.serii || []).map(r => ({ kg: r.kg || '', rep: r.rep || '', gata: false, ...(r.inc && { inc: true }) })) }))
   });
   if (await scrieAntrPers(randAntrPers(rutina), null)) showToast(tr('✓ Salvat ca rutină', '✓ Saved as routine'));
 }
@@ -6666,7 +6689,7 @@ function htmlAntrPersAntrenor(lista) {
   if (!lista || !lista.length) return '';
   return `<div class="antr-pers-sectiune">${tr('Antrenamente proprii ale clientului', 'Client’s own workouts')}</div>` + lista.map(x => {
     const ex = (x.exercitii || []).filter(e => (e.exercitiu || '').trim()).map(e => {
-      const facute = (e.serii || []).filter(r => r.gata);
+      const facute = (e.serii || []).filter(serieLucru);
       const kg = kgMaxExercitiu(e);
       return `${escAttr(e.exercitiu)}${facute.length ? ` · ${facute.length} × ${kg ? formatKg(kg) + ' kg' : ''}${facute.map(r => r.rep).filter(Boolean).length ? ` (${facute.map(r => escAttr(r.rep)).filter(Boolean).join('/')} rep)` : ''}` : ''}`;
     });
@@ -6734,7 +6757,7 @@ function detaliuSerii(serii) {
 }
 
 function valoriSeriiEx(ex) {
-  const facute = Array.isArray(ex.serii) ? ex.serii.filter(r => r.gata) : [];
+  const facute = Array.isArray(ex.serii) ? ex.serii.filter(serieLucru) : [];
   if (facute.length) {
     return {
       kg: Math.max(0, ...facute.map(r => numarKg(r.kg))),
@@ -17084,8 +17107,18 @@ const htmlNotaDataTrecuta = text => text ? `<div class="plan-nota-client"><b>${t
 // Recordul personal la un exercițiu: cea mai mare greutate notată vreodată înainte (săptămânile trecute, celelalte planuri,
 // celelalte zile din planul curent), fără exercițiul de acum. 0 = încă nimic notat, deci nici record.
 const numarKg = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+// Seria de lucru bifată: seriile de încălzire (inc) nu intră în recorduri, greutatea maximă, volum, sugestii și rezumate
+const serieLucru = r => r.gata && !r.inc;
+
+// Numărul seriei: încălzirea apare „Î” și nu intră în numărătoare. Atins (cât se mai notează), comută încălzirea
+function htmlNrSerie(serii, i, onclick) {
+  const r = serii[i], text = r.inc ? tr('Î', 'W') : serii.slice(0, i + 1).filter(x => !x.inc).length;
+  return onclick ? `<button type="button" class="serie-nr${r.inc ? ' is-inc' : ''}" onclick="${onclick}" aria-label="${r.inc ? tr('Serie de încălzire. Atinge ca să fie serie de lucru', 'Warm-up set. Tap to make it a working set') : tr('Atinge ca s-o marchezi încălzire', 'Tap to mark as warm-up')}">${text}</button>`
+    : `<span class="serie-nr${r.inc ? ' is-inc' : ''}">${text}</span>`;
+}
+
 function kgMaxExercitiu(x) {
-  const din = Array.isArray(x.serii) && x.serii.length ? x.serii.filter(r => r.gata).map(r => numarKg(r.kg)) : [numarKg(x.greutate_kg)];
+  const din = Array.isArray(x.serii) && x.serii.length ? x.serii.filter(serieLucru).map(r => numarKg(r.kg)) : [numarKg(x.greutate_kg)];
   return Math.max(0, ...din);
 }
 function recordAnteriorKg(ex, idPlan) {
@@ -17445,7 +17478,7 @@ function sugestieGreutate(ex, idPlan) {
   const plan = dateClienta.planCurent && dateClienta.planCurent.id === idPlan ? dateClienta.planCurent : (dateClienta.planuri || []).find(p => p.id === idPlan);
   const nrSapt = nrSaptamanaPlan(plan);
   if (plan && eSaptamanaDescarcare(nrSapt)) return null;
-  const trecut = seriiDataTrecuta(ex.exercitiu, idPlan).filter(r => r.gata);
+  const trecut = seriiDataTrecuta(ex.exercitiu, idPlan).filter(serieLucru);
   const kg = Math.max(0, ...trecut.map(r => numarKg(r.kg)));
   const sus = Math.max(0, ...((seriiPlanificate(ex).tinta || '').match(/\d+/g) || []).map(Number));
   if (!trecut.length || !kg || !sus) return null;
@@ -17494,7 +17527,7 @@ function htmlSeriiClienta(ex, s, e, idPlan, dreapta = '') {
   // Seria cu cea mai mare greutate de azi primește eticheta „Record” când depășește tot ce s-a notat înainte
   const record = tip === 'kg' ? recordAnteriorKg(ex, idPlan) : 0;
   const kgAzi = tip === 'kg' ? kgMaxExercitiu(ex) : 0;
-  const iRecord = record > 0 && kgAzi > record ? (ex.serii || []).findIndex(r => r.gata && numarKg(r.kg) === kgAzi) : -1;
+  const iRecord = record > 0 && kgAzi > record ? (ex.serii || []).findIndex(r => serieLucru(r) && numarKg(r.kg) === kgAzi) : -1;
   const kgVechi = ultimaGreutateClienta(ex.exercitiu, idPlan);
   const unitate = { rep: tr('Rep', 'Reps'), sec: tr('Sec', 'Sec'), min: tr('Min', 'Min') };
   const cuKg = tip === 'kg';
@@ -17507,7 +17540,9 @@ function htmlSeriiClienta(ex, s, e, idPlan, dreapta = '') {
     <span class="serie-bifa-loc"></span></div>`;
   const randuri = seriiExercitiu(ex).map((r, i) => {
     const vechi = trecut[i] || {};
-    const phKg = (sug && sug.urca ? formatKg(sug.serii[i] ?? sug.kg) : '') || vechi.kg || kgVechi || 'kg';
+    // Sugestia de greutate e pe seriile de lucru (fără încălzire)
+    const j = ex.serii.slice(0, i).filter(x => !x.inc).length;
+    const phKg = r.inc ? vechi.kg || 'kg' : (sug && sug.urca ? formatKg(sug.serii[j] ?? sug.kg) : '') || vechi.kg || kgVechi || 'kg';
     const phRep = vechi.rep || (tinta.match(/\d+(?:-\d+)?/) || [''])[0] || '-';
     // Ce s-a făcut data trecută la aceeași serie; atins, se copiază în serie
     const textVechi = [cuKg && vechi.kg ? formatKg(numarKg(vechi.kg)) : '', cuRep ? vechi.rep : ''].filter(Boolean).join('×');
@@ -17515,15 +17550,16 @@ function htmlSeriiClienta(ex, s, e, idPlan, dreapta = '') {
     const text = r.gata && dateClienta.serieEditata !== `${s}-${e}-${i}`;
     const valoare = camp => `<button type="button" class="serie-camp serie-valoare" onclick="editeazaSerieNotare(${s}, ${e}, ${i}, '${camp}')">${escAttr(r[camp]) || '–'}</button>`;
     return `<div class="serie-rand${r.gata ? ' is-gata' : ''}${i === iRecord ? ' is-record' : ''}${dateClienta.ultimaBifa === `${e}-${i}` ? ' is-tocmai' : ''}">
-      ${i && i === ex.serii.length - 1 && !r.gata && !facut ? `<button type="button" class="serie-nr serie-sterge" onclick="stergeSerieNotare(${s}, ${e}, ${i})" aria-label="${tr('Șterge seria', 'Delete set')}">×</button>` : `<span class="serie-nr">${i + 1}</span>`}
+      ${i && i === ex.serii.length - 1 && !r.gata && !facut ? `<button type="button" class="serie-nr serie-sterge" onclick="stergeSerieNotare(${s}, ${e}, ${i})" aria-label="${tr('Șterge seria', 'Delete set')}">×</button>` : htmlNrSerie(ex.serii, i, !facut && `comutaIncalzireNotare(${s}, ${e}, ${i})`)}
       ${textVechi ? `<button type="button" class="serie-trecut" onclick="copiazaSerieTrecuta(${s}, ${e}, ${i})">${escAttr(textVechi)}</button>` : '<span class="serie-trecut">–</span>'}
       ${cuKg ? `${text ? valoare('kg') : `<input type="text" inputmode="decimal" maxlength="10" class="plan-ex-input serie-camp" value="${escAttr(r.kg)}" placeholder="${escAttr(phKg)}" oninput="peModificareSerieClienta(${s}, ${e}, ${i}, 'kg', this.value)">`}<span class="serie-x">×</span>` : ''}
       ${cuRep && text ? valoare('rep') : cuRep ? `<input type="text" inputmode="numeric" maxlength="10" class="plan-ex-input serie-camp" value="${escAttr(r.rep)}" placeholder="${escAttr(phRep)}" oninput="peModificareSerieClienta(${s}, ${e}, ${i}, 'rep', this.value)">` : `<span class="serie-camp serie-circuit">${tr('Circuitul', 'Circuit')} ${i + 1}</span>`}
       <button type="button" class="serie-bifa" aria-pressed="${!!r.gata}" aria-label="${tr('Serie făcută', 'Set done')}" onclick="bifeazaSerieClienta(${s}, ${e}, ${i})">✓</button>
     </div>`;
   }).join('');
-  const plus = !facut && ex.serii.length < 10 ? `<button type="button" class="serie-adauga" onclick="adaugaSerieNotare(${s}, ${e})">${icActiune('adauga')}${tr('Serie', 'Set')}</button>` : '';
-  return `${facut ? '' : htmlSugestieGreutate(sug)}<div class="serii-lista">${cap}${randuri}${plus || dreapta ? `<div class="serii-jos">${plus}${dreapta}</div>` : ''}</div>`;
+  const plus = !facut && ex.serii.length < 10 ? `<button type="button" class="serie-adauga" onclick="adaugaSerieNotare(${s}, ${e})">${icActiune('adauga')}${tr('Serie', 'Set')}</button>`
+    + (ex.serii.some(serieLucru) ? '' : htmlBtnIncalzire(`adaugaIncalzireNotare(${s}, ${e})`)) : '';
+  return `${facut ? '' : htmlSugestieGreutate(sug)}<div class="serii-lista">${cap}${randuri}${plus || dreapta ? `<div class="serii-jos">${plus}${dreapta ? `<span class="serii-jos-dreapta">${dreapta}</span>` : ''}</div>` : ''}</div>`;
 }
 
 // Seria bifată, atinsă: redevine câmp de corectat (doar una odată), cu tastatura deschisă
@@ -17557,6 +17593,35 @@ function adaugaSerieNotare(s, e) {
   redeseneazaZiNotare();
 }
 
+// „+ Încălzire”: o serie de încălzire după cele de încălzire de sus (înaintea seriilor de lucru); se vede până la prima serie de lucru bifată
+function htmlBtnIncalzire(onclick) {
+  return `<button type="button" class="serie-adauga" onclick="${onclick}">${icActiune('adauga')}${tr('Încălzire', 'Warm-up')}</button>`;
+}
+
+function adaugaIncalzire(serii) {
+  const i = serii.findIndex(r => !r.inc);
+  serii.splice(i < 0 ? serii.length : i, 0, { kg: '', rep: '', gata: false, inc: true });
+}
+
+function adaugaIncalzireNotare(s, e) {
+  const ex = dateClienta.planCurent?.continut_json?.sesiuni?.[s]?.exercitii?.[e];
+  if (!ex || seriiExercitiu(ex).length >= 10) return;
+  adaugaIncalzire(ex.serii);
+  actualizeazaDinSerii(ex);
+  peModificareProgresClienta(s, e, 'status', ex.status);
+  redeseneazaZiNotare();
+}
+
+function comutaIncalzireNotare(s, e, i) {
+  const ex = dateClienta.planCurent?.continut_json?.sesiuni?.[s]?.exercitii?.[e];
+  const r = ex?.serii?.[i];
+  if (!r) return;
+  if (r.inc) delete r.inc; else r.inc = true;
+  actualizeazaDinSerii(ex);
+  peModificareProgresClienta(s, e, 'status', ex.status);
+  redeseneazaZiNotare();
+}
+
 function stergeSerieNotare(s, e, i) {
   const ex = dateClienta.planCurent?.continut_json?.sesiuni?.[s]?.exercitii?.[e];
   if (!ex?.serii?.[i]) return;
@@ -17568,11 +17633,12 @@ function stergeSerieNotare(s, e, i) {
 
 // Greutatea maximă, numărul de serii făcute și statusul se calculează din serii (le folosesc PDF-ul și antrenorul)
 function actualizeazaDinSerii(ex) {
-  const facute = ex.serii.filter(r => r.gata);
-  const kg = facute.map(r => parseFloat(String(r.kg).replace(',', '.'))).filter(n => !isNaN(n));
+  const lucru = ex.serii.filter(serieLucru);
+  const kg = lucru.map(r => parseFloat(String(r.kg).replace(',', '.'))).filter(n => !isNaN(n));
   ex.greutate_kg = kg.length ? String(Math.max(...kg)) : '';
-  ex.seturi_finalizate = facute.length ? String(facute.length) : '';
-  ex.status = facute.length === ex.serii.length ? 'Finalizat' : '';
+  ex.seturi_finalizate = lucru.length ? String(lucru.length) : '';
+  // Făcut: toate seriile bifate, și cele de încălzire
+  ex.status = ex.serii.every(r => r.gata) ? 'Finalizat' : '';
 }
 
 function peModificareSerieClienta(s, e, i, camp, valoare) {
@@ -17623,7 +17689,7 @@ function bifeazaSerieClienta(s, e, i) {
   if (r.gata && (ex.tip || 'kg') === 'kg') {
     const record = recordAnteriorKg(ex, dateClienta.planCurent.id);
     const kg = numarKg(r.kg);
-    if (record > 0 && kg > record && kg > kgInainte) {
+    if (!r.inc && record > 0 && kg > record && kg > kgInainte) {
       showToast(tr(`Record nou: ${formatKg(kg)} kg la ${ex.exercitiu} (înainte ${formatKg(record)} kg)`, `New record: ${formatKg(kg)} kg on ${ex.exercitiu} (was ${formatKg(record)} kg)`));
       if (navigator.vibrate) navigator.vibrate(80);
       // Antrenorul îl vede în conversație (o singură dată pe exercițiu și greutate)
@@ -17658,7 +17724,7 @@ let finalAntrenament = null;
 // Exercițiile cu nume, seriile bifate și volumul (kg × repetări, doar unde sunt amândouă)
 function rezumatSerii(exercitii) {
   const ex = (exercitii || []).filter(x => (x.exercitiu || '').trim());
-  const serii = ex.flatMap(x => (x.serii || []).filter(z => z.gata));
+  const serii = ex.flatMap(x => (x.serii || []).filter(serieLucru));
   const volum = serii.reduce((s, z) => s + numarKg(z.kg) * (parseInt(z.rep, 10) || 0), 0);
   return { exercitii: ex.length, serii: serii.length, volum };
 }
@@ -20721,6 +20787,17 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 301, data: '2026-12-18',
+    client: [
+      ['Antrenament propriu: butonul „+ Încălzire” adaugă o serie de încălzire, marcată „Î”, care nu intră în recorduri și în volum. Poți marca și o serie existentă atingându-i numărul.', 'Your own workout: the “+ Warm-up” button adds a warm-up set, marked “W”, that does not count toward records or volume. You can also mark an existing set by tapping its number.'],
+      ['Exercițiile se mută mai lin când le tragi.', 'Exercises move more smoothly when you drag them.'],
+    ],
+    antrenor: [
+      ['Notează antrenamentul: „Înlocuiește” schimbă un exercițiu neînceput cu altul, păstrând seriile.', 'Log the workout: “Swap” replaces an exercise that has not started with another one and keeps the sets.'],
+      ['Serii de încălzire: butonul „+ Încălzire” sau atingerea numărului seriei. Seriile marcate „Î” nu intră în recorduri, volum și sugestiile de greutate.', 'Warm-up sets: the “+ Warm-up” button or tap the set number. Sets marked “W” do not count toward records, volume or weight suggestions.'],
+      ['Orar: tipul propus nu mai repetă grupa din ziua de dinainte sau de după. Când ora face același antrenament, cine l-a avut ieri primește următorul tip din plan, marcat diferit. Luni nu se mai iau în calcul bifele din săptămâna trecută.', 'Schedule: the suggested type no longer repeats the muscle group from the day before or after. When the whole hour does the same workout, anyone who had it yesterday gets the next type in their plan, marked as different. On Monday, last week’s ticks no longer count.'],
+      ['Exercițiile se mută mai lin când le tragi.', 'Exercises move more smoothly when you drag them.'],
+    ] },
   { v: 300, data: '2026-12-18',
     client: [],
     antrenor: [
@@ -23920,9 +23997,15 @@ function mesajAntrenamentRepetat(numeExact, antrenament, saptamanaCheie, oraNorm
 // ---- Tipul de antrenament propus în Orar (doar sugestie, se aplică la atingere și se poate anula) ----
 // Tipurile pe care clientul le are de făcut săptămâna asta: zilele nefăcute din planul lui, în ordine; fără plan, tipurile
 // din ultimele 8 săptămâni, cel făcut cel mai demult primul. Fiecare tip pus deja pe alt loc al lui din săptămână ține locul unei zile.
-function tipuriDeFacut(client, saptamanaCheie, tagZi, oraNorm, slotIdx) {
+function tipuriDeFacut(client, saptamanaCheie, tagZi, oraNorm, slotIdx, vecine) {
   const plan = planuriClient(client)[0];
-  let tipuri = (plan?.continut_json?.sesiuni || []).filter(ses => !ziFacuta(ses)).map(tipOrarZi).filter(Boolean);
+  // Bifele din plan sunt dintr-o săptămână de dinaintea celei din Orar (luni, înainte de primul antrenament notat): toate zilele sunt de făcut
+  const luniOrar = saptamanaCheie.slice(2).replace(/_/g, '-');
+  const veche = (plan?.continut_json?.sesiuni || []).some(z => {
+    const d = [z.data_client || '', z.incheiat?.la ? isoDinData(new Date(z.incheiat.la)) : ''].sort().pop();
+    return d && d < luniOrar;
+  });
+  let tipuri = (plan?.continut_json?.sesiuni || []).filter(ses => veche || !ziFacuta(ses)).map(tipOrarZi).filter(Boolean);
   if (!plan) {
     const ultim = {}, deLa = Date.now() - 56 * 86400000;
     (DB.prezente || []).forEach(p => {
@@ -23941,11 +24024,30 @@ function tipuriDeFacut(client, saptamanaCheie, tagZi, oraNorm, slotIdx) {
   });
   // Toate zilele planului sunt deja puse săptămâna asta (vine mai des decât are zile planul): planul se reia de la prima zi
   if (!tipuri.length && plan) tipuri = (plan.continut_json?.sesiuni || []).map(tipOrarZi).filter(Boolean);
-  return [...new Set(tipuri)];
+  // Tipurile din ziua de dinainte și de după (puse în Orar sau bifate) trec la coadă: aceeași grupă nu se propune două zile la rând
+  // cât timp mai e altceva de făcut (plan cu două zile pe aceeași grupă, plan reluat de la prima zi, zile completate în avans)
+  return [...new Set(tipuri)].sort((a, b) => vecine.has(cheieNume(a)) - vecine.has(cheieNume(b)));
+}
+
+function tipuriZileVecine(client, saptamanaCheie, tagZi) {
+  const zile = ['Luni', 'Marti', 'Miercuri', 'Joi', 'Vineri', 'Sambata', 'Duminica'], cheie = tagZi.slice(saptamanaCheie.length + 1);
+  const z = getZileConfig().find(x => x.cheie === cheie), tipuri = new Set();
+  if (!z) return tipuri;
+  const i = zile.indexOf(cheie), taguri = [zile[i - 1], zile[i + 1]].filter(Boolean).map(k => saptamanaCheie + '_' + k);
+  const zi = d => { const x = new Date(z.dataDate); x.setDate(x.getDate() + d); return x.toDateString(); }, date = [zi(-1), zi(1)];
+  (DB.orarSloturi || []).forEach(x => {
+    if (x && taguri.includes(x.ziRaw) && cheieNume(x.clienta || '') === cheieNume(client.nume) && x.antrenament && x.antrenament !== '-') tipuri.add(cheieNume(x.antrenament));
+  });
+  (DB.prezente || []).forEach(p => {
+    if (p && p.antrenament && (p.client_id ? p.client_id === client.id : randulClientei(p, client, p.clienta))
+      && date.includes(new Date(parseazaDataOraRo(p.data)).toDateString())) tipuri.add(cheieNume(p.antrenament));
+  });
+  return tipuri;
 }
 
 // Propunerile unei ore: tipul comun (cel pe care îl au de făcut cei mai mulți clienți din oră; la egalitate, cel mai devreme
-// în planurile lor), apoi pe fiecare loc fără tip: tipul comun, dacă îl are de făcut, altfel primul lui
+// în planurile lor), apoi pe fiecare loc fără tip: tipul comun, dacă îl are de făcut, altfel primul lui. Cine a avut tipul comun
+// ieri sau îl are mâine primește următorul lui tip, marcat ca diferit de grup (dacă mai are altul de făcut)
 function propuneriOra(sloturiOra, oraNorm) {
   const saptamanaCheie = getSaptamanaCheie(), tagZi = saptamanaCheie + '_' + ziCurentaCheie;
   const locuri = sloturiOra.map((slot, idx) => {
@@ -23953,7 +24055,8 @@ function propuneriOra(sloturiOra, oraNorm) {
     if (!c || slot.bifat || slot.antrenament === '-') return null; // „-” = lăsat fără tip: nu se mai propune nimic
     const slotIdx = typeof slot.slotIndex === 'number' ? slot.slotIndex : idx;
     const ales = slot.antrenament || '';
-    return { slotIdx, ales, tipuri: ales ? [ales] : tipuriDeFacut(c, saptamanaCheie, tagZi, oraNorm, slotIdx) };
+    const vecine = tipuriZileVecine(c, saptamanaCheie, tagZi);
+    return { slotIdx, ales, vecine, tipuri: ales ? [ales] : tipuriDeFacut(c, saptamanaCheie, tagZi, oraNorm, slotIdx, vecine) };
   }).filter(Boolean);
   const voturi = {};
   locuri.forEach(l => l.tipuri.forEach((t, i) => { voturi[t] = voturi[t] || { n: 0, loc: 0 }; voturi[t].n++; voturi[t].loc += i; }));
@@ -23961,7 +24064,8 @@ function propuneriOra(sloturiOra, oraNorm) {
   const areComun = !!comun && voturi[comun].n >= 2;
   const pelocuri = {};
   locuri.filter(l => !l.ales && l.tipuri.length).forEach(l => {
-    pelocuri[l.slotIdx] = { tip: l.tipuri.includes(comun) ? comun : l.tipuri[0], altul: areComun && !l.tipuri.includes(comun) };
+    const potrivit = l.tipuri.includes(comun) && !(l.vecine.has(cheieNume(comun)) && l.tipuri.some(t => !l.vecine.has(cheieNume(t))));
+    pelocuri[l.slotIdx] = { tip: potrivit ? comun : l.tipuri[0], altul: areComun && !potrivit };
   });
   return { comun: areComun ? comun : '', nr: comun ? voturi[comun].n : 0, din: locuri.length, pelocuri };
 }
@@ -31570,7 +31674,7 @@ function htmlZiTrecuta(ses, nr, azi) {
   const nume = faraPrefixZi(ses.titlu) || String(ses.titlu || '');
   const tip = azi && tipuriOrarPlan({ sesiuni: [azi] })[0];
   const detalii = (ses.incheiat ? [textIncheiat(ses.incheiat)] : [tr(`${facute}/${lista.length} făcute`, `${facute}/${lista.length} done`), etichetaDataAntrPers(String(ses.data_client || '').slice(0, 10))]).filter(Boolean).join(' · ');
-  const notat = x => (x.serii || []).some(r => r.gata) ? detaliuSerii(x.serii.filter(r => r.gata)) : x.greutate_kg ? `${x.greutate_kg} kg` : tr('nefăcut', 'not done');
+  const notat = x => (x.serii || []).some(serieLucru) ? detaliuSerii(x.serii.filter(serieLucru)) : x.greutate_kg ? `${x.greutate_kg} kg` : tr('nefăcut', 'not done');
   return `<details class="plan-nota"><summary class="biblioteca-rand">
       <span class="biblioteca-bulina${gata ? ' is-gata' : ''}"><b>${gata ? '✓' : nr}</b>${gata ? tr('gata', 'done') : tr('ziua', 'day')}</span>
       <span class="progres-ex-text"><b class="biblioteca-titlu">${tip ? htmlTipOrar({ ...tip, text: nume }) : escAttr(nume)}</b><small>${escAttr(detalii)}</small></span>
@@ -31799,7 +31903,7 @@ function htmlFoaieEx(s, e) {
 
 // Ce s-a notat săptămâna asta (clientul sau antrenorul, pe serii), doar de citit: seriile se notează în ziua deschisă la notare
 function htmlNotatSaptamana(ex) {
-  const facute = (ex.serii || []).filter(r => r.gata);
+  const facute = (ex.serii || []).filter(serieLucru);
   if (!facute.length) return '';
   const kg = Math.max(0, ...facute.map(r => numarKg(r.kg)));
   return `<div class="plan-nota-client"><b>${tr('Săptămâna asta', 'This week')}:</b> ${tr(`${facute.length}/${ex.serii.length} serii`, `${facute.length}/${ex.serii.length} sets`)}${kg ? ` · max ${formatKg(kg)} kg` : ''}</div>`;
@@ -32250,10 +32354,11 @@ function muschiExercitiu(ex) {
 let exercitiuDeInlocuit = null;
 let alternativeInlocuieste = [];
 
-function deschideInlocuiesteExercitiu(sesIdx, exIdx) {
-  const ex = planActiv?.continut_json?.sesiuni?.[sesIdx]?.exercitii?.[exIdx];
+// notare: din „Notează antrenamentul” (exercițiul neînceput din planul clientului), altfel din editorul planului
+function deschideInlocuiesteExercitiu(sesIdx, exIdx, notare = false) {
+  const ex = (notare ? dateClienta.planCurent : planActiv)?.continut_json?.sesiuni?.[sesIdx]?.exercitii?.[exIdx];
   if (!ex) return;
-  exercitiuDeInlocuit = { sesIdx, exIdx };
+  exercitiuDeInlocuit = { sesIdx, exIdx, notare };
   const muschi = muschiExercitiu(ex);
   const nume = cheieNume(ex.exercitiu);
   // Toată biblioteca de exerciții; cele pentru aceiași mușchi (scor > 0) apar primele
@@ -32306,15 +32411,23 @@ function randeazaListaInlocuieste(text) {
 
 function inchideInlocuiesteExercitiu() {
   inchideFoaieCuFundal(document.getElementById('modalInlocuiesteBackdrop'), document.getElementById('cardInlocuieste'));
-  if (exercitiuDeInlocuit) renuntaExercitiuGol(exercitiuDeInlocuit.sesIdx, exercitiuDeInlocuit.exIdx);
+  if (exercitiuDeInlocuit && !exercitiuDeInlocuit.notare) renuntaExercitiuGol(exercitiuDeInlocuit.sesIdx, exercitiuDeInlocuit.exIdx);
 }
 
 // Exercițiul nou își aduce numele, mușchii, tipul notării și indicațiile; seriile și pauza din plan rămân
 function alegeInlocuitor(i) {
   const alt = (alternativeInlocuieste[i] || {}).ex;
   const loc = exercitiuDeInlocuit;
+  if (loc?.notare) return inlocuiesteExNotare(loc, alt);
   const ex = loc && planActiv?.continut_json?.sesiuni?.[loc.sesIdx]?.exercitii?.[loc.exIdx];
   if (!alt || !ex) return;
+  puneInlocuitor(ex, alt);
+  inchideInlocuiesteExercitiu();
+  randeazaPlanAntrenamentUI();
+  showToast(tr('✓ Exercițiu înlocuit', '✓ Exercise swapped'));
+}
+
+function puneInlocuitor(ex, alt) {
   ex.exercitiu = alt.exercitiu;
   ex.muschi = alt.muschi || '';
   ex.tip = alt.tip || '';
@@ -32322,8 +32435,20 @@ function alegeInlocuitor(i) {
   ex.greutate_kg = ''; ex.seturi_finalizate = ''; ex.status = '';
   delete ex.serii;
   delete ex.nota_client;
+}
+
+// Din Notează: schimbarea intră în planul clientului (același loc, aceleași serii și pauză), cu verificarea că exercițiul e tot acolo
+async function inlocuiesteExNotare(loc, alt) {
+  const p = dateClienta.planCurent, vechi = p?.continut_json.sesiuni[loc.sesIdx]?.exercitii?.[loc.exIdx]?.exercitiu;
   inchideInlocuiesteExercitiu();
-  randeazaPlanAntrenamentUI();
+  if (!alt || !vechi) return;
+  const ok = await modificaPlanNotare(p.id, json => {
+    const ex = json.sesiuni?.[loc.sesIdx]?.exercitii?.[loc.exIdx];
+    if (!ex || ex.exercitiu !== vechi) return false;
+    puneInlocuitor(ex, alt);
+  });
+  if (!ok) return;
+  redeseneazaZiNotare();
   showToast(tr('✓ Exercițiu înlocuit', '✓ Exercise swapped'));
 }
 

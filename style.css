@@ -10623,6 +10623,26 @@ button.serie-trecut {
   font-weight: 800;
 }
 
+button.serie-nr:not(.serie-sterge) {
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Seria de încălzire: „Î” într-o pastilă discretă, ca să nu se confunde cu numărul seriei */
+.serie-nr.is-inc,
+button.serie-nr.is-inc {
+  width: 26px;
+  margin: 0 2px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--m-accent-text);
+}
+
 button.serie-sterge {
   height: 34px;
   padding: 0;
@@ -10637,9 +10657,20 @@ button.serie-sterge {
 /* Rândul de sub serii: „+ Serie” în stânga, „Sari peste” / „Șterge” discret în dreapta */
 .serii-jos {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
+}
+
+/* „Sari peste”, „Înlocuiește”, „Șterge” stau împreună în dreapta (pe ecran îngust trec împreună pe rândul următor) */
+.serii-jos-dreapta {
+  display: flex;
+  margin-left: auto;
+}
+
+/* „+ Încălzire” lângă „+ Serie” */
+.serie-adauga + .serie-adauga {
+  margin-left: -2px;
 }
 
 .serie-sari {
@@ -10693,23 +10724,32 @@ button.serie-sterge {
   fill: var(--m-muted);
 }
 
-.mutare-ex, .mutare-ex * {
+/* Doar pe cardul tras (o regulă pe toată pagina ar recalcula stilul fiecărui element la ridicare) */
+.mutare-ex, .mutare-ex .se-muta * {
   cursor: grabbing;
 }
 
+/* Straturi gata pregătite cât ține tragerea: vecinii se dau la o parte fără să fie redesenați la fiecare schimb */
 .mutare-ex :is(.plan-ex-card[data-e], .biblioteca-rand[id^="planEx"]) {
   transition: transform 0.2s ease;
+  will-change: transform;
 }
 
-.mutare-ex .se-muta {
+/* Cardul tras urmează degetul fără întârziere (doar ridicarea e animată). Opac, fără blur (blur-ul se redesenează la fiecare cadru) */
+.mutare-ex :is(.plan-ex-card[data-e], .biblioteca-rand[id^="planEx"]).se-muta {
   z-index: 5;
-  transition: none;
-  /* Opac cât trece peste celelalte, ca textul de dedesubt să nu se vadă prin el */
+  transition: scale 0.15s ease;
   background: var(--card-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   box-shadow: var(--m-float);
   scale: 1.02;
+}
+
+/* La lăsare: alunecă în locul liber și coboară */
+.mutare-ex :is(.plan-ex-card[data-e], .biblioteca-rand[id^="planEx"]).se-aseaza {
+  transition: transform 0.2s ease, scale 0.2s ease;
+  scale: 1;
 }
 
 .plan-ex-client-sus > .serie-sari {
