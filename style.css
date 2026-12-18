@@ -10674,6 +10674,59 @@ button.serie-sterge {
   margin-left: 18px;
 }
 
+/* Mutarea exercițiilor (apăsare lungă, apoi tragere): fără selecție de text și fără meniul apăsării lungi */
+.plan-ex-card[data-e] > .plan-ex-client-sus,
+.biblioteca-rand[id^="planEx"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mutare-ex {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Mânerul de mutare, în stânga iconiței: degetul nu derulează pagina când îl prinde */
+.ex-muta {
+  flex-shrink: 0;
+  align-self: center;
+  display: flex;
+  margin: 0 -6px 0 -4px;
+  padding: 13px 4px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.plan-ex-client-sus > .ex-muta {
+  align-self: flex-start;
+}
+
+.ex-muta svg {
+  width: 10px;
+  height: 16px;
+  fill: var(--m-muted);
+}
+
+.mutare-ex, .mutare-ex * {
+  cursor: grabbing;
+}
+
+.mutare-ex :is(.plan-ex-card[data-e], .biblioteca-rand[id^="planEx"]) {
+  transition: transform 0.2s ease;
+}
+
+.mutare-ex .se-muta {
+  z-index: 5;
+  transition: none;
+  /* Opac cât trece peste celelalte, ca textul de dedesubt să nu se vadă prin el */
+  background: var(--card-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--m-float);
+  scale: 1.02;
+}
+
 .plan-ex-client-sus > .serie-sari {
   flex-shrink: 0;
   padding: 0 2px;

@@ -5091,6 +5091,7 @@ function htmlExercitiiZiClienta(p, s, nrSaptamana) {
   const tendinte = notareAntrenor ? null : hartaTendinteEx();
   const curentNou = clasaExCurentNou(`${p.id}-${s}-${curent}`);
   let html = htmlAntetZi(p, s, sex) + `<div class="lista-titlu">${tr('Exerciții', 'Exercises')} · <span id="progresSesClienta${s}">${textProgresSesiune(ses)}</span></div>`;
+  const maner = notareAntrenor && lista.length > 1 ? htmlManerMutare() : '';
   lista.forEach((ex, e) => {
     const serii = seriiExercitiu(ex);
     const gata = ex.status === 'Finalizat', sarit = ex.status === 'Sărit';
@@ -5101,7 +5102,7 @@ function htmlExercitiiZiClienta(p, s, nrSaptamana) {
     const deschis = tip => detaliiExDeschise.has(`${s}-${e}-${tip}`);
     let tendinta;
     html += `<div class="lista-sticla plan-ex-client plan-ex-card${e === curent ? ' is-curent' + curentNou : ''}${gata || sarit ? ' is-facut' : ''}${deschis('cum') ? ' cum-deschis' : ''}${deschis('nota') ? ' nota-deschisa' : ''}" data-e="${e}">
-      <div class="plan-ex-client-sus">${gata ? '<span class="plan-ex-bifat" aria-hidden="true">✓</span>' : htmlIconitaEx(ex.exercitiu)}
+      <div class="plan-ex-client-sus">${maner}${gata ? '<span class="plan-ex-bifat" aria-hidden="true">✓</span>' : htmlIconitaEx(ex.exercitiu)}
         <span class="progres-ex-text">${notareAntrenor ? `<b class="progres-ex-nume">${escAttr(ex.exercitiu)}</b>` : `<button type="button" class="progres-ex-nume" data-ex="${escAttr(ex.exercitiu)}" onclick="deschideProgresExercitiuDupaNume(this.dataset.ex)">${escAttr(ex.exercitiu)}</button>`}
         <small>${escAttr(sarit ? tr('Sărit azi', 'Skipped today') : [ex.doar_azi && tr('Doar azi', 'Today only'), gata ? textExFacut(ex) : textRezumatEx(ex, descarcare)].filter(Boolean).join(' · '))}</small>
         ${(tendinta = htmlTendintaEx(tendinte, ex.exercitiu)) || cuCum || cuNota ? `<span class="plan-ex-linkuri">${tendinta}${cuCum ? `<button type="button" class="plan-ex-link" data-tip="cum" onclick="comutaDetaliuEx(${s}, ${e}, 'cum')">${tr('Cum se execută', 'How to do it')}</button>` : ''}${cuNota ? `<button type="button" class="plan-ex-link" data-tip="nota" onclick="comutaDetaliuEx(${s}, ${e}, 'nota')">${tr('Notă', 'Note')}${ex.nota_client ? ' ✓' : ''}</button>` : ''}</span>` : ''}</span>${gata ? '' : sarit ? `<button type="button" class="serie-sari" onclick="readuExZi(${s}, ${e})">${tr('Reia', 'Undo')}</button>` : `<span class="plan-ex-contor">${serii.filter(r => r.gata).length}/${serii.length}</span>`}</div>
@@ -5211,6 +5212,140 @@ function redeseneazaZiNotare() {
   else randeazaPlanClienta();
   if (sus !== undefined) ecran.scrollTop = sus;
 }
+
+// ---- Mutarea exercițiilor: ții apăsat pe un exercițiu, apoi îl tragi în alt loc ----
+// Merge în „Notează antrenamentul” (antrenorul), în editorul planului și în antrenamentul propriu al clientului.
+// Apăsarea lungă lasă derularea normală neatinsă: o mișcare înainte de pornire e derulare, nu mutare
+function tintaMutareEx(el) {
+  const rand = el.closest('.biblioteca-rand[id^="planEx"]');
+  if (rand) {
+    const [, s, e] = rand.id.match(/^planEx(\d+)_(\d+)$/) || [];
+    return s && { el: rand, lista: [...rand.parentElement.children].filter(x => x.id.startsWith(`planEx${s}_`)), muta: (de, la) => mutaExercitiuPlan(+s, de, la) };
+  }
+  const card = el.closest('.plan-ex-card[data-e]');
+  if (!card || !el.closest('.plan-ex-client-sus')) return null;
+  const dinNotare = notareAntrenor && card.closest('#panouNotare');
+  if (!dinNotare && !(antrPers.ecran === 'editor' && antrPers.curent && card.closest('#clientaScreen'))) return null;
+  return { el: card, lista: [...card.parentElement.children].filter(x => x.matches('.plan-ex-card[data-e]')), muta: dinNotare ? mutaExNotare : mutaExAntrPers };
+}
+
+function mutaInLista(l, de, la) {
+  l.splice(la, 0, l.splice(de, 1)[0]);
+  l.forEach((x, i) => { if (x && 'nr' in x) x.nr = i + 1; });
+}
+
+function mutaExercitiuPlan(s, de, la) {
+  const l = planActiv?.continut_json?.sesiuni?.[s]?.exercitii;
+  if (!l) return;
+  mutaInLista(l, de, la);
+  randeazaPlanAntrenamentUI();
+}
+
+function mutaExAntrPers(de, la) {
+  mutaInLista(antrPers.curent.exercitii, de, la);
+  salveazaCiornaAntrPers();
+  reRandeazaEditorAntrPers();
+}
+
+// În plan, cu verificarea că ziua din bază e cea de pe ecran; cardurile rămân în noua ordine cât se salvează
+async function mutaExNotare(de, la) {
+  const p = dateClienta.planCurent, s = dateClienta.ziCurenta, l = p.continut_json.sesiuni[s].exercitii;
+  const nr = l.length, nume = l[de].exercitiu;
+  await modificaPlanNotare(p.id, json => {
+    const x = json.sesiuni?.[s]?.exercitii || [];
+    if (x.length !== nr || x[de]?.exercitiu !== nume) return false;
+    mutaInLista(x, de, la);
+  });
+  // Detaliile deschise sunt ținute pe poziție
+  detaliiExDeschise.clear();
+  redeseneazaZiNotare();
+}
+
+// Mânerul (puncte): tras de el, exercițiul se mută imediat, și cu mouse-ul. Pe card, apăsarea lungă face același lucru
+function htmlManerMutare() {
+  return `<span class="ex-muta" title="${tr('Trage ca să muți', 'Drag to reorder')}" aria-hidden="true"><svg viewBox="0 0 10 16">${[3, 8, 13].map(y => `<circle cx="2.5" cy="${y}" r="1.5"/><circle cx="7.5" cy="${y}" r="1.5"/>`).join('')}</svg></span>`;
+}
+
+let mutareEx = null, sfarsitMutareEx = 0;
+function scrollerMutare(el) {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return document.scrollingElement;
+}
+
+function pozitioneazaMutareEx(m) {
+  const dy = m.yAcum - m.y + m.scroller.scrollTop - m.sus0;
+  // Locul se schimbă când marginea cardului tras trece de mijlocul vecinului (la cardurile înalte, fără drum lung)
+  const r = m.rect, sus = r[m.de].top + dy, jos = r[m.de].bottom + dy;
+  m.la = m.de;
+  r.forEach((x, j) => { if ((j > m.de && jos > x.top + x.height / 2) || (j < m.de && j < m.la && sus < x.top + x.height / 2)) m.la = j; });
+  m.lista.forEach((x, j) => {
+    const d = j === m.de ? dy : j > m.de && j <= m.la ? -m.pas : j < m.de && j >= m.la ? m.pas : 0;
+    x.style.transform = d ? `translateY(${d}px)` : '';
+  });
+}
+
+function pornesteMutareEx(m) {
+  m.activ = true;
+  m.de = m.lista.indexOf(m.el);
+  m.rect = m.lista.map(x => x.getBoundingClientRect());
+  m.pas = m.rect[m.de].height + Math.max(0, (m.rect[1].top - m.rect[0].bottom) || 0);
+  m.scroller = scrollerMutare(m.el);
+  m.sus0 = m.scroller.scrollTop;
+  m.yAcum = m.y;
+  document.body.classList.add('mutare-ex');
+  m.el.classList.add('se-muta');
+  if (navigator.vibrate) navigator.vibrate(15);
+  // Lângă marginea de sus sau de jos, lista se derulează singură
+  const pas = () => {
+    if (mutareEx !== m) return;
+    const sus = m.scroller === document.scrollingElement ? 0 : m.scroller.getBoundingClientRect().top;
+    const jos = m.scroller === document.scrollingElement ? innerHeight : m.scroller.getBoundingClientRect().bottom;
+    const d = m.yAcum < sus + 70 ? -8 : m.yAcum > jos - 90 ? 8 : 0;
+    if (d) { m.scroller.scrollTop += d; pozitioneazaMutareEx(m); }
+    requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
+}
+
+function terminaMutareEx(anulat) {
+  const m = mutareEx;
+  if (!m) return;
+  mutareEx = null;
+  clearTimeout(m.timer);
+  if (!m.activ) return;
+  sfarsitMutareEx = Date.now();
+  document.body.classList.remove('mutare-ex');
+  m.el.classList.remove('se-muta');
+  const muta = !anulat && m.la !== m.de;
+  // În Notează ordinea nouă rămâne pe ecran cât se salvează (redesenarea pune cardurile la locul lor)
+  if (!muta || m.muta !== mutaExNotare) m.lista.forEach(x => { x.style.transform = ''; });
+  if (muta) m.muta(m.de, m.la);
+}
+
+document.addEventListener('pointerdown', ev => {
+  if (ev.button > 0 || mutareEx || ev.target.closest('input, textarea, select')) return;
+  const t = tintaMutareEx(ev.target);
+  if (!t || t.lista.length < 2) return;
+  const m = mutareEx = Object.assign(t, { x: ev.clientX, y: ev.clientY, activ: false });
+  if (ev.target.closest('.ex-muta')) { ev.preventDefault(); pornesteMutareEx(m); return; }
+  m.timer = setTimeout(() => { if (mutareEx === m) pornesteMutareEx(m); }, 400);
+});
+document.addEventListener('pointermove', ev => {
+  const m = mutareEx;
+  if (!m) return;
+  if (!m.activ) { if (Math.hypot(ev.clientX - m.x, ev.clientY - m.y) > 8) terminaMutareEx(true); return; }
+  m.yAcum = ev.clientY;
+  pozitioneazaMutareEx(m);
+});
+document.addEventListener('pointerup', () => terminaMutareEx(false));
+document.addEventListener('pointercancel', () => terminaMutareEx(true));
+// Cât se trage, degetul nu derulează pagina și nu deschide meniul apăsării lungi; atingerea de la final nu deschide exercițiul
+document.addEventListener('touchmove', ev => { if (mutareEx && mutareEx.activ) ev.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', ev => { if (mutareEx) ev.preventDefault(); });
+document.addEventListener('click', ev => { if (Date.now() - sfarsitMutareEx < 400) { ev.preventDefault(); ev.stopPropagation(); } }, true);
 
 function randeazaPlanClienta() {
   const p = dateClienta.planCurent;
@@ -6190,8 +6325,8 @@ function htmlExercitiuAntrPers(ex, e, rutina, eCurent, tendinte) {
       ${rutina ? '<span class="serie-bifa-loc"></span>' : `<button type="button" class="serie-bifa" aria-pressed="${!!r.gata}" aria-label="${tr('Serie făcută', 'Set done')}" onclick="antrPersBifa(${e}, ${i})">✓</button>`}
     </div>`;
   }).join('');
-  return `<div class="lista-sticla plan-ex-client plan-ex-card${eCurent ? ' ' + eCurent : ''}${gata ? ' is-facut' : ''}">
-    <div class="plan-ex-client-sus">${gata ? '<span class="plan-ex-bifat" aria-hidden="true">✓</span>' : htmlIconitaEx(ex.exercitiu)}
+  return `<div class="lista-sticla plan-ex-client plan-ex-card${eCurent ? ' ' + eCurent : ''}${gata ? ' is-facut' : ''}" data-e="${e}">
+    <div class="plan-ex-client-sus">${antrPers.curent?.exercitii?.length > 1 ? htmlManerMutare() : ''}${gata ? '<span class="plan-ex-bifat" aria-hidden="true">✓</span>' : htmlIconitaEx(ex.exercitiu)}
       <span class="progres-ex-text"><button type="button" class="progres-ex-nume" data-ex="${escAttr(ex.exercitiu)}" onclick="deschideProgresExercitiuDupaNume(this.dataset.ex)">${escAttr(ex.exercitiu)}</button>
         <small>${escAttr(gata ? textExFacut(ex) : ex.muschi || '')}</small>${(t => t ? `<span class="plan-ex-linkuri">${t}</span>` : '')(htmlTendintaEx(tendinte, ex.exercitiu))}</span>
       <button type="button" class="notificare-x" onclick="antrPersStergeExercitiu(${e})" aria-label="${tr('Scoate exercițiul', 'Remove exercise')}">×</button>
@@ -16871,9 +17006,11 @@ function seriiPlanificate(ex, descarcare = false) {
   return { nr: descarcare ? Math.ceil(nr / 2) : nr, tinta };
 }
 
-// Seriile exercițiului, completate până la numărul planificat (cele notate deja rămân)
+// Seriile exercițiului: la prima deschidere din săptămână, câte sunt în plan. Apoi rămân cum le lasă cel care notează
+// (o serie ștearsă nu revine până la săptămâna nouă, care golește seriile)
 function seriiExercitiu(ex) {
   if (!Array.isArray(ex.serii)) ex.serii = [];
+  if (ex.serii.length) return ex.serii;
   const nr = seriiPlanificate(ex, eSaptamanaDescarcare(nrSaptamanaPlan(dateClienta.planCurent))).nr;
   // Exercițiile bifate „Făcut” înainte de notarea pe serii apar cu toate seriile bifate, cu greutatea notată atunci
   const faraSerii = ex.serii.length === 0 && ex.status === 'Finalizat';
@@ -17334,7 +17471,6 @@ function htmlSeriiClienta(ex, s, e, idPlan, dreapta = '') {
   const unitate = { rep: tr('Rep', 'Reps'), sec: tr('Sec', 'Sec'), min: tr('Min', 'Min') };
   const cuKg = tip === 'kg';
   const cuRep = tip !== 'circuit';
-  const planificate = seriiPlanificate(ex, eSaptamanaDescarcare(nrSaptamanaPlan(dateClienta.planCurent))).nr;
   const facut = ex.status === 'Finalizat';
   const cap = facut ? '' : `<div class="serie-rand serie-cap"><span class="serie-nr">${tr('Seria', 'Set')}</span>
     <span class="serie-trecut">${tr('Înainte', 'Previous')}</span>
@@ -17351,7 +17487,7 @@ function htmlSeriiClienta(ex, s, e, idPlan, dreapta = '') {
     const text = r.gata && dateClienta.serieEditata !== `${s}-${e}-${i}`;
     const valoare = camp => `<button type="button" class="serie-camp serie-valoare" onclick="editeazaSerieNotare(${s}, ${e}, ${i}, '${camp}')">${escAttr(r[camp]) || '–'}</button>`;
     return `<div class="serie-rand${r.gata ? ' is-gata' : ''}${i === iRecord ? ' is-record' : ''}${dateClienta.ultimaBifa === `${e}-${i}` ? ' is-tocmai' : ''}">
-      ${i >= planificate && !facut ? `<button type="button" class="serie-nr serie-sterge" onclick="stergeSerieNotare(${s}, ${e}, ${i})" aria-label="${tr('Șterge seria', 'Delete set')}">×</button>` : `<span class="serie-nr">${i + 1}</span>`}
+      ${i && i === ex.serii.length - 1 && !r.gata && !facut ? `<button type="button" class="serie-nr serie-sterge" onclick="stergeSerieNotare(${s}, ${e}, ${i})" aria-label="${tr('Șterge seria', 'Delete set')}">×</button>` : `<span class="serie-nr">${i + 1}</span>`}
       ${textVechi ? `<button type="button" class="serie-trecut" onclick="copiazaSerieTrecuta(${s}, ${e}, ${i})">${escAttr(textVechi)}</button>` : '<span class="serie-trecut">–</span>'}
       ${cuKg ? `${text ? valoare('kg') : `<input type="text" inputmode="decimal" maxlength="10" class="plan-ex-input serie-camp" value="${escAttr(r.kg)}" placeholder="${escAttr(phKg)}" oninput="peModificareSerieClienta(${s}, ${e}, ${i}, 'kg', this.value)">`}<span class="serie-x">×</span>` : ''}
       ${cuRep && text ? valoare('rep') : cuRep ? `<input type="text" inputmode="numeric" maxlength="10" class="plan-ex-input serie-camp" value="${escAttr(r.rep)}" placeholder="${escAttr(phRep)}" oninput="peModificareSerieClienta(${s}, ${e}, ${i}, 'rep', this.value)">` : `<span class="serie-camp serie-circuit">${tr('Circuitul', 'Circuit')} ${i + 1}</span>`}
@@ -17383,7 +17519,7 @@ function copiazaSerieTrecuta(s, e, i) {
   redeseneazaZiNotare();
 }
 
-// O serie în plus față de plan (cel mult 10, cât păstrează baza); doar seriile în plus se pot șterge
+// O serie în plus (cel mult 10, cât păstrează baza). Se poate șterge ultima serie nebifată, și una din plan (doar săptămâna asta)
 function adaugaSerieNotare(s, e) {
   const ex = dateClienta.planCurent?.continut_json?.sesiuni?.[s]?.exercitii?.[e];
   if (!ex || seriiExercitiu(ex).length >= 10) return;
@@ -20557,6 +20693,16 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 298, data: '2026-12-18',
+    client: [
+      ['În antrenamentul tău poți schimba ordinea exercițiilor: trage de punctele din stânga sau ține apăsat pe exercițiu și mută-l.', 'In your own workout you can reorder exercises: drag the dots on the left, or press and hold an exercise and move it.'],
+      ['Poți șterge și seriile din plan, cu × la ultima serie nebifată. Se aplică doar săptămâna aceasta.', 'You can also delete sets from the plan, with × on the last unchecked set. It applies to this week only.']
+    ],
+    antrenor: [
+      ['În „Notează antrenamentul” și în editorul planului poți schimba ordinea exercițiilor: trage de punctele din stânga sau ține apăsat pe exercițiu și mută-l.', 'In “Log the workout” and in the plan editor you can reorder exercises: drag the dots on the left, or press and hold an exercise and move it.'],
+      ['Poți șterge și seriile din plan, cu × la ultima serie nebifată. Se aplică doar săptămâna aceasta.', 'You can also delete sets from the plan, with × on the last unchecked set. It applies to this week only.']
+    ]
+  },
   { v: 297, data: '2026-12-18',
     client: [
       ['Zilele din planurile mai vechi au acum aceleași nume ca în Orar, de exemplu „Fesieri” în loc de „Lower Body A (Cvadriceps & Fesieri)”.', 'Days in older plans now have the same names as in the Schedule, for example “Glutes” instead of “Lower Body A (Quads & Glutes)”.']
@@ -31486,7 +31632,7 @@ function htmlRandEx(ex, s, e) {
   const varianta = curat && v.f[2][v.i] ? v.f[2][v.i][v.en ? 1 : 0] : '';
   const detalii = [varianta, textRezumatEx(ex)].filter(Boolean).join(' · ');
   return `<button type="button" class="biblioteca-rand" id="planEx${s}_${e}" onclick="deschideFoaieEx(${s}, ${e})">
-      ${htmlIconitaEx(nume)}
+      ${planActiv?.continut_json?.sesiuni?.[s]?.exercitii?.length > 1 ? htmlManerMutare() : ''}${htmlIconitaEx(nume)}
       <span class="progres-ex-text"><b>${escAttr((curat ? v.f[v.en ? 1 : 0] : nume) || tr('Alege exercițiul', 'Choose the exercise'))}</b>${detalii ? `<small>${escAttr(detalii)}</small>` : ''}</span>
       ${ex.status === 'Finalizat' ? '<span class="plan-ex-gata">✓</span>' : ''}<svg class="biblioteca-sageata" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>`;
 }
