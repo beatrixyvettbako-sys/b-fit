@@ -33,6 +33,8 @@ Majoritatea tabelelor păstrează forma din vechiul Google Sheets: cheia de rân
 
 ## Bifare și anulare (contabilitatea ședințelor)
 
+Ambele rulează ca o singură operație în bază: funcțiile `bifeaza_prezenta` și `anuleaza_slot` (`sql/2026-12-17_bifare_atomica.sql`). Contorul se schimbă doar când locul trece în sau din `bifat`, deci o cerere repetată numără o singură dată. Nu muta calculul înapoi în browser.
+
 - **`bifeazaPrezenta`:** slot `bifat = true`; inserează sau actualizează rândul în `prezente` (după `data` + `ora` + `clienta`); `efectuate + 1`, `ramase = max(0, incluse - efectuate)`, iar la `ramase == 0` → `status = 'Finalizat'` (verificat în cod: nu mai depinde de antrenament).
 - **`anuleazaSlot`:** golește slotul; doar dacă era bifat: șterge rândul din `prezente`, `efectuate - 1`, recalculează `ramase`, `status = 'Activ'`.
 - **Antrenament schimbat după bifare** (`peSchimbareAntrenament` → `actualizeazaAntrenamentPrezenta`): se actualizează doar `prezente.antrenament` (aceeași potrivire dată + oră + client), fără să atingă ședințele.

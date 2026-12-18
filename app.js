@@ -2631,13 +2631,17 @@ async function executaActiuneSupabase(actionName, payload) {
   const sb = supabaseClient;
   const uid = utilizatorCurent ? utilizatorCurent.id : null;
 
-  const gasesteIdDupaNume = async (nume) => {
-    if (!nume || !nume.trim()) return "";
-    let q = sb.from('cliente').select('id, row').ilike('nume', nume.trim());
+  const gasesteClientDupaNume = async (nume) => {
+    if (!nume || !nume.trim()) return null;
+    let q = sb.from('cliente').select('*').ilike('nume', nume.trim());
     if (uid) q = q.eq('user_id', uid);
-    const { data } = await q.limit(1);
-    if (data && data.length > 0) return data[0].id || ("cli_" + data[0].row);
-    return "";
+    const { data, error } = await q.limit(1);
+    if (error) throw error;
+    return data[0] || null;
+  };
+  const gasesteIdDupaNume = async (nume) => {
+    const c = await gasesteClientDupaNume(nume);
+    return c ? c.id || ("cli_" + c.row) : "";
   };
 
   const gasesteSauCreeazaSlotSupabase = async (saptamanaCheie, zi, ora, slotIndex, rowPropus) => {
@@ -2822,113 +2826,45 @@ async function executaActiuneSupabase(actionName, payload) {
     return { success: true, row: slot.row };
   }
 
+  // Bifarea și anularea schimbă locul, prezența și ședințele într-o singură operație în bază (sql/2026-12-17_bifare_atomica.sql);
+  // aici se calculează doar datele care depind de Setări › Abonamente
   if (actionName === "bifeazaPrezenta") {
     const slot = await gasesteSauCreeazaSlotSupabase(payload.saptamanaCheie, payload.zi, payload.ora, payload.slotIndex, payload.row);
-    const oraNorm = normalizeazaOraUi(payload.ora);
-    const idCli = await gasesteIdDupaNume(payload.clienta);
-
-    await sb.from('orar').update({
-      clienta: payload.clienta || "",
-      antrenament: payload.antrenament || "",
-      bifat: true,
-      client_id: idCli
-    }).eq('row', slot.row);
-
-    if (payload.clienta && payload.clienta.trim() !== "") {
-      let qEx = sb.from('prezente')
-        .select('*')
-        .eq('data', payload.dataCalendar)
-        .eq('ora', oraNorm)
-        .ilike('clienta', payload.clienta.trim());
-      if (uid) qEx = qEx.eq('user_id', uid);
-      const { data: exPrez } = await qEx.limit(1);
-
-      if (exPrez && exPrez.length > 0) {
-        await sb.from('prezente').update({ antrenament: payload.antrenament || "", client_id: idCli }).eq('row', exPrez[0].row);
-      } else {
-        const rowPrezNou = {
-          data: payload.dataCalendar,
-          zi: payload.zi,
-          ora: oraNorm,
-          clienta: payload.clienta.trim(),
-          antrenament: payload.antrenament || "",
-          client_id: idCli
-        };
-        if (uid) rowPrezNou.user_id = uid;
-        await sb.from('prezente').insert([rowPrezNou]);
-      }
-
-      let qCl = sb.from('cliente').select('*').ilike('nume', payload.clienta.trim());
-      if (uid) qCl = qCl.eq('user_id', uid);
-      const { data: clList } = await qCl.limit(1);
-      if (clList && clList.length > 0) {
-        const cl = clList[0];
-        const incluse = Number(cl.incluse) || 0;
-        const efectuate = (Number(cl.efectuate) || 0) + 1;
-        const ramase = Math.max(0, incluse - efectuate);
-        const upd = { efectuate, ramase };
-        // Clientul înghețat a venit la o ședință: abonamentul se reia, cu zilele de pauză până azi
-        if (esteInghetat(cl)) Object.assign(upd, campuriReluareInghetare(cl, payload.dataCalendar));
-        if (ramase === 0 && incluse > 0) upd.status = "Finalizat";
-        // Abonament fără dată de start: pornește la prima ședință bifată, valabil câte zile are tipul (implicit 30)
-        if ((!cl.dataStart || cl.dataStart === "-") && payload.dataCalendar) {
-          const dStart = new Date(parseazaDataOraRo(payload.dataCalendar));
-          const dExp = new Date(dStart.getTime());
-          dExp.setDate(dExp.getDate() + zileValabilitateAbonament(cl.tipAbonament));
-          upd.dataStart = formateazaDataRoLocal(dStart);
-          upd.dataExpirare = formateazaDataRoLocal(dExp);
-        }
-        await sb.from('cliente').update(upd).eq('row', cl.row);
-      }
-    }
+    const cl = await gasesteClientDupaNume(payload.clienta);
+    // Abonament fără dată de start: pornește la prima ședință bifată, valabil câte zile are tipul (implicit 30)
+    const dExp = new Date(parseazaDataOraRo(payload.dataCalendar));
+    if (cl) dExp.setDate(dExp.getDate() + zileValabilitateAbonament(cl.tipAbonament));
+    const { error } = await sb.rpc('bifeaza_prezenta', {
+      p_row: slot.row,
+      p_client: cl ? cl.row : null,
+      p_clienta: payload.clienta,
+      p_antrenament: payload.antrenament || "",
+      p_data: payload.dataCalendar,
+      p_zi: payload.zi,
+      p_ora: normalizeazaOraUi(payload.ora),
+      p_exp_start: formateazaDataRoLocal(dExp),
+      // Clientul înghețat a venit la o ședință: abonamentul se reia, cu zilele de pauză până azi
+      p_exp_reluare: esteInghetat(cl) ? campuriReluareInghetare(cl, payload.dataCalendar).dataExpirare : null
+    });
+    if (error) throw error;
     return { success: true, row: slot.row };
   }
 
   if (actionName === "anuleazaSlot") {
     const slot = await gasesteSauCreeazaSlotSupabase(payload.saptamanaCheie, payload.zi, payload.ora, payload.slotIndex, payload.row);
-    const clientaVeche = (slot.clienta || "").trim();
-    const aFostBifat = !!slot.bifat;
-    const oraNorm = normalizeazaOraUi(payload.ora);
-
-    // doarPrezenta: anularea prezenței (bifa verde atinsă), clientul rămâne pe loc, nebifat
-    await sb.from('orar').update(payload.doarPrezenta ? { bifat: false } : {
-      clienta: "",
-      antrenament: "",
-      bifat: false,
-      client_id: ""
-    }).eq('row', slot.row);
-
-    if (clientaVeche !== "" && aFostBifat) {
-      let qP = sb.from('prezente')
-        .select('row')
-        .eq('data', payload.dataCalendar)
-        .eq('ora', oraNorm)
-        .ilike('clienta', clientaVeche);
-      if (uid) qP = qP.eq('user_id', uid);
-      const { data: pList } = await qP.limit(1);
-
-      if (pList && pList.length > 0) {
-        await sb.from('prezente').delete().eq('row', pList[0].row);
-      }
-
-      let qCl = sb.from('cliente').select('*').ilike('nume', clientaVeche);
-      if (uid) qCl = qCl.eq('user_id', uid);
-      const { data: clList } = await qCl.limit(1);
-      if (clList && clList.length > 0) {
-        const cl = clList[0];
-        const incluse = Number(cl.incluse) || 0;
-        const efectuate = Math.max(0, (Number(cl.efectuate) || 0) - 1);
-        const ramase = Math.max(0, incluse - efectuate);
-        const upd = { efectuate, ramase, status: "Activ" };
-        if (esteInghetat(cl)) delete upd.status;
-        // A fost anulată chiar ședința care a pornit abonamentul: așteaptă din nou prima ședință
-        if (efectuate === 0 && cl.dataStart === payload.dataCalendar && regulaAbonament(cl.tipAbonament).fel === 'abonament') {
-          upd.dataStart = "-";
-          upd.dataExpirare = "-";
-        }
-        await sb.from('cliente').update(upd).eq('row', cl.row);
-      }
-    }
+    // Căutat și la un loc nebifat: o bifare încă pe drum poate ajunge în bază înaintea anulării
+    const cl = await gasesteClientDupaNume(slot.clienta);
+    const { error } = await sb.rpc('anuleaza_slot', {
+      p_row: slot.row,
+      p_client: cl ? cl.row : null,
+      p_data: payload.dataCalendar,
+      p_ora: normalizeazaOraUi(payload.ora),
+      // A fost anulată chiar ședința care a pornit abonamentul: așteaptă din nou prima ședință
+      p_abonament: !!cl && regulaAbonament(cl.tipAbonament).fel === 'abonament',
+      // Anularea prezenței (bifa verde atinsă): clientul rămâne pe loc, nebifat
+      p_doar_prezenta: !!payload.doarPrezenta
+    });
+    if (error) throw error;
     return { success: true, row: slot.row };
   }
 
@@ -24185,7 +24121,21 @@ function trimiteBifarePrezenta(d) {
     row: rowNum, saptamanaCheie: saptamanaCheie, dataCalendar: dataCalendar, zi: zi, ora: oraNorm, clienta: numeExact, antrenament: antrenament, slotIndex: slotIdx
   }, function() {
     incarcaBazaDateSilencios();
+  }, () => {
+    // Nu s-a salvat: ✓ se poate apăsa din nou (baza numără o singură dată, chiar dacă prima cerere a ajuns totuși)
+    bifariTrimise.delete(cheieBifare(d));
+    document.getElementById('btn_save_' + slotDomKey)?.classList.remove('btn-save-check-disabled', 'btn-save-check-bifat', 'bifa-acum');
+    if (slotExistent) refaSlotLocal(slotExistent, { bifat: false });
   });
+}
+
+// Schimbarea nu a ajuns în bază: locul arată din nou ca înainte, apoi se reîncarcă datele reale
+function refaSlotLocal(slot, inainte) {
+  const actual = (DB.orarSloturi || []).find(s => s.row === slot.row);
+  if (actual) Object.assign(actual, inainte);
+  try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch (e) {}
+  randeazaOrarInstant();
+  incarcaBazaDateSilencios();
 }
 
 function anuleazaSlot(zi, ora, slotIdx) {
@@ -24239,6 +24189,7 @@ function anuleazaSlot(zi, ora, slotIdx) {
     }
 
     let rowNum = slotExistent ? slotExistent.row : null;
+    const inainte = slotExistent && { clienta: slotExistent.clienta, antrenament: slotExistent.antrenament, bifat: slotExistent.bifat };
 
     if (slotExistent) {
       slotExistent.clienta = "";
@@ -24255,7 +24206,7 @@ function anuleazaSlot(zi, ora, slotIdx) {
       row: rowNum, saptamanaCheie: saptamanaCheie, dataCalendar: dataCalendar, zi: zi, ora: oraNorm, slotIndex: slotIdx
     }, function() {
       incarcaBazaDateSilencios();
-    });
+    }, () => { if (slotExistent) refaSlotLocal(slotExistent, inainte); });
   });
 }
 
@@ -24282,7 +24233,7 @@ function anuleazaPrezentaSlot(zi, ora, slotIdx) {
       showToast(tr('Prezența a fost anulată', 'Attendance undone'));
       callBackend("anuleazaSlot", {
         row: slot.row, saptamanaCheie, dataCalendar: getDataCalendaristicaCurenta(), zi, ora: oraNorm, slotIndex: slotIdx, doarPrezenta: true
-      }, () => incarcaBazaDateSilencios());
+      }, () => incarcaBazaDateSilencios(), () => refaSlotLocal(slot, { bifat: true }));
     });
   document.getElementById('modalBtnConfirm').innerText = tr('Anulează', 'Undo');
 }
