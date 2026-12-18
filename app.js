@@ -2805,7 +2805,7 @@ async function executaActiuneSupabase(actionName, payload) {
       clienta: pl.clienta || "",
       titlu: pl.titlu || "Program de antrenament",
       subtitlu: pl.subtitlu || "",
-      continut_json: pl.continut_json || {},
+      continut_json: numeZileVechi(pl.continut_json || {}),
       updated_at: pl.updated_at
     }));
 
@@ -18315,7 +18315,7 @@ async function reincarcaDateClienta() {
   const c = resFisa.data && resFisa.data[0];
   if (resFisa.error || resPlanuri.error || !c) return;
   dateClienta.fisa = c;
-  dateClienta.planuri = await saptamanaCalendarClienta(pastreazaPlanuriNetrimise(resPlanuri.data || []));
+  dateClienta.planuri = await saptamanaCalendarClienta(pastreazaPlanuriNetrimise(cuNumeZileNoi(resPlanuri.data || [])));
   // Doar Acasă se redesenează, și nu cât e deschis un plan: progresul bifat acolo nu se pierde
   if (clientaTabCurent === 'acasa' && !dateClienta.planCurent && !antrPers.ecran) randeazaHomeClienta();
   salveazaCacheClienta();
@@ -20415,7 +20415,7 @@ async function afiseazaEcranClienta() {
     salveazaCacheClienta();
   });
   const eraAfisat = !!salvat;
-  const planuriNoi = await saptamanaCalendarClienta(pastreazaPlanuriNetrimise(resPlanuri.data || []));
+  const planuriNoi = await saptamanaCalendarClienta(pastreazaPlanuriNetrimise(cuNumeZileNoi(resPlanuri.data || [])));
   const schimbat = !salvat || JSON.stringify([salvat.fisa, salvat.planuri]) !== JSON.stringify([c, planuriNoi]);
   dateClienta.fisa = c;
   dateClienta.planuri = planuriNoi;
@@ -20557,6 +20557,14 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 297, data: '2026-12-18',
+    client: [
+      ['Zilele din planurile mai vechi au acum aceleași nume ca în Orar, de exemplu „Fesieri” în loc de „Lower Body A (Cvadriceps & Fesieri)”.', 'Days in older plans now have the same names as in the Schedule, for example “Glutes” instead of “Lower Body A (Quads & Glutes)”.']
+    ],
+    antrenor: [
+      ['Zilele din planurile mai vechi au acum aceleași nume ca în Orar, de exemplu „Fesieri” în loc de „Lower Body A (Cvadriceps & Fesieri)”.', 'Days in older plans now have the same names as in the Schedule, for example “Glutes” instead of “Lower Body A (Quads & Glutes)”.']
+    ]
+  },
   { v: 295, data: '2026-12-18',
     client: [
       ['Formularul de înscriere și check-in-ul din link au aspect nou. Sus vezi mereu la ce pas ești, iar răspunsurile se salvează singure.', 'The sign-up form and the check-in link have a new look. The top always shows which step you are on, and your answers save by themselves.']
@@ -29986,6 +29994,33 @@ function numeZileCaOrar(continut) {
   });
 }
 
+// Planurile făcute din șabloane înainte de numele ca în Orar (2026-12-02) au zilele cu numele vechi („Lower Body A (…)”):
+// doar zilele cu exact numele din șablon primesc numele nou, cele scrise de antrenor rămân. Numele zilei nu leagă nimic
+// (bifele țin de poziție), iar în bază se schimbă abia când antrenorul salvează planul
+function numeZileVechi(continut) {
+  const sesiuni = (continut && continut.sesiuni) || [];
+  // Numele vechi al zilei din șablon → tipul ei de acum (antrenamentele de o zi au nume proprii și nu intră)
+  const cheie = setariStudio.antrenamente.map(a => a.text).join('|');
+  if (numeZileVechi.cheie !== cheie) {
+    numeZileVechi.cheie = cheie;
+    numeZileVechi.tip = new Map([].concat(typeof SABLOANE_PLAN === 'undefined' ? [] : SABLOANE_PLAN, typeof SABLOANE_PLAN_EN === 'undefined' ? [] : SABLOANE_PLAN_EN)
+      .filter(s => !s.antrenament).flatMap(s => ((s.continut_json || {}).sesiuni || []).map(x => [faraPrefixZi(x.titlu), tipOrarZi(x)])));
+  }
+  const tip = s => numeZileVechi.tip.get(faraPrefixZi(s.titlu));
+  if (!sesiuni.some(tip)) return continut;
+  const copie = { sesiuni: sesiuni.map(s => Object.assign({}, s, tip(s) ? { tip_orar: tip(s) } : {})) };
+  numeZileCaOrar(copie);
+  sesiuni.forEach((s, i) => {
+    if (!tip(s)) return;
+    // Și textul de la început („Organizarea săptămânilor”) folosește numele noi
+    const vechi = faraPrefixZi(s.titlu).replace(/\s*\(.*$/, ''), nou = faraPrefixZi(copie.sesiuni[i].titlu);
+    (continut.sectiuni_inceput || []).forEach(x => { x.continut = String(x.continut || '').split(vechi).join(nou); });
+    s.titlu = copie.sesiuni[i].titlu;
+  });
+  return continut;
+}
+const cuNumeZileNoi = planuri => { (planuri || []).forEach(p => numeZileVechi(p.continut_json)); return planuri; };
+
 function sabloanePlan() {
   if (typeof SABLOANE_PLAN === 'undefined') return [];
   const en = currentLang === 'en' && typeof SABLOANE_PLAN_EN !== 'undefined';
@@ -30079,7 +30114,7 @@ async function deschideSectiunePlanAntrenamentDinMeniu(pentruClient = '', planDi
           clienta: pl.clienta || "",
           titlu: pl.titlu || "Program de antrenament",
           subtitlu: pl.subtitlu || "",
-          continut_json: pl.continut_json || {},
+          continut_json: numeZileVechi(pl.continut_json || {}),
           updated_at: pl.updated_at
         }));
         try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch (e) {}
