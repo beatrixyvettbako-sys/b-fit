@@ -2570,9 +2570,13 @@ function leagaAscultatoriCuratareErori() {
   });
 }
 
+// „-” pe un loc din Orar = „Tip antrenament” ales din listă, adică fără tip și fără propunere; peste tot în rest e ca și cum n-ar avea tip
+function tipAles(tip) { return tip && tip !== '-' ? tip : ''; }
+
 function aplicaCuloareAntrenament(sel) {
   if (!sel || !sel.classList) return;
-  actualizeazaStilSelect(sel);
+  sel.classList.toggle('select-faded', !tipAles(sel.value));
+  sel.classList.toggle('select-active', !!tipAles(sel.value));
   sel.classList.remove('select-propus', ...CULORI_ANTRENAMENT);
   let cls = culoareAntrenament(sel.value);
   if (cls) sel.classList.add(cls);
@@ -19431,13 +19435,13 @@ async function initCheckinLink(token) {
   const continut = document.getElementById('inscriereContinut');
   continut.innerHTML = `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
   if (!supabaseClient) {
-    continut.innerHTML = `<div class="card">${tr('Nu ne putem conecta. Verifică internetul și reîncearcă.', 'We cannot connect. Check your internet and try again.')}</div>`;
+    continut.innerHTML = cardMesajFormular('', tr('Nu ne putem conecta. Verifică internetul și reîncearcă.', 'We cannot connect. Check your internet and try again.'));
     return;
   }
   const { data, error } = await supabaseClient.rpc('info_checkin_link', { p_token: token }).maybeSingle();
   if (error || !data) {
     randeazaAntetCheckinLink();
-    continut.innerHTML = `<div class="card">${tr('Link-ul de check-in nu este valid. Cere-i antrenorului tău link-ul corect.', 'This check-in link is not valid. Ask your trainer for the correct link.')}</div>`;
+    continut.innerHTML = cardMesajFormular('', tr('Link-ul de check-in nu este valid. Cere-i antrenorului tău link-ul corect.', 'This check-in link is not valid. Ask your trainer for the correct link.'));
     return;
   }
   checkinLink = Object.assign({ token, trimis: false }, data);
@@ -19449,22 +19453,16 @@ async function initCheckinLink(token) {
 }
 
 function randeazaAntetCheckinLink() {
-  document.getElementById('inscriereAntrenor').innerHTML = `<span class="inscriere-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg></span>
-    <span class="inscriere-antet-text"><b>${tr('Check-in săptămânal', 'Weekly check-in')}</b>${checkinLink ? `<small>${escAttr(checkinLink.nume_antrenor || '')}</small>` : ''}</span>`;
-  document.getElementById('inscriereLangRo').classList.toggle('active', currentLang !== 'en');
-  document.getElementById('inscriereLangEn').classList.toggle('active', currentLang === 'en');
+  const salut = checkinLink && !checkinLink.trimis && checkinLink.prenume;
+  randeazaAntetFormular(salut ? `${tr('Salut', 'Hi')}, ${salut}!` : 'Check-in', checkinLink, 'Check-in');
 }
 
 function afiseazaCheckinLink() {
   randeazaAntetCheckinLink();
-  const salut = `<div class="checkin-link-salut">${tr('Salut', 'Hi')}, ${escAttr(checkinLink.prenume || '')}!</div>`;
   document.getElementById('inscriereContinut').innerHTML = checkinLink.trimis
-    ? `<div class="card inscriere-final">
-        <div class="inscriere-final-icon">✓</div>
-        <div style="font-weight:800; font-size:1.05rem; color:var(--primary);">${tr('Mulțumesc', 'Thank you')}, ${escAttr(checkinLink.prenume || '')}!</div>
-        <div style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">${tr('Check-in-ul a ajuns la antrenor. Săptămâna viitoare îl trimiți din același link.', 'Your check-in reached your trainer. Next week, send it from the same link.')}</div>
-      </div>`
-    : `${salut}<div class="lista-sticla checkin-card">${htmlCheckinClienta()}</div>`;
+    ? cardMesajFormular(`${BIFA_FORMULAR}${tr('Mulțumesc', 'Thank you')}, ${escAttr(checkinLink.prenume || '')}!`,
+      tr('Check-in-ul a ajuns la antrenor. Săptămâna viitoare îl trimiți din același link.', 'Your check-in reached your trainer. Next week, send it from the same link.'))
+    : `<div class="checkin-card">${htmlCheckinClienta()}</div>`;
 }
 
 function mesajRezervare(cod) {
@@ -19639,6 +19637,7 @@ async function randeazaOrarClienta(faraIncarcare = false) {
     supabaseClient.from('prezente').select('data, ora, antrenament').eq('client_id', dateClienta.fisa.id)
   ]);
   if (clientaTabCurent !== 'orar' || antrPers.ecran) return;
+  (resRezervari.data || []).forEach(o => { o.antrenament = tipAles(o.antrenament); });
   if (resDeschise.error) {
     corp.innerText = tr('Nu am putut încărca orarul.', 'Could not load the schedule.');
     return;
@@ -20460,15 +20459,11 @@ async function afiseazaEcranClienta() {
   if (resFisa.error || !c) {
     document.getElementById('clientaNav').style.display = 'none';
     const { data: stareCerere } = resFisa.error ? { data: null } : await supabaseClient.rpc('stare_cerere_inscriere');
-    const mesajCerere = (titlu, text) => `<div class="card inscriere-final">
-        <div style="font-weight:800; color:var(--primary);">${titlu}</div>
-        <div style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">${text}</div>
-      </div>`;
     document.getElementById('clientaContinut').innerHTML = stareCerere === 'noua'
-      ? mesajCerere(tr('Cererea ta a fost trimisă', 'Your request has been sent'),
+      ? cardMesajFormular(tr('Cererea ta a fost trimisă', 'Your request has been sent'),
           tr('După ce antrenorul o acceptă, aici îți vezi abonamentul, programările și planurile. Revino puțin mai târziu.', 'Once your trainer accepts it, you will see your subscription, bookings and plans here. Check back a little later.'))
       : stareCerere === 'refuzata'
-        ? mesajCerere(tr('Cererea ta nu mai este activă', 'Your request is no longer active'),
+        ? cardMesajFormular(tr('Cererea ta nu mai este activă', 'Your request is no longer active'),
             tr('Contactează antrenorul sau completează din nou formularul.', 'Contact your trainer or fill in the form again.'))
         : `<div class="card">${tr('Nu am găsit abonamentul. Contactează antrenorul.', 'Subscription not found. Contact your trainer.')}</div>`;
     return;
@@ -20522,7 +20517,7 @@ async function incarcaRezumatAcasa() {
   const cuProprii = lista.concat(zileAntrPers(), zilePlanClient().map(d => ({ d })), nebifateClienta(resOrar.data));
   const acum = new Date();
   const saptamana = lunaSaptamanii(acum);
-  const viitoare = (resOrar.data || []).filter(o => !o.bifat).map(o => ({ data: dataSlot(o.ziRaw, o.ora), antrenament: o.antrenament || '', row: o.row, online: !!o.rezervat_online }))
+  const viitoare = (resOrar.data || []).filter(o => !o.bifat).map(o => ({ data: dataSlot(o.ziRaw, o.ora), antrenament: tipAles(o.antrenament), row: o.row, online: !!o.rezervat_online }))
     .filter(o => o.data && o.data > acum).sort((a, b) => a.data - b.data);
   const urm = viitoare[0];
   dateClienta.acasa = {
@@ -20626,6 +20621,16 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 295, data: '2026-12-18',
+    client: [
+      ['Formularul de înscriere și check-in-ul din link au aspect nou. Sus vezi mereu la ce pas ești, iar răspunsurile se salvează singure.', 'The sign-up form and the check-in link have a new look. The top always shows which step you are on, and your answers save by themselves.']
+    ],
+    antrenor: [
+      ['Orar: poți lăsa un loc fără tip de antrenament. Alege „Tip antrenament” din listă și aplicația nu mai propune nimic pentru acel loc.', 'Schedule: you can leave a slot without a workout type. Pick “Workout type” from the list and the app stops suggesting one for that slot.'],
+      ['Lista de tipuri încape pe ecran, iar tipul propus apare o singură dată, marcat „Propus”.', 'The type list fits on screen, and the suggested type shows only once, marked “Suggested”.'],
+      ['Formularul de înscriere pe care îl trimiți are aspectul nou, cu poza și numele tău sus.', 'The sign-up form you send has the new look, with your photo and name at the top.']
+    ]
+  },
   { v: 294, data: '2026-12-17',
     client: [],
     antrenor: [
@@ -22652,7 +22657,7 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
   // Rândul care deschide notarea: ziua potrivită tipului din slotul Orarului, căutată în toate planurile clientului (la egalitate,
   // planul curent), altfel următoarea zi nefăcută din planul curent. Tipul care nu e în niciun plan devine o zi nouă (adaugaZiNotare)
   const antEl = dinSlot ? document.getElementById(`ant_${normalizeazaOraUi(ora).replace(':', '')}_${slotIdx}`) : null;
-  const tipSlot = (v => v && v !== '-' ? v : '')(antEl ? (antEl.dataset.valoare ?? antEl.value) : '');
+  const tipSlot = tipAles(antEl ? (antEl.dataset.valoare ?? antEl.value) : '');
   const planuriC = actiuni.includes('btnAdaugaAntrenament') ? planuriClient(c).filter(p => p.continut_json?.sesiuni?.length) : [];
   const potrivit = planuriC.reduce((cel, p) => {
     const m = potrivireZiTip(p, tipSlot, saptamanaNouaDeNotat(p.continut_json));
@@ -22981,7 +22986,7 @@ function sloturiZi(cheie, zi) {
 function repetaSaptamanal(c, zi, ora, slotIdx) {
   const oraNorm = normalizeazaOraUi(ora);
   const antEl = document.getElementById(`ant_${oraNorm.replace(':', '')}_${slotIdx}`);
-  const antrenament = antEl ? (antEl.dataset.valoare ?? antEl.value) : '';
+  const antrenament = tipAles(antEl ? (antEl.dataset.valoare ?? antEl.value) : '');
   const numeZi = traduceValoare((getZileConfig().find(z => z.cheie === zi) || {}).nume || zi).toLowerCase();
   customConfirm(
     tr('Repetă săptămânal', 'Repeat weekly'),
@@ -23226,7 +23231,7 @@ function randeazaOrarInstant() {
             <div class="slot-num">${idx + 1}</div>
             <div class="slot-info">
               <input type="text" class="slot-input" value="${escAttr(s.clienta)}" readonly tabindex="-1" style="font-weight:700;">
-              ${htmlSelectAntrenament('', s.antrenament, `schimbaAntrenamentIstoric('${dataCalendarCurenta}', '${ora}', '${escAttr(s.clienta).replace(/'/g, "\\'")}', this.value)`)}
+              ${htmlSelectAntrenament('', tipAles(s.antrenament), `schimbaAntrenamentIstoric('${dataCalendarCurenta}', '${ora}', '${escAttr(s.clienta).replace(/'/g, "\\'")}', this.value)`)}
             </div>
             <div style="font-size:0.82rem; font-weight:800; color:#15803d; padding:0 8px; white-space:nowrap;">${historyText}</div>
           </div>
@@ -23766,7 +23771,7 @@ function peSchimbareNumeClienta(zi, ora, slotIdx, ev) {
 
 // Același tip de antrenament pentru același client, de două ori în săptămână: doar avertizare, se salvează oricum
 function mesajAntrenamentRepetat(numeExact, antrenament, saptamanaCheie, oraNorm, slotIdx, tagZi) {
-  const ant = (antrenament || '').trim().toLowerCase();
+  const ant = tipAles(antrenament).trim().toLowerCase();
   if (!ant) return '';
   const repetat = (DB.orarSloturi || []).some(s => s && String(s.ziRaw || '').startsWith(saptamanaCheie + '_') &&
     (s.clienta || '').trim().toLowerCase() === numeExact.toLowerCase() &&
@@ -23808,9 +23813,9 @@ function propuneriOra(sloturiOra, oraNorm) {
   const saptamanaCheie = getSaptamanaCheie(), tagZi = saptamanaCheie + '_' + ziCurentaCheie;
   const locuri = sloturiOra.map((slot, idx) => {
     const c = gasesteClientaValida((slot.clienta || '').trim());
-    if (!c || slot.bifat) return null;
+    if (!c || slot.bifat || slot.antrenament === '-') return null; // „-” = lăsat fără tip: nu se mai propune nimic
     const slotIdx = typeof slot.slotIndex === 'number' ? slot.slotIndex : idx;
-    const ales = slot.antrenament && slot.antrenament !== '-' ? slot.antrenament : '';
+    const ales = slot.antrenament || '';
     return { slotIdx, ales, tipuri: ales ? [ales] : tipuriDeFacut(c, saptamanaCheie, tagZi, oraNorm, slotIdx) };
   }).filter(Boolean);
   const voturi = {};
@@ -23856,21 +23861,23 @@ function aplicaPropuneriOra(zi, ora) {
 }
 
 // Selectorul tipului de antrenament de pe un loc din Orar (săptămâna curentă și cea trecută, ca să se poată completa ulterior)
-// propus (opțional, doar fără tip ales): tipul propus apare în gri, cu „· Propus” lângă (în Orar); culoarea vine doar când e pus
+// propus (opțional, doar fără tip ales): tipul propus apare în gri, cu „· Propus” lângă (în Orar); culoarea vine doar când e pus.
+// Opțiunea goală e doar textul afișat pe loc; în listă, prima e „Tip antrenament” (salvată „-”: fără tip și fără propunere), iar tipul propus e marcat la locul lui
 function htmlSelectAntrenament(id, antVal, laSchimbare, propus) {
-  antVal = antVal && antVal !== '-' ? antVal : ''; // „-” = salvat la bifare fără tip
   // Tip șters sau redenumit între timp: rămâne în listă cât e salvat pe slot
   const tipuri = optiuniAntrenamentConfig.map(opt => opt.text);
-  if (antVal && !tipuri.includes(antVal)) tipuri.push(antVal);
+  if (tipAles(antVal) && !tipuri.includes(antVal)) tipuri.push(antVal);
   const propusAici = !antVal && propus;
-  return `<select${id ? ` id="${id}"` : ''} class="slot-select-type ${antVal ? 'select-active ' + culoareAntrenament(antVal) : propusAici ? 'select-propus' : 'select-faded'}" onchange="aplicaCuloareAntrenament(this); ${laSchimbare}">`
-    + `<option value="" ${antVal ? '' : 'selected'}>${propusAici ? escAttr(traduceValoare(propus)) : tr('Tip antrenament', 'Workout type')}</option>`
-    + tipuri.map(text => `<option value="${escAttr(text)}" ${antVal === text ? 'selected' : ''}>${escAttr(traduceValoare(text))}</option>`).join('')
+  return `<select${id ? ` id="${id}"` : ''} class="slot-select-type ${tipAles(antVal) ? 'select-active ' + culoareAntrenament(antVal) : propusAici ? 'select-propus' : 'select-faded'}" onchange="aplicaCuloareAntrenament(this); ${laSchimbare}">`
+    + `<option value="" hidden ${antVal ? '' : 'selected'}>${propusAici ? escAttr(traduceValoare(propus)) : tr('Tip antrenament', 'Workout type')}</option>`
+    + `<option value="-" ${antVal === '-' ? 'selected' : ''}>${tr('Tip antrenament', 'Workout type')}</option>`
+    + tipuri.map(text => `<option value="${escAttr(text)}" ${antVal === text ? 'selected' : ''}${propusAici && propus === text ? ' data-propus' : ''}>${escAttr(traduceValoare(text))}</option>`).join('')
     + `</select>`;
 }
 
 // Săptămâna trecută, prezență deja confirmată: tipul antrenamentului se schimbă doar în istoric (ședințele rămân la fel)
 async function schimbaAntrenamentIstoric(data, ora, clienta, antrenament) {
+  antrenament = tipAles(antrenament);
   await actualizeazaAntrenamentPrezenta(data, ora, clienta, antrenament);
   try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch(e) {}
   showToast(antrenament ? t('toastWorkoutSaved') : tr('✓ Antrenament scos', '✓ Workout removed'));
@@ -23921,7 +23928,7 @@ function peSchimbareAntrenament(zi, ora, slotIdx, faraToast) {
     slotExistent.clienta = numeExact;
     slotExistent.antrenament = antrenament;
     // Locul e deja bifat: prezența din istoric primește și ea antrenamentul (altfel rămâne cel de la bifare, de obicei „-”)
-    if (slotExistent.bifat) actualizeazaAntrenamentPrezenta(dataCalendar, oraNorm, numeExact, antrenament);
+    if (slotExistent.bifat) actualizeazaAntrenamentPrezenta(dataCalendar, oraNorm, numeExact, tipAles(antrenament));
     try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch(e) {}
     // Tip ales sau șters de mână: propunerile orei se recalculează pe loc (la „Pune” redesenează aplicaTipuriOrar)
     if (!faraToast) randeazaOrarInstant();
@@ -23936,7 +23943,7 @@ function peSchimbareAntrenament(zi, ora, slotIdx, faraToast) {
     }
     if (faraToast) return;
     if (avertizare) showToast('⚠ ' + avertizare, 'error');
-    else showToast(antrenament ? t('toastWorkoutSaved') : tr('✓ Antrenament scos', '✓ Workout removed'));
+    else showToast(tipAles(antrenament) ? t('toastWorkoutSaved') : tr('✓ Antrenament scos', '✓ Workout removed'));
   });
 }
 
@@ -23998,7 +24005,7 @@ function pregatesteBifare(zi, ora, slotIdx) {
   return {
     zi, ora: oraNorm, slotIdx, slotDomKey,
     numeExact: clientaGasita.nume,
-    antrenament: elAnt ? (elAnt.dataset.valoare ?? elAnt.value) : "",
+    antrenament: tipAles(elAnt ? (elAnt.dataset.valoare ?? elAnt.value) : ""),
     dataCalendar: getDataCalendaristicaCurenta(),
     saptamanaCheie: getSaptamanaCheie()
   };
@@ -24599,7 +24606,7 @@ function filtreazaIstoricOrarInstant() {
     const prefix = `W_${isoDinData(luni).replace(/-/g, '_')}_`;
     const s = (DB.orarSloturi || []).find(x => x && x.clienta && (x.ziRaw === prefix + zi || (zi === 'Marti' && x.ziRaw === prefix + 'Marți'))
       && normalizeazaOraUi(x.ora) === normalizeazaOraUi(p.ora || '') && cheieNume(x.clienta) === cheieNume(p.clienta || ''));
-    return s && s.antrenament ? s.antrenament : '';
+    return tipAles(s && s.antrenament);
   };
   lista.innerHTML = zile.map(z => {
     const eticheta = new Date(z.t).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -30256,10 +30263,11 @@ function construiesteOptiuniListaProprie(panel, sel, faraOptiuneGoala, laAlegere
     if (opt.disabled || opt.hidden || (faraOptiuneGoala && !opt.value)) return;
     const btn = document.createElement('button');
     btn.type = 'button';
-    // Opțiunea goală (ex. „Tip antrenament”, „-”) apare gri și nu e marcată ca alegere
-    btn.className = 'plan-picker-item' + (!opt.value ? ' is-empty' : (opt.value === sel.value ? ' is-selected' : ''));
+    // Opțiunea goală (și „Tip antrenament” din Orar) apare gri și nu e marcată ca alegere
+    btn.className = 'plan-picker-item' + (!opt.value || (opt.value === '-' && sel.classList.contains('slot-select-type')) ? ' is-empty' : (opt.value === sel.value ? ' is-selected' : ''));
     btn.setAttribute('role', 'option');
     btn.textContent = opt.text;
+    if ('propus' in opt.dataset) btn.insertAdjacentHTML('beforeend', `<span class="plan-picker-propus">${tr('Propus', 'Suggested')}</span>`);
     btn.onclick = () => {
       // Ca lista nativă: aceeași opțiune aleasă din nou nu e o schimbare (fără salvare și fără toast)
       if (sel.value !== opt.value) {
@@ -30307,7 +30315,6 @@ function construiesteOptiuniListaProprie(panel, sel, faraOptiuneGoala, laAlegere
     }
     selDeschis = sel;
     // Opțiunea goală e placeholder doar la listele estompate (ex. „Metoda Plata”); la filtre „Toate lunile” rămâne
-    // La Tip antrenament opțiunea goală rămâne, ca tipul să poată fi șters ca înainte
     const placeholderAscuns = sel.classList.contains('form-control') && (sel.classList.contains('select-faded') || sel.classList.contains('select-active'));
     construiesteOptiuniListaProprie(panel, sel, placeholderAscuns, inchide);
 
@@ -30315,8 +30322,12 @@ function construiesteOptiuniListaProprie(panel, sel, faraOptiuneGoala, laAlegere
     panel.style.left = Math.max(8, r.left) + 'px';
     panel.style.width = Math.max(r.width, 160) + 'px';
     panel.classList.add('is-open');
-    const spatiuJos = window.innerHeight - r.bottom - 80;
-    if (spatiuJos < Math.min(panel.scrollHeight, 220) && r.top > spatiuJos) {
+    // Toată lista încape între antet și bara de jos: se deschide în sus doar când jos nu încape și sus e mai mult loc
+    panel.style.maxHeight = '';
+    const spatiuJos = window.innerHeight - r.bottom - 84, spatiuSus = r.top - 60;
+    const inSus = panel.offsetHeight > spatiuJos && spatiuSus > spatiuJos;
+    panel.style.maxHeight = Math.min(panel.offsetHeight, inSus ? spatiuSus : spatiuJos) + 'px';
+    if (inSus) {
       panel.style.top = '';
       panel.style.bottom = (window.innerHeight - r.top + 4) + 'px';
     } else {
@@ -30326,7 +30337,7 @@ function construiesteOptiuniListaProprie(panel, sel, faraOptiuneGoala, laAlegere
     const latimeMax = window.innerWidth - 16;
     if (panel.getBoundingClientRect().right > latimeMax) panel.style.left = Math.max(8, latimeMax - panel.offsetWidth) + 'px';
 
-    const ales = panel.querySelector('.is-selected');
+    const ales = panel.querySelector('.is-selected') || panel.querySelector('.plan-picker-propus')?.parentElement;
     panel.scrollTop = ales ? Math.max(0, ales.offsetTop - panel.clientHeight / 2) : 0;
   };
 
@@ -31387,7 +31398,7 @@ const textDataOrar = t => { const d = new Date(t); return `${etichetaDataAntrPer
 
 // Ședințele clientului din Orar (antrenor), ca la client: [{ t, antrenament }]
 const sedinteOrarClient = nume => (DB.orarSloturi || []).filter(x => !x.bifat && !x.blocat && cheieNume(x.clienta) === cheieNume(nume))
-  .map(x => ({ t: +dataSlot(x.ziRaw, x.ora) || 0, antrenament: x.antrenament }));
+  .map(x => ({ t: +dataSlot(x.ziRaw, x.ora) || 0, antrenament: tipAles(x.antrenament) }));
 
 // ---- Fereastra de jos a planului (un exercițiu, notele, volumul, etichetele): cea comună din Setări, refăcută la fiecare randare ----
 let foaiePlan = null; // { titlu, continut }: funcții, ca fereastra să urmeze planul după orice schimbare
@@ -32892,7 +32903,7 @@ async function initInscriere(cod) {
   const continut = document.getElementById('inscriereContinut');
   continut.innerHTML = `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
   if (!supabaseClient) {
-    continut.innerHTML = `<div class="card">${tr('Nu ne putem conecta. Verifică internetul și reîncearcă.', 'We cannot connect. Check your internet and try again.')}</div>`;
+    continut.innerHTML = cardMesajFormular('', tr('Nu ne putem conecta. Verifică internetul și reîncearcă.', 'We cannot connect. Check your internet and try again.'));
     return;
   }
   const [{ data, error }, { data: sesiune }] = await Promise.all([
@@ -32903,7 +32914,7 @@ async function initInscriere(cod) {
   if (error || !data) {
     stareInscriere.antrenor = null;
     randeazaAntetInscriere();
-    continut.innerHTML = `<div class="card">${tr('Link-ul de înscriere nu este valid. Cere-i antrenorului tău link-ul corect.', 'This sign-up link is not valid. Ask your trainer for the correct link.')}</div>`;
+    continut.innerHTML = cardMesajFormular('', tr('Link-ul de înscriere nu este valid. Cere-i antrenorului tău link-ul corect.', 'This sign-up link is not valid. Ask your trainer for the correct link.'));
     return;
   }
   stareInscriere.antrenor = data;
@@ -32911,15 +32922,27 @@ async function initInscriere(cod) {
 }
 
 function randeazaAntetInscriere() {
-  const a = stareInscriere.antrenor;
-  const avatar = a && a.avatar
-    ? `<img src="${escAttr(a.avatar)}" alt="">`
-    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`;
-  document.getElementById('inscriereAntrenor').innerHTML = `<span class="inscriere-avatar">${avatar}</span>
-    <span class="inscriere-antet-text"><b>${tr('Fișa de obiective', 'Goal-setting form')}</b>${a ? `<small>${escAttr(a.nume_antrenor || '')}</small>` : ''}</span>`;
+  const a = stareInscriere.antrenor, pas = stareInscriere.pas;
+  randeazaAntetFormular(tr('Fișa de obiective', 'Goal-setting form'), a,
+    a && pas !== 'trimis' ? tr(`Pasul ${pas + 1} din ${SECTIUNI_INSCRIERE.length + 1}`, `Step ${pas + 1} of ${SECTIUNI_INSCRIERE.length + 1}`) : '');
+}
+
+// Titlul mare al paginilor din link (înscriere, check-in): numele antrenorului deasupra și poza lui, dacă are;
+// `scurt` = titlul mic din antet, la derulare
+function randeazaAntetFormular(titlu, antrenor, scurt) {
+  const { nume_antrenor: nume, avatar } = antrenor || {};
+  document.getElementById('inscriereAntrenor').innerHTML = `<div class="orar-titlu-text">${nume ? `<span>${escAttr(nume)}</span>` : ''}<h1>${escAttr(titlu)}</h1></div>
+    ${avatar ? `<img class="inscriere-avatar" src="${escAttr(avatar)}" alt="">` : ''}`;
+  document.getElementById('inscriereTitluMic').textContent = scurt || titlu;
   document.getElementById('inscriereLangRo').classList.toggle('active', currentLang !== 'en');
   document.getElementById('inscriereLangEn').classList.toggle('active', currentLang === 'en');
 }
+
+// Card cu un mesaj în mijloc (trimis, link greșit, cerere în așteptare); `jos` = HTML sub text
+function cardMesajFormular(titlu, text, jos = '') {
+  return `<div class="lista-sticla inscriere-final">${titlu ? `<b>${titlu}</b>` : ''}<p>${text}</p>${jos}</div>`;
+}
+const BIFA_FORMULAR = '<span class="inscriere-final-icon">✓</span>';
 
 function schimbaLimbaInscriere(lang) {
   currentLang = lang;
@@ -32999,7 +33022,7 @@ function randeazaInscriere() {
   const minute = Math.max(1, Math.round(ramase * 12 / 60));
   const titlu = ultim ? tr('Verifică și trimite', 'Review and send') : textInscriere(SECTIUNI_INSCRIERE[pas]);
   const sus = `<div class="checkin-form-sus">
-      <div><b class="inscriere-sectiune">${escAttr(titlu)}</b><small>${ultim ? tr('Ultimul pas', 'Last step') : tr(`~${minute} min până la final`, `~${minute} min to go`)}</small></div>
+      <div><b class="inscriere-sectiune">${escAttr(titlu)}</b><small>${ultim ? tr('Ultimul pas', 'Last step') : tr(`~${minute} min până la final · se salvează singur`, `~${minute} min to go · saves by itself`)}</small></div>
       <span>${pas + 1} / ${total}</span>
     </div>
     <div class="checkin-pasi" style="grid-template-columns: repeat(${total}, 1fr);">${Array.from({ length: total }, (x, i) => `<i${i <= pas ? ' class="gata"' : ''}></i>`).join('')}</div>`;
@@ -33023,7 +33046,7 @@ function randeazaInscriere() {
       ${pas > 0 ? `<button type="button" class="fisa-scurta-actiune" onclick="pasInscriere(-1)">${tr('Înapoi', 'Back')}</button>` : '<span></span>'}
       <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnInscriereUrmator" onclick="${ultim ? 'trimiteInscriere()' : 'pasInscriere(1)'}"${stareInscriere.trimitere ? ' disabled' : ''}>${ultim ? tr('Trimite', 'Send') : inapoiLaVerificare ? tr('Înapoi la verificare', 'Back to review') : tr('Continuă', 'Continue')}</button>
     </div>`;
-  continut.innerHTML = `<div class="lista-sticla checkin-card inscriere-card">${sus}${corp}${butoane}</div>`;
+  continut.innerHTML = `${sus}${corp}${butoane}`;
 }
 
 // Verificarea dinaintea trimiterii: răspunsurile pe secțiuni, fiecare cu „Modifică” (duce la pasul ei)
@@ -33199,35 +33222,23 @@ async function trimiteInscriere() {
 
 function htmlFinalInscriere() {
   const prenume = (stareInscriere.r.nume || '').trim().split(' ')[0];
-  let html = `<div class="card inscriere-final">
-      <div class="inscriere-final-icon">✓</div>
-      <div style="font-weight:800; font-size:1.05rem; color:var(--primary);">${tr('Mulțumesc', 'Thank you')}${prenume ? ', ' + escAttr(prenume) : ''}!</div>
-      <div style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">${tr('Fișa ta a fost trimisă. Te contactez în curând.', 'Your form has been sent. I will get in touch soon.')}</div>
-    </div>`;
+  const html = cardMesajFormular(`${BIFA_FORMULAR}${tr('Mulțumesc', 'Thank you')}${prenume ? ', ' + escAttr(prenume) : ''}!`,
+    tr('Fișa ta a fost trimisă. Te contactez în curând.', 'Your form has been sent. I will get in touch soon.'));
   if (stareInscriere.areSesiune) return html;
-  html += `<div class="card" id="inscriereCont">
-      <div style="font-weight:800; color:var(--primary);">${tr('Fă-ți și cont (recomandat)', 'Create an account too (recommended)')}</div>
-      <div style="font-size:0.82rem; color:var(--text-muted); margin:4px 0 10px;">${tr('După ce îți accept cererea, îți vezi abonamentul, programările și planurile de antrenament în aplicație.', 'Once I accept your request, you can see your subscription, bookings and workout plans in the app.')}</div>
-      <div class="form-group">
-        <label>Email</label>
-        <input type="email" class="form-control" value="${escAttr(stareInscriere.r.email || '')}" disabled>
-      </div>
-      <div class="form-group">
-        <label>${tr('Alege o parolă (minim 8 caractere)', 'Choose a password (at least 8 characters)')}</label>
-        ${htmlCampParolaInscriere('inscriereParola')}
-      </div>
-      <div class="form-group">
-        <label>${tr('Confirmă parola', 'Confirm password')}</label>
-        ${htmlCampParolaInscriere('inscriereParolaConfirmare')}
-      </div>
+  const camp = (eticheta, id, input) => `<div class="inscriere-intrebare"><label class="inscriere-eticheta" for="${id}">${eticheta}</label>${input}</div>`;
+  return `${html}<div id="inscriereCont">
+      <b class="inscriere-sectiune">${tr('Fă-ți și cont (recomandat)', 'Create an account too (recommended)')}</b>
+      <p>${tr('După ce îți accept cererea, îți vezi abonamentul, programările și planurile de antrenament în aplicație.', 'Once I accept your request, you can see your subscription, bookings and workout plans in the app.')}</p>
+      ${camp('Email', 'inscriereEmailCont', `<input type="email" id="inscriereEmailCont" class="form-control" value="${escAttr(stareInscriere.r.email || '')}" disabled>`)}
+      ${camp(tr('Alege o parolă (minim 8 caractere)', 'Choose a password (at least 8 characters)'), 'inscriereParola', htmlCampParolaInscriere('inscriereParola'))}
+      ${camp(tr('Confirmă parola', 'Confirm password'), 'inscriereParolaConfirmare', htmlCampParolaInscriere('inscriereParolaConfirmare'))}
       <div id="captchaLocInscriere" class="captcha-loc"></div>
-      <div class="inscriere-butoane">
-        <button type="button" class="btn btn-clear" onclick="document.getElementById('inscriereCont').remove()">${tr('Nu acum', 'Not now')}</button>
-        <button type="button" class="btn" id="btnInscriereCont" onclick="creeazaContInscriere()">${tr('Creează contul', 'Create account')}</button>
+      <div class="checkin-butoane">
+        <button type="button" class="fisa-scurta-actiune" onclick="document.getElementById('inscriereCont').remove()">${tr('Nu acum', 'Not now')}</button>
+        <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnInscriereCont" onclick="creeazaContInscriere()">${tr('Creează contul', 'Create account')}</button>
       </div>
       <div class="inscriere-am-cont">${tr('Ai deja cont?', 'Already have an account?')} <a href="${location.pathname}">${tr('Intră în cont', 'Sign in')}</a></div>
     </div>`;
-  return html;
 }
 
 // Același câmp cu ochișor ca pe ecranul de login (comutaVizibilitateParola)
@@ -33241,11 +33252,13 @@ function htmlCampParolaInscriere(id) {
     </div>`;
 }
 
+const butonAplicatieFormular = text => `<a class="fisa-scurta-actiune fisa-scurta-actiune-principala" href="${location.pathname}">${text}</a>`;
+
 // Emailul are deja cont: cererea a ajuns oricum la antrenor, clienta intră cu parola ei
 function htmlAreDejaContInscriere() {
-  return `<div style="font-weight:800; color:var(--primary);">${tr('Ai deja cont cu acest email', 'You already have an account with this email')}</div>
-    <div style="font-size:0.82rem; color:var(--text-muted); margin:4px 0 10px;">${tr('Cererea ta a ajuns la antrenor. Intră în aplicație cu parola pe care o ai deja. Dacă nu o mai știi, apasă „Ai uitat parola?” pe ecranul de conectare.', 'Your request has reached your trainer. Sign in to the app with your existing password. If you forgot it, tap “Forgot password?” on the sign-in screen.')}</div>
-    <a class="btn" style="display:block; text-align:center; text-decoration:none;" href="${location.pathname}">${tr('Intră în cont', 'Sign in')}</a>`;
+  return cardMesajFormular(tr('Ai deja cont cu acest email', 'You already have an account with this email'),
+    tr('Cererea ta a ajuns la antrenor. Intră în aplicație cu parola pe care o ai deja. Dacă nu o mai știi, apasă „Ai uitat parola?” pe ecranul de conectare.', 'Your request has reached your trainer. Sign in to the app with your existing password. If you forgot it, tap “Forgot password?” on the sign-in screen.'),
+    butonAplicatieFormular(tr('Intră în cont', 'Sign in')));
 }
 
 // Contul primește rolul de clientă abia după acceptare (leaga_cont_clienta găsește emailul în fișă la login)
@@ -33283,11 +33296,10 @@ async function creeazaContInscriere() {
     return;
   }
   document.getElementById('inscriereCont').innerHTML = data && data.session
-    ? `<div style="font-weight:800; color:var(--primary);">${tr('Contul e creat', 'Your account is ready')}</div>
-       <div style="font-size:0.82rem; color:var(--text-muted); margin:4px 0 10px;">${tr('Intră oricând în aplicație cu emailul și parola ta.', 'Sign in to the app anytime with your email and password.')}</div>
-       <a class="btn" style="display:block; text-align:center; text-decoration:none;" href="${location.pathname}">${tr('Deschide aplicația', 'Open the app')}</a>`
-    : `<div style="font-weight:800; color:var(--primary);">${tr('Verifică emailul', 'Check your email')}</div>
-       <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">${tr('Ți-am trimis un link de confirmare. Apasă pe el ca să-ți activezi contul.', 'We sent you a confirmation link. Tap it to activate your account.')}</div>`;
+    ? cardMesajFormular(tr('Contul e creat', 'Your account is ready'),
+      tr('Intră oricând în aplicație cu emailul și parola ta.', 'Sign in to the app anytime with your email and password.'), butonAplicatieFormular(tr('Deschide aplicația', 'Open the app')))
+    : cardMesajFormular(tr('Verifică emailul', 'Check your email'),
+      tr('Ți-am trimis un link de confirmare. Apasă pe el ca să-ți activezi contul.', 'We sent you a confirmation link. Tap it to activate your account.'));
 }
 
 const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
