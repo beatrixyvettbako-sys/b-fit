@@ -2228,10 +2228,10 @@ if ('serviceWorker' in navigator) {
     const pasiIos = tr('Apasă Partajează (pătratul cu săgeată), apoi „Adaugă pe ecranul principal”.', 'Tap Share (the square with an arrow), then “Add to Home Screen”.');
     const div = document.createElement('div');
     div.id = 'invitatieInstalare';
-    div.className = 'invitatie-instalare';
+    div.className = 'invitatie-instalare lista-sticla';
     div.innerHTML = `<img src="icon-192.png" alt="" class="invitatie-instalare-icon">
       <div class="invitatie-instalare-text"><b>${tr('Instalează B-Fit', 'Install B-Fit')}</b><span>${esteIos ? pasiIos : tr('O deschizi direct, ca pe orice aplicație.', 'Open it directly, like any app.')}</span></div>
-      ${esteIos ? '' : `<button type="button" class="btn" id="btnInstaleaza">${tr('Instalează', 'Install')}</button>`}
+      ${esteIos ? '' : `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnInstaleaza">${tr('Instalează', 'Install')}</button>`}
       <button type="button" class="notificare-x" id="btnInchideInstalare" aria-label="${tr('Închide', 'Close')}">×</button>`;
     document.body.appendChild(div);
     document.getElementById('btnInchideInstalare').onclick = () => inchide(true);
@@ -2239,9 +2239,10 @@ if ('serviceWorker' in navigator) {
     if (btn) btn.onclick = async () => {
       if (!promptAndroid) return inchide(false);
       promptAndroid.prompt();
-      await promptAndroid.userChoice.catch(() => {});
+      // Refuzată în fereastra Chrome: amânată ca la ×, altfel Chrome repornește invitația și bannerul reapare imediat
+      const alegere = await promptAndroid.userChoice.catch(() => ({}));
       promptAndroid = null;
-      inchide(false);
+      inchide(alegere.outcome === 'dismissed');
     };
   };
 
@@ -5032,18 +5033,18 @@ function htmlOnboardingClienta() {
       ${htmlCampParola('onboardParolaInput', tr('Parolă nouă (min. 8 caractere)', 'New password (min. 8 characters)'))}
       <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnOnboardParola" onclick="seteazaParolaOnboarding()">${tr('Salvează parola', 'Save password')}</button>
     </div>`;
-  const instalare = !arataInstalare ? '' : `<div style="margin-top:12px; font-size:0.8rem; line-height:1.45;">
-      <b>${tr('Instalează aplicația', 'Install the app')}</b><br>
+  const instalare = !arataInstalare ? '' : `<div class="onboard-instalare">
+      <b>${tr('Instalează aplicația', 'Install the app')}</b>
       ${ios
         ? tr('Apasă Partajează (pătratul cu săgeată) → „Adaugă pe ecranul principal”. După instalare te conectezi din nou, cu email și parolă.', 'Tap Share (the square with an arrow) → "Add to Home Screen". After installing, sign in again with email and password.')
         : tr('Meniul ⋮ al browserului → „Instalează aplicația” sau „Adaugă pe ecranul principal”.', 'Browser menu ⋮ → "Install app" or "Add to Home screen".')}
     </div>`;
   const prenume = ((dateClienta.fisa && dateClienta.fisa.nume) || '').trim().split(/\s+/)[0];
   return `<div class="card" id="clientaOnboarding">
-    <div style="font-weight:800; font-size:1.05rem; color:var(--m-text);">${prenume ? tr(`Bun venit, ${escAttr(prenume)}!`, `Welcome, ${escAttr(prenume)}!`) : tr('Bun venit!', 'Welcome!')}</div>
+    <div class="onboard-titlu">${prenume ? tr(`Bun venit, ${escAttr(prenume)}!`, `Welcome, ${escAttr(prenume)}!`) : tr('Bun venit!', 'Welcome!')}</div>
     ${parola}
     ${instalare}
-    <button type="button" class="btn btn-clear" style="width:100%; margin-top:12px;" onclick="inchideOnboardingClienta()">${dateClienta.areParola ? tr('Închide', 'Close') : tr('Mai târziu', 'Later')}</button>
+    <button type="button" class="fisa-scurta-actiune onboard-inchide" onclick="inchideOnboardingClienta()">${dateClienta.areParola ? tr('Închide', 'Close') : tr('Mai târziu', 'Later')}</button>
   </div>`;
 }
 
@@ -5382,16 +5383,19 @@ document.addEventListener('touchmove', ev => { if (mutareEx && mutareEx.activ) e
 document.addEventListener('contextmenu', ev => { if (mutareEx) ev.preventDefault(); });
 document.addEventListener('click', ev => { if (Date.now() - sfarsitMutareEx < 400) { ev.preventDefault(); ev.stopPropagation(); } }, true);
 
+// Notele antrenorului: rânduri pliate (titlul și primul rând); textul întreg la atingere (aplicația clientului și linkul de plan)
+function htmlNotePlan(lista) {
+  const nota = sec => `<details class="plan-nota"><summary class="biblioteca-rand"><span class="progres-ex-text"><b>${escAttr(sec.titlu || tr('Notă', 'Note'))}</b>
+      <small>${escAttr(String(sec.continut || '').replace(/^[-•\s]+/, '').split('\n')[0])}</small></span><svg class="biblioteca-sageata" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></summary>
+    <div class="plan-nota-corp plan-info-rendered-text">${htmlTextPlan(sec.continut)}</div></details>`;
+  return (lista || []).length ? `<div class="lista-sticla plan-lista-jos">${lista.map(nota).join('')}</div>` : '';
+}
+
 function randeazaPlanClienta() {
   const p = dateClienta.planCurent;
   const cj = p.continut_json || {};
   const titluPlan = p.titlu || tr('Plan de antrenament', 'Workout plan');
   document.getElementById('clientaTitlu').innerText = titluPlan;
-  // Notele antrenorului: rânduri pliate (titlul și primul rând); textul întreg la atingere
-  const nota = sec => `<details class="plan-nota"><summary class="biblioteca-rand"><span class="progres-ex-text"><b>${escAttr(sec.titlu || tr('Notă', 'Note'))}</b>
-      <small>${escAttr(String(sec.continut || '').replace(/^[-•\s]+/, '').split('\n')[0])}</small></span><svg class="biblioteca-sageata" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></summary>
-    <div class="plan-nota-corp plan-info-rendered-text">${htmlTextPlan(sec.continut)}</div></details>`;
-  const note = lista => lista.length ? `<div class="lista-sticla plan-lista-jos">${lista.map(nota).join('')}</div>` : '';
   const cifra = (nr, text, cls = '') => `<div class="orar-cifra${cls}"><b>${nr}</b><span>${text}</span></div>`;
   // Planul cu o singură zi se deschide direct pe ea
   const sesiuni = cj.sesiuni || [];
@@ -5403,7 +5407,7 @@ function randeazaPlanClienta() {
   if (!paginaZi) {
     html += `<div class="orar-titlu-mare"><div class="orar-titlu-text">${p.subtitlu ? `<span>${escAttr(p.subtitlu)}</span>` : ''}<h1>${escAttr(titluPlan)}</h1></div><button type="button" class="orar-cauta-btn plan-pdf-btn" onclick="exportaPlanCurentPDF(dateClienta.planCurent, true)" title="${tr('Descarcă PDF', 'Download PDF')}" aria-label="${tr('Descarcă PDF', 'Download PDF')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
       ${zi === null ? `<div class="orar-cifre">${cifra(sesiuni.length, sesiuni.length === 1 ? tr('Zi', 'Day') : tr('Zile', 'Days'))}${cifra(rezumatPlan(cj).exercitii, tr('Exerciții', 'Exercises'))}${cifra(nrSaptamana, tr('Săptămâna', 'Week'), ' orar-cifra-accent')}</div>` : ''}
-      ${note(cj.sectiuni_inceput || [])}`;
+      ${htmlNotePlan(cj.sectiuni_inceput)}`;
     if (zi === null) html += htmlSaptamaniPlan(p, true, nrSaptamana, dateClienta.acasa?.sedinteViitoare);
   }
   if (zi !== null) {
@@ -5416,7 +5420,7 @@ function randeazaPlanClienta() {
   const areProgres = sesiuni.some(z => (z.exercitii || []).some(x => x.status === 'Finalizat' || (x.serii || []).some(r => r.gata)));
   if (zi === null && areProgres && (saptamanaPlanGata(cj) || (cj.sesiuni || []).length > 1)) html += htmlSaptamanaNoua(nrSaptamana, '', saptamanaPlanGata(cj));
   if (!paginaZi) {
-    html += note(cj.sectiuni_final || []);
+    html += htmlNotePlan(cj.sectiuni_final);
     if (cj.nota_subsol) html += `<div class="plan-footer-note">${escAttr(cj.nota_subsol)}</div>`;
   }
   if (zi !== null) html += htmlBaraNotare(p, zi);
@@ -20787,6 +20791,12 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 302, data: '2026-12-18',
+    client: [],
+    antrenor: [
+      ['Planul trimis prin link arată acum ca planul din aplicația clientului: zilele, notele pliate și „Cum se execută” la fiecare exercițiu. Jos, clientul are un buton spre aplicație, unde își poate nota seriile.', 'The plan you send by link now looks like the plan in the client app: the days, collapsible notes and “How to do it” on each exercise. At the bottom, the client has a button to the app, where they can log their sets.']
+    ]
+  },
   { v: 301, data: '2026-12-18',
     client: [
       ['Antrenament propriu: butonul „+ Încălzire” adaugă o serie de încălzire, marcată „Î”, care nu intră în recorduri și în volum. Poți marca și o serie existentă atingându-i numărul.', 'Your own workout: the “+ Warm-up” button adds a warm-up set, marked “W”, that does not count toward records or volume. You can also mark an existing set by tapping its number.'],
@@ -32089,126 +32099,66 @@ function randeazaPlanAntrenamentUI() {
     return;
   }
 
-  const doarCitireStructura = esteModClientaShare;
-  if (!doarCitireStructura) actualizeazaListaExercitii();
-  // Lista zilelor la editare și pe linkul clientului (dacă are mai multe zile)
-  const cuListaZile = !esteModClientaShare || cjson.sesiuni.length > 1;
-  const ziIdx = !cuListaZile ? null : antrenamentPeExercitii() ? 0 : indexZiDeschisaPlan();
-  const peZi = ziIdx !== null;
-
-  let html = '';
-
-  // Linkul clientului: titlul mare ca în restul aplicației (înapoi la zile = ‹ din antet), apoi cardul cu PDF-ul
-  if (peZi && doarCitireStructura) {
-    const ses = cjson.sesiuni[ziIdx];
-    html += `<div class="orar-titlu-mare plan-titlu-mare"><div class="orar-titlu-text">
-        <span>${escAttr(planActiv.titlu || '')}</span>
-        <h1>${escAttr(faraPrefixZi(ses.titlu) || numeZiImplicit(ses, ziIdx))}</h1>
-      </div></div>`;
-  } else if (doarCitireStructura) {
-    html += `<div class="orar-titlu-mare plan-titlu-mare"><div class="orar-titlu-text">
-        ${planActiv.clienta ? `<span>${tr('Pentru', 'For')} ${escAttr(planActiv.clienta)}</span>` : ''}
-        <h1>${escAttr(planActiv.titlu || '')}</h1>
-        ${planActiv.subtitlu ? `<small>${escAttr(planActiv.subtitlu)}</small>` : ''}
-      </div></div>
-      <div class="lista-sticla plan-client-banner no-print">
-        <div><b>${tr('Fișa ta de antrenament', 'Your workout sheet')}</b><small>${tr('Exercițiile tale sunt mai jos. Le poți salva ca PDF.', 'Your exercises are below. You can save them as PDF.')}</small></div>
-        <button type="button" class="fisa-scurta-actiune" onclick="exportaPlanCurentPDF()">
-          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg> PDF
-        </button>
-      </div>`;
-  } else if (!peZi) {
-    html += htmlPaginaPlan(cjson);
+  // Linkul clientului fără cont: ecranul de plan din aplicația clientului, doar de citit
+  if (esteModClientaShare) {
+    container.innerHTML = htmlPlanLink(cjson);
+    return;
   }
-
-  const htmlSectiuneCitire = sec => `
-    <div class="plan-info-box">
-      <div style="font-size:0.92rem; font-weight:800; color:var(--primary); margin-bottom:5px;">${escAttr(sec.titlu)}</div>
-      <div class="plan-info-rendered-text">${htmlTextPlan(sec.continut)}</div>
-    </div>
-  `;
-  if (doarCitireStructura && !peZi) cjson.sectiuni_inceput.forEach(sec => { html += htmlSectiuneCitire(sec); });
-
-  // Pe linkul partajat, rândurile zilelor stau în liste de sticlă (pe săptămâni)
-  if (esteModClientaShare && cuListaZile && !peZi) html += htmlZilePeSaptamani(cjson.sesiuni, (ses, i, nr) => htmlCardZiPlan(ses, i, `deschideZiPlan(${i})`, true, nr));
-  cjson.sesiuni.forEach((ses, sesIdx) => {
-    const listaEx = ses.exercitii || [];
-
-    if (peZi && sesIdx !== ziIdx) return;
-    if (cuListaZile && !peZi) return;
-    if (!doarCitireStructura) {
-      html += htmlPaginaZi(ses, sesIdx);
-      return;
-    }
-
-    html += `
-      <div class="plan-session-block">
-        ${peZi ? '' : `<div class="plan-session-header">
-          <div style="font-size:0.95rem; font-weight:800; color:var(--primary);">${escAttr(ses.titlu)}</div>
-        </div>`}
-        ${ses.incheiat && !esteModClientaShare ? `<div class="plan-nota-client plan-nota-sesiune">✓ ${escAttr(textIncheiat(ses.incheiat))}</div>` : ''}
-        ${ses.nota_client && !esteModClientaShare ? `<div class="plan-nota-client plan-nota-sesiune"><b>${tr('Clientul despre antrenament', 'Client about the workout')}:</b> ${escAttr(ses.nota_client)}</div>` : ''}
-
-        <table class="plan-exercises-table">
-          <tbody>
-    `;
-
-    listaEx.forEach((ex, exIdx) => {
-      const nrAfisat = ex.nr || (exIdx + 1);
-      const stVal = ex.status || '';
-      const pillCls = getPillClass(stVal);
-
-      if (esteModClientaShare) {
-        html += `
-          <tr>
-            <td>
-              <div style="font-weight:800; color:var(--primary); font-size:0.84rem;">${nrAfisat}. ${escAttr(ex.exercitiu)}</div>
-              <div style="font-size:0.75rem; font-weight:700; color:var(--text); margin-top:2px;">
-                <svg class="plan-btn-svg" style="display:inline-block; vertical-align:-3px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5"/></svg> ${tr('Serii × repetări', 'Sets × reps')}: ${escAttr(ex.seturi_repetari)} ${ex.pauza ? ` • <svg class="plan-btn-svg" style="display:inline-block; vertical-align:-3px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> ${tr('Pauză', 'Rest')}: ${escAttr(ex.pauza)}` : ''}
-              </div>
-              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:3px; line-height:1.35;">
-                ${escAttr(ex.indicatii)}
-              </div>
-              <div class="plan-tracking-grid">
-                <div class="plan-tracking-field">
-                  <span class="plan-tracking-label">${tr('Greutate (kg)', 'Weight (kg)')}</span>
-                  <input type="text" class="plan-ex-input" value="${escAttr(ex.greutate_kg)}" placeholder="-" readonly>
-                </div>
-                <div class="plan-tracking-field">
-                  <span class="plan-tracking-label">${tr('Serii făcute', 'Sets done')}</span>
-                  <input type="text" class="plan-ex-input" value="${escAttr(ex.seturi_finalizate)}" placeholder="-" readonly>
-                </div>
-                <div class="plan-tracking-field plan-tracking-status">
-                  <span class="plan-tracking-label">Status</span>
-                  <select class="pill-select plan-status-select ${pillCls}" disabled>
-                    <option value="" ${stVal === "" ? "selected" : ""}>Status</option>
-                    <option value="Finalizat" ${stVal === 'Finalizat' ? 'selected' : ''}>${traduceValoare('Finalizat')}</option>
-                    <option value="Sărit" ${stVal === 'Sărit' ? 'selected' : ''}>${traduceValoare('Sărit')}</option>
-                  </select>
-                </div>
-              </div>
-            </td>
-          </tr>
-        `;
-      }
-    });
-
-    html += `
-          </tbody>
-        </table>
-      </div>
-    `;
-  });
-
-  if (doarCitireStructura && !peZi) {
-    cjson.sectiuni_final.forEach(sec => { html += htmlSectiuneCitire(sec); });
-    if (cjson.nota_subsol) html += `<div class="plan-footer-note">${escAttr(cjson.nota_subsol)}</div>`;
-  }
+  actualizeazaListaExercitii();
+  const ziIdx = antrenamentPeExercitii() ? 0 : indexZiDeschisaPlan();
+  const html = ziIdx === null ? htmlPaginaPlan(cjson) : cjson.sesiuni[ziIdx] ? htmlPaginaZi(cjson.sesiuni[ziIdx], ziIdx) : '';
 
   container.innerHTML = html;
   container.querySelectorAll('textarea.plan-doc-title-input').forEach(potrivesteInaltimeTitlu);
   actualizeazaButonStergePlan();
   if (foaiePlan && document.getElementById('modalSetariBackdrop').style.display === 'flex') umpleFoaiePlan();
+}
+
+// Linkul de plan (client fără cont), ca ecranul de plan din aplicația clientului: titlul cu PDF, cifrele, notele pliate,
+// zilele, iar în zi cardurile de exercițiu cu „Cum se execută”. Fără notare: seriile se bifează doar cu cont
+function htmlPlanLink(cj) {
+  const sesiuni = cj.sesiuni, unaZi = sesiuni.length === 1;
+  const z = unaZi ? 0 : indexZiDeschisaPlan();
+  const pdf = `<button type="button" class="orar-cauta-btn plan-pdf-btn" onclick="exportaPlanCurentPDF()" title="${tr('Descarcă PDF', 'Download PDF')}" aria-label="${tr('Descarcă PDF', 'Download PDF')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>`;
+  const cont = `<div class="lista-sticla plan-link-cont"><span>${tr('Ca să notezi seriile și greutățile, intră în aplicație.', 'To log your sets and weights, open the app.')}</span>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="location.href = URL_APLICATIE"><span>${tr('Intră în aplicație', 'Open the app')}</span></button></div>`;
+  const pentru = (planActiv.clienta || '').trim();
+  let html;
+  if (z === null || unaZi) {
+    const cifra = (nr, text) => `<div class="orar-cifra"><b>${nr}</b><span>${text}</span></div>`;
+    html = `<div class="orar-titlu-mare plan-titlu-mare"><div class="orar-titlu-text">${pentru ? `<span>${tr('Pentru', 'For')} ${escAttr(pentru)}</span>` : ''}
+        <h1>${escAttr(planActiv.titlu || tr('Plan de antrenament', 'Workout plan'))}</h1>${planActiv.subtitlu ? `<small>${escAttr(planActiv.subtitlu)}</small>` : ''}</div>${pdf}</div>
+      ${unaZi ? '' : `<div class="orar-cifre">${cifra(sesiuni.length, tr('Zile', 'Days'))}${cifra(rezumatPlan(cj).exercitii, tr('Exerciții', 'Exercises'))}</div>`}
+      ${htmlNotePlan(cj.sectiuni_inceput)}
+      ${unaZi ? htmlExercitiiLink(0) : htmlZilePeSaptamani(sesiuni, (ses, i, nr) => htmlCardZiPlan(ses, i, `deschideZiPlan(${i})`, true, nr), `<div class="lista-titlu">${tr('Zile', 'Days')}</div>`)}
+      ${htmlNotePlan(cj.sectiuni_final)}
+      ${cj.nota_subsol ? `<div class="plan-footer-note">${escAttr(cj.nota_subsol)}</div>` : ''}`;
+  } else {
+    html = `<div class="orar-titlu-mare plan-titlu-mare"><div class="orar-titlu-text">${htmlNavZi(sesiuni, z, 'deschideZiPlan')}
+        <h1>${escAttr(faraPrefixZi(sesiuni[z].titlu) || numeZiImplicit(sesiuni[z], z))}</h1></div>${pdf}</div>${htmlExercitiiLink(z)}`;
+  }
+  return html + cont;
+}
+
+// Ziua din linkul de plan: durata, mușchii lucrați și exercițiile (nume, serii × repetări, pauza, greutatea propusă)
+function htmlExercitiiLink(s) {
+  const lista = (planActiv.continut_json.sesiuni[s].exercitii || []).filter(ex => (ex.exercitiu || '').trim());
+  const ses = planActiv.continut_json.sesiuni[s];
+  let html = `<div class="lista-sticla zi-antet"><div class="zi-antet-sus">
+      <div class="zi-antet-info"><b>~${durataZiMin(ses)} min</b><span>${lista.length} ${lista.length === 1 ? tr('exercițiu', 'exercise') : tr('exerciții', 'exercises')}</span></div>
+      ${htmlHartaMuschi(lista.map(x => x.muschi).filter(Boolean).join(', '), '', true)}
+    </div></div><div class="lista-titlu">${tr('Exerciții', 'Exercises')}</div>`;
+  lista.forEach((ex, e) => {
+    const cuCum = !!(ex.indicatii || ex.muschi);
+    const detalii = [textRezumatEx(ex), ex.greutate_kg ? `${ex.greutate_kg} kg` : ''].filter(Boolean).join(' · ');
+    html += `<div class="lista-sticla plan-ex-client plan-ex-card${detaliiExDeschise.has(`${s}-${e}-cum`) ? ' cum-deschis' : ''}" data-e="${e}">
+      <div class="plan-ex-client-sus">${htmlIconitaEx(ex.exercitiu)}<span class="progres-ex-text"><b class="progres-ex-nume">${escAttr(ex.exercitiu)}</b>
+        ${detalii ? `<small>${escAttr(detalii)}</small>` : ''}
+        ${cuCum ? `<span class="plan-ex-linkuri"><button type="button" class="plan-ex-link" data-tip="cum" onclick="comutaDetaliuEx(${s}, ${e}, 'cum')">${tr('Cum se execută', 'How to do it')}</button></span>` : ''}</span></div>
+      ${cuCum ? `<div class="plan-ex-cum">${htmlHartaMuschi(ex.muschi, '')}${ex.muschi ? `<div class="plan-ex-muschi">${escAttr(ex.muschi)}</div>` : ''}${ex.indicatii ? `<div>${escAttr(ex.indicatii)}</div>` : ''}</div>` : ''}
+    </div>`;
+  });
+  return html;
 }
 
 // Vezi ca PDF: tot planul pe o pagină, doar de citit, pe stilul nou (titlu mare, notele și zilele în liste de sticlă)
