@@ -3817,15 +3817,17 @@ function gestioneazaClickStangaHeader(event) {
       inchideZiPlan();
       return;
     }
+    // Pe linkul clientului nu există ecran înapoi (‹ e ascuns pe prima pagină, vezi titluAntetPlan)
+    if (esteModClientaShare) return;
     // Din planul deschis din bibliotecă, Înapoi revine la bibliotecă
-    if (!esteModClientaShare && !bibliotecaPlanuri && !planDeschisDinFisa) {
+    if (!bibliotecaPlanuri && !planDeschisDinFisa) {
       inapoiLaBiblioteca();
       return;
     }
     // Înapoi (‹) duce la meniul din care a fost deschis planul (sau la fișa clientului); X din dreapta închide direct
     iesireDinPlanCuConfirmare(() => {
       revenireDinPlanAntrenament();
-      if (!esteModClientaShare && !planDeschisDinFisa) deschideMeniuLateral();
+      if (!planDeschisDinFisa) deschideMeniuLateral();
     });
   } else if (tipTabCurent === 'orar') {
     comutaExpandareBaraCalendar(event);
@@ -20693,6 +20695,14 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 299, data: '2026-12-18',
+    client: [],
+    antrenor: [
+      ['Planul trimis clientului prin link are aspectul nou: titlu mare, zilele ca listă și buton de PDF sus. Ziua deschisă se vede bine și pe calculator.', 'The plan you send to a client by link has the new look: large title, days as a list and a PDF button at the top. An opened day also looks right on a computer.'],
+      ['Cererile noi de înscriere din Clienți au aspectul nou, cu „Acceptă” verde și „Șterge” roșu.', 'New sign-up requests in Clients have the new look, with a green “Accept” and a red “Delete”.'],
+      ['În Profil, câmpurile pentru nume, email, telefon și parolă sunt mai mari și mai ușor de completat.', 'In Profile, the name, email, phone and password fields are larger and easier to fill in.']
+    ]
+  },
   { v: 298, data: '2026-12-18',
     client: [
       ['În antrenamentul tău poți schimba ordinea exercițiilor: trage de punctele din stânga sau ține apăsat pe exercițiu și mută-l.', 'In your own workout you can reorder exercises: drag the dots on the left, or press and hold an exercise and move it.'],
@@ -22569,7 +22579,11 @@ function comutaTab(tabId, titlu, btn, tipTab, tabIdx) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('#bottomNav button').forEach(el => el.classList.remove('active'));
   let target = document.getElementById(tabId);
-  if (target) target.classList.add('active');
+  if (target) {
+    target.classList.add('active');
+    // Cifrele desenate cât tab-ul era ascuns n-aveau lățime: etichetele lungi trec acum la forma scurtă (ex. Clienți)
+    requestAnimationFrame(() => scurteazaEticheteCifre(target));
+  }
   if (btn) btn.classList.add('active');
 
   if (typeof tabIdx === 'number') {
@@ -27718,7 +27732,7 @@ function randeazaCereriInscriere() {
     bloc.innerHTML = '';
     return;
   }
-  bloc.innerHTML = `<details class="cereri-inscriere" open>
+  bloc.innerHTML = `<details class="cereri-inscriere lista-sticla" open>
       <summary class="summary-toggle-clean">
         <span class="icon-history-title">
           <svg class="icon-history-svg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
@@ -27747,9 +27761,9 @@ function randeazaCerereDeschisa(el, i) {
   corp.innerHTML = `${contact ? `<div class="cerere-contact">${contact}</div>` : ''}
     ${htmlPotrivireCerere(c)}
     ${htmlRaspunsuriInscriere(c.raspunsuri)}
-    <div class="inscriere-butoane">
-      <button type="button" class="btn btn-clear cerere-refuza" onclick="refuzaCerereInscriere(${i})">${tr('Șterge', 'Delete')}</button>
-      <button type="button" class="btn cerere-accepta" onclick="acceptaCerereInscriere(${i}, this)">${tr('Acceptă', 'Accept')}</button>
+    <div class="checkin-butoane">
+      <button type="button" class="fisa-scurta-actiune cerere-refuza" onclick="refuzaCerereInscriere(${i})">${tr('Șterge', 'Delete')}</button>
+      <button type="button" class="fisa-scurta-actiune cerere-accepta" onclick="acceptaCerereInscriere(${i}, this)">${tr('Acceptă', 'Accept')}</button>
     </div>`;
 }
 
@@ -31876,10 +31890,13 @@ function inapoiLaBiblioteca() {
 // Titlul mic din antet (apare la derulare) e al paginii deschise: biblioteca, planul sau ziua; linkul clientului își păstrează titlul
 function titluAntetPlan() {
   const el = document.getElementById('pageTitle');
-  if (!el || tipTabCurent !== 'plan' || esteModClientaShare) return;
-  const z = bibliotecaPlanuri || esteModPrevizualizarePdf ? null : indexZiDeschisaPlan();
+  if (!el || tipTabCurent !== 'plan') return;
+  // Linkul clientului nu are bibliotecă (bibliotecaPlanuri rămâne la valoarea de pornire)
+  const bib = bibliotecaPlanuri && !esteModClientaShare;
+  const z = bib || esteModPrevizualizarePdf ? null : indexZiDeschisaPlan();
   const ses = z !== null ? planActiv.continut_json.sesiuni[z] : null;
-  el.textContent = bibliotecaPlanuri ? t('workoutPlanTitle')
+  document.getElementById('mainAppHeader').classList.toggle('fara-inapoi', esteModClientaShare && !ses);
+  el.textContent = bib ? t('workoutPlanTitle')
     : ses ? (faraPrefixZi(ses.titlu) || numeZiImplicit(ses, z)) : ((planActiv.titlu || '').trim() || titluPlanNou());
 }
 
@@ -31891,12 +31908,8 @@ function randeazaPlanAntrenamentUI() {
   // La antrenor, bara veche de sus e înlocuită de bibliotecă și de bara de acțiuni de jos
   const baraVeche = document.getElementById('planCoachToolbar');
   if (baraVeche && !esteModClientaShare) baraVeche.style.display = 'none';
-  // Biblioteca, pagina planului și pagina zilei sunt pe stilul nou (titlu mare, liste de sticlă, fără foaia planului);
-  // Linkul clientului păstrează foaia și titlul fix în antet
+  // Biblioteca, pagina planului și pagina zilei sunt pe stilul nou (titlu mare, liste de sticlă), și pe linkul clientului
   const eBiblioteca = bibliotecaPlanuri && !esteModClientaShare;
-  const foaie = !eBiblioteca && esteModClientaShare;
-  container.classList.toggle('plan-pdf-sheet', foaie);
-  document.getElementById('mainAppHeader').classList.toggle('titlu-fix', foaie);
   titluAntetPlan();
   if (eBiblioteca) {
     actualizeazaBaraPlan(false, true);
@@ -31916,8 +31929,6 @@ function randeazaPlanAntrenamentUI() {
   }
 
   const doarCitireStructura = esteModClientaShare;
-  // Statusul exercițiilor ține de planul unui client; în șabloane / Ale mele nu are sens
-  const cuStatus = esteModClientaShare || !!(planActiv.clienta || '').trim();
   if (!doarCitireStructura) actualizeazaListaExercitii();
   // Lista zilelor la editare și pe linkul clientului (dacă are mai multe zile)
   const cuListaZile = !esteModClientaShare || cjson.sesiuni.length > 1;
@@ -31926,23 +31937,25 @@ function randeazaPlanAntrenamentUI() {
 
   let html = '';
 
+  // Linkul clientului: titlul mare ca în restul aplicației (înapoi la zile = ‹ din antet), apoi cardul cu PDF-ul
   if (peZi && doarCitireStructura) {
-    html += `
-      <div class="plan-zi-bara no-print">
-        <button type="button" class="btn btn-clear plan-zi-inapoi" onclick="inchideZiPlan()">
-          <svg class="plan-btn-svg" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg> ${tr('Toate zilele', 'All days')}
-        </button>
-        <span class="plan-zi-bara-titlu">${escAttr(planActiv.titlu || tr('Plan nou', 'New plan'))}</span>
-      </div>
-    `;
+    const ses = cjson.sesiuni[ziIdx];
+    html += `<div class="orar-titlu-mare plan-titlu-mare"><div class="orar-titlu-text">
+        <span>${escAttr(planActiv.titlu || '')}</span>
+        <h1>${escAttr(faraPrefixZi(ses.titlu) || numeZiImplicit(ses, ziIdx))}</h1>
+      </div></div>`;
   } else if (doarCitireStructura) {
-    html += `
-      <div class="plan-header-block">
-        <div style="font-size:1.3rem; font-weight:800; color:var(--primary); line-height:1.25;">${escAttr(planActiv.titlu)}</div>
-        <div style="font-size:0.83rem; font-weight:600; color:var(--text-muted); margin-top:4px;">${escAttr(planActiv.subtitlu)}</div>
-        ${planActiv.clienta ? `<div style="margin-top:6px; font-size:0.78rem; font-weight:700; color:var(--primary);"><svg class="plan-btn-svg" style="display:inline-block; vertical-align:-3px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ${tr('Client', 'Client')}: ${escAttr(planActiv.clienta)}</div>` : ''}
-      </div>
-    `;
+    html += `<div class="orar-titlu-mare plan-titlu-mare"><div class="orar-titlu-text">
+        ${planActiv.clienta ? `<span>${tr('Pentru', 'For')} ${escAttr(planActiv.clienta)}</span>` : ''}
+        <h1>${escAttr(planActiv.titlu || '')}</h1>
+        ${planActiv.subtitlu ? `<small>${escAttr(planActiv.subtitlu)}</small>` : ''}
+      </div></div>
+      <div class="lista-sticla plan-client-banner no-print">
+        <div><b>${tr('Fișa ta de antrenament', 'Your workout sheet')}</b><small>${tr('Exercițiile tale sunt mai jos. Le poți salva ca PDF.', 'Your exercises are below. You can save them as PDF.')}</small></div>
+        <button type="button" class="fisa-scurta-actiune" onclick="exportaPlanCurentPDF()">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg> PDF
+        </button>
+      </div>`;
   } else if (!peZi) {
     html += htmlPaginaPlan(cjson);
   }
@@ -31969,24 +31982,13 @@ function randeazaPlanAntrenamentUI() {
 
     html += `
       <div class="plan-session-block">
-        <div class="plan-session-header">
+        ${peZi ? '' : `<div class="plan-session-header">
           <div style="font-size:0.95rem; font-weight:800; color:var(--primary);">${escAttr(ses.titlu)}</div>
-        </div>
+        </div>`}
         ${ses.incheiat && !esteModClientaShare ? `<div class="plan-nota-client plan-nota-sesiune">✓ ${escAttr(textIncheiat(ses.incheiat))}</div>` : ''}
         ${ses.nota_client && !esteModClientaShare ? `<div class="plan-nota-client plan-nota-sesiune"><b>${tr('Clientul despre antrenament', 'Client about the workout')}:</b> ${escAttr(ses.nota_client)}</div>` : ''}
 
         <table class="plan-exercises-table">
-          <thead>
-            <tr>
-              <th style="width:22%;">${tr('Exercițiu', 'Exercise')}</th>
-              <th style="width:12%;">${tr('Serii × repetări', 'Sets × reps')}</th>
-              <th style="width:10%;">${tr('Pauză', 'Rest')}</th>
-              <th style="width:28%;">${tr('Cum se execută / Indicații', 'How to perform / Notes')}</th>
-              <th style="width:9%;">${tr('Greutate (kg)', 'Weight (kg)')}</th>
-              <th style="width:9%;">${tr('Serii făcute', 'Sets done')}</th>
-              ${cuStatus ? '<th style="width:10%;">Status</th>' : ''}
-            </tr>
-          </thead>
           <tbody>
     `;
 
@@ -32039,7 +32041,7 @@ function randeazaPlanAntrenamentUI() {
 
   if (doarCitireStructura && !peZi) {
     cjson.sectiuni_final.forEach(sec => { html += htmlSectiuneCitire(sec); });
-    if (cjson.nota_subsol !== undefined) html += `<div class="plan-footer-note">${escAttr(cjson.nota_subsol)}</div>`;
+    if (cjson.nota_subsol) html += `<div class="plan-footer-note">${escAttr(cjson.nota_subsol)}</div>`;
   }
 
   container.innerHTML = html;
@@ -32528,7 +32530,9 @@ function construiestePdfPlan(plan, culoare, logo) {
   const sectiuni = (lista) => (lista || []).filter(s => (s.titlu || '').trim() || (s.continut || '').trim())
     .flatMap(s => {
       const [primul, ...rest] = blocText(s.continut);
-      return [{ stack: [titluSectiune((s.titlu || '').trim()), primul || { text: '' }], unbreakable: true }, ...rest];
+      // O notă fără titlu nu primește doar numărul („1.”), ci apare direct textul
+      const titlu = (s.titlu || '').trim();
+      return [{ stack: [...(titlu ? [titluSectiune(titlu)] : []), primul || { text: '' }], unbreakable: true }, ...rest];
     });
 
   const continut = [{
@@ -32777,9 +32781,6 @@ async function initModClientaSharePlan(planId) {
 
   const coachToolbar = document.getElementById('planCoachToolbar');
   if (coachToolbar) coachToolbar.style.display = 'none';
-
-  const clientBanner = document.getElementById('planClientSharedBanner');
-  if (clientBanner) clientBanner.style.display = 'block';
 
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   const tabPlan = document.getElementById('tabPlanAntrenament');

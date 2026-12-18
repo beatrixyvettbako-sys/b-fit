@@ -46,8 +46,6 @@
   --text-soft2: #acd8da;
   --brand-deep: #083a3d;
   --print-bg: #eef6f6;
-  --print-head-bg: #ddeeee;
-  --print-head-text: #0a4549;
   --print-border: #b3d2d3;
 }
 
@@ -91,8 +89,6 @@
   --text-soft2: #cbb8ee;
   --brand-deep: #3b2d54;
   --print-bg: #f5f3fa;
-  --print-head-bg: #ece8f4;
-  --print-head-text: #43355d;
   --print-border: #c4bcd6;
   --accent-purple: #8b5cf6;
 }
@@ -144,8 +140,6 @@
   --text-soft2: #b3cdee;
   --brand-deep: #1f3f66;
   --print-bg: #eef3f9;
-  --print-head-bg: #e1ebf6;
-  --print-head-text: #234670;
   --print-border: #b8c8de;
   --accent-purple: #3b82f6;
 }
@@ -198,8 +192,6 @@
   --text-soft2: #f2b8c1;
   --brand-deep: #6e1c28;
   --print-bg: #fbf1f2;
-  --print-head-bg: #f6e1e4;
-  --print-head-text: #6e1c28;
   --print-border: #e0bcc2;
   --accent-purple: #e11d48;
 }
@@ -252,8 +244,6 @@
   --text-soft2: #b4dcc6;
   --brand-deep: #184e32;
   --print-bg: #f0f7f3;
-  --print-head-bg: #dfeee5;
-  --print-head-text: #184e32;
   --print-border: #b7d3c2;
   --accent-purple: #10b981;
 }
@@ -306,8 +296,6 @@
   --text-soft2: #fed7aa;
   --brand-deep: #7c2d12;
   --print-bg: #fdf4ee;
-  --print-head-bg: #fbe5d6;
-  --print-head-text: #7c2d12;
   --print-border: #f0c6a8;
   --accent-purple: #fc4c02;
 }
@@ -360,8 +348,6 @@
   --text-soft2: #c3c8d0;
   --brand-deep: #1f2329;
   --print-bg: #f4f5f6;
-  --print-head-bg: #e6e8eb;
-  --print-head-text: #1f2329;
   --print-border: #c9ced4;
   --accent-purple: #6b7280;
 }
@@ -673,7 +659,7 @@ html.deconectare body {
   color: var(--m-muted);
 }
 
-.auth-card .form-control {
+:is(.auth-card, .profil-editare) .form-control {
   height: 50px;
   padding: 0 16px;
   border-radius: 16px;
@@ -684,12 +670,12 @@ html.deconectare body {
   font-size: 16px;
 }
 
-.auth-card .form-control:focus {
+:is(.auth-card, .profil-editare) .form-control:focus {
   border-color: rgba(var(--accent-rgb), 0.55);
   box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.16);
 }
 
-.auth-card .password-toggle-btn {
+:is(.auth-card, .profil-editare) .password-toggle-btn {
   right: 10px;
   width: 34px;
   height: 34px;
@@ -2686,18 +2672,6 @@ html[data-rol="clienta"] #bottomNav {
   opacity: 0;
 }
 
-.inscriere-butoane {
-  display: flex;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.inscriere-butoane .btn {
-  flex: 1;
-  padding: 10px;
-  font-weight: 800;
-}
-
 .inscriere-am-cont {
   margin-top: 12px;
   text-align: center;
@@ -2759,13 +2733,10 @@ html[data-rol="clienta"] #bottomNav {
   margin-top: 20px;
 }
 
-/* Cererile noi din tab-ul Fișă și răspunsurile din formular */
+/* Cererile noi din tab-ul Clienți (card .lista-sticla) și răspunsurile din formular */
 .cereri-inscriere {
   margin-bottom: 12px;
-  background: var(--card-bg);
-  border: 1.5px solid var(--accent-purple);
-  border-radius: 12px;
-  padding: 10px;
+  padding: 14px;
 }
 
 .cereri-numar {
@@ -2784,15 +2755,17 @@ html[data-rol="clienta"] #bottomNav {
   margin-top: 6px;
   font-size: 0.75rem;
   line-height: 1.35;
-  color: var(--text-muted);
+  color: var(--m-muted);
 }
 
-/* Fiecare cerere e un card propriu (details are chenar din stilul general): spațiu interior, ca textul să nu stea pe margine */
+/* Fiecare cerere e un câmp de sticlă în cardul cererilor */
 .cerere-item {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--input-glass-bg);
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
 }
 
 .cerere-item[open] {
@@ -2823,7 +2796,7 @@ html[data-rol="clienta"] #bottomNav {
 .cerere-item > summary small {
   flex-shrink: 0;
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: var(--m-muted);
 }
 
 .cerere-corp {
@@ -2843,8 +2816,8 @@ html[data-rol="clienta"] #bottomNav {
 
 .cerere-potrivire {
   margin-bottom: 10px;
-  padding: 7px 10px;
-  border-radius: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
   font-size: 0.8rem;
   line-height: 1.35;
   color: var(--text);
@@ -2862,14 +2835,25 @@ html[data-rol="clienta"] #bottomNav {
   border-color: rgba(148, 163, 184, 0.3);
 }
 
-.cerere-accepta {
-  background: #15803d !important;
-  border-color: #15803d !important;
-  color: #fff !important;
+/* Acceptă: sticlă verde (confirmare), Șterge: text roșu pe sticla obișnuită */
+.fisa-scurta-actiune.cerere-accepta {
+  color: #15803d;
+  background: rgba(21, 128, 61, 0.14);
+  border-color: rgba(21, 128, 61, 0.3);
 }
 
-.cerere-refuza {
-  color: #b91c1c !important;
+.fisa-scurta-actiune.cerere-refuza {
+  color: #b91c1c;
+}
+
+[data-theme="dark"] .fisa-scurta-actiune.cerere-accepta {
+  color: #4ade80;
+  background: rgba(21, 128, 61, 0.22);
+  border-color: rgba(74, 222, 128, 0.3);
+}
+
+[data-theme="dark"] .fisa-scurta-actiune.cerere-refuza {
+  color: #f87171;
 }
 
 .raspuns-data {
@@ -5124,7 +5108,7 @@ nav button.active svg {
 /* Hold din Confirmări e și el un <details>, dar sticla o au antetul și cardul lui, nu cutia din jur;
    istoricele (Orar, Încasări) își au sticla lor, doar cât sunt închise; secțiunile fișei și notele planului sunt în .lista-sticla */
 .card,
-details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fisa-sectiune, .plan-nota, .comunitate-fir-item, .jz-analiza, .produs-nou-extra)) {
+details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fisa-sectiune, .plan-nota, .comunitate-fir-item, .jz-analiza, .produs-nou-extra, .cereri-inscriere, .cerere-item)) {
   background: var(--card-bg) !important;
   border-radius: var(--radius);
   border: 1px solid var(--glass-border) !important;
@@ -8337,10 +8321,26 @@ details[open] > summary .summary-sageata {
   display: inline-block;
 }
 
+/* Linkul clientului: cardul cu PDF-ul, sub titlul mare */
 .plan-client-banner {
-  border-left: 4px solid var(--accent-purple) !important;
-  padding: 10px 12px;
-  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.plan-client-banner b {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--m-text);
+}
+
+.plan-client-banner small,
+.plan-titlu-mare small {
+  font-size: 0.78rem;
+  color: var(--m-muted);
 }
 
 /* Vezi ca PDF (htmlPrevizualizarePlan): textul notelor în cardul de sticlă, indicațiile întregi */
@@ -8352,22 +8352,6 @@ details[open] > summary .summary-sageata {
 
 .progres-ex-text small.plan-pdf-indicatii {
   white-space: normal;
-}
-
-/* FOAIA DE ANTRENAMENT STIL PDF */
-.plan-pdf-sheet {
-  background: var(--card-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 14px;
-  padding: 14px 12px 18px;
-  box-shadow: var(--glass-shadow);
-  margin-bottom: 18px;
-}
-
-.plan-header-block {
-  border-bottom: 2px solid var(--primary);
-  padding-bottom: 10px;
-  margin-bottom: 14px;
 }
 
 /* Câmpurile de titlu: 10px între text și chenar (vizibil la scris); marginea negativă ține textul aliniat ca înainte */
@@ -8439,10 +8423,11 @@ details[open] > summary .summary-sageata {
 
 /* CHENARE ROTUNJITE PENTRU PRINCIPII / ÎNCĂLZIRE */
 .plan-info-box {
-  background: var(--primary-light);
-  border: 1px solid rgba(var(--primary-rgb), 0.25);
-  border-radius: 10px;
-  padding: 10px 12px;
+  background: var(--m-card);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
+  border-radius: 20px;
+  padding: 12px 14px;
   margin-bottom: 12px;
   page-break-inside: avoid;
 }
@@ -8518,24 +8503,24 @@ details[open] > summary .summary-sageata {
   white-space: normal;
 }
 
-/* SESIUNI / ZILE DE ANTRENAMENT */
+/* SESIUNI / ZILE DE ANTRENAMENT (linkul clientului): card de sticlă, exercițiile ca rânduri despărțite */
 .plan-session-block {
   margin-bottom: 16px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
+  border: 1px solid var(--m-border);
+  border-radius: 24px;
   overflow: hidden;
-  background: var(--card-bg);
+  background: var(--m-card);
+  box-shadow: var(--m-shadow);
   page-break-inside: avoid;
 }
 
 .plan-session-header {
-  background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.16) 0%, rgba(var(--accent-rgb), 0.08) 100%);
-  padding: 7px 10px;
+  padding: 12px 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--m-divider);
 }
 
 /* Lista zilelor (editare): câte un card pe zi, care deschide pagina zilei */
@@ -11019,59 +11004,26 @@ input.serie-camp {
   color: var(--text-muted);
 }
 
-/* Pagina unei zile: bara de revenire la lista zilelor */
-.plan-zi-bara {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  min-width: 0;
-}
-
-.plan-zi-inapoi {
-  flex-shrink: 0;
-  white-space: nowrap;
-  font-size: 0.78rem;
-  /* line-height 1 + padding mai mare: textul stă în mijlocul casetei și cu fontul Android (cu „normal” coboară) */
-  line-height: 1;
-  padding: 7px 10px;
-}
-
-.plan-zi-bara-titlu {
-  min-width: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* TABELUL DE EXERCIȚII */
-.plan-exercises-table {
+/* EXERCIȚIILE (linkul clientului): câte un rând pe exercițiu, cu etichetele lui, la orice lățime */
+.plan-exercises-table,
+.plan-exercises-table tbody,
+.plan-exercises-table tr,
+.plan-exercises-table td {
+  display: block;
   width: 100%;
-  border-collapse: collapse;
+}
+
+.plan-exercises-table {
   font-size: 0.76rem;
 }
 
-.plan-exercises-table th {
-  background: rgba(var(--primary-rgb), 0.09);
-  color: var(--primary);
-  font-weight: 800;
-  text-align: left;
-  padding: 6px 5px;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.71rem;
+.plan-exercises-table tr {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--m-divider);
 }
 
-.plan-exercises-table td {
-  padding: 6px 5px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: top;
-}
-
-.plan-exercises-table tr:nth-child(even) {
-  background: rgba(var(--primary-rgb), 0.025);
+.plan-exercises-table tr:last-child {
+  border-bottom: 0;
 }
 
 .plan-ex-input,
@@ -11176,37 +11128,6 @@ select.plan-ex-input {
   line-height: 1.35;
 }
 
-@media (max-width: 560px) {
-  .plan-exercises-table thead {
-    display: none;
-  }
-  .plan-exercises-table,
-  .plan-exercises-table tbody,
-  .plan-exercises-table tr,
-  .plan-exercises-table td {
-    display: block;
-    width: 100%;
-  }
-  .plan-exercises-table tr {
-    padding: 8px 8px 10px;
-    border-bottom: 1.5px solid var(--border);
-  }
-  .plan-exercises-table td {
-    padding: 3px 0;
-    border: none;
-  }
-  /* Modul PDF pe telefon: fără capul de tabel, fiecare valoare își poartă eticheta */
-  .plan-exercises-table td[data-eticheta] {
-    text-align: left !important;
-    white-space: normal !important;
-  }
-  .plan-exercises-table td[data-eticheta]::before {
-    content: attr(data-eticheta) ": ";
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-}
-
 /* REGULI DE PRINT / EXPORT PDF */
 @media print {
   @page {
@@ -11253,14 +11174,6 @@ select.plan-ex-input {
     display: block !important;
   }
 
-  .plan-pdf-sheet {
-    background: #ffffff !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-
   .plan-info-box {
     background: var(--print-bg) !important;
     border: 1px solid var(--print-border) !important;
@@ -11273,10 +11186,6 @@ select.plan-ex-input {
     break-inside: avoid;
     page-break-inside: avoid;
     margin-bottom: 12px !important;
-  }
-
-  .plan-exercises-table thead {
-    display: table-header-group !important;
   }
 
   .plan-exercises-table {
@@ -11295,7 +11204,6 @@ select.plan-ex-input {
     page-break-inside: avoid;
   }
 
-  .plan-exercises-table th,
   .plan-exercises-table td {
     display: table-cell !important;
     border: 1px solid #cbd5e1 !important;
@@ -11304,15 +11212,6 @@ select.plan-ex-input {
     color: #1e293b !important;
   }
 
-  .plan-exercises-table th {
-    background: var(--print-head-bg) !important;
-    color: var(--print-head-text) !important;
-    font-weight: 800 !important;
-  }
-
-  .plan-exercises-table td[data-eticheta]::before {
-    content: none !important;
-  }
 }
 
 /* Status exercițiu din plan: pastilă mai mică; neales = câmp glass cu placeholder, ca restul câmpurilor */
@@ -17131,15 +17030,14 @@ body.stil-nou:not(.orar-titlu-strans) #pageTitle {
   transform: translateY(6px);
 }
 
-/* Planul de antrenament (ecran deschis din meniu): în editor, fără titlu mare în pagină, titlul rămâne în antet (titlu-fix);
-   biblioteca are titlul mare, ca celelalte ecrane. În dreapta, un loc gol cât un buton (meniul ascuns) îl ține la mijloc; fără mesaje și notificări */
-body #mainAppHeader.antet-plan.titlu-fix #pageTitle {
-  opacity: 1;
-  transform: none;
-}
-
+/* Planul de antrenament (ecran deschis din meniu): titlul mare în pagină, cel mic în antet la derulare. În dreapta, un loc gol cât un buton (meniul ascuns) îl ține la mijloc; fără mesaje și notificări */
 #mainAppHeader.antet-plan .btn-notificari {
   display: none;
+}
+
+/* Linkul clientului, prima pagină: ‹ nu are unde duce; ascuns, dar își păstrează locul, ca titlul să rămână la mijloc */
+#mainAppHeader.fara-inapoi #headerIconOrarBtn {
+  visibility: hidden;
 }
 
 #mainAppHeader.antet-plan:not(.cu-actiuni-plan) #headerBurgerBtn {
