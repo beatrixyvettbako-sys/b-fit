@@ -1343,14 +1343,14 @@ Tranzit: 1 salată cu creveți; 1 lipie integrală || 1 shrimp salad; 1 wholegra
 Preparare: Carnea tăiată cuburi, înăbușită la foc mic cu legumele în sos de roșii și boia; mămăliga alături. || Beef cut into cubes, braised over low heat with the vegetables in tomato sauce and paprika; polenta on the side.
 Tranzit: 150 g friptură de vită; 1 lipie integrală; roșii cherry || 150 g roast beef; 1 wholegrain flatbread; cherry tomatoes
 ## Curcan marinat cu piure de cartofi || Marinated turkey with mashed potatoes
-- Piept de curcan — 170 g
+- Piept de curcan, crud — 170 g
 - Iaurt 2% — 55 g
 - Cartofi — 225 g
 - Murături, boia, usturoi, cimbru
 Preparare: Curcanul marinat în iaurt și condimente, la cuptor sau pe grătar; piureul cu puțină apă de la fiert. || Turkey marinated in yogurt and spices, baked or grilled; mash made with a little of the cooking water.
 Tranzit: 150 g piept de curcan la grătar; salată; 1 lipie integrală || 150 g grilled turkey breast; salad; 1 wholegrain flatbread
 ## Curcan cu linte și salată de varză || Turkey with lentils and cabbage salad
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Linte — 45 g
 - Ulei de măsline — 10 g
 - Varză — 150 g
@@ -1382,7 +1382,7 @@ Tranzit: 1 conservă de ton; 1 conservă mică de năut; roșii cherry || 1 can 
 Preparare: Coci cartofii tăiați sferturi 35 de minute la 200°C, cu jumătate din ulei. Adaugi peștele în tavă în ultimele 12-15 minute. Servești cu salată de roșii și castraveți. || Roast the potato wedges for 35 minutes at 200°C with half the oil. Add the fish to the tray for the last 12-15 minutes. Serve with a tomato and cucumber salad.
 Tranzit: 1 conservă de ton; 1 cartof copt; salată asortată || 1 can of tuna; 1 baked potato; mixed salad
 ## Mușchiuleț de porc cu cartof copt || Pork tenderloin with baked potato
-- Mușchiuleț de porc — 150 g
+- Mușchiuleț de porc, crud — 150 g
 - Cartofi — 150 g
 - Ulei de măsline — 10 g
 - Roșii — 100 g
@@ -1642,7 +1642,7 @@ Tranzit: 150 g friptură de vită; 1 cartof copt || 150 g roast beef; 1 baked po
 Preparare: Carnea rumenită cu ceapa, apoi fasolea, sosul și condimentele, 15 minute la foc mic; orezul alături. || Brown the beef with the onion, then add the beans, sauce and spices, 15 minutes over low heat; rice on the side.
 Tranzit: 1 conservă de chili cu fasole; 1 lipie integrală || 1 can of bean chili; 1 wholegrain flatbread
 ## Curcan cu paste integrale și broccoli || Turkey with wholegrain pasta and broccoli
-- Piept de curcan — 140 g
+- Piept de curcan, crud — 140 g
 - Paste integrale — 60 g
 - Broccoli — 150 g
 - Parmezan — 10 g
@@ -1674,7 +1674,7 @@ Tranzit: 1 salată de paste cu ton || 1 tuna pasta salad
 Preparare: Hidratezi bulgurul în apă clocotită 12-15 minute, acoperit. Gătești puiul la grătar 5-6 minute pe fiecare parte, până e pătruns. Amesteci castraveții cu iaurtul, mărarul și usturoiul. || Soak the bulgur in boiling water, covered, for 12-15 minutes. Grill the chicken for 5-6 minutes per side until cooked through. Mix the cucumbers with the yogurt, dill and garlic.
 Tranzit: 150 g piept de pui la grătar; 1 lipie integrală; castraveți || 150 g grilled chicken breast; 1 wholegrain flatbread; cucumbers
 ## Porc cu varză călită || Pork with braised cabbage
-- Mușchiuleț de porc — 150 g
+- Mușchiuleț de porc, crud — 150 g
 - Varză — 250 g
 - Sos de roșii — 80 g
 - Pâine integrală — 40 g
@@ -1701,7 +1701,7 @@ Tranzit: 3 ouă fierte; legume tăiate la caserolă || 3 boiled eggs; chopped ve
 Preparare: Gătești puiul la grătar 5-6 minute pe fiecare parte, până e pătruns, și îl feliezi. Îl pui peste salată, roșii și avocado, cu ulei și lămâie. || Grill the chicken for 5-6 minutes per side until cooked through, then slice. Serve over the lettuce, tomatoes and avocado with the oil and lemon.
 Tranzit: 1 salată cu pui de la magazin || 1 shop-bought chicken salad
 ## Curcan cu legume la cuptor || Turkey with roasted vegetables
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Dovlecei — 150 g
 - Ardei gras — 100 g
 - Ceapă — 50 g
@@ -1710,7 +1710,7 @@ Tranzit: 1 salată cu pui de la magazin || 1 shop-bought chicken salad
 Preparare: Tai cartofii și legumele cuburi, le amesteci cu uleiul și le coci 20 de minute la 200°C. Adaugi curcanul cuburi și mai coci 18-20 de minute, până e pătruns. || Dice the potatoes and vegetables, toss with the oil and roast for 20 minutes at 200°C. Add the diced turkey and roast for another 18-20 minutes until cooked through.
 Tranzit: 150 g piept de curcan la grătar; legume la grătar || 150 g grilled turkey breast; grilled vegetables
 ## Cod cu cartofi dulci și spanac || Cod with sweet potatoes and spinach
-- Cod — 180 g
+- Cod, crud — 180 g
 - Cartofi dulci — 150 g
 - Spanac — 80 g
 - Ulei de măsline — 8 g
@@ -1752,7 +1752,7 @@ Tranzit: 150 g friptură de vită; salată verde || 150 g roast beef; green sala
 Preparare: Gătești cotletul la grătar 5-6 minute pe fiecare parte, până e pătruns. Amesteci varza și morcovii tăiați fin cu uleiul și puțină sare. Pâinea alături. || Grill the chop for 5-6 minutes per side until cooked through. Toss the finely sliced cabbage and carrots with the oil and a little salt. Serve with the bread.
 Tranzit: 150 g friptură de porc slabă; salată de varză || 150 g lean roast pork; cabbage salad
 ## Păstrăv cu broccoli și cartofi || Trout with broccoli and potatoes
-- Păstrăv — 180 g
+- Păstrăv, crud — 180 g
 - Broccoli — 150 g
 - Cartofi — 120 g
 - Ulei de măsline — 5 g
@@ -1893,7 +1893,7 @@ Tranzit: 150 g vită la grătar; 1 garnitură de orez; legume || 150 g grilled b
 Preparare: Somonul și sparanghelul la cuptor 15 minute, cu lămâie; quinoa fiartă 12 minute. || Salmon and asparagus in the oven for 15 minutes, with lemon; quinoa cooked for 12 minutes.
 Tranzit: 1 conservă de somon; 1 salată cu quinoa || 1 can of salmon; 1 quinoa salad
 ## Curcan cu orez brun și varză de Bruxelles || Turkey with brown rice and Brussels sprouts
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Orez brun — 50 g
 - Varză de Bruxelles — 120 g
 - Ulei de măsline — 5 g
@@ -1962,7 +1962,7 @@ Tranzit: 2–3 ouă fierte; 1 bucată de telemea; legume crude || 2–3 boiled e
 Preparare: Hidratezi cușcușul în apă clocotită 5 minute, acoperit. Gătești mușchiul 3-4 minute pe fiecare parte, îl lași 5 minute și îl feliezi. Amesteci varza tăiată fin cu uleiul și cușcușul. || Soak the couscous in boiling water, covered, for 5 minutes. Cook the beef for 3-4 minutes per side, rest for 5 minutes and slice. Toss the finely sliced cabbage with the oil and couscous.
 Tranzit: 150 g vită la grătar; 1 salată de varză || 150 g grilled beef; 1 cabbage salad
 ## Curcan cu sfeclă coaptă și telemea || Turkey with roasted beetroot and feta
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Sfeclă roșie — 150 g
 - Telemea — 25 g
 - Rucola — 40 g
@@ -2287,7 +2287,7 @@ Tranzit: 1 wrap cu falafel; 1 iaurt || 1 falafel wrap; 1 yogurt
 Preparare: Cartofii fierți 15 minute; somonul și sparanghelul la cuptor 12 minute, cu lămâie. || Boil the potatoes for 15 minutes; bake the salmon and asparagus for 12 minutes with lemon.
 Tranzit: 1 conservă de somon; 1 cartof copt; salată || 1 tin of salmon; 1 baked potato; salad
 ## Cod cu linte și roșii || Cod with lentils and tomatoes
-- Cod — 160 g
+- Cod, crud — 160 g
 - Linte — 45 g
 - Roșii cherry — 100 g
 - Rucola — 30 g
@@ -2323,7 +2323,7 @@ Tranzit: 1 salată cu creveți || 1 shrimp salad
 Preparare: Ouăle bătute cu legumele și telemeaua, la cuptor 20 de minute în formă mică. || Whisk the eggs with the vegetables and feta and bake in a small dish for 20 minutes.
 Tranzit: 2–3 ouă fierte; 1 bucată de telemea; legume crude || 2–3 boiled eggs; 1 piece of feta; raw vegetables
 ## Curcan cu piure de conopidă || Turkey with cauliflower mash
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Conopidă — 200 g
 - Lapte 1,5% — 50 g
 - Fasole verde — 100 g
@@ -2349,7 +2349,7 @@ Tranzit: 1 salată cu tofu; 1 fruct || 1 tofu salad; 1 fruit
 Preparare: Vita la grătar, feliată subțire; legumele rase, cu sos din unt de arahide, lime și soia. || Grill and thinly slice the beef; shred the vegetables and dress with peanut butter, lime and soy.
 Tranzit: 150 g vită la grătar; 1 salată de varză || 150 g grilled beef; 1 cabbage salad
 ## Păstrăv la cuptor cu legume mediteraneene || Baked trout with Mediterranean vegetables
-- Păstrăv — 160 g
+- Păstrăv, crud — 160 g
 - Dovlecei — 100 g
 - Roșii cherry — 100 g
 - Ardei gras — 60 g
@@ -2653,7 +2653,7 @@ Tranzit: 1 shaorma la farfurie fără cartofi prăjiți || 1 shawarma plate with
 - Făină de ovăz — 30 g
 - Sos de roșii — 100 g
 - Mozzarella — 40 g
-- Piept de curcan — 100 g
+- Piept de curcan, crud — 100 g
 - Busuioc
 Preparare: Cartofii fierți și pasați cu făina, rulați și tăiați, fierți până ies la suprafață; curcanul la tigaie; totul în sos, cu mozzarella. || Boil and mash the potatoes with the flour, roll and cut, boil until they float; pan-cook the turkey; toss everything in the sauce with mozzarella.
 Tranzit: 1 caserolă cu paste și pui || 1 chicken pasta box
@@ -2718,7 +2718,7 @@ Tranzit: 1 conservă de somon; 1 salată cu linte || 1 tin of salmon; 1 lentil s
 Preparare: Cartofii și ceapa feliați subțire, înăbușiți cu uleiul 10 minute; ouăle turnate peste, la foc mic, cu capac. || Slice the potatoes and onion thinly and soften in the oil for 10 minutes; pour over the eggs and cook covered on low heat.
 Tranzit: 2–3 ouă fierte; 1 cartof copt || 2–3 boiled eggs; 1 baked potato
 ## Curcan cu legume la wok și hrișcă || Turkey stir-fry with buckwheat
-- Piept de curcan — 140 g
+- Piept de curcan, crud — 140 g
 - Hrișcă — 40 g
 - Ardei gras — 80 g
 - Varză — 100 g
@@ -2743,7 +2743,7 @@ Tranzit: 150 g curcan la grătar; legume la grătar || 150 g grilled turkey; gri
 Preparare: Tofu și cartofii dulci cuburi, la cuptor 25 de minute; spanacul crud; hummusul ca sos. || Roast the diced tofu and sweet potato for 25 minutes; serve on raw spinach with hummus as a dressing.
 Tranzit: 1 salată cu tofu; 1 fruct || 1 tofu salad; 1 fruit
 ## Mușchiuleț de porc cu mere și varză roșie || Pork tenderloin with apple and red cabbage
-- Mușchiuleț de porc — 140 g
+- Mușchiuleț de porc, crud — 140 g
 - Varză roșie — 150 g
 - Măr — 80 g
 - Ulei de măsline — 3 g
@@ -3015,7 +3015,7 @@ Tranzit: 150 g carne la grătar; 1 cartof copt || 150 g grilled meat; 1 baked po
 Preparare: Fierbi ouăle 8-10 minute. Amesteci fasolea scursă, porumbul, roșiile și ceapa verde cu zeama de lime și coriandrul și pui ouăle tăiate sferturi deasupra. || Boil the eggs for 8-10 minutes. Toss the drained beans, sweetcorn, tomatoes and spring onion with the lime juice and coriander and top with the quartered eggs.
 Tranzit: 2 ouă fierte; 1 salată de fasole || 2 boiled eggs; 1 bean salad
 ## Cod cu piure de mazăre || Cod with pea purée
-- Cod — 160 g
+- Cod, crud — 160 g
 - Mazăre verde — 120 g
 - Iaurt grecesc 2% — 30 g
 - Mentă, lămâie
@@ -3046,7 +3046,7 @@ Tranzit: 2–3 ouă fierte; legume crude || 2–3 boiled eggs; raw vegetables
 Preparare: Varza tocată înăbușită cu ceapa și sosul 30 de minute; carnea feliată adăugată în ultimele 10. || Braise the shredded cabbage with onion and sauce for 30 minutes; add the sliced meat for the last 10.
 Tranzit: 150 g carne la grătar; 1 salată de varză || 150 g grilled meat; 1 cabbage salad
 ## Curcan cu cartofi dulci și fasole verde || Turkey with sweet potato and green beans
-- Piept de curcan — 140 g
+- Piept de curcan, crud — 140 g
 - Cartofi dulci — 130 g
 - Fasole verde — 120 g
 - Ulei de măsline — 5 g
@@ -3695,7 +3695,7 @@ Tranzit: 1 wrap cu vită sau pui; 1 iaurt || 1 beef or chicken wrap; 1 yogurt
 Preparare: Tempeh-ul feliat, rumenit în ulei, apoi glazurat cu sos de soia și ghimbir; legumele la abur și orezul alături. || Slice and brown the tempeh in the oil, then glaze with soy sauce and ginger; serve with steamed vegetables and rice.
 Tranzit: 1 bol cu tofu; legume || 1 tofu bowl; vegetables
 ## Curcan cu arpacaș și ciuperci || Turkey with pearl barley and mushrooms
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Arpacaș, crud — 50 g
 - Ciuperci — 150 g
 - Ceapă — 50 g
@@ -3814,7 +3814,7 @@ Tranzit: 2–3 ouă fierte; salată verde || 2–3 boiled eggs; green salad
 Preparare: Năutul și usturoiul încălzite în ulei cu chimion, apoi roșiile și spanacul până se înmoaie; peștele la tigaie 3–4 minute pe fiecare parte, deasupra. || Warm the chickpeas and garlic in the oil with cumin, add the tomatoes and spinach until wilted; pan-fry the fish for 3–4 minutes per side and place on top.
 Tranzit: 1 conservă de pește; 1 salată cu năut || 1 can of fish; 1 chickpea salad
 ## Curcan cu piure de păstârnac și fasole verde || Turkey with parsnip mash and green beans
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Păstârnac — 150 g
 - Cartofi — 80 g
 - Fasole verde — 150 g
@@ -3960,7 +3960,7 @@ Tranzit: 1 ciorbă de perișoare; 1 felie pâine || 1 meatball soup; 1 slice of 
 Preparare: Legumele călite în ulei, apoi lintea, roșiile și apă, 25 de minute; iaurtul deasupra. || Soften the vegetables in the oil, add the lentils, tomatoes and water and simmer for 25 minutes; yogurt on top.
 Tranzit: 1 supă de linte; 1 iaurt grecesc || 1 lentil soup; 1 Greek yogurt
 ## Frigărui de curcan cu legume la grătar || Turkey skewers with grilled vegetables
-- Piept de curcan — 160 g
+- Piept de curcan, crud — 160 g
 - Dovlecei — 120 g
 - Ardei gras — 100 g
 - Ceapă roșie — 50 g
@@ -3987,7 +3987,7 @@ Tranzit: 2–3 ouă fierte; 1 cartof copt; spanac sau salată || 2–3 boiled eg
 Preparare: Lintea fiartă 20 de minute, amestecată cu roșiile, spanacul și lămâia; somonul copt 12–15 minute la 200°C. || Boil the lentils for 20 minutes and toss with the tomatoes, spinach and lemon; bake the salmon for 12–15 minutes at 200°C.
 Tranzit: 1 conservă de somon; 1 salată de linte || 1 can of salmon; 1 lentil salad
 ## Mușchiuleț de porc cu varză călită și mere || Pork tenderloin with braised cabbage and apple
-- Mușchiuleț de porc — 150 g
+- Mușchiuleț de porc, crud — 150 g
 - Varză — 200 g
 - Măr — 80 g
 - Ceapă — 40 g
@@ -4423,7 +4423,7 @@ Tranzit: 1 porție de sushi cu somon; 1 salată || 1 portion of salmon sushi; 1 
 Preparare: Puiul rumenit cu ceapa și morcovul, condimentele, apoi orezul și apă dublă; acoperit, 18 minute la foc mic; mazărea în ultimele 5 minute. || Brown the chicken with the onion and carrot, add the spices, then the rice and twice its volume of water; cover and cook over low heat for 18 minutes, adding the peas for the last 5.
 Tranzit: 1 porție de orez cu pui; legume || 1 portion of chicken rice; vegetables
 ## Varză călită cu piept de curcan || Braised cabbage with turkey breast
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Varză — 250 g
 - Ceapă — 50 g
 - Roșii în conservă — 100 g
@@ -4500,7 +4500,7 @@ Tranzit: 1 salată de linte; 1 iaurt grecesc || 1 lentil salad; 1 Greek yogurt
 Preparare: Carnea amestecată cu oul, usturoiul și ierburile, chiftele coapte 20 de minute la 200°C; bulgurul hidratat cu apă fierbinte; salata și iaurtul alături. || Mix the meat with the egg, garlic and herbs and bake the meatballs for 20 minutes at 200°C; soak the bulgur in boiling water; salad and yogurt on the side.
 Tranzit: 150 g carne la grătar; 1 salată cu cereale || 150 g grilled meat; 1 grain salad
 ## Curcan cu cartofi dulci și salată verde || Turkey with sweet potato and green salad
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Cartofi dulci — 200 g
 - Salată verde — 80 g
 - Roșii — 100 g
@@ -4520,7 +4520,7 @@ Tranzit: 150 g curcan la grătar; 1 cartof dulce copt; salată || 150 g grilled 
 Preparare: Ceapa, morcovul și usturoiul călite, roșiile și apă, 15 minute, pasate; năutul adăugat întreg și încălzit; iaurtul deasupra. || Soften the onion, carrot and garlic, add the tomatoes and water for 15 minutes and blend; add the whole chickpeas and heat through; yogurt on top.
 Tranzit: 1 supă de roșii; 1 salată cu năut; 1 felie pâine || 1 tomato soup; 1 chickpea salad; 1 slice of bread
 ## Mușchiuleț de porc cu piure de cartofi și fasole verde || Pork tenderloin with mashed potatoes and green beans
-- Mușchiuleț de porc — 150 g
+- Mușchiuleț de porc, crud — 150 g
 - Cartofi — 200 g
 - Lapte 1,5% — 50 ml
 - Fasole verde — 150 g
@@ -4637,7 +4637,7 @@ Tranzit: 1 supă de pește; 1 felie pâine || 1 fish soup; 1 slice of bread
 Preparare: Puiul rumenit și scos; ciupercile cu usturoi și cimbru în aceeași tigaie, apoi spanacul și smântâna; puiul pus înapoi 3 minute. || Brown the chicken and set it aside; cook the mushrooms with garlic and thyme in the same pan, then the spinach and sour cream; return the chicken for 3 minutes.
 Tranzit: 150 g pui la grătar; salată verde || 150 g grilled chicken; green salad
 ## Păstrăv cu legume la cuptor și lămâie || Baked trout with vegetables and lemon
-- Păstrăv — 180 g
+- Păstrăv, crud — 180 g
 - Dovlecei — 120 g
 - Ardei gras — 100 g
 - Ceapă roșie — 40 g
@@ -4692,7 +4692,7 @@ Tranzit: 150 g vită la grătar; legume || 150 g grilled beef; vegetables
 Preparare: Ceapa și condimentele călite, roșiile și năutul 10 minute, spanacul până se înmoaie; ouăle fierte tăiate deasupra. || Soften the onion with the spices, add the tomatoes and chickpeas for 10 minutes, then wilt the spinach; top with halved boiled eggs.
 Tranzit: 2 ouă fierte; 1 salată cu năut || 2 boiled eggs; 1 chickpea salad
 ## Cod cu piure de conopidă și spanac || Cod with cauliflower mash and spinach
-- Cod — 180 g
+- Cod, crud — 180 g
 - Conopidă — 250 g
 - Spanac — 80 g
 - Lapte 1,5% — 50 ml
@@ -4841,7 +4841,7 @@ Preparare: Mărul ras sau tăiat cubulețe, peste iaurt, cu scorțișoară. || G
 Tranzit: 1 iaurt grecesc; 1 măr || 1 Greek yogurt; 1 apple
 # PRÂNZ
 ## Gulaș de curcan cu cartofi || Turkey goulash with potatoes
-- Piept de curcan — 150 g
+- Piept de curcan, crud — 150 g
 - Cartofi — 200 g
 - Ardei gras — 100 g
 - Ceapă — 60 g
@@ -4860,7 +4860,7 @@ Tranzit: 150 g curcan la grătar; 1 cartof copt; legume || 150 g grilled turkey;
 Preparare: Somonul copt 12–15 minute la 200°C; ciupercile rumenite cu usturoi, spanacul adăugat până se înmoaie; lămâie la servire. || Bake the salmon for 12–15 minutes at 200°C; brown the mushrooms with garlic and wilt in the spinach; lemon to serve.
 Tranzit: 1 conservă de somon; salată verde || 1 can of salmon; green salad
 ## Curcan cu dovlecei și roșii la cuptor || Turkey with baked courgettes and tomatoes
-- Piept de curcan — 160 g
+- Piept de curcan, crud — 160 g
 - Dovlecei — 200 g
 - Roșii — 150 g
 - Mozzarella — 25 g
@@ -4964,7 +4964,7 @@ Preparare: Tai legumele cuburi, le amesteci cu uleiul, roșiile și condimentele
 - Usturoi, cimbru, pătrunjel
 Preparare: Rumenești puiul în ulei 8 minute și îl scoți. Călești ceapa, adaugi sosul și o cană de apă, pui puiul la loc și fierbi acoperit 25-30 de minute, până e pătruns. Usturoiul și pătrunjelul la final. Mămăliga fiartă 15-20 de minute. || Brown the chicken in the oil for 8 minutes and set aside. Sauté the onion, add the sauce and a cup of water, return the chicken and simmer covered for 25-30 minutes until cooked through. Add the garlic and parsley at the end. Cook the cornmeal for 15-20 minutes.
 ## Tochitură ușoară de porc cu mămăligă și ou || Light pork tochitură with polenta and egg
-- Mușchiuleț de porc — 130 g
+- Mușchiuleț de porc, crud — 130 g
 - Ceapă — 40 g
 - Pastă de tomate — 15 g
 - Ulei de măsline — 5 g
@@ -5076,6 +5076,188 @@ Preparare: Călești ciupercile cu usturoi în ulei 7 minute, adaugi sosul, lint
 Preparare: Coci puiul și cartofii, cu uleiul și condimentele, 40-45 de minute la 200°C, până e puiul pătruns. Mujdeiul îl faci din usturoi pisat, iaurt și sare. Salata de varză alături. || Roast the chicken and potatoes with the oil and seasoning for 40-45 minutes at 200°C until the chicken is cooked through. Make the sauce from crushed garlic, yogurt and salt. Serve with the cabbage salad.
 `;
 
+// Valorile la 100 g ale ingredientelor din BIBLIOTECA_RETETE_START, luate din alimente_baza (2026-12-19), ca rețetele să apară fără
+//   descărcarea bazei (10.000+ de rânduri). Un ingredient nou care lipsește de aici se caută în bază, deci merge, dar mai încet
+// nume fără diacritice: [fdc_id, nume, nume_en, kcal, proteine, carbo, grasimi, saturate, zaharuri, fibre, sare, potrivire sigură, portii]
+const VALORI_RETETE_START = {
+  "iaurt grecesc 2%": [170903,"Iaurt grecesc 2%","Greek yogurt, low fat",73,9.9,3.9,1.9,1.2,3.6,0,0.09,1],
+  "proteina whey": [173180,"Proteină whey (pudră)","Whey protein powder",352,78.1,6.2,1.6,0.8,0,3.1,0.39,1],
+  "afine": [171711,"Afine","Blueberries",57,0.7,14.5,0.3,0,10,2.4,0,1],
+  "granola": [171646,"Granola","Granola",489,13.7,53.9,24.3,4,19.8,8.9,0.07,1],
+  "oua": [171287,"Ou întreg, crud","Egg, whole, raw",143,12.6,0.7,9.5,3.1,0.4,0,0.35,1,[{"en":"1 large","g":50,"ro":"1 bucată mare"}]],
+  "ceapa verde": [170005,"Ceapă verde","Spring onion",32,1.8,7.3,0.2,0,2.3,2.6,0.04,1],
+  "ardei gras": [80020041,"Ardei gras (verde, galben sau roșu), crud","Sweet pepper, green, yellow or red, raw",22.6,0.8,3.5,0.3,0.1,1.5,1.5,0.02,1],
+  "rosii": [170457,"Roșii","Tomatoes",18,0.9,3.9,0.2,0,2.6,1.2,0.01,1],
+  "sos de rosii": [50005498,"Sos de roșii proaspete","Tomato sauce of fresh tomatoes",111,1,4.4,9.5,0.7,4.4,1.4,0.28,1],
+  "spanac": [168462,"Spanac","Spinach",23,2.9,3.6,0.4,0.1,0.4,2.2,0.2,1],
+  "paine integrala": [172688,"Pâine integrală","Whole-wheat bread",252,12.4,42.7,3.5,0.7,4.3,6,1.14,1],
+  "albus de ou": [172183,"Albuș de ou","Egg white",52,10.9,0.7,0.2,0,0.7,0,0.41,1],
+  "ulei de masline": [171413,"Ulei de măsline","Olive oil",884,0,0,100,13.8,0,0,0.01,1],
+  "lipie integrala": [174916,"Lipie pita integrală","Whole-wheat pita",262,9.8,55.9,1.7,0.2,2.9,6.1,1.05,1],
+  "mozzarella": [170845,"Mozzarella","Mozzarella",299,22.2,2.4,22.1,13.9,0,0,1.22,1],
+  "castraveti": [168409,"Castraveți","Cucumber",15,0.7,3.6,0.1,0,1.7,0.5,0.01,1],
+  "branza de vaci": [172179,"Brânză de vaci (cottage)","Cottage cheese",98,11.1,3.4,4.3,1.7,2.7,0,0.79,1],
+  "avocado": [171705,"Avocado","Avocado",160,2,8.5,14.7,2.1,0.7,6.7,0.02,1],
+  "salata verde": [169249,"Salată verde","Lettuce",15,1.4,2.9,0.1,0,0.8,1.3,0.07,1],
+  "fulgi de ovaz": [173904,"Fulgi de ovăz","Rolled oats",379,13.2,67.7,6.5,1.1,1,10.1,0.01,1],
+  "seminte de chia": [170554,"Semințe de chia","Chia seeds",486,16.5,42.1,30.7,3.3,null,34.4,0.04,1],
+  "banana": [173944,"Banană","Banana",89,1.1,22.8,0.3,0.1,12.2,2.6,0,1],
+  "caju": [170162,"Caju","Cashews",553,18.2,30.2,43.9,7.8,5.9,3.3,0.03,1],
+  "piersici": [169928,"Piersică","Peach",39,0.9,9.5,0.2,0,8.4,1.5,0,1],
+  "faina de ovaz": [169741,"Făină de ovăz","Oat flour",404,14.7,65.7,9.1,1.6,0.8,6.5,0.05,1],
+  "bautura vegetala de migdale": [174832,"Băutură vegetală de migdale","Almond milk",15,0.4,1.3,1,0.1,0.8,0.2,0.18,1],
+  "humus": [174289,"Humus","Hummus",237,7.8,15,17.8,2.6,0.6,5.5,1.06,1],
+  "ricotta": [170851,"Ricotta","Ricotta",150,7.5,7.3,10.2,6.4,0.3,0,0.28,1],
+  "fistic": [170184,"Fistic","Pistachios",560,20.2,27.2,45.3,5.9,7.7,10.6,0,1],
+  "miere": [169640,"Miere","Honey",304,0.3,82.4,0,0,82.1,0.2,0.01,1],
+  "mure": [173946,"Mure","Blackberries",43,1.4,9.6,0.5,0,4.9,5.3,0,1],
+  "nuci": [170187,"Nuci","Walnuts",654,15.2,13.7,65.2,6.1,2.6,6.7,0.01,1],
+  "ciuperci": [169252,"Ciuperci gătite","Mushrooms, cooked",28,2.2,5.3,0.5,0.1,2.3,2.2,0.01,1],
+  "paine de secara": [172684,"Pâine de secară","Rye bread",259,8.5,48.3,3.3,0.6,3.9,5.8,1.51,1],
+  "lapte 1,5%": [170872,"Lapte 1,5% grăsime","Low-fat milk (1.5%)",42,3.4,5,1,0.6,5.2,0,0.11,1],
+  "mar": [171688,"Măr","Apple",52,0.3,13.8,0.2,0,10.4,2.4,0,1],
+  "branza cottage": [172182,"Brânză cottage 2%","Cottage cheese 2%",81,10.4,4.8,2.3,1.2,4,0,0.77,1],
+  "zmeura": [167755,"Zmeură","Raspberries",52,1.2,11.9,0.7,0,4.4,6.5,0,1],
+  "tortilla integrala": [174081,"Tortilla integrală","Whole wheat tortillas",310,9.8,45.9,9.8,4.9,2.4,9.8,1.54,1],
+  "pastrama de curcan": [172927,"Pastramă de curcan","Turkey pastrami",139,16.3,3.3,6.2,1.4,3.3,0.1,2.81,1],
+  "hrisca": [170286,"Hrișcă","Buckwheat",343,13.2,71.5,3.4,0.7,null,10,0,1],
+  "para": [169118,"Pară","Pear",57,0.4,15.2,0.1,0,9.8,3.1,0,1],
+  "cascaval": [173414,"Cașcaval / brânză tip cheddar","Cheddar cheese",403,22.9,3.4,33.3,18.9,0.5,0,1.63,1],
+  "iaurt grecesc 0%": [170894,"Iaurt grecesc 0%","Greek yogurt 0%",59,10.2,3.6,0.4,0.1,3.2,0,0.09,1],
+  "mango": [169910,"Mango","Mango",60,0.8,15,0.4,0.1,13.7,1.6,0,1],
+  "seminte de in": [169414,"Semințe de in","Flaxseed",534,18.3,28.9,42.2,3.7,1.6,27.3,0.07,1],
+  "rondele de orez": [168107,"Rondele de orez","Rice cakes",392,7.1,81.1,4.3,0.9,0.9,4.2,0.18,1],
+  "unt de migdale": [168588,"Unt de migdale","Almond butter",614,21,18.8,55.5,4.2,4.4,10.3,0.02,1],
+  "branza cottage 2%": [172182,"Brânză cottage 2%","Cottage cheese 2%",81,10.4,4.8,2.3,1.2,4,0,0.77,1],
+  "sparanghel": [168389,"Sparanghel","Asparagus",20,2.2,3.9,0.1,0,1.9,2.1,0.01,1],
+  "rucola": [169387,"Rucola","Arugula",25,2.6,3.6,0.7,0.1,2,1.6,0.07,1],
+  "mei, crud": [169702,"Mei, crud","Millet, raw",378,11,72.8,4.2,0.7,null,8.5,0.01,1],
+  "portocala": [169097,"Portocală","Orange",47,0.9,11.8,0.1,0,9.3,2.4,0,1],
+  "migdale": [170567,"Migdale","Almonds",579,21.1,21.6,49.9,3.8,4.3,12.5,0,1],
+  "telemea": [173420,"Telemea / brânză feta","Feta cheese",265,14.2,3.9,21.5,13.3,0,0,2.85,1],
+  "naut fiert": [50003727,"Năut fiert","Chick pea mature, boiled",151,8.4,17.4,3,0.4,1.4,10.6,0,1],
+  "fasole rosie": [173740,"Fasole roșie, fiartă","Kidney beans, cooked",127,8.7,22.8,0.5,0.1,0.3,6.4,0,1],
+  "kiwi": [168153,"Kiwi","Kiwi",61,1.1,14.7,0.5,0,9,3,0.01,1],
+  "dovleac": [168448,"Dovleac","Pumpkin",26,1,6.5,0.1,0.1,2.8,0.5,0,1],
+  "somon": [175168,"Somon, copt","Salmon, baked",206,22.1,0,12.3,2.4,0,0,0.15,1],
+  "rosii cherry": [170457,"Roșii","Tomatoes",18,0.9,3.9,0.2,0,2.6,1.2,0.01,0],
+  "seminte de dovleac": [170556,"Semințe de dovleac","Pumpkin seeds",559,30.2,10.7,49,8.7,1.4,6,0.02,1],
+  "capsuni": [167762,"Căpșuni","Strawberries",32,0.7,7.7,0.3,0,4.9,2,0,1],
+  "orez alb, crud": [168877,"Orez alb, crud","White rice, raw",365,7.1,80,0.7,0.2,0.1,1.3,0.01,1],
+  "quinoa": [168874,"Quinoa, crudă","Quinoa, uncooked",368,14.1,64.2,6.1,0.7,null,7,0.01,1],
+  "tofu": [172475,"Tofu","Tofu",144,17.3,2.8,8.7,1.3,null,2.3,0.04,1],
+  "dovlecei": [169291,"Dovlecei","Zucchini",17,1.2,3.1,0.3,0.1,2.5,1,0.02,1],
+  "parmezan": [170848,"Parmezan","Parmesan",392,35.8,3.2,25,14.8,0.1,0,2.94,1],
+  "iaurt 2%": [80019593,"Iaurt simplu","Yogurt or fermented milk, plain",50.1,3.8,4.3,1.7,1.1,4,0,0.1,1],
+  "alune de padure": [170581,"Alune de pădure","Hazelnuts",628,14.9,16.7,60.8,4.5,4.3,9.7,0,1],
+  "edamame": [169282,"Edamame (soia verde)","Edamame",147,12.9,11.1,6.8,0.8,null,4.2,0.04,1],
+  "unt de arahide": [172470,"Unt de arahide","Peanut butter",598,22.2,22.3,51.4,10.3,10.5,5,0.04,1],
+  "malai": [168922,"Mălai alb","White cornmeal",370,7.1,79.5,1.8,0.2,1.6,3.9,0.02,1],
+  "smantana 12%": [171256,"Smântână 12%","Sour cream, reduced fat",135,2.9,4.3,12,7.5,0.2,0,0.22,1],
+  "ou de prepelita, crud": [172191,"Ou de prepeliță, crud","Egg, quail, whole, fresh, raw",158,13.1,0.4,11.1,3.6,0.4,0,0.35,1],
+  "chefir": [170904,"Chefir","Kefir",43,3.8,4.8,1,0.7,4.6,0,0.1,1],
+  "somon afumat": [173687,"Somon afumat","Smoked salmon",117,18.3,0,4.3,0.9,0,0,1.68,1],
+  "nuci pecan prajite": [170183,"Nuci pecan prăjite","Nuts, pecans, dry roasted added",710,9.5,13.6,74.3,6.3,4.1,9.4,0,1],
+  "skyr": [50000772,"Skyr (iaurt islandez strecurat, sub 10% grăsime în s.u.)","Skyr Icelandic style strained yogurt < 10 % fat in dry matter",64,10.4,3.2,0.8,0.5,3.1,0.2,0.08,1],
+  "branza feta": [80012066,"Brânză Feta (oaie și capră)","Feta cheese, 70% min. from ewe's milk, 30% min. from goat's milk",284,15.1,0.5,24.3,16.8,0,0.2,2.27,1],
+  "gris": [169715,"Griș","Semolina",360,12.7,72.8,1.1,0.1,null,3.9,0,1],
+  "ridichi": [169276,"Ridichi","Radishes",16,0.7,3.4,0.1,0,1.9,1.6,0.1,1],
+  "caise": [171697,"Caisă","Apricot",48,1.4,11.1,0.4,0,9.2,2,0,1],
+  "cacao pudra": [169593,"Cacao pudră","Cocoa powder",228,19.6,57.9,13.7,8.1,1.8,37,0.05,1],
+  "fasole neagra, fiarta": [173735,"Fasole neagră, fiartă","Beans, black, mature seeds, cooked, boiled",132,8.9,23.7,0.5,0.1,0.3,8.7,0,1],
+  "ceapa rosie": [80020238,"Ceapă roșie, crudă","Red onion, raw",35,1.3,5.6,0.4,0.1,5.2,2.5,null,1],
+  "orez basmati, crud": [80009119,"Orez basmati, crud","Rice, basmati, raw",351,7.1,78.4,0.6,0.2,0,1.1,0.03,1],
+  "stafide": [168165,"Stafide","Raisins",299,3.3,79.3,0.2,0.1,65.2,4.5,0.07,1],
+  "broccoli": [170379,"Broccoli","Broccoli",34,2.8,6.6,0.4,0.1,1.7,2.6,0.08,1],
+  "rodie": [169134,"Rodie","Pomegranate",83,1.7,18.7,1.2,0.1,13.7,4,0.01,1],
+  "sunca de curcan": [80028964,"Șuncă de curcan, feliată","Cooked ham, from turkey, in slices",99.3,20.9,0,1.7,0.5,0,0.4,1.9,1],
+  "prune": [169949,"Prună","Plum",46,0.7,11.4,0.3,0,9.9,1.4,0,1],
+  "fasole alba, conserva": [175204,"Fasole albă (conservă)","White beans (canned)",114,7.3,21.2,0.3,0.1,0.3,4.8,0.85,1],
+  "ton in apa": [173709,"Ton în apă (conservă)","Canned tuna in water",86,19.4,0,1,0.2,0,0,0.62,1],
+  "struguri": [174683,"Struguri","Grapes",69,0.7,18.1,0.2,0.1,15.5,0.9,0.01,1],
+  "vinete": [169228,"Vinete","Eggplant",25,1,5.9,0.2,0,3.5,3,0.01,1],
+  "ceapa": [170000,"Ceapă","Onion",40,1.1,9.3,0.1,0,4.2,1.7,0.01,1],
+  "fasole alba fiarta": [175203,"Fasole albă, fiartă","White beans, cooked",139,9.7,25.1,0.3,0.1,0.3,6.3,0.01,1],
+  "mix de seminte": [169414,"Semințe de in","Flaxseed",534,18.3,28.9,42.2,3.7,1.6,27.3,0.07,1],
+  "lapte batut": [172225,"Lapte bătut","Buttermilk",62,3.2,4.9,3.3,1.9,4.9,0,0.26,1],
+  "pulpa de pui": [80036022,"Pulpă inferioară de pui, crudă","Chicken, drumstick, raw",155,18.1,0,9.2,2.5,0,0,0.27,1],
+  "cartofi": [170440,"Cartofi fierți","Boiled potatoes",86,1.7,20,0.1,0,0.9,1.8,0.01,1],
+  "paste integrale": [80009870,"Paste integrale, crude","Pasta, dry, wholewheat, raw",353,11.8,67.6,2.2,0.4,1.8,6.1,0.02,1],
+  "creveti": [174210,"Creveți, cruzi","Shrimp, raw",71,13.6,0.9,1,0.3,0,0,1.42,1],
+  "pesto": [171579,"Pesto","Pesto",418,9.8,10.1,37.6,7.1,6.3,1.8,1.51,1],
+  "muschi de vita": [80006116,"Mușchi de vită, crud","Beef, tenderloin, raw",132,21.6,0.2,5,2.1,null,0,0.15,1],
+  "piept de curcan, crud": [50001203,"Piept de curcan, fără piele, crud","Turkey breast, without skin, raw",105,24.1,0,1,0.4,0,0,0.12,1],
+  "linte": [172420,"Linte, crudă","Lentils, dry",352,24.6,63.4,1.1,0.2,2,10.7,0.01,1],
+  "varza": [169975,"Varză albă","White cabbage",25,1.3,5.8,0.1,0,3.2,2.5,0.04,1],
+  "piept de pui": [171077,"Piept de pui, crud","Chicken breast, raw",120,22.5,0,2.6,0.6,0,0,0.11,1],
+  "peste alb": [173711,"Pește alb, crud","Whitefish, raw",134,19.1,0,5.9,0.9,0,0,0.13,1],
+  "muschiulet de porc, crud": [168249,"Mușchiuleț de porc, crud","Pork tenderloin, raw",109,20.9,0,2.2,0.7,0,0,0.13,1],
+  "carne tocata de vita slaba": [50001280,"Carne tocată de vită slabă, crudă","Beef mince, lean, raw",115,22,0,3,1.1,0,0,0.17,1],
+  "cotlet de porc": [80028100,"Cotlet de porc, crud","Pork, chop, raw",164,19.8,0.4,9.3,3.8,0,0,0.12,1],
+  "fasole verde": [80020061,"Fasole verde, crudă","French bean, raw",31.9,1.8,4.1,0.2,0.1,3.3,2.7,0.02,1],
+  "pulpa de vita": [171757,"Pulpă de vită, crudă","Top round steak, raw",121,23.6,0,2.9,1.1,0,0,0.14,1],
+  "cartofi dulci": [168484,"Cartof dulce fiert","Sweet potato, boiled",76,1.4,17.7,0.1,0,5.7,2.5,0.07,1],
+  "bulgur": [170688,"Bulgur, crud","Bulgur, dry",342,12.3,75.9,1.3,0.2,0.4,12.5,0.04,1],
+  "macrou, crud": [175119,"Macrou, crud","Atlantic mackerel, raw",205,18.6,0,13.9,3.3,0,0,0.23,1],
+  "sfecla rosie": [169145,"Sfeclă roșie","Beetroot",43,1.6,9.6,0.2,0,6.8,2.8,0.2,1],
+  "carne tocata de curcan": [171505,"Carne tocată de curcan, crudă","Ground turkey, raw",148,19.7,0,7.7,2,0,0,0.14,1],
+  "cuscus": [169699,"Cuscus, crud","Couscous, dry",376,12.8,77.4,0.6,0.1,null,5,0.03,1],
+  "orez brun": [169703,"Orez brun, crud","Brown rice, raw",367,7.5,76.2,3.2,0.6,0.7,3.6,0.01,1],
+  "mazare verde": [80020072,"Mazăre verde, crudă","Garden peas, raw",81.2,5.4,11.4,0.4,0.1,5.7,5.1,0.01,1],
+  "morcovi": [170393,"Morcovi","Carrots",41,0.9,9.6,0.2,0,4.7,2.8,0.17,1],
+  "varza de bruxelles": [170383,"Varză de Bruxelles","Brussels sprouts",43,3.4,8.9,0.3,0.1,2.2,3.8,0.06,1],
+  "porumb dulce": [169998,"Porumb dulce","Sweet corn",86,3.3,18.7,1.4,0.3,6.3,2,0.04,1],
+  "varza rosie": [169977,"Varză roșie","Red cabbage",31,1.4,7.4,0.2,0,3.8,2.1,0.07,1],
+  "midii, crude": [174216,"Midii, crude","Mussels, raw",86,11.9,3.7,2.2,0.4,0,0,0.71,1],
+  "caracatita, cruda": [174218,"Caracatiță, crudă","Octopus, raw",82,14.9,2.2,1,0.2,0,0,0.57,1],
+  "rata fara piele, la cuptor": [172411,"Rață fără piele, la cuptor","Duck, domesticated, meat only, cooked, roasted",201,23.5,0,11.2,4,0,0,0.16,1],
+  "fasole lima, fiarta": [174253,"Fasole lima, fiartă","Lima beans, large, mature seeds, cooked, boiled",115,7.8,20.9,0.4,0.1,2.9,7,0.01,1],
+  "caprioara, la cuptor": [175085,"Căprioară, la cuptor","Game meat, deer, cooked, roasted",158,30.2,0,3.2,1.2,null,0,0.14,1],
+  "miel cuburi pentru tocana sau frigarui, slab, crud": [172508,"Miel cuburi pentru tocană sau frigărui, slab, crud","Lamb, cubed for stew or kabob (leg and shoulder), lean, trimmed to 1/4\" fat, raw",134,20.2,0,5.3,1.9,null,0,0.16,1],
+  "carne tocata de miel, cruda": [174370,"Carne tocată de miel, crudă","Ground lamb, raw",282,16.6,0,23.4,10.2,0,0,0.15,1],
+  "spata de miel, cruda": [174326,"Spată de miel, crudă","Lamb shoulder, raw",144,19.6,0,6.8,2.4,0,0,0.17,1],
+  "telina radacina": [170400,"Țelină rădăcină","Celeriac",42,1.5,9.2,0.3,0.1,1.6,1.8,0.25,1],
+  "pasta de tomate": [170459,"Pastă de roșii","Tomato paste",82,4.3,18.9,0.5,0.1,12.2,4.1,0.15,1],
+  "pulpa de pui fara piele": [173619,"Pulpă de pui fără piele, crudă","Chicken leg meat, raw",120,19.2,0,4.2,1.1,0,0,0.24,1],
+  "naut, conserva": [80020532,"Năut, conservă, scurs","Chick pea, canned, drained",122,6.7,15,2.7,0.3,0.5,5.5,0.54,1],
+  "rosii in conserva": [50006609,"Roșii, conservă","Tomato canned",19,1.2,2.5,0.2,0,2.5,0.9,0.22,1],
+  "masline": [169096,"Măsline verzi","Green olives",145,1,3.8,15.3,2,0.5,3.3,3.89,1],
+  "linte rosie, cruda": [174284,"Linte roșie, crudă","Red lentils, raw",358,23.9,63.1,2.2,0.4,null,10.8,0.02,1],
+  "linte, cruda": [172420,"Linte, crudă","Lentils, dry",352,24.6,63.4,1.1,0.2,2,10.7,0.01,1],
+  "varza murata": [169279,"Varză murată","Sauerkraut",19,0.9,4.3,0.1,0,1.8,2.9,1.65,1],
+  "tempeh": [174272,"Tempeh","Tempeh",192,20.3,7.6,10.8,2.5,null,null,0.02,1],
+  "arpacas, crud": [170284,"Arpacaș, crud","Pearl barley, raw",352,9.9,77.7,1.2,0.2,0.8,15.6,0.02,1],
+  "dorada": [80027031,"Doradă la cuptor","Gilthead seabream, roasted/baked",148,23.6,0,5.9,1.3,0,0,0.18,1],
+  "sardine in ulei, scurse": [80026034,"Sardine în ulei, conservă, scurse","European pilchard or sardine, in oil, canned, drained",217,23.3,0.3,13.7,3.1,0,0,0.88,1],
+  "capere": [172238,"Capere","Capers",23,2.4,4.9,0.9,0.2,0.4,3.2,5.87,1],
+  "taitei de ou": [169731,"Tăiței cu ou, cruzi","Egg noodles, dry",384,14.2,71.3,4.4,1.2,1.9,3.3,0.05,1],
+  "orz": [170283,"Orz decorticat","Barley, hulled",354,12.5,73.5,2.3,0.5,0.8,17.3,0.03,1],
+  "pastarnac": [170417,"Păstârnac","Parsnips",75,1.2,18,0.3,0.1,4.8,4.9,0.03,1],
+  "praz": [169246,"Praz","Leek",61,1.5,14.2,0.3,0,3.9,1.8,0.05,1],
+  "conopida": [169986,"Conopidă","Cauliflower",25,1.9,5,0.3,0.1,1.9,2,0.07,1],
+  "cod, crud": [171955,"Cod, crud","Atlantic cod, raw",82,17.8,0,0.7,0.1,0,0,0.14,1],
+  "pastrav, crud": [175153,"Păstrăv, crud","Trout, raw",148,20.8,0,6.6,1.1,0,0,0.13,1],
+  "hering": [175117,"Hering","Herring",203,23,0,11.6,2.6,0,0,0.29,1],
+  "prepelita, gatita": [169902,"Prepeliță, gătită","Quail, cooked, total edible",227,25.1,0,14.1,4,0,0,0.13,1],
+  "calamar": [174223,"Calamar, crud","Squid, raw",92,15.6,3.1,1.4,0.4,0,0,0.11,1],
+  "ficat de pui": [171061,"Ficat de pui","Chicken liver",167,24.5,0.9,6.5,2.1,0,0,0.19,1],
+  "ciuperci shiitake": [169242,"Ciuperci shiitake","Shiitake mushrooms",34,2.2,6.8,0.5,null,2.4,2.5,0.02,1],
+  "mistret, la cuptor": [80014003,"Mistreț la cuptor","Wild boar, roasted/baked",153,28.3,0,4.4,1.3,0,0,0.15,1],
+  "pulpa de miel, cruda": [174313,"Pulpă de miel, crudă","Leg of lamb, raw",128,20.6,0,4.5,1.6,null,0,0.15,1],
+  "cotlet de miel, crud": [172491,"Cotlet de miel, crud","Lamb loin, raw",143,20.9,0,5.9,2.1,null,0,0.17,1],
+  "usturoi": [169230,"Usturoi","Garlic",149,6.4,33.1,0.5,0.1,1,2.1,0.04,1],
+  "biban de mare": [171948,"Biban de mare, crud","Striped bass, raw",97,17.7,0,2.3,0.5,null,0,0.17,1],
+  "halloumi": [50000723,"Halloumi","Halloumi cheese",315,21.5,0.1,25.1,14.8,0,0,1.57,1],
+  "taitei de orez, cruzi": [169742,"Tăiței de orez, cruzi","Rice noodles, dry",364,6,80.2,0.6,0.2,0.1,1.6,0.46,1],
+  "ananas": [169124,"Ananas","Pineapple",50,0.5,13.1,0.1,0,9.8,1.4,0,1],
+  "curmale": [168191,"Curmale","Dates",277,1.8,75,0.1,null,66.5,6.7,0,1],
+  "cirese": [171719,"Cireșe","Cherries",63,1.1,16,0.2,0,12.8,2.1,0,1],
+  "pepene galben": [169092,"Pepene galben","Cantaloupe",34,0.8,8.2,0.2,0.1,7.9,0.9,0.04,1],
+  "susan": [170150,"Susan","Sesame seeds",573,17.7,23.4,49.7,7,0.3,11.8,0.03,1],
+  "grepfrut": [174673,"Grepfrut","Grapefruit",42,0.8,10.7,0.1,0,6.9,1.6,0,1],
+  "smochine uscate": [174665,"Smochine uscate","Dried figs",249,3.3,63.9,0.9,0.1,47.9,9.8,0.03,1]
+};
+
 // Numele ingredientelor din biblioteca de start, în engleză (aplicația în engleză). Căutarea în bază se face tot pe numele românesc.
 const NUME_EN_RETETE = {
   'Iaurt grecesc 2%': 'Greek yogurt 2%', 'Proteină whey': 'Whey protein', 'Afine': 'Blueberries', 'Granola': 'Granola', 'Ouă': 'Eggs',
@@ -5128,5 +5310,15 @@ const NUME_EN_RETETE = {
   'Ficat de pui': 'Chicken liver', 'Mentă, lămâie': 'Mint, lemon', 'Ciuperci shiitake': 'Shiitake mushrooms', 'Mistreț, la cuptor': 'Wild boar, roasted',
   'Cimbru, piper': 'Thyme, pepper', 'Boia afumată': 'Smoked paprika', 'Țelină': 'Celery', 'Leuștean': 'Lovage', 'Muștar, mărar': 'Mustard, dill',
   'Miel cuburi pentru tocană sau frigărui, slab, crud': 'Lean diced lamb', 'Carne tocată de miel, crudă': 'Minced lamb', 'Spată de miel, crudă': 'Lamb shoulder',
-  'Pulpă de miel, crudă': 'Leg of lamb', 'Cotlet de miel, crud': 'Lamb chop'
+  'Pulpă de miel, crudă': 'Leg of lamb', 'Cotlet de miel, crud': 'Lamb chop',
+  'Piept de curcan, crud': 'Turkey breast, raw', 'Mușchiuleț de porc, crud': 'Pork tenderloin, raw', 'Cod, crud': 'Cod, raw', 'Păstrăv, crud': 'Trout, raw',
+  'Skyr': 'Skyr', 'Brânză feta': 'Feta', 'Caise': 'Apricots', 'Ceapă roșie': 'Red onion', 'Șuncă de curcan': 'Turkey ham',
+  'Fasole albă, conservă': 'White beans, canned', 'Pastă de tomate': 'Tomato paste', 'Pulpă de pui fără piele': 'Skinless chicken thigh',
+  'Năut, conservă': 'Chickpeas, canned', 'Roșii în conservă': 'Canned tomatoes', 'Doradă': 'Sea bream', 'Sardine în ulei, scurse': 'Sardines in oil, drained',
+  'Tăiței de ou': 'Egg noodles', 'Orz': 'Barley', 'Biban de mare': 'Sea bass',
+  // Condimentele, una câte una: combinațiile („Usturoi, boia, mărar”) se compun din ele (numeIngrLimba)
+  'Sos de soia': 'Soy sauce', 'Sare': 'Salt', 'Piper': 'Pepper', 'Fulgi de chili': 'Chilli flakes', 'Chili': 'Chilli', 'Ardei iute': 'Hot pepper',
+  'Pătrunjel': 'Parsley', 'Coriandru': 'Coriander', 'Oregano': 'Oregano', 'Foi de dafin': 'Bay leaves', 'Chimen': 'Caraway', 'Turmeric': 'Turmeric',
+  'Curry': 'Curry', 'Garam masala': 'Garam masala', 'Sumac': 'Sumac', 'Ghimbir': 'Ginger', 'Nucșoară': 'Nutmeg', 'Vanilie': 'Vanilla', 'Susan': 'Sesame',
+  'Coajă de lămâie': 'Lemon zest', 'Zeamă de lămâie': 'Lemon juice', 'Oțet': 'Vinegar', 'Oțet balsamic': 'Balsamic vinegar', 'Borș': 'Borș (fermented bran)'
 };

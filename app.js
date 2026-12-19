@@ -10015,6 +10015,11 @@ function produsBaza(a) {
     portii: Array.isArray(a.portii) ? a.portii : [], portie_g: null, sursa: 'baza' };
 }
 
+// Un rând din VALORI_RETETE_START (sabloane.js), ca alimentul din bază
+function produsDinValori([fdc_id, nume, nume_en, kcal, proteine, carbo, grasimi, saturate, zaharuri, fibre, sare, , portii]) {
+  return produsBaza({ fdc_id, nume, nume_en, kcal, proteine, carbo, grasimi, saturate, zaharuri, fibre, sare, portii });
+}
+
 function produsPropriu(a) {
   return Object.assign({}, a, { kcal: Number(a.kcal), proteine: Number(a.proteine), carbo: Number(a.carbo), grasimi: Number(a.grasimi), sursa: 'propriu' });
 }
@@ -12760,11 +12765,8 @@ async function deschideRetete(masa) {
   if (!laAntrenorRetete()) { antrPers.ecran = 'nutritie-retete'; arataInapoiAntrPers(); }
   if (retete.lista === null) elRetete().innerHTML = `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
   else randeazaRetete();
-  await incarcaRetete();
+  await Promise.all([incarcaRetete(), incarcaIdeiRetete().catch(() => { retete.idei = []; retete.ideiLimba = null; })]);
   randeazaRetete();
-  if (retete.lista === null) return;
-  try { await incarcaIdeiRetete(); } catch (e) { retete.idei = []; retete.ideiLimba = null; }
-  arataRezultateRetete();
 }
 
 // Înapoi din antet: din editor la rețetă (sau listă), din rețetă la listă, din listă în meniu
@@ -12831,7 +12833,8 @@ const caloriiRamaseRetete = () => {
 };
 
 // Numele ingredientelor și ordinea lor sunt la fel în ambele limbi: cheia rețetei (favorite) rămâne aceeași
-const cheieIdee = (cod, v) => { let h = 5381; for (const c of cod + (v.ingrediente || []).map(i => `${i.nume}${i.cantitate_g}`).join()) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return 'idee-' + h.toString(36); };
+// Patru ingrediente au primit „, crud” în nume (2026-12-19): id-ul rămâne cel vechi, pentru favoritele salvate
+const cheieIdee = (cod, v) => { let h = 5381; for (const c of cod + (v.ingrediente || []).map(i => `${i.nume.replace(/^(Piept de curcan|Mușchiuleț de porc|Cod|Păstrăv), crud$/, '$1')}${i.cantitate_g}`).join()) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return 'idee-' + h.toString(36); };
 
 async function incarcaIdeiRetete() {
   if (retete.idei && retete.ideiLimba === currentLang) return;
@@ -13906,18 +13909,20 @@ function limbaReteteText(text) {
   }).join('\n');
 }
 
-// Rețetele de start, cu valorile alimentelor din bază: [{ cod: masa, v: varianta }]. Pentru generatorul de planuri și pentru ecranul Rețete
+// Rețetele de start, cu valorile alimentelor din VALORI_RETETE_START (fără descărcarea bazei, ~3 MB): [{ cod: masa, v: varianta }]. Pentru generatorul de planuri și pentru ecranul Rețete
 async function reteteDeStart() {
   const start = parseazaPlanAlimText(limbaReteteText(BIBLIOTECA_RETETE_START));
   // Scrise pe numele din bază: potrivirile lor nu mai trec prin „De verificat”
-  (await rezolvaIngredientePlan(start)).forEach(i => { delete i.verifica; });
-  if (currentLang === 'en') numeEnBaza = new Map((await toateAlimenteleBaza().catch(() => [])).filter(a => a.r.nume_en).map(a => [cheieAliasAlim(a.r.nume), a.r.nume_en]));
+  (await rezolvaIngredientePlan(start, VALORI_RETETE_START)).forEach(i => { delete i.verifica; });
+  if (!numeEnBaza.size) numeEnBaza = new Map(Object.values(VALORI_RETETE_START).map(r => [cheieAliasAlim(r[1]), r[2]]));
   return start.continut.mese.flatMap(m => (m.variante || []).map(v => ({ cod: m.cod, v })));
 }
 
 async function incarcaBibliotecaAlim() {
   if (planAlim.biblioteca) return planAlim.biblioteca;
   const start = await reteteDeStart(), lista = [], vazute = new Set();
+  // Rețetele și planurile antrenorului pot avea orice aliment din bază
+  if (currentLang === 'en') numeEnBaza = new Map((await toateAlimenteleBaza().catch(() => [])).filter(a => a.r.nume_en).map(a => [cheieAliasAlim(a.r.nume), a.r.nume_en]));
   const adaugaUna = (cod, v) => {
     const k = cod + '|' + cheieAliasAlim(v.titlu || '');
     if (!(v.titlu || '').trim() || vazute.has(k) || !(v.ingrediente || []).some(i => !i.text && !i.negasit)) return;
@@ -13952,7 +13957,12 @@ function meseReteta(r) {
 //   Ce nu e în dicționar (rețetele și planurile antrenorului) ia numele englezesc din baza de alimente, unde există
 let numeEnBaza = new Map();
 function numeIngrLimba(n) {
-  return (currentLang === 'en' && (NUME_EN_RETETE[n] || numeEnBaza.get(cheieAliasAlim(n)))) || n;
+  if (currentLang !== 'en') return n;
+  const unul = x => NUME_EN_RETETE[x] || numeEnBaza.get(cheieAliasAlim(x));
+  if (unul(n)) return unul(n);
+  // „Usturoi, boia, mărar”: bucată cu bucată, doar dacă se știu toate
+  const parti = String(n || '').split(', ').map(x => NUME_EN_RETETE[x.charAt(0).toUpperCase() + x.slice(1)]);
+  return parti.every(Boolean) ? parti.map((x, i) => i ? x.charAt(0).toLowerCase() + x.slice(1) : x).join(', ') : n;
 }
 
 // Planul generat în engleză: ingredientele cu numele englezești (după ce s-au ales și verificat pe cele românești)
@@ -16293,6 +16303,8 @@ const CUVINTE_IGNORATE_ALIMENT = new Set(['de', 'cu', 'si', 'sau', 'la', 'din', 
 
 // Cum scriu planurile (și AI-ul) alimentele pe care baza le are sub alt nume
 const SINONIME_ALIMENTE = [
+  // „Cașcaval” simplu = brânza, nu „Cașcaval pane” din mâncărurile gătite
+  [/\bcascaval(?!\s+pane)\b/g, 'cascaval cheddar'],
   [/lapte (?:vegetal )?de (migdale|ovaz|soia|cocos|orez)/g, 'bautura vegetala de $1'],
   [/(?:pudra|izolat|praf) proteic\w*|proteina (?:pudra|praf)/g, 'proteina whey'],
   [/cannellini/g, 'alba'],
@@ -16451,13 +16463,14 @@ async function importaPlanAlim(btn, text) {
 }
 
 // Alimentele scrise în text („cant”) devin alimente din bază, cu gramele lor (aliasurile antrenorului întâi). Întoarce ingredientele rezolvate.
-async function rezolvaIngredientePlan(plan) {
+// valori (opțional): VALORI_RETETE_START; doar ce lipsește de acolo se caută în bază
+async function rezolvaIngredientePlan(plan, valori = {}) {
   const ingrediente = plan.continut.mese.flatMap(m => m.variante.flatMap(v => v.ingrediente.filter(i => i.cant)));
   const unice = [...new Set(ingrediente.map(i => faraDiacritice(i.nume)))];
   const gasite = {}, aliasuri = await aliasuriAlim();
   await Promise.all(unice.map(async n => {
     const a = aliasuri[cheieAliasAlim(n)];
-    gasite[n] = a ? { produs: a, sigur: true } : (await gasesteAlimentBaza(n).catch(() => null)) || await gasesteAlimentOff(n);
+    gasite[n] = a ? { produs: a, sigur: true } : valori[n] ? { produs: produsDinValori(valori[n]), sigur: !!valori[n][11] } : (await gasesteAlimentBaza(n).catch(() => null)) || await gasesteAlimentOff(n);
   }));
   ingrediente.forEach(i => {
     const g = gasite[faraDiacritice(i.nume)], c = i.cant;
