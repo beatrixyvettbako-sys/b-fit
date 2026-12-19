@@ -9085,7 +9085,8 @@ details[open] > summary .summary-sageata {
   cursor: pointer;
 }
 
-.biblioteca-rand + .biblioteca-rand {
+.biblioteca-rand + .biblioteca-rand,
+.ex-leaga-loc + .biblioteca-rand {
   border-top: 1px solid var(--m-divider);
 }
 
@@ -9652,7 +9653,11 @@ input.bifa-sticla:checked,
 }
 
 /* Ziua de antrenament: un card pe exercițiu, toate deschise; cel de făcut acum are margine mov, cel terminat e mai discret */
-.plan-ex-card + .plan-ex-card {
+.plan-ex-card + .plan-ex-card,
+.ex-leaga-loc + .plan-ex-card,
+.ex-leaga-loc + .amrap-start,
+.plan-ex-card + .amrap-start,
+.amrap-start + .plan-ex-card {
   margin-top: 10px;
 }
 
@@ -9672,6 +9677,133 @@ input.bifa-sticla:checked,
 .plan-ex-card.is-facut .serie-rand {
   padding-top: 0;
   padding-bottom: 0;
+}
+
+/* Superserii: legătura dintre două exerciții stă pe mijlocul spațiului dintre carduri (rânduri), bara din stânga și eticheta A1, A2 */
+.ex-leaga-loc {
+  position: relative;
+  z-index: 2;
+  height: 0;
+}
+
+.ex-leaga {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  justify-content: center;
+  border-radius: 13px;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
+  color: var(--m-muted);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.plan-ex-card + .ex-leaga-loc .ex-leaga {
+  top: 5px;
+}
+
+.ex-leaga svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.ex-leaga.is-legat {
+  background: var(--primary);
+  border-color: transparent;
+  color: #fff;
+}
+
+span.ex-leaga {
+  cursor: default;
+}
+
+.mutare-ex .ex-leaga-loc {
+  visibility: hidden;
+}
+
+.plan-ex-card.in-superserie {
+  border-left: 3px solid var(--primary);
+}
+
+.biblioteca-rand.in-superserie {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.superserie-et {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--m-accent-text);
+  font-weight: 800;
+}
+
+/* AMRAP: rândul de deasupra grupului (minutele, rundele, „Pornește”) și cronometrul plutitor cu „+ Rundă” */
+.amrap-start {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--primary);
+}
+
+.amrap-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.amrap-text b {
+  font-size: 0.92rem;
+  color: var(--m-text);
+}
+
+.amrap-text small {
+  color: var(--m-muted);
+  font-size: 0.76rem;
+}
+
+.amrap-porneste {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.amrap-merge {
+  flex-shrink: 0;
+  color: var(--m-accent-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.timer-amrap .amrap-runda {
+  background: #fff;
+  color: var(--primary);
 }
 
 /* Antetul zilei: cercul seriilor, durata, harta mușchilor zilei, „Începe antrenamentul” */
@@ -18362,6 +18494,10 @@ body.stil-nou #pageTitle {
   font-size: 1.06rem;
   pointer-events: none;
   white-space: nowrap;
+  /* Un titlu lung (numele planului) nu iese din ecran: se oprește între butoanele din antet */
+  max-width: calc(100% - 128px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Selectorul de săptămână ca în machetă: ‹  9 – 13 noiembrie / Săptămâna curentă  Azi  › */
