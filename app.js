@@ -1667,14 +1667,14 @@ async function dateleClientuluiPentruExport() {
     return lista(toateRandurile(apoi ? q.order(apoi) : q));
   };
   const [checkin, greutati, antrenamente, obiective, jurnal, setariNutritie, apa, cantariri, masuratori, noteNutritie, salvate, retete,
-    cicluSetari, menstruatii, cicluZilnic, comunitateMembru, comunitateActivitati, mesaje, medalii, bravo] = await Promise.all([
+    cicluSetari, menstruatii, cicluZilnic, comunitateMembru, comunitateActivitati, mesaje, medalii, obiceiuri, bife, bravo] = await Promise.all([
     ale('checkin_saptamanal', 'saptamana'), ale('greutati'), ale('antrenamente_personale', 'data', 'id'), ale('obiective'), ale('jurnal_alimente', 'data', 'id'),
     ale('setari_nutritie', 'client_id'), ale('apa_zilnica', 'data'), ale('greutate_zilnica', 'data'), ale('masuratori', 'data'), ale('note_nutritie', 'data'), ale('nutritie_salvate'), ale('retete'),
     ale('ciclu_setari', 'client_id'), ale('ciclu_menstruatii', 'data_start'), ale('ciclu_zilnic', 'data'), ale('comunitate_membri', 'client_id'),
-    ale('comunitate_activitati', 'data', 'id'), ale('mesaje', 'created_at', 'id'), ale('medalii'),
+    ale('comunitate_activitati', 'data', 'id'), ale('mesaje', 'created_at', 'id'), ale('medalii'), ale('obiceiuri'), ale('obiceiuri_bife', 'data', 'obicei_id'),
     lista(supabaseClient.from('comunitate_bravo').select('*').eq('auth_user_id', utilizatorCurent.id))
   ]);
-  return { checkin, greutati, antrenamente, obiective, medalii, jurnal, setariNutritie, apa, cantariri, masuratori, noteNutritie, salvate, retete,
+  return { checkin, greutati, antrenamente, obiective, medalii, obiceiuri: { lista: obiceiuri, bife }, jurnal, setariNutritie, apa, cantariri, masuratori, noteNutritie, salvate, retete,
     ciclu: { setari: cicluSetari, menstruatii, zilnic: cicluZilnic }, comunitate: { membru: comunitateMembru, activitati: comunitateActivitati, bravoDate: bravo }, mesaje };
 }
 
@@ -1709,7 +1709,7 @@ async function exportaDateleMeleJson() {
 }
 
 // Un PDF lizibil cu toate datele contului: antrenorul (clienți, orar, confirmări, încasări, prezențe, planuri, rețete, provocări),
-// clientul (fișa, check-in-urile, greutatea, antrenamentele, obiectivele, nutriția, ciclul, comunitatea, mesajele, planurile)
+// clientul (fișa, check-in-urile, greutatea, antrenamentele, obiectivele, obiceiurile, nutriția, ciclul, comunitatea, mesajele, planurile)
 async function exportaDateleMele() {
   if (!utilizatorCurent) return;
   const btn = document.getElementById('btnExportaDate');
@@ -1811,6 +1811,12 @@ async function exportaDateleMele() {
         (x.obiective || []).map(o => [o.tip, o.exercitiu, o.tinta, data(o.termen), data(o.atins_la)]), ['*', '*', 50, 70, 70]);
       sectiune(tr('Medalii de la antrenor', 'Medals from your trainer'), (x.medalii || []).length);
       tabel([tr('Data', 'Date'), tr('Medalia', 'Medal')], (x.medalii || []).map(m => [data(m.created_at), m.text]), [70, '*']);
+      const ob = x.obiceiuri.lista, bifePeZi = new Map();
+      x.obiceiuri.bife.forEach(b => bifePeZi.set(b.data, (bifePeZi.get(b.data) || []).concat((ob.find(o => o.id === b.obicei_id) || {}).titlu || [])));
+      sectiune(tr('Obiceiuri', 'Habits'), ob.length);
+      tabel([tr('Obiceiul', 'Habit'), tr('Zile', 'Days'), tr('Adăugat de', 'Added by')],
+        ob.map(o => [o.titlu, textZileObicei(o), o.autor === utilizatorCurent.id ? tr('tu', 'you') : tr('antrenorul', 'trainer')]), ['*', 120, 70]);
+      if (bifePeZi.size) tabel([tr('Data', 'Date'), tr('Obiceiuri bifate', 'Habits ticked')], [...bifePeZi].map(([zi, titluri]) => [data(zi), titluri.join(', ')]), [70, '*']);
       const sn = (x.setariNutritie || [])[0] || {};
       sectiune(tr('Nutriție: ținte și setări', 'Nutrition: targets and settings'));
       perechi([[tr('Calorii', 'Calories'), sn.kcal], [tr('Proteine (g)', 'Protein (g)'), sn.proteine], [tr('Carbohidrați (g)', 'Carbohydrates (g)'), sn.carbo],
@@ -2229,7 +2235,7 @@ if ('serviceWorker' in navigator) {
     const div = document.createElement('div');
     div.id = 'invitatieInstalare';
     div.className = 'invitatie-instalare lista-sticla';
-    div.innerHTML = `<img src="icon-192.png" alt="" class="invitatie-instalare-icon">
+    div.innerHTML = `<img src="${document.querySelector('link[rel="icon"]').getAttribute('href')}" alt="" class="invitatie-instalare-icon">
       <div class="invitatie-instalare-text"><b>${tr('Instalează B-Fit', 'Install B-Fit')}</b><span>${esteIos ? pasiIos : tr('O deschizi direct, ca pe orice aplicație.', 'Open it directly, like any app.')}</span></div>
       ${esteIos ? '' : `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnInstaleaza">${tr('Instalează', 'Install')}</button>`}
       <button type="button" class="notificare-x" id="btnInchideInstalare" aria-label="${tr('Închide', 'Close')}">×</button>`;
@@ -10830,15 +10836,15 @@ async function pornesteScanare() {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <!-- Lanterna: apare doar unde camera o are (Android; pe iPhone browserul nu o dă) -->
     <button type="button" class="scanare-inchide scanare-lanterna" hidden aria-label="${tr('Lanternă', 'Flashlight')}" title="${tr('Lanternă', 'Flashlight')}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8l-1 6H9L8 2zM9 8l1 13a2 2 0 0 0 4 0l1-13"/><path d="M12 12v2"/></svg></button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12M12 12v2"/></svg></button>
     <div class="scanare-jos">
       <span class="scanare-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></span>
       <b class="scanare-mesaj">${tr('Ține codul de bare în cadru', 'Keep the barcode inside the frame')}</b>
       <small class="scanare-detaliu">${tr('Se citește singur. Merge și cu codul scris:', 'It reads by itself. You can also type the code:')}</small>
-      <div class="lista-sticla"><div class="setari-cod-rand">
-        <input type="text" inputmode="numeric" id="scanareCodManual" class="setari-cod-camp" maxlength="14" autocomplete="off" placeholder="${tr('Cifrele de sub bare', 'The digits under the bars')}" onkeydown="if (event.key === 'Enter') codManualScanare()">
-        <button type="button" class="setari-cod-salveaza" onclick="codManualScanare()">${tr('Caută', 'Search')}</button>
-      </div></div>
+      <div class="scanare-cod">
+        <input type="text" inputmode="numeric" id="scanareCodManual" class="cautare-client-camp" maxlength="14" autocomplete="off" placeholder="${tr('Cifrele de sub bare', 'The digits under the bars')}" onkeydown="if (event.key === 'Enter') codManualScanare()">
+        <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="codManualScanare()"><span>${tr('Caută', 'Search')}</span></button>
+      </div>
     </div>`;
   document.body.appendChild(strat);
   const video = strat.querySelector('video');
@@ -10976,15 +10982,11 @@ function tineMinteVerificat(p) {
   try { localStorage.setItem(CHEIE_VERIFICATE, JSON.stringify(lista)); } catch (e) {}
 }
 
-// Se golește pe loc; „Anulează” din mesajul de jos o aduce înapoi (câteva secunde)
 function stergeVerificateRecent() {
-  const lista = verificateRecent();
-  try { localStorage.removeItem(CHEIE_VERIFICATE); } catch (e) {}
-  randeazaRezultateVerificare();
-  showToast(tr('Lista de produse recente a fost ștearsă', 'Recent products cleared'), 'success', [{ text: tr('Anulează', 'Undo'), fn: () => {
-    try { localStorage.setItem(CHEIE_VERIFICATE, JSON.stringify(lista)); } catch (e) {}
+  customConfirm(tr('Ștergi produsele verificate recent?', 'Clear recently checked products?'), tr('Lista se golește. Produsele rămân de găsit la căutare.', 'The list is cleared. You can still find the products by searching.'), () => {
+    try { localStorage.removeItem(CHEIE_VERIFICATE); } catch (e) {}
     randeazaRezultateVerificare();
-  } }], 5000);
+  });
 }
 
 function arataProdusVerificat(p, faraAlternative) {
@@ -11468,7 +11470,7 @@ function htmlNutritieAntrenor() {
     return `<div class="nutritie-macro-rand ${cls}"><span>${et}</span><i><em style="width:${t ? Math.min(100, Math.round(v / t * 100)) : 0}%"></em></i><b>${complete.length ? nr(v) : '–'}${t ? `<small> / ${t} g</small>` : '<small> g</small>'}</b></div>`;
   };
   const kcalMedie = medie('kcal');
-  const perioade = `<div class="comunitate-taburi comunitate-perioade">${[7, 30].map(z => `<button type="button" class="theme-option-btn${raport.zile === z ? ' active' : ''}" onclick="schimbaPerioadaNutritie(${z})">${z === 7 ? tr('Ultimele 7 zile', 'Last 7 days') : tr('Ultimele 30 de zile', 'Last 30 days')}</button>`).join('')}</div>`;
+  const perioade = `<div class="pastile-egale comunitate-perioade">${[7, 30].map(z => `<button type="button"${raport.zile === z ? ' class="active"' : ''} onclick="schimbaPerioadaNutritie(${z})">${z === 7 ? tr('Ultimele 7 zile', 'Last 7 days') : tr('Ultimele 30 de zile', 'Last 30 days')}</button>`).join('')}</div>`;
   const rezumat = `<div class="lista-sticla nutritie-rezumat">
       <div class="nutritie-rezumat-sus">
         ${htmlInelProgres(tintaKcal ? kcalMedie / tintaKcal * 100 : 0, tintaKcal && complete.length ? `${Math.round(kcalMedie / tintaKcal * 100)}%` : '–', tintaKcal && complete.length && Math.abs(kcalMedie - tintaKcal) <= tintaKcal * 0.1)}
@@ -11742,11 +11744,11 @@ function htmlCicluAcasa() {
   const facut = ciclu.zilnic.some(z => z.data === aziIsoAntrPers());
   const f = c && FAZE_CICLU[c.faza];
   return `<div class="acasa-rand ciclu-acasa${c ? ' faza-' + c.faza : ''}${facut ? ' facut' : ''}" id="cardCicluAcasa" onclick="deschideCiclu()">
-    <span class="acasa-rand-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16"/></svg></span>
+    <span class="acasa-rand-icon">${ICON_CICLU}</span>
     <div class="acasa-rand-text"><div class="acasa-eticheta">${tr('Ciclu', 'Cycle')}</div>
     <b>${f ? tr(f[0], f[1]) : tr('Notează prima zi a menstruației', 'Log the first day of your period')}</b>
     <div class="acasa-antrenament-detalii">${f ? `${textEstimareCiclu(c)}<br>${tr(f[2], f[3])}` : tr('Din ea se estimează faza și următorul ciclu.', 'It is used to estimate your phase and next cycle.')}</div></div>
-    ${facut ? '<div class="drawer-nav-arrow">›</div>' : `<button type="button" class="btn btn-clear" style="white-space:nowrap;" onclick="event.stopPropagation(); deschideCiclu()">${tr('Check-in', 'Check-in')}</button>`}
+    <span class="acasa-bifa"></span>
   </div>`;
 }
 
@@ -11766,24 +11768,31 @@ async function deschideCiclu() {
 
 function htmlScalaCiclu(camp, valoare) {
   let h = '';
-  for (let n = 1; n <= 5; n++) h += `<button type="button" class="checkin-scala-btn${valoare === n ? ' active' : ''}" onclick="ciclu.formular.${camp} = ${n}; randeazaCiclu()">${n}</button>`;
-  return `<div class="checkin-scala" style="grid-template-columns: repeat(5, 1fr);">${h}</div>`;
+  for (let n = 1; n <= 5; n++) h += `<button type="button"${valoare === n ? ' class="active"' : ''} onclick="ciclu.formular.${camp} = ${n}; randeazaCiclu()">${n}</button>`;
+  return `<div class="pastile-egale">${h}</div>`;
+}
+
+// Faza de azi, în cardul de sus (la client și în fișa antrenorului): bula colorată ca pe Acasă, numele, estimarea și sfatul
+const ICON_CICLU = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16"/></svg>';
+function htmlFazaCiclu(c, f) {
+  return `<div class="ciclu-faza-sus"><span class="acasa-rand-icon">${ICON_CICLU}</span><b>${tr(f[0], f[1])}</b></div>
+    <div class="acasa-antrenament-detalii">${textEstimareCiclu(c)}</div><p>${tr(f[2], f[3])}</p>`;
 }
 
 function randeazaCiclu() {
   const el = document.getElementById('clientaContinut');
   const azi = aziIsoAntrPers();
+  const titlu = `<div class="orar-titlu-mare"><div class="orar-titlu-text"><h1>${tr('Ciclul tău', 'Your cycle')}</h1></div></div>`;
+  const nota = `<div class="nutritie-sursa">${tr('Estimările nu sunt sfat medical și nu sunt o metodă de contracepție.', 'Estimates are not medical advice and not a method of contraception.')}</div>`;
   if (!ciclu.setari) {
-    el.innerHTML = `<div class="card ciclu-intro">
-        <b>${tr('Urmărește-ți ciclul', 'Track your cycle')}</b>
+    el.innerHTML = `<div class="client-sticla">${titlu}<div class="lista-sticla ciclu-card">
         <p>${tr('Notezi prima zi a menstruației și, dacă vrei, cum te simți în fiecare zi. Aplicația estimează faza și îți spune pe Acasă la ce să te aștepți la antrenament.', 'Log the first day of your period and, if you like, how you feel each day. The app estimates your phase and shows on Home what to expect in training.')}</p>
         <p>${tr('Datele sunt doar ale tale. Antrenorul le vede doar dacă pornești „Vizibil antrenorului”. Le poți șterge oricând.', 'The data is yours only. Your trainer sees it only if you turn on “Visible to my trainer”. You can delete it anytime.')}</p>
-        <label class="antr-pers-campuri ciclu-camp">${tr('Prima zi a ultimei menstruații (opțional)', 'First day of your last period (optional)')}
-          <input type="date" id="cicluStartNou" class="plan-ex-input" max="${azi}"></label>
+        <label class="obiectiv-camp">${tr('Prima zi a ultimei menstruații (opțional)', 'First day of your last period (optional)')}
+          <input type="date" id="cicluStartNou" class="cautare-client-camp" max="${azi}"></label>
         <label class="checkin-bifa"><input type="checkbox" id="cicluAcord"><span>${tr('Sunt de acord ca B-Fit să stocheze aceste date despre sănătate, pentru antrenamentul meu (', 'I agree that B-Fit stores this health data for my training (')}<a href="confidentialitate.html" target="_blank" rel="noopener">${tr('confidențialitate', 'privacy')}</a>).</span></label>
-        <button type="button" class="btn profile-save-btn" onclick="pornesteCiclu(this)">${tr('Pornește', 'Turn on')}</button>
-        <div class="nutritie-sursa">${tr('Estimările nu sunt sfat medical și nu sunt o metodă de contracepție.', 'Estimates are not medical advice and not a method of contraception.')}</div>
-      </div>`;
+        <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="pornesteCiclu(this)"><span>${tr('Pornește', 'Turn on')}</span></button>
+      </div>${nota}</div>`;
     return;
   }
   const s = ciclu.setari;
@@ -11792,27 +11801,25 @@ function randeazaCiclu() {
   const deAzi = ciclu.zilnic.find(z => z.data === azi);
   if (!ciclu.formular) ciclu.formular = { energie: deAzi?.energie ?? null, somn: deAzi?.somn ?? null, simptome: [...(deAzi?.simptome || [])] };
   const fo = ciclu.formular;
-  let html = `<div class="card ciclu-faza${c ? ' faza-' + c.faza : ''}">
-      ${f ? `<div class="acasa-eticheta">${tr('Azi', 'Today')}</div><b>${tr(f[0], f[1])}</b>
-        <div class="acasa-antrenament-detalii">${textEstimareCiclu(c)}</div><p>${tr(f[2], f[3])}</p>`
-      : `<b>${tr('Notează prima zi a menstruației', 'Log the first day of your period')}</b><div class="acasa-antrenament-detalii">${tr('Din ea se estimează faza și următorul ciclu.', 'It is used to estimate your phase and next cycle.')}</div>`}
+  let html = `<div class="client-sticla">${titlu}<div class="lista-sticla ciclu-card ciclu-faza${c ? ' faza-' + c.faza : ''}">
+      ${f ? htmlFazaCiclu(c, f) : `<b>${tr('Notează prima zi a menstruației', 'Log the first day of your period')}</b><div class="acasa-antrenament-detalii">${tr('Din ea se estimează faza și următorul ciclu.', 'It is used to estimate your phase and next cycle.')}</div>`}
       <div class="ciclu-start">
-        <input type="date" id="cicluStart" class="plan-ex-input" value="${azi}" max="${azi}">
-        <button type="button" class="btn" style="white-space:nowrap;" onclick="noteazaStartCiclu(this)">${tr('A început menstruația', 'Period started')}</button>
+        <input type="date" id="cicluStart" class="cautare-client-camp" value="${azi}" max="${azi}">
+        <button type="button" class="fisa-scurta-actiune" onclick="noteazaStartCiclu(this)"><span>${tr('A început menstruația', 'Period started')}</span></button>
       </div>
     </div>
-    <div class="antr-pers-sectiune">${tr('Cum te simți azi?', 'How do you feel today?')}</div>
-    <div class="card ciclu-checkin">
+    <div class="lista-titlu">${tr('Cum te simți azi?', 'How do you feel today?')}</div>
+    <div class="lista-sticla ciclu-card">
       <div class="checkin-eticheta">${tr('Energie', 'Energy')} <small>(1 = ${tr('foarte scăzută', 'very low')}, 5 = ${tr('foarte bună', 'very good')})</small></div>
       ${htmlScalaCiclu('energie', fo.energie)}
       <div class="checkin-eticheta">${tr('Somn', 'Sleep')} <small>(1 = ${tr('foarte prost', 'very poor')}, 5 = ${tr('foarte bun', 'very good')})</small></div>
       ${htmlScalaCiclu('somn', fo.somn)}
       <div class="checkin-eticheta">${tr('Simptome', 'Symptoms')}</div>
-      <div class="ciclu-simptome">${SIMPTOME_CICLU.map(([id, ro, en]) => `<button type="button" class="ciclu-simptom${fo.simptome.includes(id) ? ' active' : ''}" onclick="comutaSimptomCiclu('${id}')">${tr(ro, en)}</button>`).join('')}</div>
-      <button type="button" class="btn profile-save-btn" onclick="salveazaCicluZilnic(this)">${deAzi ? tr('Actualizează', 'Update') : tr('Salvează', 'Save')}</button>
+      <div class="obiectiv-pastile">${SIMPTOME_CICLU.map(([id, ro, en]) => `<button type="button"${fo.simptome.includes(id) ? ' class="active"' : ''} onclick="comutaSimptomCiclu('${id}')">${tr(ro, en)}</button>`).join('')}</div>
+      <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="salveazaCicluZilnic(this)"><span>${deAzi ? tr('Actualizează', 'Update') : tr('Salvează', 'Save')}</span></button>
     </div>`;
   if (ciclu.menstruatii.length) {
-    html += `<div class="antr-pers-sectiune">${tr('Istoric', 'History')}</div><div class="card">
+    html += `<div class="lista-titlu">${tr('Istoric', 'History')}</div><div class="lista-sticla ciclu-card ciclu-randuri">
       ${ciclu.menstruatii.slice(0, 12).map((m, i) => {
         const urm = ciclu.menstruatii[i - 1];
         const lung = urm ? zileIntre(m.data_start, urm.data_start) : null;
@@ -11821,20 +11828,20 @@ function randeazaCiclu() {
           <button type="button" class="notificare-x nutritie-sterge" onclick="stergeStartCiclu('${m.id}')" aria-label="${tr('Șterge', 'Delete')}">×</button></div>`;
       }).join('')}</div>`;
   }
-  html += `<div class="antr-pers-sectiune">${tr('Setări', 'Settings')}</div><div class="card">
+  html += `<div class="lista-titlu">${tr('Setări', 'Settings')}</div><div class="lista-sticla ciclu-card">
       <div class="antr-pers-campuri nutritie-tinte">
-        <label>${tr('Ciclul (zile)', 'Cycle (days)')}<input type="number" inputmode="numeric" id="cicluDurata" class="plan-ex-input" min="21" max="45" value="${s.durata_ciclu}"></label>
-        <label>${tr('Menstruația (zile)', 'Period (days)')}<input type="number" inputmode="numeric" id="cicluMenstruatie" class="plan-ex-input" min="2" max="10" value="${s.durata_menstruatie}"></label>
+        <label>${tr('Ciclul (zile)', 'Cycle (days)')}<input type="number" inputmode="numeric" id="cicluDurata" class="cautare-client-camp" min="21" max="45" value="${s.durata_ciclu}"></label>
+        <label>${tr('Menstruația (zile)', 'Period (days)')}<input type="number" inputmode="numeric" id="cicluMenstruatie" class="cautare-client-camp" min="2" max="10" value="${s.durata_menstruatie}"></label>
       </div>
-      ${c && c.automat ? `<div class="acasa-antrenament-detalii" style="margin-top:6px;">${tr(`După istoricul tău, ciclul are în medie ${c.durata} zile, iar estimarea folosește media. Durata de mai sus contează doar până ai 3 menstruații notate.`, `From your history your cycle averages ${c.durata} days and the estimate uses that average. The length above only counts until you have 3 periods logged.`)}</div>` : ''}
-      <button type="button" class="btn btn-clear" style="margin-top:8px; width:100%;" onclick="salveazaSetariCiclu(this)">${tr('Salvează', 'Save')}</button>
-      <label class="setare-notificare" style="margin-top:6px;">
+      ${c && c.automat ? `<p class="obiectiv-nota">${tr(`După istoricul tău, ciclul are în medie ${c.durata} zile, iar estimarea folosește media. Durata de mai sus contează doar până ai 3 menstruații notate.`, `From your history your cycle averages ${c.durata} days and the estimate uses that average. The length above only counts until you have 3 periods logged.`)}</p>` : ''}
+      <button type="button" class="fisa-scurta-actiune" onclick="salveazaSetariCiclu(this)"><span>${tr('Salvează', 'Save')}</span></button>
+      <label class="setare-notificare">
         <span><b>${tr('Vizibil antrenorului', 'Visible to my trainer')}</b><small>${tr('Antrenorul vede faza și cum te simți, ca să-ți adapteze antrenamentul.', 'Your trainer sees your phase and how you feel, to adapt your training.')}</small></span>
         <input type="checkbox" class="comutator" ${s.vizibil_antrenor ? 'checked' : ''} onchange="seteazaVizibilCiclu(this.checked, this)">
       </label>
-      <button type="button" class="btn btn-clear ciclu-opreste" onclick="opresteCiclu()">${tr('Oprește și șterge datele', 'Turn off and delete data')}</button>
+      <button type="button" class="fisa-scurta-actiune obiectiv-sterge" onclick="opresteCiclu()"><span>${tr('Oprește și șterge datele', 'Turn off and delete data')}</span></button>
     </div>
-    <div class="nutritie-sursa">${tr('Estimările nu sunt sfat medical și nu sunt o metodă de contracepție.', 'Estimates are not medical advice and not a method of contraception.')}</div>`;
+    ${nota}</div>`;
   el.innerHTML = html;
 }
 
@@ -11954,10 +11961,9 @@ function htmlCicluAntrenor() {
   const c = calculeazaCiclu(n.setari, n.menstruatii, aziIsoAntrPers());
   const f = c && FAZE_CICLU[c.faza];
   const simptom = id => { const x = SIMPTOME_CICLU.find(s => s[0] === id); return x ? tr(x[1], x[2]) : id; };
-  return `<div class="obiective-grup-titlu" style="margin-top:14px;">${tr('Ciclu', 'Cycle')}</div>
-    <div class="card ciclu-faza${c ? ' faza-' + c.faza : ''}">${f ? `<b>${tr(f[0], f[1])}</b><div class="acasa-antrenament-detalii">${textEstimareCiclu(c)}</div><p>${tr(f[2], f[3])}</p>`
+  return `<div class="lista-sticla ciclu-card ciclu-faza${c ? ' faza-' + c.faza : ''}">${f ? htmlFazaCiclu(c, f)
       : `<div class="acasa-antrenament-detalii">${tr('Clientul nu a notat încă nicio menstruație.', 'The client has not logged a period yet.')}</div>`}</div>
-    ${n.zilnic.length ? `<div class="card">${n.zilnic.map(z => `<div class="nutritie-rand"><div>
+    ${n.zilnic.length ? `<div class="lista-titlu">${tr('Ultimele 7 zile', 'Last 7 days')}</div><div class="lista-sticla ciclu-card ciclu-randuri">${n.zilnic.map(z => `<div class="nutritie-rand"><div>
         <div class="nutritie-rand-nume">${escAttr(etichetaDataAntrPers(z.data))}</div>
         <div class="acasa-antrenament-detalii">${[z.energie ? `${tr('Energie', 'Energy')} ${z.energie}/5` : '', z.somn ? `${tr('Somn', 'Sleep')} ${z.somn}/5` : '', (z.simptome || []).map(simptom).join(', ')].filter(Boolean).join(' · ')}</div>
       </div></div>`).join('')}</div>`
@@ -12577,7 +12583,7 @@ function htmlClasamentComunitate(laAntrenor) {
   const urca = lista.map(x => ({ x, plus: x.zile - zileActiveMembru(x.m.client_id, deInainte, panaInainte).size })).filter(u => u.plus > 0)
     .sort((a, b) => b.plus - a.plus).slice(0, 3);
   const tabel = `<div class="lista-sticla comunitate-clasament">${lista.length ? randuri : `<div class="progres-gol">${tr('Niciun membru încă.', 'No members yet.')}</div>`}</div>`;
-  return `<div class="comunitate-taburi comunitate-perioade">${perioade.map(([id, ro, en]) => `<button type="button" class="theme-option-btn${comunitate.perioada === id ? ' active' : ''}" onclick="comunitate.perioada = '${id}'; ${fct}">${tr(ro, en)}</button>`).join('')}</div>
+  return `<div class="pastile-egale comunitate-perioade">${perioade.map(([id, ro, en]) => `<button type="button"${comunitate.perioada === id ? ' class="active"' : ''} onclick="comunitate.perioada = '${id}'; ${fct}">${tr(ro, en)}</button>`).join('')}</div>
     ${tabel}
     ${pana ? `<div class="comunitate-pana">${pana === 1 ? tr(`Încă o zi activă până la locul ${locClasament(lista, lista.indexOf(deasupra))}`, `One more active day to place ${locClasament(lista, lista.indexOf(deasupra))}`) : tr(`Încă ${pana} zile active până la locul ${locClasament(lista, lista.indexOf(deasupra))}`, `${pana} more active days to place ${locClasament(lista, lista.indexOf(deasupra))}`)}</div>` : ''}
     ${urca.length ? `<div class="lista-titlu">${perioada === 'luna' ? tr('Urcă cel mai mult față de luna trecută', 'Climbing most vs last month') : tr('Urcă cel mai mult față de săptămâna trecută', 'Climbing most vs last week')}</div>
@@ -13249,6 +13255,7 @@ function deschideReteta(id, masa) {
   retete.portiiAlese = 1;
   if (!laAntrenorRetete()) { antrPers.ecran = 'nutritie-reteta'; arataInapoiAntrPers(); nutritie.produs = produsReteta(retete.curenta); }
   randeazaRetete();
+  susRetete();
 }
 
 function alegePortiiReteta(p) {
@@ -13350,17 +13357,18 @@ function deschideEditorReteta(id) {
   retete.vedere = 'editor';
   if (!laAntrenorRetete()) { antrPers.ecran = 'nutritie-reteta-editor'; arataInapoiAntrPers(); }
   randeazaRetete();
-  susEditorReteta();
+  susRetete();
 }
 
 const titluEditorReteta = () => (retete.editor || {}).produsNou ? tr('Produs nou', 'New product') : (retete.editor || {}).cauta ? tr('Adaugă ingrediente', 'Add ingredients') : (retete.editor || {}).id ? tr('Editează rețeta', 'Edit recipe') : tr('Rețetă nouă', 'New recipe');
 const stareEditorReteta = () => { const { pas, cauta, favorite, pozaNoua, produsNou, ...e } = retete.editor; return JSON.stringify(e) + (pozaNoua ? pozaNoua.url : ''); };
-const susEditorReteta = () => { const el = elRetete().closest('#clientaScreen, .drawer-body'); if (el) el.scrollTop = 0; };
+// Ecranele de rețete (rețeta, editorul) se deschid de sus, nu la derularea listei de dinainte
+const susRetete = () => { const el = elRetete().closest('#clientaScreen, .drawer-body'); if (el) el.scrollTop = 0; };
 
 function pasReteta(i) {
   Object.assign(retete.editor, { pas: i, cauta: false });
   randeazaRetete();
-  susEditorReteta();
+  susRetete();
 }
 
 // Înapoi din antet: de la căutare la ingrediente, apoi la pasul dinainte. Din primul pas iese, cu întrebare dacă s-a schimbat ceva
@@ -13441,7 +13449,7 @@ async function deschideCautareIngrediente() {
   retete.cautare = '';
   retete.rezultate = [];
   randeazaRetete();
-  susEditorReteta();
+  susRetete();
   if (laAntrenorRetete()) return;
   await Promise.all([nutritie.recente && nutritie.recente.length ? null : incarcaRecenteNutritie(), nutritie.salvate ? null : incarcaSalvateNutritie()]);
   if (!retete.cautare) arataRezultateIngredient();
@@ -13533,7 +13541,7 @@ function puneIngredient() {
 function produsNouInReteta(p) {
   retete.editor.produsNou = p;
   randeazaRetete();
-  susEditorReteta();
+  susRetete();
   pregatesteProdusNou();
 }
 
@@ -21107,6 +21115,13 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 306, data: '2026-12-19', client: [
+    ['Ecranul Ciclu are aspectul nou, cu faza de azi sus și butoane mai mari.', 'The Cycle screen has the new look, with today’s phase at the top and larger buttons.'],
+    ['„Descarcă datele mele” include acum și obiceiurile, cu zilele bifate.', '“Download my data” now includes your habits and the days you ticked them.'],
+    ['Politica de confidențialitate e actualizată: ce date păstrăm, cine le vede și cât timp.', 'The privacy policy is updated: what data we keep, who sees it and for how long.']
+  ], antrenor: [
+    ['Politica de confidențialitate e actualizată. Acordul din formularul de înscriere include și măsurătorile.', 'The privacy policy is updated. The consent in the sign-up form now includes body measurements.']
+  ] },
   { v: 305, data: '2026-12-19', client: [
     ['Superserii, circuite și AMRAP în plan și în antrenamentul tău, cu cronometru și numărarea rundelor.', 'Supersets, circuits and AMRAP in your plan and your own workout, with a timer and a round counter.']
   ], antrenor: [
@@ -33655,8 +33670,8 @@ function randeazaInscriere() {
     corp = htmlVerificareInscriere() + `
       <label class="checkin-camp inscriere-acord" id="inscQ_consimtamant">
         <input type="checkbox" ${acord ? 'checked' : ''} onchange="seteazaRaspunsInscriere('consimtamant', this.checked)">
-        <span>${tr('Am cel puțin 16 ani, informațiile oferite sunt reale și îmi dau acordul explicit ca antrenorul să le prelucreze, inclusiv datele despre sănătate (afecțiuni, dureri, greutate, poze de progres), doar pentru antrenamentul meu personal. Pot retrage acordul oricând.',
-          'I am at least 16, the information I gave is true and I explicitly agree to my trainer processing it, including health data (conditions, pain, weight, progress photos), only for my personal training. I can withdraw my consent at any time.')}
+        <span>${tr('Am cel puțin 16 ani, informațiile oferite sunt reale și îmi dau acordul explicit ca antrenorul să le prelucreze, inclusiv datele despre sănătate (afecțiuni, dureri, greutate, măsurători, poze de progres), doar pentru antrenamentul meu personal. Pot retrage acordul oricând.',
+          'I am at least 16, the information I gave is true and I explicitly agree to my trainer processing it, including health data (conditions, pain, weight, body measurements, progress photos), only for my personal training. I can withdraw my consent at any time.')}
           <a href="confidentialitate.html" target="_blank" rel="noopener">${tr('Politica de confidențialitate', 'Privacy policy')}</a></span>
       </label>
       <input type="text" id="inscriereWebsite" class="inscriere-capcana" tabindex="-1" autocomplete="off" aria-hidden="true">`;

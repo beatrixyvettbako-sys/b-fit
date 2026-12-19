@@ -1,6 +1,6 @@
 ---
 name: stil-nou
-description: Redesign-ul B-Fit Studio pe stilul nou (sticla din Orar): rețeta vizuală și ordinea ecranelor. Folosește când treci un ecran (Confirmări, Fișă, Încasări, planuri, chat, notificări, Setări, ferestre, ecranul clientului) pe stilul nou sau la orice ajustare vizuală. Împreună cu skill-ul cod-curat.
+description: Stilul vizual B-Fit Studio (sticla din Orar): rețeta, piesele comune și lista pieselor vechi interzise. Folosește la orice ecran, fereastră, buton sau câmp nou și la orice ajustare vizuală. Împreună cu skill-ul cod-curat.
 ---
 
 # Stilul nou (după Orar)
@@ -32,9 +32,28 @@ Regulile de cod (modifici în loc să adaugi, ștergi ce rămâne fără efect, 
 - **Avatar:** `.slot-num` cu `avatarSlotHtml(c)`, iar apăsarea deschide `arataFisaScurta(id)`.
 - Culorile de sens rămân cele din `CLAUDE.md` (verde, roșu, portocaliu Hold).
 
-## Ordinea redesign-ului (o versiune per ecran)
+## Stilul vechi: nu se mai folosește nicăieri
 
-Gata: Orar, Confirmări (titlu mare, cifre-filtru, rânduri cu avatar, fișa pe scurt cu ținta / mențiunea / Hold), Notificări (grupate pe zile, un card pe grup), Istoric prezențe, Meniul principal (card de profil, grupuri Antrenament / Nutriție / Aplicație; ieșirea e în Profil), Încasări (luna ‹ ›, cifre, „De reînnoit”, listă pe zile, încasarea nouă în fereastra de jos cu pastile care completează aceleași `<select>`-uri). Funcții comune pentru cifre: `htmlCifra`, `cifraFataDeLunaTrecuta`, `scurteazaEticheteCifre`. Pentru submeniurile din sertar (Setări etc.) se pun rândurile într-un `.lista-sticla`, iar antetul primește `stil-nou-antet`; `#appDrawer` are deja `stil-nou-ecran`. Urmează: Încasări → Fișă client → Plan antrenament / alimentar → Chat → Notificări → Setări și submeniuri → ferestre (`customModal`, fișa pe scurt, căutare) → ecranul clientului (`#clientaScreen`).
+Nimic nou (și nicio reparație) nu folosește piesele de mai jos, nici „ca să fie la fel ca alt loc” care le mai are. Dacă dai peste ele pe un ecran la care lucrezi, le treci pe echivalentul nou.
+
+| Vechi | Nou |
+|---|---|
+| `.btn` plin, cu degradeu și text alb | `.fisa-scurta-actiune` (sticlă) și `.fisa-scurta-actiune-principala` (accent) |
+| `.theme-option-btn` cu `.active` în degradeu | `.pastile-egale` / `.obiectiv-pastile` cu `button.active` |
+| `.card`, chenare cu dungă colorată în stânga | `.lista-sticla` (+ `.lista-titlu` deasupra), culoarea de sens într-o iconiță `.acasa-rand-icon` |
+| `plan-ex-input`, câmpuri mici fără card | `.cautare-client-camp` (48px, colțuri 16px), cu eticheta `.obiectiv-camp` |
+| `btn-clear`, butoane text fără formă | `.fisa-scurta-actiune`; ștergere: `.fisa-scurta-actiune.obiectiv-sterge` |
+| bule rotunde gri semi-transparente | `.header-icon-bubble-btn` sau aceleași valori (`--m-border`, `--m-float`, fundal aproape opac peste cameră) |
+| `icon-192.png` / `icon-512.png` / `icon-blue.png` scrise de mână în interfață | iconița paletei alese: `link[rel="icon"]` (urmează paleta) sau `icon-${paleta}.png` |
+
+Ștergerile de liste sau date cer confirmare cu `customConfirm`.
+
+## Starea redesign-ului
+
+Toate ecranele și ferestrele sunt pe stilul nou (decembrie 2026). Orice ecran sau fereastră nouă se face direct pe el, din piesele existente:
+- cifre de sus: `htmlCifra`, `cifraFataDeLunaTrecuta`, `scurteazaEticheteCifre`
+- submeniurile din sertar: rândurile într-un `.lista-sticla`, antetul cu `stil-nou-antet` (`#appDrawer` are deja `stil-nou-ecran`)
+- ferestrele de jos: `deschideFoaieChat` / ferestrele existente, cu mânerul și `trageInJosCaSaInchizi`
 
 ## Verificare înainte de „gata”
 

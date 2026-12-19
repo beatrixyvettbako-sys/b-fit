@@ -1,11 +1,13 @@
 ---
 name: supabase-date
-description: Contractul de date B-Fit Studio cu Supabase - tabelele cliente, orar, confirmari, incasari, prezente, planuri_antrenament, coloanele folosite și regulile de business (bifare, anulare, abonamente). Folosește la orice modificare care citește sau scrie date, în executaActiuneSupabase sau callBackend.
+description: Contractul de date B-Fit Studio cu Supabase - tabelele (orar, clienți, încasări, prezențe, planuri, nutriție, progres, mesaje, comunitate, ciclu), funcțiile SQL, legătura după client_id și regulile de business (bifare, anulare, abonamente, linkuri publice). Folosește la orice modificare care citește sau scrie date, prin callBackend sau supabaseClient direct.
 ---
 
 # Date în Supabase
 
-Toate operațiile trec prin `callBackend(actionName, payload, callback)` → `executaActiuneSupabase()` în `app.js`. Planurile de antrenament și auth-ul apelează `supabaseClient` direct.
+Orarul, clienții, confirmările, încasările și prezențele trec prin `callBackend(actionName, payload, callback)` → `executaActiuneSupabase()` în `app.js`. Restul (planuri, nutriție, progres, mesaje, comunitate, auth) apelează `supabaseClient` direct sau funcții SQL cu `.rpc()`.
+
+Local (port 5500) aplicația e pe proiectul de **staging**, pe domeniu pe producție. Scripturile SQL sunt în `sql/` (local, nu în git), cu câte un `_anulare.sql` unde se poate. Se rulează întâi pe staging.
 
 Structura de mai jos e dedusă din ce folosește `app.js`. Schema reală (tipuri, RLS, triggere, coloane nefolosite) e în panoul Supabase și nu e în repo: nu presupune coloane care nu apar aici.
 
@@ -22,6 +24,16 @@ Majoritatea tabelelor păstrează forma din vechiul Google Sheets: cheia de rân
 | `prezente` | `row`, `data`, `zi`, `ora`, `clienta`, `antrenament`, `client_id`, `user_id` |
 | `planuri_antrenament` | `id`, `user_id`, `clienta`, `titlu`, `subtitlu`, `continut_json`, `updated_at` |
 
+Celelalte tabele, după domeniu (coloanele se văd în `app.js` la fiecare `.from('...')`):
+
+- **Conturi:** `profiles`, `cereri_inscriere`, `notificari`
+- **Planuri și antrenamente:** `antrenamente_personale` (antrenamentele notate, cu `fel`), `planuri_alimentare`, `checkin_saptamanal`, `obiective`, `obiceiuri`, `obiceiuri_bife`, `medalii`
+- **Nutriție:** `jurnal_alimente`, `setari_nutritie`, `nutritie_salvate`, `note_nutritie`, `alimente` (proprii), `alimente_baza`, `aliasuri_alimente`, `retete`, `apa_zilnica`
+- **Corp:** `greutati`, `greutate_zilnica`, `masuratori`, `ciclu_setari`, `ciclu_menstruatii`, `ciclu_zilnic`
+- **Mesaje și comunitate:** `mesaje`, `comunitate_membri`, `comunitate_activitati`, `comunitate_bravo`, `provocari`
+
+Funcțiile SQL (`.rpc`) acoperă ce nu poate face clientul singur prin RLS: rezervări (`rezerva_slot`, `muta_rezervare`, `anuleaza_rezervare`, `sloturi_deschise`), bifare și anulare, linkurile publice, mesaje (`editeaza_mesaj`, `sterge_mesaj`, `marcheaza_mesaje_citite`), legarea contului (`leaga_cont_clienta`), ștergeri definitive (`sterge_contul_meu`, `sterge_client_definitiv`). Înainte să scrii o funcție nouă, caută una existentă cu `grep "rpc('"`.
+
 ## Reguli
 
 - **user_id:** orice citire filtrează `.eq('user_id', uid)` și orice insert setează `user_id`, ca în codul existent. Protecția reală trebuie să vină din RLS în Supabase; filtrul din browser nu e suficient singur.
@@ -32,7 +44,7 @@ Majoritatea tabelelor păstrează forma din vechiul Google Sheets: cheia de rân
   - La redenumire (`actualizeazaDateClienta`) numele se schimbă după `client_id` în `orar`, `prezente`, `confirmari`, `incasari`, `planuri_antrenament`. Numele ocupat întoarce `refuz: 'nume_ocupat'`. Excepție: planurile fără `client_id` se redenumesc și după numele vechi.
   - Numele rămâne copiat în fiecare tabel pentru afișare. Persoanele fără fișă au `client_id` gol, deci nu e cheie străină obligatorie.
 - **ID clientă:** la creare se inserează, apoi se setează `id = 'cli_' + row`.
-- **Sedințe pe abonament:** `getNrSedinteAbonamentLocal(tip)`; abonamentul durează 30 de zile de la `dataStart`.
+- **Abonamente:** regulile vin din Setări › Abonamente (`regulaAbonament(tip)`: ședințe, zile de valabilitate, fel), cu nume vechi recunoscute prin alias. `getNrSedinteAbonamentLocal(tip)` și `zileValabilitateAbonament(tip)` le citesc de acolo. Fără `dataStart`, abonamentul pornește la prima ședință bifată. Nicio funcție SQL nu depinde de numele abonamentului.
 
 ## Bifare și anulare (contabilitatea ședințelor)
 
@@ -50,8 +62,13 @@ Ambele rulează ca o singură operație în bază: funcțiile `bifeaza_prezenta`
 
 ## Fără Supabase
 
-Dacă `supabaseClient` e `null` (biblioteca de pe CDN nu s-a încărcat), `callBackend` doar afișează „Eroare sincronizare”. Nu există alt backend (vechiul Google Sheets / Apps Script a fost scos).
+Dacă `supabaseClient` e `null` (`vendor/supabase-2.118.0.js` nu s-a încărcat), `callBackend` doar afișează „Eroare sincronizare”. Nu există alt backend (vechiul Google Sheets / Apps Script a fost scos).
 
-## Link de share pentru plan
+## Linkuri publice (fără cont)
 
-Clienta fără cont deschide `?plan=<uuid>`; planul se citește prin funcția Supabase `citeste_plan_share(p_id)` (security definer), nu direct din tabel. Link-ul e doar pentru citire.
+Toate merg pe adresa de producție (`URL_APLICATIE`) și citesc sau scriu doar prin funcții SQL `security definer`, nu direct din tabele:
+
+- `?plan=<uuid>`: planul de antrenament, doar citire (`citeste_plan_share`).
+- `?alimentar=<uuid>`: planul alimentar, doar citire (`citeste_plan_alimentar_share`).
+- `?inscriere=<cod>`: formularul de înscriere (`antrenor_inscriere`, `trimite_inscriere`, `stare_cerere_inscriere`). Cererea ajunge în `cereri_inscriere`.
+- `?checkin=<token>`: check-in-ul săptămânal (`info_checkin_link`, `salveaza_checkin_prin_link`).

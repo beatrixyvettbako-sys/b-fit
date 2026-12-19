@@ -2006,31 +2006,6 @@ button.drawer-nav-card {
   opacity: 0.9;
 }
 
-.theme-option-btn {
-  background: var(--input-glass-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  color: var(--text);
-  padding: 8px 4px;
-  border-radius: 10px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  transition: all 0.18s ease;
-}
-
-.theme-option-btn.active {
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-mid) 100%);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.35),
-              inset 0 1px 1px rgba(255, 255, 255, 0.45);
-}
-
 /* Alegeri pe stilul nou (Feedback, Setări › Aspect / Orar): pastile de filtru egale, pe un rând */
 .pastile-egale {
   display: grid;
@@ -5576,7 +5551,7 @@ select.form-control {
 }
 
 /* Comutatoarele din secțiuni (rapoartele pe 7 / 30 de zile, obiectivul de greutate): pastile de sticlă; cea aleasă, ca „Toate lunile” apăsat */
-:is(#detaliiFisa .fisa-sectiune, :is(#foaieProgresCorp, .client-sticla)) :is(.theme-option-btn, .antr-pers-activitate) {
+:is(#detaliiFisa .fisa-sectiune, :is(#foaieProgresCorp, .client-sticla)) .antr-pers-activitate {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5591,7 +5566,7 @@ select.form-control {
   font-weight: 700;
 }
 
-:is(#detaliiFisa .fisa-sectiune, :is(#foaieProgresCorp, .client-sticla)) :is(.theme-option-btn.active, .antr-pers-activitate.activ) {
+:is(#detaliiFisa .fisa-sectiune, :is(#foaieProgresCorp, .client-sticla)) .antr-pers-activitate.activ {
   background: rgba(var(--accent-rgb), 0.14);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12);
   color: var(--m-accent-text);
@@ -6541,7 +6516,9 @@ select.form-control {
 #cardTrimitePlan .fisa-scurta-actiune,
 .plan-link-cont .fisa-scurta-actiune,
 .invitatie-instalare .fisa-scurta-actiune,
-.onboard-parola .fisa-scurta-actiune {
+.onboard-parola .fisa-scurta-actiune,
+.ciclu-card .fisa-scurta-actiune,
+.scanare-cod .fisa-scurta-actiune {
   order: 0;
   justify-content: center;
 }
@@ -14414,10 +14391,10 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   height: 40px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(20, 20, 24, 0.45);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--m-border);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--m-text);
+  box-shadow: var(--m-float);
   cursor: pointer;
 }
 
@@ -14430,21 +14407,19 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   display: none;
 }
 
-.scanare-lanterna.activ {
-  background: rgba(255, 255, 255, 0.92);
-}
-
-.scanare-lanterna.activ svg {
-  stroke: #111;
+.scanare-strat .scanare-lanterna.activ {
+  background: rgba(var(--accent-rgb), 0.9);
+  color: #fff;
 }
 
 .scanare-inchide svg {
   width: 18px;
   height: 18px;
   fill: none;
-  stroke: #fff;
-  stroke-width: 2.4;
+  stroke: currentColor;
+  stroke-width: 2.2;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .scanare-jos {
@@ -14464,15 +14439,14 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   text-align: center;
 }
 
-/* Peste camera neagră sticla deschisă ar ieși gri: fundal aproape opac, pe fiecare temă */
-[data-theme="dark"] .scanare-jos {
+/* Peste camera neagră sticla deschisă ar ieși gri: fundal aproape opac, pe fiecare temă (și la × / lanternă) */
+[data-theme="dark"] :is(.scanare-jos, .scanare-inchide) {
   background: rgba(22, 24, 30, 0.9);
 }
 
-.scanare-jos .lista-sticla {
+.scanare-cod {
   align-self: stretch;
   margin-top: 8px;
-  text-align: left;
 }
 
 .scanare-icon {
@@ -14592,29 +14566,27 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .ciclu-intro { display: flex; flex-direction: column; gap: 10px; }
 .ciclu-intro p { margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--text); }
 .ciclu-camp { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
-.card.ciclu-faza { border-left: 4px solid #8b5cf6 !important; }
-.card.ciclu-faza.faza-menstruala { border-left-color: #b91c1c !important; }
-.card.ciclu-faza.faza-foliculara { border-left-color: #15803d !important; }
-.card.ciclu-faza.faza-ovulatie { border-left-color: #f5b041 !important; }
-.ciclu-faza p { margin: 6px 0 0; font-size: 0.88rem; line-height: 1.4; color: var(--text); }
-.ciclu-start { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
-.ciclu-start input { flex: 1; min-width: 0; }
-.ciclu-checkin { display: flex; flex-direction: column; gap: 8px; }
-.ciclu-checkin .checkin-scala { gap: 8px; }
-.ciclu-checkin .checkin-scala-btn { aspect-ratio: auto; height: 40px; border-radius: 12px; font-size: 0.9rem; }
-.ciclu-checkin .checkin-eticheta small { font-weight: 500; color: #64748b; }
+.ciclu-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.ciclu-card p { margin: 0; font-size: 0.88rem; line-height: 1.45; color: var(--m-text); }
+.ciclu-card .checkin-eticheta small { font-weight: 500; color: var(--m-muted); }
+.ciclu-faza-sus { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; color: var(--m-text); }
+/* Data și butonul pe un rând; pe ecranele înguste butonul trece dedesubt, ca data să nu fie tăiată */
+:is(.ciclu-start, .scanare-cod) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+:is(.ciclu-start, .scanare-cod) input { flex: 1 1 150px; min-width: 0; }
+:is(.ciclu-start, .scanare-cod) .fisa-scurta-actiune { flex: 1 0 auto; white-space: nowrap; }
+.ciclu-randuri { gap: 0; padding-block: 4px; }
+.ciclu-randuri .nutritie-rand { padding: 8px 0; border-top: 1px solid var(--m-divider); }
+.ciclu-randuri .nutritie-rand > div { flex: 1; }
+.ciclu-randuri .nutritie-rand:first-child { border-top: 0; }
 .ciclu-simptome { display: flex; flex-wrap: wrap; gap: 6px; }
 .ciclu-simptom { border: 1px solid var(--border); background: var(--input-glass-bg); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
 .ciclu-simptom.active { background: var(--primary); border-color: var(--primary); color: #fff; }
-.ciclu-opreste { margin-top: 10px; width: 100%; color: #b91c1c; }
 
 /* ==========================================
    COMUNITATE (client: Acasă › Comunitatea; antrenor: meniu › Comunitate)
    ========================================== */
 .comunitate-antrenor { overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.comunitate-taburi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-.comunitate-taburi.comunitate-perioade { grid-template-columns: repeat(2, 1fr); }
-.comunitate-taburi .theme-option-btn { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.comunitate-perioade { margin-bottom: 10px; }
 /* Sus în Comunitate, același card ca banda de pe Acasă (.acasa-saptamana): obiectivul comun al studioului, sub o linie
    zilele (.acasa-zi), cu avatarele celor activi unul lângă altul sau „N vin” în zilele care urmează; ziua aleasă filtrează fluxul */
 .comunitate-cursa { margin-bottom: 0; }
@@ -15389,9 +15361,9 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 /* Iconița în bulă de sticlă, ca în meniu și pe Orar */
 .acasa-rand-icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-light-rgb), 0.45); box-shadow: var(--m-float-sm); color: var(--m-accent-text); }
 .acasa-rand-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ciclu-acasa.faza-menstruala .acasa-rand-icon { background: rgba(185, 28, 28, 0.1); color: #b91c1c; }
-.ciclu-acasa.faza-foliculara .acasa-rand-icon { background: rgba(21, 128, 61, 0.1); color: #15803d; }
-.ciclu-acasa.faza-ovulatie .acasa-rand-icon { background: rgba(245, 176, 65, 0.15); color: #b7791f; }
+:is(.ciclu-acasa, .ciclu-faza).faza-menstruala .acasa-rand-icon { background: rgba(185, 28, 28, 0.1); color: #b91c1c; }
+:is(.ciclu-acasa, .ciclu-faza).faza-foliculara .acasa-rand-icon { background: rgba(21, 128, 61, 0.1); color: #15803d; }
+:is(.ciclu-acasa, .ciclu-faza).faza-ovulatie .acasa-rand-icon { background: rgba(245, 176, 65, 0.15); color: #b7791f; }
 /* Iconița din eticheta cardurilor */
 .acasa-eticheta:has(> .acasa-eticheta-ic) { display: flex; align-items: center; gap: 6px; }
 .acasa-eticheta-ic { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: var(--m-accent-text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

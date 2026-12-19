@@ -7,24 +7,23 @@ description: Reguli pentru suportul bilingv RO/EN din B-Fit Studio - dicționaru
 
 ## Cum funcționează
 
-- Dicționarul `i18n` e la începutul `app.js`, cu două blocuri: `ro` și `en`. Cele două au exact aceleași chei (în prezent 144).
-- `t('cheie')` întoarce textul în limba curentă; dacă lipsește în EN, cade pe RO, apoi pe numele cheii.
+- **Calea obișnuită (aproape tot codul):** `tr('text ro', 'text en')` direct în șablon, după limba curentă.
+- **Dicționarul vechi:** `i18n` la începutul `app.js`, blocurile `ro` și `en` cu aceleași chei. `t('cheie')` întoarce textul în limba curentă; dacă lipsește în EN, cade pe RO, apoi pe numele cheii.
 - Limba curentă: `currentLang`, salvată în `localStorage['beatrix_lang']`, implicit `ro`.
 - `seteazaLimba(lang)` schimbă limba și re-randează tot: `aplicaTraduceriInterfataStatic()` (textele fixe din HTML, setate prin ID), apoi orarul, programările, selectoarele și istoricele.
 - Titlurile tab-urilor sunt separat, în `tabsOrder` (`titleRo` / `titleEn`), nu în `i18n`.
 
 ## Reguli pentru text nou
 
-1. Orice text vizibil nou primește o cheie în **ambele** blocuri, `ro` și `en`, în aceeași poziție, cu același nume de cheie (camelCase, în engleză, ca cele existente).
-2. În JS folosește `t('cheie')`, nu text scris direct.
-3. Text fix din `index.html` (element static cu ID): adaugă linia corespunzătoare în `aplicaTraduceriInterfataStatic()`, altfel nu se schimbă la comutarea limbii.
-4. Text din HTML generat dinamic: se ia cu `t()` la randare; randarea e rechemată de `seteazaLimba`.
-5. Diacriticele în RO se păstrează (ă, â, î, ș, ț).
+1. Orice text vizibil nou are ambele limbi: în JS `tr('ro', 'en')`, niciodată text doar în română. Cheile din `i18n` se folosesc doar unde există deja (`t('cheie')`); nu adăuga chei noi.
+2. Text fix din `index.html`: atributele `data-en` / `data-en-placeholder` / `data-en-title` / `data-en-aria` (mai jos). Pentru un element cu ID schimbat din JS, linia în `aplicaTraduceriInterfataStatic()`.
+3. HTML generat dinamic se traduce la randare; randarea e rechemată de `seteazaLimba`.
+4. Diacriticele în RO se păstrează (ă, â, î, ș, ț). Textele sunt neutre ca gen („client”, „antrenor”) și fără „;”.
+5. Unitățile și conținutul (alimente, rețete) merg și pentru utilizatori din afara României.
 
 ## Alte mecanisme existente
 
 - **Texte fixe din `index.html`:** atributele `data-en`, `data-en-placeholder`, `data-en-title`, `data-en-aria` pe elementul cu textul (fără copii HTML). `aplicaTraduceriAtribute()` (chemată din `aplicaTraduceriInterfataStatic`) le schimbă și păstrează originalul în `data-ro*`.
-- **Șabloane HTML din JS:** `tr('text ro', 'text en')`.
 - **Valori salvate în română** (abonamente „8 sedinte”, statusuri, luni, status exerciții): rămân în română în bază; la afișare `traduceValoare(text)` folosind `TRADUCERI_VALORI_EN`. Opțiunile din `<select>` care se potrivesc sunt traduse automat.
 - **Nu se traduc:** datele utilizatoarei (nume, titluri de planuri, mențiuni) și tipurile de antrenament (Fesieri, Picioare…).
 
@@ -34,4 +33,4 @@ Există câteva texte traduse inline cu `currentLang === 'en' ? ... : ...` (ex. 
 
 ## Verificare
 
-După modificări, compară cheile `ro` și `en` (trebuie să fie identice) și comută limba în aplicație pe tab-ul afectat.
+După modificări, comută limba în aplicație pe ecranul afectat și caută text rămas în română. Dacă ai atins `i18n`, cheile `ro` și `en` trebuie să rămână identice.
