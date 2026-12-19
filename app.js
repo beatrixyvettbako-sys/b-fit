@@ -5400,14 +5400,15 @@ const rundeAmrap = (lista, g, serii = x => x.serii || []) => {
   return nr.length ? Math.min(...nr) : 0;
 };
 
-// Rândul de deasupra grupului, în antrenament: minutele, rundele de azi și de data trecută, „Pornește”.
+const textRunde = n => `${n} ${n === 1 ? tr('rundă', 'round') : tr('runde', 'rounds')}`;
+
+// Rândul de deasupra grupului, în antrenament: minutele, rundele făcute și cele de data trecută, „Pornește”.
 // seriiTrecut(nume): seriile de data trecută ale exercițiului (lipsește pe linkul planului, unde nu se notează);
 // rundele = cele mai puține serii de lucru din grup
 function htmlAmrap(lista, g, porneste, seriiTrecut) {
   const runde = seriiTrecut ? rundeAmrap(lista, g) : 0, merge = amrapMerge(lista, g);
   const trecut = seriiTrecut ? rundeAmrap(lista, g, x => seriiTrecut(x.exercitiu)) : 0;
-  const text = n => `${n} ${n === 1 ? tr('rundă', 'round') : tr('runde', 'rounds')}`;
-  const detalii = [runde && `${tr('azi', 'today')}: ${text(runde)}`, trecut && `${tr('data trecută', 'last time')}: ${text(trecut)}`].filter(Boolean).join(' · ');
+  const detalii = [runde && textRunde(runde), trecut && `${tr('data trecută', 'last time')}: ${textRunde(trecut)}`].filter(Boolean).join(' · ');
   return `<div class="lista-sticla amrap-start"><span class="amrap-text"><b>AMRAP · ${g.min} min</b><small>${detalii || tr('Cât mai multe runde', 'As many rounds as possible')}</small></span>
     ${merge ? `<span class="amrap-merge">${tr('În desfășurare', 'Running')}</span>` : porneste && exAmrap(lista, g).length ? `<button type="button" class="amrap-porneste" onclick="${porneste}">${tr('Pornește', 'Start')}</button>` : ''}</div>`;
 }
@@ -5480,7 +5481,7 @@ function opresteAmrap(motiv) {
     sunetFinalPauza();
   }
   const runde = a.laFinal();
-  if (runde !== undefined) showToast(`AMRAP: ${runde} ${runde === 1 ? tr('rundă', 'round') : tr('runde', 'rounds')}`);
+  if (runde !== undefined) showToast(`AMRAP: ${textRunde(runde)}`);
 }
 
 // În ziua din plan (client sau Notează)
@@ -6487,7 +6488,7 @@ function randeazaEditorAntrPers() {
     (c.exercitii || []).forEach((ex, e) => {
       if (e) html += htmlLeagaEx(c.exercitii, e - 1, `comutaSuperserieAntrPers(${e - 1})`);
       const g = !rutina && grupAmrap(c.exercitii, e);
-      if (g?.a === e) html += htmlAmrap(c.exercitii, g, `pornesteAmrapAntrPers(${e})`, seriiTrecutAntrPers);
+      if (g?.a === e) html += htmlAmrap(c.exercitii, g, !c.id && `pornesteAmrapAntrPers(${e})`, seriiTrecutAntrPers);
       html += htmlExercitiuAntrPers(ex, e, rutina, e === curent && 'is-curent' + curentNou, tendinte, superserii[e]);
     });
     if (exercitii.length) html += `<button type="button" class="fisa-scurta-actiune antr-adauga-ex" onclick="deschideAdaugaExAntrPers()">${icActiune('adauga')}<span>${tr('Adaugă exercițiu', 'Add exercise')}</span></button>`;
@@ -6985,10 +6986,13 @@ function inapoiAntrPers() {
 function htmlAntrPersAntrenor(lista) {
   if (!lista || !lista.length) return '';
   return `<div class="antr-pers-sectiune">${tr('Antrenamente proprii ale clientului', 'Client’s own workouts')}</div>` + lista.map(x => {
-    const ex = (x.exercitii || []).filter(e => (e.exercitiu || '').trim()).map(e => {
-      const facute = (e.serii || []).filter(serieLucru);
+    const lista = (x.exercitii || []).filter(e => (e.exercitiu || '').trim()), et = eticheteSuperserii(lista);
+    const ex = lista.flatMap((e, i) => {
+      const facute = (e.serii || []).filter(serieLucru), g = et[i] && grupSuperserie(lista, i);
       const kg = kgMaxExercitiu(e);
-      return `${escAttr(e.exercitiu)}${facute.length ? ` · ${facute.length} × ${kg ? formatKg(kg) + ' kg' : ''}${facute.map(r => r.rep).filter(Boolean).length ? ` (${facute.map(r => escAttr(r.rep)).filter(Boolean).join('/')} rep)` : ''}` : ''}`;
+      // Deasupra grupului: superserie, circuit sau AMRAP cu rundele făcute
+      const grup = g?.a === i ? [`<b>${[numeGrup(lista, i), grupAmrap(lista, i) && textRunde(rundeAmrap(lista, g))].filter(Boolean).join(' · ')}</b>`] : [];
+      return [...grup, `${htmlEtichetaSuperserie(et[i])}${escAttr(e.exercitiu)}${facute.length ? ` · ${facute.length} × ${kg ? formatKg(kg) + ' kg' : ''}${facute.map(r => r.rep).filter(Boolean).length ? ` (${facute.map(r => escAttr(r.rep)).filter(Boolean).join('/')} rep)` : ''}` : ''}`];
     });
     return `<details class="card antr-pers-antrenor"><summary><span class="acasa-eticheta">${escAttr(etichetaDataAntrPers(x.data))}</span>
       <b>${escAttr(titluAntrPers(x))}</b> <span class="acasa-antrenament-detalii">${rezumatAntrPers(x)}</span></summary>
