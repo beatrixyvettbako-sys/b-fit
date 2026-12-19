@@ -2011,6 +2011,7 @@ const textNumeOcupat = nume => {
 function randulClientei(rand, client, numeRand) {
   return !!client && (!!client.id && rand.client_id === client.id || cheieNume(numeRand) === cheieNume(client.nume));
 }
+const incasarileClientului = c => (DB.incasari || []).filter(i => i && (i.client_id ? i.client_id === c.id : randulClientei(i, c, i.clienta)));
 
 function gasesteClientaValida(numeIntrodus) {
   if (!numeIntrodus || typeof numeIntrodus !== 'string') return null;
@@ -2811,7 +2812,8 @@ async function executaActiuneSupabase(actionName, payload) {
         suma: sumaFaraMoneda(sVal) || "-",
         metoda: i.metoda || "-",
         tip: i.tip || "-",
-        luna: i.luna || "-"
+        luna: i.luna || "-",
+        client_id: i.client_id || ""
       };
     }).filter(i => i.clienta !== "");
 
@@ -3120,7 +3122,9 @@ async function executaActiuneSupabase(actionName, payload) {
     const luniRoNume = ["Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie", "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie"];
     const lunaNume = luniRoNume[dObj.getMonth()];
     const sumaCurata = sumaFaraMoneda(payload.suma);
-    const idCli = await gasesteIdDupaNume(payload.clienta);
+    // Același nume pe plată: legătura rămâne (numele poate diferi de cel din fișă); după nume doar dacă s-a ales alt client
+    const inainte = (DB.incasari || []).find(i => i.row === payload.row);
+    const idCli = (inainte && cheieNume(inainte.clienta) === cheieNume(payload.clienta) && inainte.client_id) || await gasesteIdDupaNume(payload.clienta);
 
     await sb.from('incasari').update({
       data: dataRo,
@@ -23207,7 +23211,7 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
     grila = cifra(prezenteLui.filter(p => cheieData(p.data).startsWith(lunaAsta)).length, tr('Prezențe luna asta', 'Attended this month'))
       + cifra(String(peSapt).replace('.', currentLang === 'en' ? '.' : ','), tr('Pe săpt. (4 săpt.)', 'Per week (4 wks)')) + ultimaPrezenta + ramase;
   } else if (pagina === 'incasari') {
-    const plata = (DB.incasari || []).filter(i => i && i.data && (i.client_id === c.id || cheieNume(i.clienta || '') === cheieNume(c.nume)))
+    const plata = incasarileClientului(c).filter(i => i.data)
       .sort((a, b) => cheieData(b.data).localeCompare(cheieData(a.data)))[0];
     grila = abonament + ramase + valabil
       + cifra(plata ? formateazaSuma(plata.suma) : '–', plata && parseazaDataOraRo(plata.data) ? `${tr('Ultima plată', 'Last payment')}, ${formatZiLuna(new Date(parseazaDataOraRo(plata.data)))}` : tr('Ultima plată', 'Last payment'));
@@ -29606,7 +29610,7 @@ function filtreazaIstoricFisaInstant() {
   document.getElementById('btnIstoricFisaToate').hidden = istoricFisaToate; // ca în istoricul din Orar
   const inLuna = t => { const d = new Date(t); return d.getFullYear() === istoricFisaLuna.an && d.getMonth() === istoricFisaLuna.luna; };
   const randuri = prezenteleClientului(client).map(p => ({ t: parseazaDataOraRo(p.data, p.ora), p }))
-    .concat((DB.incasari || []).filter(i => i && randulClientei(i, client, i.clienta)).map(i => ({ t: parseazaDataOraRo(i.data, null), i })))
+    .concat(incasarileClientului(client).map(i => ({ t: parseazaDataOraRo(i.data, null), i })))
     .filter(x => istoricFisaToate || (x.t && inLuna(x.t)))
     .sort((a, b) => b.t - a.t);
   const plati = randuri.filter(x => x.i);
