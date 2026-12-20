@@ -184,10 +184,6 @@ const i18n = {
     // Plan de Antrenament
     workoutPlanTitle: "Plan de Antrenament",
     drawerWorkoutDesc: "Programe, export PDF, trimitere la clienți",
-    planSelectLabel: "ALEGE PLAN",
-    btnSavePlan: "Salvează",
-    btnPreviewPdfMode: "Mod PDF",
-    btnEditMode: "Editare",
     btnSharePlan: "Distribuie",
     toastPlanSaved: "✓ Planul de antrenament a fost salvat!",
     toastLinkCopied: "✓ Link copiat în clipboard!",
@@ -333,10 +329,6 @@ const i18n = {
     // Workout Plan
     workoutPlanTitle: "Workout Plan",
     drawerWorkoutDesc: "Programs, PDF export & client share",
-    planSelectLabel: "CHOOSE PLAN",
-    btnSavePlan: "Save",
-    btnPreviewPdfMode: "PDF Mode",
-    btnEditMode: "Edit",
     btnSharePlan: "Share",
     toastPlanSaved: "✓ Workout plan saved!",
     toastLinkCopied: "✓ Link copied to clipboard!",
@@ -3952,8 +3944,6 @@ function actualizeazaDataIconite() {
 
 function aplicaTraduceriInterfataStatic() {
   aplicaTraduceriAtribute();
-  const elModPdf = document.getElementById('btnPreviewPlanText');
-  if (elModPdf) elModPdf.innerText = esteModPrevizualizarePdf ? t('btnEditMode') : t('btnPreviewPdfMode');
   document.getElementById('navTextOrar').innerText = t('navOrar');
   document.getElementById('navTextProg').innerText = t('navProg');
   document.getElementById('navTextFisa').innerText = t('navFisa');
@@ -4050,10 +4040,6 @@ function aplicaTraduceriInterfataStatic() {
   if (elWTitle) elWTitle.innerText = t('workoutPlanTitle');
   const elWDesc = document.getElementById('drawerMenuWorkoutDesc');
   if (elWDesc) elWDesc.innerText = t('drawerWorkoutDesc');
-  const elPlanSelLbl = document.getElementById('planSelectLabel');
-  if (elPlanSelLbl) elPlanSelLbl.innerText = t('planSelectLabel');
-  const elBtnSavePlan = document.getElementById('btnSavePlanText');
-  if (elBtnSavePlan) elBtnSavePlan.innerText = t('btnSavePlan');
 
   const elSubAuth = document.getElementById('authSubtitleText');
   if (elSubAuth) elSubAuth.innerText = tipModAuth === 'login' ? t('authSubtitleLogin') : t('authSubtitleSignup');
@@ -22179,7 +22165,7 @@ window.onload = async function() {
 
   populeazaSelectoriCliente();
   populeazaSelectorLuni();
-  populeazaSelectorPlanuri();
+  actualizeazaPlanFisaDeschisa();
   randeazaOrarInstant();
   randeazaProgramariInstant();
   filtreazaIstoricIncasariInstant();
@@ -22410,7 +22396,7 @@ function incarcaBazaDateSilencios(clientaSelectataDupaActualizare = null, alinia
       localStorage.setItem("BFIT_DB_LOCAL", jsonNou);
     } catch(e) {}
 
-    populeazaSelectorPlanuri();
+    actualizeazaPlanFisaDeschisa();
 
     if (dateNeschimbate && !clientaSelectataDupaActualizare && !aliniazaLaOraCurenta) {
       return;
@@ -25915,7 +25901,7 @@ async function inchideNotareAntrenament() {
   if (p?.continut_json?.liber && !p.continut_json.sesiuni.some(z => (z.exercitii || []).length)) {
     DB.planuri = (DB.planuri || []).filter(x => String(x.id) !== String(p.id));
     try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch (e) {}
-    populeazaSelectorPlanuri();
+    actualizeazaPlanFisaDeschisa();
     supabaseClient.from('planuri_antrenament').delete().eq('id', p.id).then(() => {});
   } else if (p?.continut_json?.sesiuni?.[dateClienta.ziCurenta]?.liber && !(p.continut_json.sesiuni[dateClienta.ziCurenta].exercitii || []).length) {
     const z = dateClienta.ziCurenta, titlu = p.continut_json.sesiuni[z].titlu;
@@ -25937,7 +25923,7 @@ function actualizeazaPlanLocalAntrenor(p) {
   if (!rand) return;
   rand.continut_json = JSON.parse(JSON.stringify(p.continut_json));
   try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch (e) {}
-  populeazaSelectorPlanuri();
+  actualizeazaPlanFisaDeschisa();
 }
 
 // Exercițiul adăugat la notare intră doar în antrenamentul de azi (doar_azi): la săptămâna nouă rămâne doar în istoric
@@ -30774,7 +30760,7 @@ async function deschideSectiunePlanAntrenamentDinMeniu(pentruClient = '', planDi
   const idPlanLaDeschidere = planActiv.id;
 
   // Pagina se desenează imediat din datele locale; lista se actualizează când vin cele din Supabase
-  populeazaSelectorPlanuri();
+  actualizeazaPlanFisaDeschisa();
   randeazaPlanAntrenamentUI();
   window.scrollTo({ top: 0, behavior: 'auto' });
 
@@ -30809,115 +30795,16 @@ async function deschideSectiunePlanAntrenamentDinMeniu(pentruClient = '', planDi
 
   // Cât timp a venit răspunsul, antrenorul poate fi ieșit din plan: atunci nu se mai redesenează nimic
   if (tipTabCurent !== 'plan') return;
-  populeazaSelectorPlanuri();
+  actualizeazaPlanFisaDeschisa();
   // Lista bibliotecii se actualizează pe loc, fără a șterge căutarea sau a muta pagina
   if (bibliotecaPlanuri && document.getElementById('bibliotecaLista')) actualizeazaListaBiblioteca();
   else randeazaPlanAntrenamentUI();
 }
 
-function populeazaSelectorPlanuri() {
-  // Se cheamă după orice schimbare în DB.planuri: lista din fișa deschisă se actualizează și ea, fără restart
+// Se cheamă după orice schimbare în DB.planuri: planul din fișa deschisă se actualizează și el, fără restart
+function actualizeazaPlanFisaDeschisa() {
   const clientFisa = clientaFisaCurenta();
   if (clientFisa) randeazaPlanFisa(clientFisa);
-  const sel = document.getElementById('selectPlanExistent');
-  if (!sel) return;
-
-  const idCurent = planActiv && planActiv.id ? planActiv.id : "";
-  sel.innerHTML = `<option value="">${currentLang === 'en' ? 'Choose a plan' : 'Alege un plan'}</option>`;
-
-  // Lista e biblioteca de șabloane: planurile trimise clienților se găsesc în fișa fiecărui client.
-  // Ordine alfabetică naturală (Săptămâna 2 înainte de Săptămâna 10)
-  const eticheta = p => `${p.clienta ? `[${p.clienta}] ` : ''}${p.titlu}`;
-  const sortate = (DB.planuri || []).filter(p => !(p.clienta || '').trim() && !p.continut_json?.doar_link)
-    .sort((a, b) => eticheta(a).localeCompare(eticheta(b), 'ro', { numeric: true, sensitivity: 'base' }));
-
-  // Titlurile „Săptămâna N - Ziua M: ...” se grupează pe săptămâni, ca rândurile din listă să fie scurte
-  const grupuri = new Map();
-  const altele = [];
-  sortate.forEach(p => {
-    const m = (p.titlu || '').match(/^(S[ăa]pt[ăa]m[âa]na\s+\d+)\s*[-–—:]\s*(.+)$/i);
-    if (!m) { altele.push(p); return; }
-    const cheie = `${p.clienta ? `[${p.clienta}] ` : ''}${m[1]}`;
-    if (!grupuri.has(cheie)) grupuri.set(cheie, []);
-    grupuri.get(cheie).push({ id: p.id, text: m[2] });
-  });
-
-  const adaugaOptiune = (parinte, id, text) => {
-    const opt = document.createElement('option');
-    opt.value = id;
-    opt.innerText = text;
-    parinte.appendChild(opt);
-  };
-
-  // Planul unui client deschis din fișa lui rămâne vizibil în listă cât e deschis
-  if (planActiv && planActiv.id && (planActiv.clienta || '').trim()) {
-    const grup = document.createElement('optgroup');
-    grup.label = tr('Deschis acum', 'Open now');
-    adaugaOptiune(grup, planActiv.id, eticheta(planActiv));
-    sel.appendChild(grup);
-  }
-
-  adaugaOptiune(sel, 'gol', tr('+ Plan gol', '+ Blank plan'));
-
-  // Șabloanele B-Fit: alegerea unuia deschide o copie de editat
-  const sabloane = sabloanePlan();
-  if (sabloane.length) {
-    const grup = document.createElement('optgroup');
-    grup.label = tr('Șabloane B-Fit', 'B-Fit templates');
-    sabloane.forEach((s, i) => { if (!s.antrenament) adaugaOptiune(grup, 'sablon:' + i, s.titlu); });
-    sel.appendChild(grup);
-  }
-
-  grupuri.forEach((lista, cheie) => {
-    const grup = document.createElement('optgroup');
-    grup.label = cheie;
-    lista.forEach(p => adaugaOptiune(grup, p.id, p.text));
-    sel.appendChild(grup);
-  });
-
-  if (altele.length > 0) {
-    const parinte = grupuri.size > 0 || sabloane.length ? document.createElement('optgroup') : sel;
-    if (parinte !== sel) {
-      parinte.label = grupuri.size > 0 ? tr('Alte șabloane', 'Other templates') : tr('Șabloanele mele', 'My templates');
-      sel.appendChild(parinte);
-    }
-    altele.forEach(p => adaugaOptiune(parinte, p.id, eticheta(p)));
-  }
-
-  sel.value = idCurent;
-  actualizeazaStilSelect(sel);
-  sincronizeazaListaPlanuri();
-}
-
-// Lista proprie de planuri: se construiește din select-ul ascuns (grupuri + opțiuni) și îl actualizează la alegere
-function sincronizeazaListaPlanuri() {
-  const sel = document.getElementById('selectPlanExistent');
-  const trigger = document.getElementById('planPickerTrigger');
-  const label = document.getElementById('planPickerLabel');
-  const panel = document.getElementById('planPickerPanel');
-  if (!sel || !trigger || !label || !panel) return;
-
-  const optAles = sel.value ? sel.options[sel.selectedIndex] : null;
-  if (optAles) {
-    const grup = optAles.parentElement.tagName === 'OPTGROUP' ? optAles.parentElement.label : '';
-    label.textContent = grup ? `${grup} · ${optAles.text}` : optAles.text;
-  } else {
-    label.textContent = sel.options[0] ? sel.options[0].text : '';
-  }
-  trigger.classList.toggle('select-faded', !sel.value);
-  trigger.classList.toggle('select-active', !!sel.value);
-
-  construiesteOptiuniListaProprie(panel, sel, true, () => {
-    comutaListaPlanuri(false);
-    sincronizeazaListaPlanuri();
-  });
-
-  if (!panel.children.length) {
-    const gol = document.createElement('div');
-    gol.className = 'plan-picker-empty';
-    gol.textContent = currentLang === 'en' ? 'No saved plans yet' : 'Niciun plan salvat încă';
-    panel.appendChild(gol);
-  }
 }
 
 // Construiește rândurile listei proprii din opțiunile unui <select> (cu grupuri); la alegere setează valoarea
@@ -30964,7 +30851,7 @@ function construiesteOptiuniListaProprie(panel, sel, faraOptiuneGoala, laAlegere
   let selDeschis = null;
 
   // Toate listele din aplicație (formulare, pastilele de status, Tip antrenament, planurile alimentare, filtre), ca în Orar
-  const esteLista = (el) => el && el.tagName === 'SELECT' && el.id !== 'selectPlanExistent' && !el.disabled;
+  const esteLista = (el) => el && el.tagName === 'SELECT' && !el.disabled;
 
   const inchide = () => {
     if (panel) panel.classList.remove('is-open');
@@ -31052,30 +30939,6 @@ function construiesteOptiuniListaProprie(panel, sel, faraOptiuneGoala, laAlegere
   window.addEventListener('resize', () => { if (selDeschis) inchide(); });
 })();
 
-function comutaListaPlanuri(deschide) {
-  const picker = document.getElementById('planPicker');
-  const trigger = document.getElementById('planPickerTrigger');
-  if (!picker) return;
-  const deschis = (typeof deschide === 'boolean') ? deschide : !picker.classList.contains('is-open');
-  picker.classList.toggle('is-open', deschis);
-  if (trigger) trigger.setAttribute('aria-expanded', deschis ? 'true' : 'false');
-  if (deschis) {
-    // Derulează doar lista (nu și pagina) până la planul ales
-    const panel = document.getElementById('planPickerPanel');
-    const ales = picker.querySelector('.plan-picker-item.is-selected');
-    if (panel) panel.scrollTop = ales ? Math.max(0, ales.offsetTop - panel.clientHeight / 2) : 0;
-  }
-}
-
-// Închide lista de planuri la atingere în afara ei sau la Escape
-document.addEventListener('pointerdown', (e) => {
-  const picker = document.getElementById('planPicker');
-  if (picker && picker.classList.contains('is-open') && !picker.contains(e.target)) comutaListaPlanuri(false);
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') comutaListaPlanuri(false);
-});
-
 // Amprenta planului: secțiunile goale pe care afișarea le adaugă singură nu contează ca modificare
 function amprentaPlanului(p) {
   const c = Object.assign({ sectiuni_inceput: [], sesiuni: [], sectiuni_final: [] }, (p && p.continut_json) || {});
@@ -31135,8 +30998,6 @@ function renuntaLaModificariPlan() {
 
 function selecteazaPlanDinLista(idPlan) {
   if (estePlanModificat()) {
-    // Lista arată din nou planul curent cât timp așteaptă răspunsul
-    populeazaSelectorPlanuri();
     dupaConfirmareModificariPlan(() => {
       renuntaLaModificariPlan();
       incarcaPlanDinLista(idPlan);
@@ -31179,7 +31040,7 @@ function incarcaPlanDinLista(idPlan) {
     planActiv = JSON.parse(JSON.stringify(gasit));
     bibliotecaPlanuri = false;
     retinePlanInitial();
-    populeazaSelectorPlanuri();
+    actualizeazaPlanFisaDeschisa();
     randeazaPlanAntrenamentUI();
   }
 }
@@ -31339,7 +31200,7 @@ async function salveazaZiInAleMele(idx) {
   }
   DB.planuri = [data].concat(DB.planuri || []);
   try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch (e) {}
-  populeazaSelectorPlanuri();
+  actualizeazaPlanFisaDeschisa();
   if (treceLaNou) {
     planActiv = JSON.parse(JSON.stringify(data));
     retinePlanInitial();
@@ -31457,7 +31318,7 @@ async function trimitePlanLaClienti() {
     if (error) throw error;
     DB.planuri = (data || []).concat(DB.planuri || []);
     try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch (e) {}
-    populeazaSelectorPlanuri();
+    actualizeazaPlanFisaDeschisa();
     inchideTrimitePlan();
     showToast(tr(`✓ Trimis la ${alesi.length} ${alesi.length === 1 ? 'client' : 'clienți'}. Îl găsești în fișa clientului.`, `✓ Sent to ${alesi.length} ${alesi.length === 1 ? 'client' : 'clients'}. Find it in the client's profile.`));
   } catch (err) {
@@ -31477,23 +31338,11 @@ function pornestePlanNou(plan) {
   bibliotecaPlanuri = false;
   retinePlanInitial();
   esteModPrevizualizarePdf = false;
-  const btnTxt = document.getElementById('btnPreviewPlanText');
-  if (btnTxt) btnTxt.innerText = t('btnPreviewPdfMode');
-  const sel = document.getElementById('selectPlanExistent');
-  if (sel) {
-    sel.value = '';
-    actualizeazaStilSelect(sel);
-    sincronizeazaListaPlanuri();
-  }
   randeazaPlanAntrenamentUI();
 }
 
 function comutaModPrevizualizarePlan() {
   esteModPrevizualizarePdf = !esteModPrevizualizarePdf;
-  const btnTxt = document.getElementById('btnPreviewPlanText');
-  if (btnTxt) {
-    btnTxt.innerText = esteModPrevizualizarePdf ? t('btnEditMode') : t('btnPreviewPdfMode');
-  }
   randeazaPlanAntrenamentUI();
 }
 
@@ -32426,9 +32275,6 @@ function randeazaPlanAntrenamentUI() {
   if (!container) return;
   if (!planActiv) planActiv = construiesteSablonPlanDefault();
 
-  // La antrenor, bara veche de sus e înlocuită de bibliotecă și de bara de acțiuni de jos
-  const baraVeche = document.getElementById('planCoachToolbar');
-  if (baraVeche && !esteModClientaShare) baraVeche.style.display = 'none';
   // Biblioteca, pagina planului și pagina zilei sunt pe stilul nou (titlu mare, liste de sticlă), și pe linkul clientului
   const eBiblioteca = bibliotecaPlanuri && !esteModClientaShare;
   titluAntetPlan();
@@ -32460,7 +32306,6 @@ function randeazaPlanAntrenamentUI() {
 
   container.innerHTML = html;
   container.querySelectorAll('textarea.plan-doc-title-input').forEach(potrivesteInaltimeTitlu);
-  actualizeazaButonStergePlan();
   if (foaiePlan && document.getElementById('modalSetariBackdrop').style.display === 'flex') umpleFoaiePlan();
 }
 
@@ -32876,7 +32721,7 @@ async function salveazaPlanCurentInBaza(silent = false) {
       else DB.planuri.unshift(rezultat);
 
       try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch(e) {}
-      populeazaSelectorPlanuri();
+      actualizeazaPlanFisaDeschisa();
     }
     retinePlanInitial();
 
@@ -32901,16 +32746,6 @@ function estePlanNouGol() {
   const cheie = p => JSON.stringify([p.clienta, p.titlu, p.subtitlu, p.continut_json]);
   return cheie(planActiv) === cheie(gol);
 }
-
-function actualizeazaButonStergePlan() {
-  const btn = document.getElementById('btnStergePlan');
-  if (btn) btn.classList.toggle('btn-clear-disabled', estePlanNouGol());
-}
-
-// Câmpurile planului se editează fără re-randare, deci starea butonului se actualizează la fiecare tastare
-document.addEventListener('input', (e) => {
-  if (e.target.closest && e.target.closest('#planDocumentContainer')) actualizeazaButonStergePlan();
-});
 
 // Cum se numește planul deschis în texte: al unui client e „planul”; în bibliotecă, antrenament (o zi) sau program
 // Antrenamentul din bibliotecă (o zi, fără client) se deschide direct pe exercițiile lui, fără lista zilelor
@@ -32950,7 +32785,7 @@ async function stergePlanCurent() {
       planActiv = construiesteSablonPlanDefault();
       bibliotecaPlanuri = true;
       retinePlanInitial();
-      populeazaSelectorPlanuri();
+      actualizeazaPlanFisaDeschisa();
       // Planul unui client, deschis din fișă: după ștergere revii în fișă (lista e deja actualizată)
       if (planDeschisDinFisa) revenireDinPlanAntrenament();
       else randeazaPlanAntrenamentUI();
@@ -33289,9 +33124,6 @@ async function initModClientaSharePlan(planId) {
 
   const burgerBtn = document.getElementById('headerBurgerBtn');
   if (burgerBtn) burgerBtn.style.display = 'none';
-
-  const coachToolbar = document.getElementById('planCoachToolbar');
-  if (coachToolbar) coachToolbar.style.display = 'none';
 
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   const tabPlan = document.getElementById('tabPlanAntrenament');
@@ -34447,7 +34279,7 @@ function seteazaLimba(lang, silent = false) {
   actualizeazaBaraZile();
   populeazaSelectoriCliente();
   populeazaSelectorLuni();
-  populeazaSelectorPlanuri();
+  actualizeazaPlanFisaDeschisa();
   randeazaOrarInstant();
   randeazaProgramariInstant();
   filtreazaIstoricIncasariInstant();

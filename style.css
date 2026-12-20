@@ -2821,7 +2821,8 @@ html[data-rol="clienta"] #bottomNav {
   border-color: rgba(148, 163, 184, 0.3);
 }
 
-/* Acceptă: sticlă verde (confirmare), Șterge: text roșu pe sticla obișnuită */
+/* Acceptă și WhatsApp: sticlă verde, Șterge: text roșu pe sticla obișnuită */
+.btn:is(.reinnoire-whatsapp, .nota-antrenor-whatsapp),
 .fisa-scurta-actiune.cerere-accepta {
   color: #15803d;
   background: rgba(21, 128, 61, 0.14);
@@ -2832,6 +2833,7 @@ html[data-rol="clienta"] #bottomNav {
   color: #b91c1c;
 }
 
+[data-theme="dark"] .btn:is(.reinnoire-whatsapp, .nota-antrenor-whatsapp),
 [data-theme="dark"] .fisa-scurta-actiune.cerere-accepta {
   color: #4ade80;
   background: rgba(21, 128, 61, 0.22);
@@ -3629,12 +3631,6 @@ html:not([data-theme="dark"]) .lista-sticla::before {
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.btn.reinnoire-whatsapp {
-  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%) !important;
-  border-color: #128c7e !important;
-  color: #fff !important;
 }
 
 .reinnoire-titlu {
@@ -6580,7 +6576,7 @@ select.form-control {
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.28);
   padding: 7px 11px;
-  border-radius: 9px;
+  border-radius: 12px;
   font-weight: 600;
   font-size: 0.84rem;
   cursor: pointer;
@@ -6631,7 +6627,7 @@ select.form-control {
   padding: 4px 6px;
   font-size: 0.76rem;
   font-weight: 700;
-  border-radius: 6px;
+  border-radius: 12px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
@@ -8093,87 +8089,7 @@ details[open] > summary .summary-sageata {
   padding: 16px;
 }
 
-.plan-toolbar-card {
-  padding: 12px 14px;
-  margin-bottom: 10px;
-  border: 1px solid var(--glass-border) !important;
-}
-
-.plan-actions-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-/* BUTOANE CU STIL LIQUID GLASS MOV PENTRU PLAN ANTRENAMENT */
-.btn-glass-purple {
-  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.95) 0%, rgba(var(--accent-rgb), 0.9) 100%) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.38) !important;
-  box-shadow: 0 3px 10px rgba(var(--primary-rgb), 0.28),
-              inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-
-.btn-glass-subtle {
-  background: var(--input-glass-bg) !important;
-  color: var(--text) !important;
-  border: 1px solid var(--glass-border) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-
-.btn-glass-subtle:active {
-  background: var(--primary-light) !important;
-  border-color: var(--accent-purple) !important;
-}
-
-/* Varianta roșie (ștergere) a butonului glass */
-.btn-glass-subtle.btn-glass-danger {
-  color: #b91c1c !important;
-}
-
-[data-theme="dark"] .btn-glass-subtle.btn-glass-danger {
-  color: #f87171 !important;
-}
-
-.btn-glass-danger .plan-btn-svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* Lista de planuri: doar placeholder-ul e estompat, opțiunile din listă rămân normale */
-/* LISTA PROPRIE DE PLANURI (înlocuiește lista nativă Android/iOS) */
-.plan-picker {
-  position: relative;
-  margin-bottom: 8px;
-}
-
-.plan-picker-trigger {
-  display: block;
-  text-align: left;
-  font-size: 0.8rem; /* ca „Alege clientă sau lasă liber pentru șablon” */
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-right: 28px;
-  background-image: url('data:image/svg+xml;utf8,<svg fill="%2364748b" height="18" viewBox="0 0 24 24" width="18" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>');
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-}
-
+/* LISTA PROPRIE DE ALEGERE (înlocuiește lista nativă Android/iOS) */
 .plan-picker-panel {
   display: none;
   position: absolute;
@@ -8196,10 +8112,6 @@ details[open] > summary .summary-sageata {
 
 [data-theme="dark"] .plan-picker-panel {
   box-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.7);
-}
-
-.plan-picker.is-open .plan-picker-panel {
-  display: block;
 }
 
 /* Aceeași listă pentru toate listele de alegere din formulare, deschisă sub câmp */
@@ -8269,35 +8181,6 @@ details[open] > summary .summary-sageata {
   padding: 10px 8px;
   font-size: 0.78rem;
   color: var(--text-muted);
-}
-
-#selectPlanExistent option {
-  color: var(--text);
-  font-weight: 700;
-}
-
-#selectPlanExistent optgroup {
-  color: var(--text-muted);
-  font-weight: 700;
-}
-
-#selectPlanExistent option[value=""] {
-  color: var(--placeholder-fade);
-  font-weight: 400;
-}
-
-.btn-glass-green {
-  background: linear-gradient(135deg, rgba(22, 163, 74, 0.92) 0%, rgba(21, 128, 61, 0.95) 100%) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.4) !important;
-  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.28),
-              inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
 }
 
 .plan-btn-svg {
@@ -11253,11 +11136,6 @@ select.plan-ex-input {
 
 }
 
-/* Coșul planului inactiv: mai puțin estompat decât celelalte butoane dezactivate, ca iconița roșie să rămână vizibilă */
-#btnStergePlan.btn-clear-disabled {
-  opacity: 0.8 !important;
-}
-
 /* Ora blocată: cardul se strânge la antet + un rând de notiță (motiv / reminder).
    Sloturile rămân în pagină, ascunse, și reapar la deblocare. */
 .hour-block-blocked .slot-row {
@@ -11879,14 +11757,6 @@ select.plan-ex-input {
   font-weight: 800;
   text-decoration: none;
   white-space: nowrap;
-}
-
-/* WhatsApp: verde, ca să se recunoască din prima */
-.btn.nota-antrenor-whatsapp {
-  background: #15803d;
-  border-color: #15803d;
-  color: #fff;
-  box-shadow: 0 3px 10px rgba(21, 128, 61, 0.25);
 }
 
 /* Mesaje: fereastra de conversație (antrenor și client) */
@@ -16733,16 +16603,11 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 #tabOrar #btnAddOraCustomAction {
   width: 44px;
   height: 44px;
-  padding: 0 !important;
+  padding: 0;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: linear-gradient(160deg, rgba(var(--accent-light-rgb), 0.95) 0%, rgba(var(--accent-rgb), 0.95) 100%);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), inset 0 -3px 6px rgba(0, 0, 0, 0.1),
-              0 12px 22px -6px rgba(var(--accent-rgb), 0.75), 0 2px 5px rgba(0, 0, 0, 0.12);
 }
 
 #tabOrar #btnAddOraCustomAction svg {
@@ -16806,9 +16671,9 @@ button.jz-rand { width: 100%; padding: 9px 0; }
   justify-content: center;
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.55);
-  background: linear-gradient(150deg, rgba(var(--accent-light-rgb), 0.95) 0%, rgba(var(--accent-rgb), 0.95) 100%);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), inset 0 -5px 10px rgba(0, 0, 0, 0.12),
-              0 16px 30px -10px rgba(var(--accent-rgb), 0.85);
+  background: linear-gradient(150deg, rgba(var(--accent-light-rgb), 0.78) 0%, rgba(var(--accent-rgb), 0.78) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), inset 0 -5px 10px rgba(0, 0, 0, 0.06),
+              0 16px 30px -10px rgba(var(--accent-rgb), 0.55);
   animation: finalPluteste 2.2s ease-in-out infinite alternate;
 }
 
@@ -19709,7 +19574,9 @@ body.orar-titlu-strans #mainAppHeader .orar-cauta-antet {
 /* Butonul principal al aplicației: sticlă în culoarea accentului. Degradeul plin din .btn e stilul vechi */
 .fisa-scurta-actiune-principala,
 .jz-bara-jos button,
-html[data-rol="clienta"] :is(body, #clientaScreen) .btn:not(.btn-clear, .btn-trimite-mesaj, .reinnoire-btn, .nota-antrenor-raspuns) {
+.card-push .btn,
+#tabOrar #btnAddOraCustomAction,
+html[data-rol="clienta"] :is(body, #clientaScreen) .btn:not(.btn-clear, .btn-trimite-mesaj, .reinnoire-whatsapp, .nota-antrenor-whatsapp) {
   color: var(--primary-dark);
   background: rgba(var(--accent-rgb), 0.26);
   border-color: rgba(var(--accent-light-rgb), 0.38);
@@ -19724,7 +19591,9 @@ html[data-rol="clienta"] :is(body, #clientaScreen) .btn:not(.btn-clear, .btn-tri
 }
 
 [data-theme="dark"] :is(.fisa-scurta-actiune-principala, .jz-bara-jos button),
-[data-theme="dark"][data-rol="clienta"] :is(body, #clientaScreen) .btn:not(.btn-clear, .btn-trimite-mesaj, .reinnoire-btn, .nota-antrenor-raspuns) {
+[data-theme="dark"] .card-push .btn,
+[data-theme="dark"] #tabOrar #btnAddOraCustomAction,
+[data-theme="dark"][data-rol="clienta"] :is(body, #clientaScreen) .btn:not(.btn-clear, .btn-trimite-mesaj, .reinnoire-whatsapp, .nota-antrenor-whatsapp) {
   color: var(--accent-purple-light);
   background: rgba(var(--accent-rgb), 0.24);
   border-color: rgba(var(--accent-pale-rgb), 0.35);
