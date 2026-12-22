@@ -2016,6 +2016,8 @@ function gasesteClientaValida(numeIntrodus) {
   }) || null;
 }
 
+let verificaAntetul = () => {}; // starea antetului după derulare, cerută pe loc la schimbarea ecranului (asazaAntetul)
+
 // Bara de jos devine compactă (doar iconițe) când utilizatoarea derulează în jos și revine când derulează în sus.
 // Reacționează doar la derularea făcută cu degetul / rotița, nu la salturile automate (ex. la ora curentă).
 // La client derulează ecranul #clientaScreen (nu fereastra), cu bara #clientaNav.
@@ -2043,6 +2045,7 @@ function gasesteClientaValida(numeIntrodus) {
 
   // Pe Android, o atingere cât pagina încă alunecă după derulare doar o oprește și nu dă click.
   // Pe bara de jos o atingere scurtă, fără mișcare, apasă direct butonul.
+  // Trasă lateral, picătura urmează degetul (cu o vibrație scurtă la fiecare tab) și deschide tab-ul la care o lași.
   ['bottomNav', 'clientaNav'].forEach(id => {
     const navEl = document.getElementById(id);
     if (!navEl) return;
@@ -2051,10 +2054,38 @@ function gasesteClientaValida(numeIntrodus) {
       const t = e.touches[0];
       atingere = { x: t.clientX, y: t.clientY, ms: Date.now(), btn: e.target.closest('button') };
     }, { passive: true });
+    const butoane = [...navEl.querySelectorAll('button')];
+    const tabActiv = () => butoane.findIndex(b => b.classList.contains('active'));
+    navEl.addEventListener('touchmove', e => {
+      const t = e.touches[0], a = atingere;
+      if (!a) return;
+      const dx = Math.abs(t.clientX - a.x);
+      if (!a.cutie) {
+        if (dx < 12 || dx < Math.abs(t.clientY - a.y)) return;
+        a.cutie = navEl.getBoundingClientRect();
+        a.tab = tabActiv();
+      }
+      const poz = Math.max(-0.05, Math.min(3.05, (t.clientX - a.cutie.left) / a.cutie.width * 4 - 0.5));
+      mutaPicatura[id](poz);
+      if (Math.round(poz) !== a.tab) {
+        a.tab = Math.round(poz);
+        if (navigator.vibrate) navigator.vibrate(6);
+      }
+    }, { passive: true });
+    navEl.addEventListener('touchcancel', () => {
+      if (atingere && atingere.cutie) mutaPicatura[id](tabActiv());
+      atingere = null;
+    });
     navEl.addEventListener('touchend', e => {
       const t = e.changedTouches[0];
       const a = atingere;
       atingere = null;
+      if (a && a.cutie) {
+        e.preventDefault();
+        if (a.tab === tabActiv()) mutaPicatura[id](a.tab); // lăsată pe același tab: doar se așază la loc
+        else butoane[a.tab].click();
+        return;
+      }
       if (!a || !a.btn || e.touches.length || Math.hypot(t.clientX - a.x, t.clientY - a.y) > 12 || Date.now() - a.ms > 600) return;
       e.preventDefault(); // fără click-ul obișnuit, altfel butonul s-ar apăsa de două ori
       a.btn.click();
@@ -2076,6 +2107,7 @@ function gasesteClientaValida(numeIntrodus) {
     const lipite = !!(bara && antet && bara.offsetParent) && bara.getBoundingClientRect().top <= antet.offsetHeight + 1;
     if (lipite !== stareLipite) { stareLipite = lipite; document.body.classList.toggle('zile-lipite', lipite); }
   };
+  verificaAntetul = verificaDerularea;
   window.addEventListener('scroll', () => {
     if (!derulareProgramata) { derulareProgramata = true; requestAnimationFrame(verificaDerularea); }
   }, { passive: true });
@@ -2300,20 +2332,207 @@ function pulsBaraJos(nav) {
   nav.classList.add('nav-puls');
 }
 
-function animaPilaMercur(nouIndex) {
-  const pill = document.getElementById('navMercuryPill');
-  if (!pill) return;
-  const drop = pill.querySelector('.nav-mercury-drop');
+// Răspunsul la atingere, pentru tot ce se apasă: sticla se luminează sub deget, iar la ridicare lumina se întinde și butonul
+// revine elastic (micșorarea la apăsare rămâne în style.css, la :active). Bara de jos are picătura ei, deci nu intră aici.
+(function () {
+  const APASABILE = 'button, [role="button"], [onclick]:not([onclick^="event.stopPropagation"]), summary, #feedbackAtaseazaBtn';
+  const faraMiscare = matchMedia('(prefers-reduced-motion: reduce)');
+  let ap = null;
 
-  if (drop && nouIndex !== tabIndexCurent) {
-    pulsBaraJos(pill.parentElement);
-    drop.classList.add('mercury-morph');
-    setTimeout(() => {
-      drop.classList.remove('mercury-morph');
-    }, 260);
+  function aprinde(a) {
+    if (a.lumina || !a.el.isConnected) return;
+    const r = a.el.getBoundingClientRect(), stil = getComputedStyle(a.el);
+    if (r.height > 200) return; // fundalul ferestrelor și cardurile mari
+    // La barele care se deschid (istoric), sticla e cardul din jurul rândului: lumina se întinde până la marginile lui
+    const card = a.el.tagName === 'SUMMARY' ? a.el.parentElement : a.el, c = card.getBoundingClientRect();
+    a.elastic = card === a.el && parseFloat(stil.borderTopLeftRadius) > 0 && !faraMiscare.matches; // rândurile din liste doar se luminează
+    if (stil.position === 'static') a.el.style.position = 'relative'; // altfel lumina ar umple cardul din jur
+    a.lumina = document.createElement('apasare-lumina');
+    a.lumina.style.position = 'absolute'; // direct pe element: pe carduri, regulile „.card > *” ar pune relative și ar împinge conținutul
+    const pata = a.lumina.appendChild(document.createElement('apasare-pata'));
+    if (card !== a.el) {
+      a.lumina.style.inset = `${c.top - r.top}px ${r.right - c.right}px ${c.top - r.top}px ${c.left - r.left}px`;
+      a.lumina.style.borderRadius = getComputedStyle(card).borderRadius;
+    }
+    pata.style.left = a.x - c.left + 'px';
+    pata.style.top = a.y - c.top + 'px';
+    a.el.appendChild(a.lumina);
+    a.lumina.animate({ opacity: [0, 1] }, { duration: 90, fill: 'forwards' });
   }
+
+  function stinge(a, apasat) {
+    clearTimeout(a.timer);
+    if (apasat) aprinde(a); // atingerea scurtă se termină înainte de pauza de mai jos
+    if (!a.lumina) return;
+    const { el, lumina } = a;
+    if (apasat && !faraMiscare.matches) lumina.firstChild.animate({ transform: ['scale(1)', 'scale(2.2)'] }, { duration: 420, easing: 'ease-out', fill: 'forwards' });
+    lumina.animate({ opacity: [1, 0] }, { duration: apasat ? 420 : 120, easing: 'ease-out', fill: 'forwards' }).onfinish = () => {
+      lumina.remove();
+      if (!el.querySelector(':scope > apasare-lumina')) el.style.position = '';
+    };
+    if (apasat && a.elastic) el.animate({ scale: [1, 1.035, 0.992, 1] }, { duration: 380, easing: 'ease-out' });
+  }
+
+  const termina = apasat => { if (ap) stinge(ap, apasat); ap = null; };
+  document.addEventListener('pointerdown', e => {
+    termina(false);
+    if (!e.isPrimary || e.button || e.target.closest('input, textarea, select, .nav-revolut-bar')) return;
+    const eticheta = e.target.closest('label'); // butoanele „Adaugă poză” sunt etichete cu câmpul de fișier ascuns
+    const el = eticheta?.querySelector('input[type="file"]') ? eticheta : e.target.closest(APASABILE);
+    if (!el || el.disabled) return;
+    const a = ap = { el, x: e.clientX, y: e.clientY };
+    // Pe telefon, o clipă de așteptare: la derulare rândurile nu clipesc sub deget
+    a.timer = setTimeout(() => aprinde(a), e.pointerType === 'mouse' ? 0 : 60);
+  }, { capture: true, passive: true });
+  document.addEventListener('pointermove', e => {
+    if (ap && Math.hypot(e.clientX - ap.x, e.clientY - ap.y) > 12) termina(false);
+  }, { capture: true, passive: true });
+  document.addEventListener('pointerup', () => termina(true), true);
+  document.addEventListener('pointercancel', () => termina(false), true);
+})();
+
+// Trecerile între ecrane: ecranul nou intră dinspre partea în care se află (sens 1 = înainte, din dreapta; -1 = înapoi).
+// Doar transform și opacity, pe ecranul care intră, deci merg pe orice telefon. Prima cerere dintr-o acțiune decide sensul.
+const treceriOprite = matchMedia('(prefers-reduced-motion: reduce)');
+const treceriCerute = new Set();
+let inapoiAnimatDeTelefon = false; // glisarea Înapoi din Safari are animația ei
+
+// Antetul trece dintr-odată în starea ecranului nou: titlul mic al celui vechi (derulat) nu se mai stinge peste titlul mare
+function asazaAntetul() {
+  document.body.classList.add('antet-pe-loc');
+  verificaAntetul();
+  const ecran = document.getElementById('clientaScreen');
+  ecran.classList.toggle('titlu-strans', titluStransLaDerulare(ecran));
+  void document.body.offsetHeight;
+  document.body.classList.remove('antet-pe-loc');
+}
+
+// Pe Orar alunecă doar orele care se văd: zilele și cifrele lipite sus țin și sticla antetului, deci rămân pe loc
+function partiCareAluneca(el) {
+  if (el.id !== 'tabOrar') return [el];
+  return [...el.querySelectorAll('#sloturiContainer > *, #orarCifre ~ :not(#sloturiContainer)')].filter(x => {
+    const r = x.getBoundingClientRect();
+    return r.height && r.bottom > 0 && r.top < innerHeight;
+  });
+}
+
+function trecereEcran(el, sens, seMuta) {
+  if (!el || treceriCerute.has(el)) return;
+  treceriCerute.add(el);
+  const faraMiscare = treceriOprite.matches || inapoiAnimatDeTelefon;
+  // După ce acțiunea s-a terminat, înainte de desenare: derularea e la locul ei (a doua așteptare: și la client) și se știe
+  // dacă s-a deschis și o fereastră de jos
+  queueMicrotask(() => queueMicrotask(() => {
+    treceriCerute.delete(el);
+    if (seMuta && !seMuta()) return;
+    asazaAntetul();
+    if (faraMiscare) return;
+    // Ferestrele de jos și bara planului sunt fixe: un ecran care alunecă le-ar trage după el
+    const alaturi = document.querySelector('.fisa-scurta-fundal') || el.querySelector('.plan-bara-actiuni');
+    partiCareAluneca(el).forEach(x => {
+      x.animate({ opacity: [0.3, 1] }, { duration: 180, easing: 'ease-out' });
+      if (!alaturi) x.animate({ transform: [`translateX(${28 * sens}px)`, 'none'] }, { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    });
+  }));
+}
+
+// Ecranele de peste aplicație (mesaje, notificări, poze, notare) vin din dreapta și pleacă tot acolo.
+// Clasa auth-hidden se pune imediat la închidere (după ea se știe ce e deschis), iar .iese îl mai ține vizibil cât alunecă.
+function miscaPanou(p, intra) {
+  const afara = innerWidth < 600 ? { transform: 'translateX(100%)' } : { transform: 'translateX(60px)', opacity: 0 };
+  const loc = { transform: 'none', opacity: 1 };
+  return p.animate(intra ? [afara, loc] : [loc, afara], intra ? { duration: 340, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' } : { duration: 220, easing: 'ease-in' });
+}
+
+function arataPanou(id) {
+  const p = document.getElementById(id);
+  if (!p.classList.contains('auth-hidden')) return;
+  p.getAnimations().forEach(a => a.cancel());
+  p.classList.remove('auth-hidden', 'iese');
+  if (!treceriOprite.matches) miscaPanou(p, true);
+}
+
+function ascundePanou(id) {
+  const p = document.getElementById(id);
+  if (p.classList.contains('auth-hidden')) return;
+  p.getAnimations().forEach(a => a.cancel());
+  p.classList.add('auth-hidden');
+  if (treceriOprite.matches || inapoiAnimatDeTelefon) return;
+  p.classList.add('iese');
+  miscaPanou(p, false).onfinish = () => p.classList.remove('iese');
+}
+
+// Picătura de mercur din bara de jos. Marginile ei sunt două arcuri: cea din față pleacă repede, cea din spate rămâne în urmă,
+// deci picătura se întinde, se subțiază la mijloc și se adună la loc. Pozițiile sunt în tab-uri (0 = primul), nu în pixeli.
+function creeazaPicatura(navId) {
+  const pill = document.querySelector(`#${navId} .nav-mercury-pill`);
+  const [corp, luciu] = pill.querySelectorAll('path');
+  const JUMATATE = 0.45, RAZA = 24, MIJLOC = 27;
+  const faraMiscare = matchMedia('(prefers-reduced-motion: reduce)');
+  const st = { x: -JUMATATE, v: 0 }, dr = { x: JUMATATE, v: 0 };
+  let tinta = 0, sens = 1, cadru = 0, ultimul = 0, latime = 0;
+
+  function deseneaza() {
+    if (!latime) return;
+    const w = latime / 4, L = (st.x + 0.5) * w, R = (dr.x + 0.5) * w;
+    const intins = Math.max(-0.3, Math.min(1, dr.x - st.x - 2 * JUMATATE));
+    const raza = scadere => Math.min(RAZA * (1 - scadere * intins), 26, (R - L) / 2);
+    const rs = raza(sens > 0 ? 0.42 : 0.12), rd = raza(sens > 0 ? 0.12 : 0.42); // coada e mai mică decât capul
+    const gat = Math.min(rs, rd) * (1 - 0.5 * Math.max(0, intins));
+    const a = L + rs, b = R - rd, m = (a + b) / 2, c1 = (a + m) / 2, c2 = (b + m) / 2;
+    const muchie = (sus, x0, r0, x1, r1, ca, cb) => {
+      const y = r => MIJLOC - sus * r;
+      return `C${ca} ${y(r0)} ${ca} ${y(gat)} ${m} ${y(gat)}S${cb} ${y(r1)} ${x1} ${y(r1)}`;
+    };
+    const deSus = `M${L} ${MIJLOC}A${rs} ${rs} 0 0 1 ${a} ${MIJLOC - rs}${muchie(1, a, rs, b, rd, c1, c2)}A${rd} ${rd} 0 0 1 ${R} ${MIJLOC}`;
+    corp.setAttribute('d', `${deSus}A${rd} ${rd} 0 0 1 ${b} ${MIJLOC + rd}${muchie(-1, b, rd, a, rs, c2, c1)}A${rs} ${rs} 0 0 1 ${L} ${MIJLOC}Z`);
+    luciu.setAttribute('d', deSus);
+    luciu.setAttribute('transform', 'translate(0 1)');
+  }
+
+  function aseaza() {
+    cancelAnimationFrame(cadru);
+    cadru = 0;
+    st.x = tinta - JUMATATE; dr.x = tinta + JUMATATE; st.v = dr.v = 0;
+    deseneaza();
+  }
+
+  function pas(acum) {
+    let ms = Math.min(48, acum - ultimul);
+    ultimul = acum;
+    const fata = sens > 0 ? dr : st;
+    for (; ms > 0; ms -= 4) {
+      const dt = Math.min(4, ms) / 1000;
+      [[st, tinta - JUMATATE], [dr, tinta + JUMATATE]].forEach(([p, t]) => {
+        const [tarie, franare] = p === fata ? [520, 34] : [230, 25];
+        p.v += ((t - p.x) * tarie - p.v * franare) * dt;
+        p.x += p.v * dt;
+      });
+    }
+    const gata = [[st, -JUMATATE], [dr, JUMATATE]].every(([p, d]) => Math.abs(tinta + d - p.x) < 0.002 && Math.abs(p.v) < 0.02);
+    if (gata) return aseaza();
+    deseneaza();
+    cadru = requestAnimationFrame(pas);
+  }
+
+  new ResizeObserver(() => { latime = pill.clientWidth; deseneaza(); }).observe(pill);
+
+  return poz => {
+    if (poz === tinta) return;
+    // Sensul se schimbă doar la o mișcare clară, altfel tremuratul degetului ar inversa capul cu coada
+    const fata = poz - (st.x + dr.x) / 2;
+    if (Math.abs(fata) > 0.05) sens = Math.sign(fata);
+    tinta = poz;
+    if (!latime || faraMiscare.matches) return aseaza();
+    if (!cadru) { ultimul = performance.now(); cadru = requestAnimationFrame(pas); }
+  };
+}
+const mutaPicatura = { bottomNav: creeazaPicatura('bottomNav'), clientaNav: creeazaPicatura('clientaNav') };
+
+function animaPilaMercur(nouIndex) {
+  if (nouIndex !== tabIndexCurent) pulsBaraJos(document.getElementById('bottomNav'));
   tabIndexCurent = nouIndex;
-  pill.style.transform = `translateX(${nouIndex * 100}%)`;
+  mutaPicatura.bottomNav(nouIndex);
 }
 
 function parseazaDataOraRo(dataStr, oraStr) {
@@ -5070,6 +5289,8 @@ function inchideOnboardingClienta() {
 
 // Înapoi: din ziua deschisă la lista zilelor, din listă la Acasă
 function clientaInapoi() {
+  const corp = document.getElementById('clientaContinut'), inainte = corp.firstElementChild;
+  trecereEcran(corp, -1, () => corp.firstElementChild !== inainte); // uneori Înapoi doar întreabă ceva
   if (antrPers.ecran) return inapoiAntrPers();
   salveazaProgresClienta();
   if (dateClienta.ziCurenta !== null && dateClienta.ziCurenta !== undefined && (dateClienta.planCurent?.continut_json?.sesiuni || []).length > 1) {
@@ -5087,11 +5308,13 @@ function deschidePlanClienta(idx) {
   dateClienta.revinoLaLuna = null;
   dateClienta.planCurent = JSON.parse(JSON.stringify(dateClienta.planuri[idx]));
   dateClienta.ziCurenta = null;
+  trecereEcran(document.getElementById('clientaContinut'), 1);
   document.getElementById('clientaBtnInapoi').style.visibility = 'visible';
   randeazaPlanClienta();
 }
 
 function deschideZiClienta(s) {
+  trecereEcran(document.getElementById('clientaContinut'), s < dateClienta.ziCurenta ? -1 : 1);
   dateClienta.ziCurenta = s;
   randeazaPlanClienta();
   document.getElementById('clientaScreen')?.scrollTo({ top: 0, behavior: 'auto' });
@@ -6169,8 +6392,13 @@ async function salveazaActivitateRapida(btn) {
   setTimeout(() => { verificaObiectivSaptamanaAtins(); verificaObiectiveAtinse(); }, 1800);
 }
 
+let ecranClientAratat = null;
 function arataInapoiAntrPers() {
-  document.getElementById('clientaBtnInapoi').style.visibility = 'visible';
+  const inapoi = document.getElementById('clientaBtnInapoi');
+  // Același ecran desenat din nou (o bifă, un filtru) rămâne pe loc
+  if (inapoi.style.visibility !== 'visible' || ecranClientAratat !== antrPers.ecran) trecereEcran(document.getElementById('clientaContinut'), 1);
+  ecranClientAratat = antrPers.ecran;
+  inapoi.style.visibility = 'visible';
 }
 
 async function deschideAntrPers() {
@@ -18941,17 +19169,14 @@ const TABURI_CLIENTA = ['acasa', 'orar', 'nutritie', 'fisa'];
 function clientaTab(tab) {
   opresteAmrap('inchis');
   salveazaProgresClienta();
-  // Bula din bara de jos alunecă la tab-ul nou, ca la antrenor
-  const pill = document.getElementById('clientaNavPill');
+  // Picătura din bara de jos trece la tab-ul nou, ca la antrenor
   const idx = TABURI_CLIENTA.indexOf(tab);
-  if (pill && idx !== -1) {
-    const drop = pill.querySelector('.nav-mercury-drop');
-    if (drop && tab !== clientaTabCurent) {
-      pulsBaraJos(pill.parentElement);
-      drop.classList.add('mercury-morph');
-      setTimeout(() => drop.classList.remove('mercury-morph'), 260);
+  if (idx !== -1) {
+    if (tab !== clientaTabCurent) {
+      pulsBaraJos(document.getElementById('clientaNav'));
+      trecereEcran(document.getElementById('clientaContinut'), idx > TABURI_CLIENTA.indexOf(clientaTabCurent) ? 1 : -1);
     }
-    pill.style.transform = `translateX(${idx * 100}%)`;
+    mutaPicatura.clientaNav(idx);
   }
   clientaTabCurent = tab;
   // Antrenamentul propriu început rămâne ca ciornă pe dispozitiv (se continuă de pe Acasă)
@@ -19773,12 +19998,12 @@ function umplePoze(radacina) {
 function deschidePanouPoze(saptamana) {
   document.getElementById('panouPozeTitlu').textContent = intervalSaptamana(saptamana);
   document.getElementById('panouPoze').dataset.s = saptamana;
-  document.getElementById('panouPoze').classList.remove('auth-hidden');
+  arataPanou('panouPoze');
   randeazaPanouPoze();
 }
 
 function inchidePanouPoze() {
-  document.getElementById('panouPoze').classList.add('auth-hidden');
+  ascundePanou('panouPoze');
 }
 
 function randeazaPanouPoze() {
@@ -21109,6 +21334,13 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 310, data: '2026-12-22', client: [
+    ['Poți trage cu degetul pe bara de jos ca să treci de la un tab la altul.', 'You can drag your finger along the bottom bar to move between tabs.'],
+    ['Ecranele alunecă lin când treci de la unul la altul, iar butoanele se luminează sub deget.', 'Screens now slide smoothly from one to the next, and buttons light up under your finger.']
+  ], antrenor: [
+    ['Poți trage cu degetul pe bara de jos ca să treci de la un tab la altul.', 'You can drag your finger along the bottom bar to move between tabs.'],
+    ['Ecranele alunecă lin când treci de la unul la altul, iar butoanele se luminează sub deget.', 'Screens now slide smoothly from one to the next, and buttons light up under your finger.']
+  ] },
   { v: 306, data: '2026-12-19', client: [
     ['Ecranul Ciclu are aspectul nou, cu faza de azi sus și butoane mai mari.', 'The Cycle screen has the new look, with today’s phase at the top and larger buttons.'],
     ['„Descarcă datele mele” include acum și obiceiurile, cu zilele bifate.', '“Download my data” now includes your habits and the days you ticked them.'],
@@ -22362,13 +22594,15 @@ function sincronizeazaIstoricInapoi() {
   }
 }
 
-window.addEventListener('popstate', () => {
+window.addEventListener('popstate', e => {
   if (ignoraPopstateGarda) {
     ignoraPopstateGarda = false;
     return;
   }
   const pas = pasInapoiTelefon();
+  inapoiAnimatDeTelefon = !!e.hasUAVisualTransition;
   if (pas) pas();
+  inapoiAnimatDeTelefon = false;
   // A rămas ceva deschis (ex. din Plan înapoi la meniu): refolosim intrarea consumată (înainte), nu adăugăm alta.
   // Chrome sare la Înapoi peste intrările adăugate fără o atingere, așa că un pushState aici ar face aplicația să iasă.
   if (pasInapoiTelefon()) {
@@ -22902,8 +23136,9 @@ function inapoiLaListaClienteFisa() {
   filtruListaFisa = 'toate';
   const bifa = document.getElementById('checkArataArhivate');
   if (bifa && bifa.checked) { bifa.checked = false; populeazaSelectoriCliente(); }
+  trecereEcran(document.getElementById('tabFisa'), -1);
   afiseazaFisaClientaInstant();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 // Client nou: fereastra de jos, ca plata nouă (formularul și salvarea rămân creeazaClientaNouaDirect)
@@ -22942,8 +23177,9 @@ function deschideClientaDinLista(nume) {
   const sel = document.getElementById('selectClientaFisa');
   sel.value = nume;
   actualizeazaStilSelect(sel);
+  trecereEcran(document.getElementById('tabFisa'), 1);
   afiseazaFisaClientaInstant();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 function curataNumeLuna(str) {
@@ -23016,6 +23252,10 @@ function populeazaSelectorLuni() {
 }
 
 function comutaTab(tabId, titlu, btn, tipTab, tabIdx) {
+  if (tipTab !== tipTabCurent) {
+    const loc = tip => tabsOrder.find(t => t.tip === tip)?.idx ?? tabsOrder.length; // planul stă după toate
+    trecereEcran(document.getElementById(tabId), loc(tipTab) > loc(tipTabCurent) ? 1 : -1);
+  }
   tipTabCurent = tipTab;
   // Etichetă simplă pe pagină pentru stilurile Orarului (în loc de body:has(#tabOrar.active), costisitor la derulare)
   document.body.classList.toggle('pe-orar', tabId === 'tabOrar');
@@ -25854,7 +26094,7 @@ function deschideNotareAntrenament(idPlan, s, slot) {
   dateClienta.planuri = planuriClient(client).map(p => JSON.parse(JSON.stringify(p)));
   dateClienta.planCurent = dateClienta.planuri.find(p => String(p.id) === String(idPlan));
   deschideZiNotare(s);
-  document.getElementById('panouNotare').classList.remove('auth-hidden');
+  arataPanou('panouNotare');
 }
 
 function deschideZiNotare(s) {
@@ -25894,7 +26134,7 @@ async function inchideNotareAntrenament() {
   opresteTimerPauza();
   opresteAmrap('inchis');
   pastreazaEcranAprins(false);
-  document.getElementById('panouNotare').classList.add('auth-hidden');
+  ascundePanou('panouNotare');
   if (timerSalvareProgres !== null) await salveazaProgresClienta();
   // Antrenamentul liber închis fără niciun exercițiu nu rămâne în fișă
   const p = dateClienta.planCurent;
@@ -26269,7 +26509,7 @@ async function deschideMesaje(clientId, userId, titlu) {
   detalii.textContent = client ? detaliiClientConversatie(client) : '';
   detalii.hidden = !detalii.textContent;
   // Panoul se arată înainte de mesaje: ascuns, lista nu se poate derula jos și prima imagine ar fi începutul conversației
-  document.getElementById('panouMesaje').classList.remove('auth-hidden');
+  arataPanou('panouMesaje');
   // Deschidere instant: mesajele de data trecută (din această sesiune) apar pe loc, apoi se actualizează din bază
   const dinSesiune = mesajeSesiune.get(clientId);
   if (dinSesiune) { conversatie.mesaje = dinSesiune; randeazaConversatie(); }
@@ -27079,7 +27319,7 @@ function stergeConversatia() {
 }
 
 function inchidePanouMesaje() {
-  document.getElementById('panouMesaje').classList.add('auth-hidden');
+  ascundePanou('panouMesaje');
   opresteVocal(false); // o înregistrare începută nu pleacă singură
   opresteRedareVocal();
   conversatie = null;
@@ -27112,15 +27352,14 @@ let conversatiiDoarNecitite = false;
 let conversatiiDate = [];
 
 function deschideConversatii() {
-  const panou = document.getElementById('panouConversatii');
-  panou.classList.remove('auth-hidden');
-  panou.scrollTop = 0;
+  arataPanou('panouConversatii');
+  document.getElementById('panouConversatii').scrollTop = 0;
   sincronizeazaIstoricInapoi();
   incarcaConversatii();
 }
 
 function inchidePanouConversatii() {
-  document.getElementById('panouConversatii').classList.add('auth-hidden');
+  ascundePanou('panouConversatii');
   // Ieșit din „Mesaj nou” / anunț: lista revine acum, ca la redeschidere să nu apară o clipă ecranul vechi
   const eraMesajNou = !!selectieMesaj;
   selectieMesaj = null;
@@ -28930,14 +29169,14 @@ async function marcheazaNotificariCitite() {
 }
 
 async function deschidePanouNotificariComplet() {
-  document.getElementById('panouNotificari').classList.remove('auth-hidden');
+  arataPanou('panouNotificari');
   sincronizeazaIstoricInapoi(); // se deschide și din notificarea push, fără click în aplicație
   randeazaNotificari();
   await marcheazaNotificariCitite();
 }
 
 function inchidePanouNotificari() {
-  document.getElementById('panouNotificari').classList.add('auth-hidden');
+  ascundePanou('panouNotificari');
 }
 
 // Iconița din stânga notificării = iconița secțiunii în care te duce (Orar, Confirmări, Încasări, Mesaje, Progres, Plan,
@@ -31359,12 +31598,14 @@ function indexZiDeschisaPlan() {
 }
 
 function deschideZiPlan(idx) {
+  trecereEcran(document.getElementById('tabPlanAntrenament'), idx < indexZiDeschisaPlan() ? -1 : 1);
   ziDeschisaPlan = { plan: planActiv, idx };
   randeazaPlanAntrenamentUI();
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 function inchideZiPlan() {
+  trecereEcran(document.getElementById('tabPlanAntrenament'), -1);
   const idx = indexZiDeschisaPlan();
   ziDeschisaPlan = null;
   randeazaPlanAntrenamentUI();

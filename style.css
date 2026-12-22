@@ -2450,13 +2450,18 @@ button.drawer-nav-card {
   position: fixed;
   inset: 0;
   z-index: 5000;
-  overflow-y: auto;
+  overflow: hidden auto; /* ecranul care intră alunecând nu dă derulare în lateral */
   background-color: var(--bg);
   background-image: var(--bg-gradient);
 }
 
-.clienta-app.auth-hidden {
+.clienta-app.auth-hidden:not(.iese) {
   display: none;
+}
+
+/* Închis, dar încă alunecă afară (ascundePanou) */
+.clienta-app.iese {
+  pointer-events: none;
 }
 
 /* Cât e deschis un ecran peste aplicație (notificări, poze, înscriere), pagina din spate nu mai derulează:
@@ -3046,6 +3051,11 @@ html[data-rol="clienta"] #bottomNav {
 
 .notificari-bulina[hidden] {
   display: none;
+}
+
+/* Umbra se vede doar cât ecranul alunecă peste cel din spate */
+.panou-notificari {
+  box-shadow: -10px 0 36px rgba(0, 0, 0, 0.28);
 }
 
 .panou-notificari .clienta-body {
@@ -4703,49 +4713,75 @@ nav {
   color: var(--text-muted);
 }
 
-/* BULA GLISANTĂ COMPACTĂ, MOV TRANSPARENTĂ */
+/* LUMINA DE SUB DEGET: pusă în ce apeși de „Răspunsul la atingere” (app.js), care o și animă */
+apasare-lumina {
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Deschis, cardul nu mai are sticlă: lumina se stinge lin sus și jos, nu se taie drept */
+details[open] > summary > apasare-lumina {
+  -webkit-mask-image: linear-gradient(transparent, #000 40%, #000 60%, transparent);
+  mask-image: linear-gradient(transparent, #000 40%, #000 60%, transparent);
+}
+
+apasare-pata {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.26) 0%, rgba(var(--accent-rgb), 0) 70%);
+}
+
+[data-theme="dark"] apasare-pata {
+  background: radial-gradient(circle, rgba(var(--accent-pale-rgb), 0.38) 0%, rgba(var(--accent-pale-rgb), 0) 70%);
+}
+
+/* PICĂTURA DE MERCUR: forma o desenează creeazaPicatura (app.js), aici doar culorile sticlei */
 .nav-mercury-pill {
   position: absolute;
   top: 4px;
   left: 4px;
-  width: calc(25% - 2px);
+  right: 4px;
   height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   pointer-events: none;
   z-index: 1;
-  transition: transform 0.32s cubic-bezier(0.34, 1.35, 0.64, 1);
 }
 
 .nav-mercury-drop {
-  width: 90%;
-  height: 48px;
-  border-radius: 26px;
-  background: rgba(var(--accent-rgb), 0.26);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35),
-              0 4px 12px rgba(var(--accent-rgb), 0.2);
-  border: 1px solid rgba(var(--accent-light-rgb), 0.38);
-  transition: transform 0.22s cubic-bezier(0.34, 1.5, 0.64, 1);
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: rgba(var(--accent-rgb), 0.26);
+  stroke: rgba(var(--accent-light-rgb), 0.38);
+}
+
+/* Al doilea contur: lumina de pe muchia de sus */
+.nav-mercury-drop path + path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-linecap: round;
 }
 
 [data-theme="dark"] .nav-mercury-drop {
-  background: rgba(var(--accent-rgb), 0.24);
-  border-color: rgba(var(--accent-pale-rgb), 0.35);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28),
-              0 4px 12px rgba(0, 0, 0, 0.3);
+  fill: rgba(var(--accent-rgb), 0.24);
+  stroke: rgba(var(--accent-pale-rgb), 0.35);
 }
 
-.mercury-morph {
-  transform: scaleX(1.12) scaleY(0.92);
+[data-theme="dark"] .nav-mercury-drop path + path {
+  stroke: rgba(255, 255, 255, 0.28);
 }
 
 /* BARA COMPACTĂ LA SCROLL ÎN JOS (doar iconițe), revine la scroll în sus */
 /* Toată bara se strânge într-o singură mișcare (doar transform și opacitate): pagina nu își schimbă înălțimea,
    deci la capătul de jos derularea nu mai sare înainte și înapoi */
 nav {
+  touch-action: pan-y; /* tragerea laterală mută picătura */
   transform-origin: 50% 100%;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -5127,7 +5163,7 @@ details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fi
 }
 
 .hour-block-current-highlight {
-  animation: pulseOraCurenta 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  animation: pulseOraCurenta 1.8s 0.32s cubic-bezier(0.25, 1, 0.5, 1) forwards; /* după ce orele au alunecat la loc (trecereEcran) */
 }
 
 /* „Arată programarea”: același puls ca la ora curentă, pe un singur loc. Cardul taie ce iese în afară, deci conturul e pe interior. */
@@ -7926,6 +7962,11 @@ input.bifa-sticla:checked::after,
   cursor: pointer;
   font-size: 0.88rem;
   outline: none;
+}
+
+/* Safari ar pune săgeata lui în stânga și ar împinge titlul spre mijloc */
+.summary-toggle-clean::-webkit-details-marker {
+  display: none;
 }
 
 /* Săgeata secțiunilor care se deschid: fină, se rotește în jos când secțiunea e deschisă */
@@ -13465,6 +13506,10 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   gap: 2px 8px;
 }
 
+.antr-pers-antrenor summary::-webkit-details-marker {
+  display: none;
+}
+
 .antr-pers-antrenor summary .acasa-eticheta {
   width: 100%;
 }
@@ -16893,6 +16938,11 @@ body.orar-titlu-strans .tab-content .orar-titlu-text,
 
 #pageTitle {
   transition: opacity 0.2s ease, transform 0.25s ease;
+}
+
+/* La schimbarea ecranului antetul nu mai trece treptat de la o stare la alta (asazaAntetul) */
+body.antet-pe-loc :is(#pageTitle, .orar-titlu-text, .clienta-title, .stil-nou-antet, .orar-cauta-antet, .orar-cauta-btn) {
+  transition: none;
 }
 
 body.stil-nou:not(.orar-titlu-strans) #pageTitle {
