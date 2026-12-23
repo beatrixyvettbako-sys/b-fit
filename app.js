@@ -2299,7 +2299,7 @@ if ('serviceWorker' in navigator) {
   const actualizeaza = () => {
     const root = document.documentElement;
     if (root.classList.contains('app-pornire')) return;
-    const stil = getComputedStyle(root);
+    const stil = getComputedStyle(document.body);
     const bg = stil.getPropertyValue('--bg').trim().match(/^#([0-9a-f]{6})$/i);
     const accent = stil.getPropertyValue('--accent-rgb').split(',').map(Number);
     if (!bg || accent.length !== 3) return;
@@ -2309,6 +2309,9 @@ if ('serviceWorker' in navigator) {
     const intunecat = root.dataset.theme === 'dark';
     let a = 0;
     for (let i = 0; i <= 8; i++) a += Math.max(0, 1 - Math.hypot(W * i / 8 - cx, cy) / raza) * (intunecat ? 0.35 : 0.28) / 9;
+    // Paletele cu fundalul lor (--fundal) spun direct cât accent au sus
+    const laVarf = parseFloat(stil.getPropertyValue('--bara-lumina'));
+    if (laVarf >= 0) a = laVarf;
     let culoare = baza.map((v, i) => v + (accent[i] - v) * a);
     const ecranClient = document.getElementById('clientaScreen');
     const sticla = document.body.classList.contains('orar-titlu-strans')
@@ -2335,7 +2338,8 @@ function pulsBaraJos(nav) {
 // Răspunsul la atingere, pentru tot ce se apasă: sticla se luminează sub deget, iar la ridicare lumina se întinde și butonul
 // revine elastic (micșorarea la apăsare rămâne în style.css, la :active). Bara de jos are picătura ei, deci nu intră aici.
 (function () {
-  const APASABILE = 'button, [role="button"], [onclick]:not([onclick^="event.stopPropagation"]), summary, #feedbackAtaseazaBtn';
+  // Cardurile „(event)” doar ascultă pentru butoanele din ele (datele de la plată): nu sunt ele însele de apăsat
+  const APASABILE = 'button, [role="button"], [onclick]:not([onclick^="event.stopPropagation"], [onclick$="(event)"]), summary, #feedbackAtaseazaBtn';
   const faraMiscare = matchMedia('(prefers-reduced-motion: reduce)');
   let ap = null;
 
@@ -33059,7 +33063,7 @@ function incarcaPdfMake() {
 }
 
 // Culoarea de brand a fiecărei palete (aceeași ca fundalul iconiței)
-const CULORI_PDF = { blue: '#335C8F', petrol: '#0F5E63', mov: '#5C4D7D', red: '#9F2A3A', orange: '#C2410C', green: '#267048', graphite: '#343A43' };
+const CULORI_PDF = { blue: '#335C8F', petrol: '#0F5E63', mov: '#5C4D7D', red: '#C4101F', orange: '#D13F00', green: '#267048', graphite: '#343A43' };
 
 // Textul secțiunilor: rândurile care încep cu „-”, „•” sau „*” devin buline; la „Termen: explicație” termenul e îngroșat
 function parseazaTextPlan(text) {

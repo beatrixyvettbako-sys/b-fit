@@ -171,54 +171,51 @@
   --accent-purple-light: #93c5fd;
 }
 
-/* Paleta roșie (bordo-vișiniu, ca să nu se confunde cu roșul de absență #b91c1c) */
+/* Paleta roșie (roșu curat: nici zmeuriu, nici coral) */
 :root[data-accent="red"] {
-  --primary-rgb: 159, 42, 58;
-  --primary-dark-rgb: 110, 28, 40;
-  --accent-rgb: 225, 29, 72;
-  --accent-light-rgb: 251, 113, 133;
-  --brand: #9f2a3a;
-  --brand-mid: #c0485a;
-  --brand-mid2: #b53f51;
-  --accent-pale-rgb: 253, 164, 175;
-  --primary-soft-rgb: 224, 112, 127;
-  --text-soft: #fbe3e7;
-  --text-soft2: #f2b8c1;
-  --brand-deep: #6e1c28;
-  --accent-purple: #e11d48;
+  --primary-rgb: 196, 16, 31;
+  --primary-dark-rgb: 150, 11, 23;
+  --accent-rgb: 240, 18, 36;
+  --accent-light-rgb: 255, 70, 82;
+  --brand: #c4101f;
+  --brand-mid: #d9404c;
+  --brand-mid2: #cf2f3c;
+  --accent-pale-rgb: 255, 150, 157;
+  --primary-soft-rgb: 240, 110, 118;
+  --text-soft: #fde4e5;
+  --text-soft2: #f6b9bd;
+  --brand-deep: #7d0a14;
+  --accent-purple: #f01224;
 }
 
 :root[data-accent="red"]:not([data-theme="dark"]) {
-  --primary: #9f2a3a;
-  --primary-dark: #6e1c28;
-  --primary-light: rgba(250, 230, 233, 0.78);
-  --bg: #f9f0f1;
-  --bg-gradient: radial-gradient(circle at 12% 8%, rgba(var(--accent-rgb), 0.11) 0%, transparent 45%),
-                 radial-gradient(circle at 88% 30%, rgba(var(--primary-rgb), 0.1) 0%, transparent 50%),
-                 radial-gradient(circle at 50% 92%, rgba(var(--accent-light-rgb), 0.1) 0%, transparent 50%),
-                 linear-gradient(180deg, #fbf4f5 0%, #f3e3e5 100%);
-  --glass-border-subtle: rgba(var(--primary-rgb), 0.16);
-  --header-glass-bg: rgba(248, 228, 231, 0.8);
-  --day-bar-glass: rgba(248, 228, 231, 0.8);
-  --border: rgba(222, 190, 196, 0.55);
-  --accent-purple-light: #fecdd3;
+  --primary: #c4101f;
+  --primary-dark: #960b17;
+  --primary-light: rgba(240, 239, 241, 0.78);
+  --bg: #f5f5f7;
+  --bg-gradient: linear-gradient(180deg, #fafafb 0%, #efeff1 100%);
+  --glass-border-subtle: rgba(80, 74, 76, 0.14);
+  --header-glass-bg: rgba(247, 247, 249, 0.8);
+  --day-bar-glass: rgba(247, 247, 249, 0.8);
+  --border: rgba(208, 206, 208, 0.55);
+  --accent-purple-light: #ff7078;
 }
 
 :root[data-accent="red"][data-theme="dark"] {
-  --primary: #e0707f;
-  --primary-dark: #f2a1ac;
+  --primary: #ff4d58;
+  --primary-dark: #ff969d;
   --primary-light: rgba(82, 30, 40, 0.65);
-  --bg: #140c0e;
+  --bg: #0b090a;
   --bg-gradient: radial-gradient(circle at 15% 10%, rgba(var(--accent-rgb), 0.16) 0%, transparent 45%),
                  radial-gradient(circle at 85% 35%, rgba(var(--primary-rgb), 0.2) 0%, transparent 50%),
                  linear-gradient(180deg, #1a0f12 0%, #0e090a 100%);
-  --card-bg: rgba(38, 24, 27, 0.86);
-  --card-bg-solid: #261a1d;
+  --card-bg: rgba(20, 18, 19, 0.88);
+  --card-bg-solid: #171314;
   --glass-border-subtle: rgba(224, 112, 127, 0.22);
   --input-glass-bg: rgba(26, 16, 18, 0.82);
   --header-glass-bg: rgba(32, 17, 20, 0.8);
   --day-bar-glass: rgba(32, 17, 20, 0.8);
-  --accent-purple-light: #fda4af;
+  --accent-purple-light: #ff4d58;
 }
 
 /* Paleta verde (verde-pădure, diferit de verdele de confirmare #15803d) */
@@ -273,52 +270,49 @@
 
 /* Paleta portocalie (roșu-portocaliu aprins; mai roșiatică decât portocaliul de Hold #f5b041, ca să nu se confunde) */
 :root[data-accent="orange"] {
-  --primary-rgb: 194, 65, 12;
-  --primary-dark-rgb: 154, 52, 18;
+  --primary-rgb: 209, 63, 0;
+  --primary-dark-rgb: 168, 50, 0;
   --accent-rgb: 252, 76, 2;
-  --accent-light-rgb: 251, 146, 60;
-  --brand: #c2410c;
-  --brand-mid: #e0621f;
-  --brand-mid2: #d4561a;
-  --accent-pale-rgb: 253, 186, 116;
+  --accent-light-rgb: 255, 122, 60;
+  --brand: #d13f00;
+  --brand-mid: #e8591c;
+  --brand-mid2: #dd4d10;
+  --accent-pale-rgb: 255, 178, 138;
   --primary-soft-rgb: 240, 140, 90;
   --text-soft: #ffedd5;
   --text-soft2: #fed7aa;
-  --brand-deep: #7c2d12;
+  --brand-deep: #7f2600;
   --accent-purple: #fc4c02;
 }
 
 :root[data-accent="orange"]:not([data-theme="dark"]) {
-  --primary: #c2410c;
-  --primary-dark: #9a3412;
-  --primary-light: rgba(253, 236, 224, 0.78);
-  --bg: #fbf3ee;
-  --bg-gradient: radial-gradient(circle at 12% 8%, rgba(var(--accent-rgb), 0.11) 0%, transparent 45%),
-                 radial-gradient(circle at 88% 30%, rgba(var(--primary-rgb), 0.1) 0%, transparent 50%),
-                 radial-gradient(circle at 50% 92%, rgba(var(--accent-light-rgb), 0.1) 0%, transparent 50%),
-                 linear-gradient(180deg, #fcf6f2 0%, #f5e6dc 100%);
-  --glass-border-subtle: rgba(var(--primary-rgb), 0.16);
-  --header-glass-bg: rgba(250, 232, 220, 0.8);
-  --day-bar-glass: rgba(250, 232, 220, 0.8);
-  --border: rgba(226, 198, 180, 0.55);
-  --accent-purple-light: #fed7aa;
+  --primary: #d13f00;
+  --primary-dark: #a83200;
+  --primary-light: rgba(240, 239, 241, 0.78);
+  --bg: #f6f5f4;
+  --bg-gradient: linear-gradient(180deg, #fafafa 0%, #f0efee 100%);
+  --glass-border-subtle: rgba(80, 74, 76, 0.14);
+  --header-glass-bg: rgba(248, 247, 246, 0.8);
+  --day-bar-glass: rgba(248, 247, 246, 0.8);
+  --border: rgba(208, 206, 208, 0.55);
+  --accent-purple-light: #ff8f5c;
 }
 
 :root[data-accent="orange"][data-theme="dark"] {
-  --primary: #fb8a4c;
-  --primary-dark: #fdba8c;
+  --primary: #ff8447;
+  --primary-dark: #ffab80;
   --primary-light: rgba(84, 38, 18, 0.65);
-  --bg: #140d0a;
+  --bg: #0b0a09;
   --bg-gradient: radial-gradient(circle at 15% 10%, rgba(var(--accent-rgb), 0.16) 0%, transparent 45%),
                  radial-gradient(circle at 85% 35%, rgba(var(--primary-rgb), 0.2) 0%, transparent 50%),
                  linear-gradient(180deg, #1a110d 0%, #0e0907 100%);
-  --card-bg: rgba(38, 27, 22, 0.86);
-  --card-bg-solid: #261b16;
+  --card-bg: rgba(21, 19, 18, 0.88);
+  --card-bg-solid: #171513;
   --glass-border-subtle: rgba(240, 140, 90, 0.22);
   --input-glass-bg: rgba(26, 18, 14, 0.82);
   --header-glass-bg: rgba(32, 20, 15, 0.8);
   --day-bar-glass: rgba(32, 20, 15, 0.8);
-  --accent-purple-light: #fdba74;
+  --accent-purple-light: #ff8a4d;
 }
 
 /* Paleta grafit (negru-gri neutru) */
@@ -979,7 +973,7 @@ header {
 
 .auth-lang-btn.active {
   color: var(--m-accent-text);
-  background: rgba(var(--accent-rgb), 0.22);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.22);
 }
 
 .auth-app-icon-wrap {
@@ -1139,7 +1133,7 @@ header {
   overflow: hidden;
   border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, 0.85);
-  background: rgba(var(--accent-rgb), 0.16);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16);
   box-shadow: var(--m-float);
   color: var(--m-accent-text);
   font-size: 2rem;
@@ -1216,7 +1210,7 @@ header {
   border: 1px solid var(--m-border);
   box-shadow: var(--m-float-sm);
   font-weight: 800;
-  background: rgba(var(--accent-rgb), 0.22);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.22);
   border-color: rgba(var(--accent-light-rgb), 0.45);
   color: var(--m-accent-text);
 }
@@ -1433,7 +1427,7 @@ header {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.2) 0%, rgba(var(--primary-rgb), 0.25) 100%);
+  background: linear-gradient(135deg, rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2) 0%, rgba(var(--tenta-rgb, var(--primary-rgb)), 0.25) 100%);
   border: 1px solid rgba(255, 255, 255, 0.45);
   box-shadow: 0 2px 6px rgba(var(--primary-rgb), 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.6);
   display: flex;
@@ -1581,7 +1575,7 @@ button.drawer-nav-card {
 
 .lista-sticla .drawer-nav-icon {
   border-radius: 50%;
-  background: rgba(var(--accent-rgb), 0.14);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14);
   border: 1px solid rgba(var(--accent-light-rgb), 0.45);
   box-shadow: var(--m-float-sm);
 }
@@ -1954,7 +1948,7 @@ button.drawer-nav-card {
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.22) 0%, rgba(var(--accent-rgb), 0.18) 100%);
+  background: linear-gradient(135deg, rgba(var(--tenta-rgb, var(--primary-rgb)), 0.22) 0%, rgba(var(--tenta-rgb, var(--accent-rgb)), 0.18) 100%);
   border: 1.5px solid var(--accent-purple);
   box-shadow: 0 4px 14px rgba(var(--primary-rgb), 0.2), inset 0 1px 2px rgba(255, 255, 255, 0.45);
   display: flex;
@@ -2414,7 +2408,7 @@ button.drawer-nav-card {
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
-  background: rgba(var(--accent-rgb), 0.2);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2);
   color: var(--m-accent-text);
   font: inherit;
   font-size: 0.84rem;
@@ -3098,7 +3092,7 @@ html[data-rol="clienta"] #bottomNav {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: rgba(var(--accent-rgb), 0.14);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14);
   color: var(--m-accent-text);
 }
 
@@ -3328,7 +3322,7 @@ html[data-rol="clienta"] #bottomNav {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 32%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 32%));
 }
 
 html:not([data-theme="dark"]) .lista-sticla::before {
@@ -3413,7 +3407,7 @@ html:not([data-theme="dark"]) .lista-sticla::before {
 
 /* Necitită: fundal de accent, titlu îngroșat și punctul de accent pe iconiță; citită: aceeași iconiță, clară (nu estompată) */
 .notificare.necitita {
-  background: rgba(var(--accent-rgb), 0.1);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.1);
 }
 
 .notificare.necitita .notificare-text b {
@@ -3457,6 +3451,7 @@ html:not([data-theme="dark"]) .lista-sticla::before {
 [data-theme="dark"] .notificare-icon.nf-verde { --nf: 74, 222, 128; }
 [data-theme="dark"] .notificare-icon.nf-rosu { --nf: 248, 113, 113; }
 [data-theme="dark"] .notificare-icon.nf-portocaliu { --nf: 245, 176, 65; }
+.notificare-icon:not(.nf-verde, .nf-rosu, .nf-portocaliu) { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14); }
 [data-theme="dark"] .notificare-icon:not(.nf-verde, .nf-rosu, .nf-portocaliu) { color: var(--m-accent-text); }
 
 /* Necitită: punctul de accent în colțul bulei, ca o mărgea de sticlă; la deschiderea listei apare cu un mic salt
@@ -3694,7 +3689,7 @@ html:not([data-theme="dark"]) .lista-sticla::before {
 .luna-tinta-sus b { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; color: var(--m-text); }
 .luna-tinta-sus b small { font-size: 0.95rem; font-weight: 700; color: var(--m-muted); }
 .luna-tinta-sus span { font-size: 0.78rem; font-weight: 700; color: var(--m-muted); }
-.luna-tinta-bara { display: flex; height: 10px; margin-top: 10px; border-radius: 99px; overflow: hidden; background: rgba(var(--accent-rgb), 0.12); }
+.luna-tinta-bara { display: flex; height: 10px; margin-top: 10px; border-radius: 99px; overflow: hidden; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12); }
 .luna-tinta-bara i { height: 100%; }
 :is(.luna-tinta-bara, .luna-tinta-legenda) i.bifate { background: #15803d; }
 :is(.luna-tinta-bara, .luna-tinta-legenda) i.asteptare { background: rgba(127, 127, 127, 0.45); }
@@ -4043,7 +4038,7 @@ html:not([data-theme="dark"]) .lista-sticla::before {
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: rgba(var(--accent-rgb), 0.06);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.06);
   color: var(--accent-purple);
   cursor: pointer;
 }
@@ -4475,7 +4470,7 @@ select.poza-comp-data {
 }
 
 :is(.checkin-camp :is(.checkin-nota-text, .checkin-greutate input), .inscriere-intrebare .form-control):focus {
-  background: rgba(var(--accent-rgb), 0.08);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.08);
   box-shadow: none;
 }
 
@@ -4594,7 +4589,7 @@ select.poza-comp-data {
   font-size: 0.82rem;
   line-height: 1.4;
   color: var(--m-muted);
-  background: rgba(var(--accent-rgb), 0.1);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.1);
   border-radius: 14px;
   padding: 10px 14px;
   margin: -10px 0 16px;
@@ -4757,24 +4752,24 @@ apasare-pata {
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: rgba(var(--accent-rgb), 0.26);
+  fill: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
   stroke: rgba(var(--accent-light-rgb), 0.38);
 }
 
 /* Al doilea contur: lumina de pe muchia de sus */
 .nav-mercury-drop path + path {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.35);
+  stroke: rgba(255, 255, 255, 0.14);
   stroke-linecap: round;
 }
 
 [data-theme="dark"] .nav-mercury-drop {
-  fill: rgba(var(--accent-rgb), 0.24);
+  fill: var(--activ-fundal, rgba(var(--accent-rgb), 0.24));
   stroke: rgba(var(--accent-pale-rgb), 0.35);
 }
 
 [data-theme="dark"] .nav-mercury-drop path + path {
-  stroke: rgba(255, 255, 255, 0.28);
+  stroke: rgba(255, 255, 255, 0.1);
 }
 
 /* BARA COMPACTĂ LA SCROLL ÎN JOS (doar iconițe), revine la scroll în sus */
@@ -4979,13 +4974,13 @@ nav button.active svg {
 
 /* Light: butoanele erau albe pe card alb, cu bordură albă; primesc o nuanță din accent */
 [data-theme="light"] .drawer-nav-btn {
-  background: rgba(var(--accent-rgb), 0.1);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.1);
   border-color: rgba(var(--accent-rgb), 0.3);
   box-shadow: 0 1px 3px rgba(var(--primary-dark-rgb), 0.08);
 }
 
 [data-theme="light"] .drawer-btn-today {
-  background: rgba(var(--accent-rgb), 0.22);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.22);
   border-color: rgba(var(--accent-rgb), 0.4);
 }
 
@@ -5097,8 +5092,8 @@ nav button.active svg {
 
 /* Ziua selectată arată ca tab-ul activ din bara de jos: bulă mov transparentă, text mov */
 .day-btn.active {
-  background: rgba(var(--accent-rgb), 0.26);
-  color: var(--primary);
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
+  color: var(--activ-text, var(--primary));
   font-weight: 800;
   border-color: rgba(var(--accent-light-rgb), 0.38);
   box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.2),
@@ -5115,8 +5110,8 @@ nav button.active svg {
 }
 
 [data-theme="dark"] .day-btn.active {
-  background: rgba(var(--accent-rgb), 0.24);
-  color: var(--accent-purple-light);
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.24));
+  color: var(--activ-text, var(--accent-purple-light));
   border-color: rgba(var(--accent-pale-rgb), 0.35);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3),
               inset 0 1px 1px rgba(255, 255, 255, 0.12);
@@ -5180,7 +5175,7 @@ details:where(:not(.prog-hold, #detailsIstoricOrar, #detailsIstoricIncasari, .fi
 .plan-alim-lipsa { border-radius: 14px; }
 
 .hour-header {
-  background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.13) 0%, rgba(var(--accent-rgb), 0.07) 100%);
+  background: linear-gradient(90deg, rgba(var(--tenta-rgb, var(--primary-rgb)), 0.13) 0%, rgba(var(--tenta-rgb, var(--accent-rgb)), 0.07) 100%);
   padding: 5px 9px;
   display: flex;
   justify-content: space-between;
@@ -5599,7 +5594,7 @@ select.form-control {
 }
 
 :is(#detaliiFisa .fisa-sectiune, :is(#foaieProgresCorp, .client-sticla)) .antr-pers-activitate.activ {
-  background: rgba(var(--accent-rgb), 0.14);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12);
   color: var(--m-accent-text);
 }
@@ -5801,7 +5796,7 @@ select.form-control {
 .checkin-bare button { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; font-family: inherit; color: var(--m-muted); cursor: pointer; }
 .checkin-bare button:disabled { cursor: default; }
 .checkin-bare span { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 92px; padding: 4px 0; box-sizing: border-box; border-radius: 8px; background: rgba(127, 127, 127, 0.08); }
-.checkin-bare .acum span { background: rgba(var(--accent-rgb), 0.16); }
+.checkin-bare .acum span { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16); }
 .checkin-bare i { width: 7px; height: var(--h); border-radius: 4px; transform-origin: bottom; }
 .checkin-bare .energie { background: var(--m-accent-text); }
 .checkin-bare .somn { background: #f5b041; }
@@ -6866,7 +6861,7 @@ select.form-control {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--accent-rgb), 0.13); /* ca avatarele din Orar, Confirmări, Încasări */
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.13); /* ca avatarele din Orar, Confirmări, Încasări */
   color: var(--primary);
   font-size: 0.8rem;
   font-weight: 800;
@@ -7103,7 +7098,7 @@ select.form-control {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 32%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 32%));
 }
 
 html:not([data-theme="dark"]) .prog-table-container::before,
@@ -7637,7 +7632,7 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
 }
 
 :is(.incasare-client, .camp-in-card) .form-control:focus {
-  background: rgba(var(--accent-rgb), 0.08);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.08);
 }
 
 /* Ca „Fișa completă” din fișa pe scurt, dar la final (clasa principală o pune altfel prima: order -1) */
@@ -7799,7 +7794,7 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
 /* Cât scrii: nuanța slabă și loc în dreapta pentru × de golire (bula de 20px) */
 .incasare-suma .form-control:focus {
   padding-right: 32px;
-  background: rgba(var(--accent-rgb), 0.08);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.08);
 }
 
 /* Gol: textul câmpului are mărimea placeholderului, ca acesta să stea centrat pe verticală */
@@ -7893,7 +7888,7 @@ input.bifa-sticla,
 /* Tema deschisă: cercul alb pe card alb abia se vedea; conturul în accent îl desenează (bifat are regula lui, mai jos) */
 html:not([data-theme="dark"]) :is(#checkArataArhivate, input.bifa-sticla, .trimite-plan-rand input[type="checkbox"], .checkin-bifa input[type="checkbox"], .inscriere-acord input[type="checkbox"]):not(:checked) {
   border-color: rgba(var(--accent-rgb), 0.4);
-  background: rgba(var(--accent-rgb), 0.06);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.06);
 }
 
 #checkArataArhivate:checked::after,
@@ -7907,7 +7902,7 @@ input.bifa-sticla:checked::after,
   top: 46%;
   width: 6px;
   height: 11px;
-  border: solid var(--m-accent-text);
+  border: solid var(--ales-text, var(--m-accent-text));
   border-width: 0 2.5px 2.5px 0;
   transform: translate(-50%, -50%) rotate(45deg);
 }
@@ -8197,7 +8192,7 @@ details[open] > summary .summary-sageata {
 }
 
 .plan-picker-item.is-selected {
-  background: rgba(var(--accent-rgb), 0.16);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16);
   border-color: rgba(var(--accent-light-rgb), 0.38);
   color: var(--primary);
   font-weight: 800;
@@ -8519,7 +8514,7 @@ details[open] > summary .summary-sageata {
   margin-top: 5px;
   padding: 5px 8px;
   border-radius: 8px;
-  background: rgba(var(--accent-rgb), 0.08);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.08);
   font-size: 0.74rem;
   line-height: 1.35;
 }
@@ -8538,7 +8533,7 @@ details[open] > summary .summary-sageata {
 }
 
 .trimite-plan-rand:has(input:checked) {
-  background: rgba(var(--primary-rgb), 0.08);
+  background: rgba(var(--tenta-rgb, var(--primary-rgb)), 0.08);
 }
 
 .trimite-plan-rand input {
@@ -9135,7 +9130,7 @@ details[open] > summary .summary-sageata {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--accent-rgb), 0.16);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16);
 }
 
 .biblioteca-ajutor-icon svg {
@@ -9254,8 +9249,8 @@ input.bifa-sticla:checked,
 .trimite-plan-rand input[type="checkbox"]:checked,
 .checkin-bifa input[type="checkbox"]:checked,
 .inscriere-acord input[type="checkbox"]:checked {
-  background: rgba(var(--accent-rgb), 0.26);
-  color: var(--primary);
+  background: var(--ales-fundal, rgba(var(--accent-rgb), 0.26));
+  color: var(--ales-text, var(--primary));
   font-weight: 800;
   border-color: rgba(var(--accent-light-rgb), 0.38);
   box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.2),
@@ -9263,7 +9258,7 @@ input.bifa-sticla:checked,
 }
 
 .lista-filtru.active span {
-  background: rgba(var(--accent-rgb), 0.2);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2);
 }
 
 [data-theme="dark"] .lista-filtru,
@@ -9309,7 +9304,7 @@ input.bifa-sticla:checked,
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(var(--primary-rgb), 0.08);
+  background: rgba(var(--tenta-rgb, var(--primary-rgb)), 0.08);
   color: var(--primary);
   font-size: 0.7rem;
   font-weight: 700;
@@ -9318,7 +9313,7 @@ input.bifa-sticla:checked,
 
 .plan-tag.is-bfit,
 .plan-tag.plan-eticheta-card {
-  background: rgba(var(--accent-rgb), 0.14);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14);
 }
 
 /* Etichetele proprii în antetul planului: pastile cu ×, plus câmpul de adăugare */
@@ -9414,7 +9409,7 @@ input.bifa-sticla:checked,
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.2), rgba(var(--primary-rgb), 0.06));
+  background: linear-gradient(145deg, rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2), rgba(var(--tenta-rgb, var(--primary-rgb)), 0.06));
   border: 1px solid var(--m-border);
   color: var(--m-accent-text);
   --ex-ic-e: rgb(var(--accent-rgb));
@@ -9651,7 +9646,7 @@ span.ex-leaga {
   margin-right: 6px;
   padding: 0 6px;
   border-radius: 7px;
-  background: rgba(var(--accent-rgb), 0.12);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12);
   color: var(--m-accent-text);
   font-weight: 800;
 }
@@ -9736,7 +9731,7 @@ span.ex-leaga {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(#15803d var(--p, 0deg), rgba(var(--primary-rgb), 0.14) 0);
+  background: conic-gradient(#15803d var(--p, 0deg), rgba(var(--tenta-rgb, var(--primary-rgb)), 0.14) 0);
   -webkit-mask: radial-gradient(circle, transparent 31px, #000 32px);
   mask: radial-gradient(circle, transparent 31px, #000 32px);
 }
@@ -9906,7 +9901,7 @@ span.ex-leaga {
 }
 
 .plan-ex-link[data-tip="cum"] {
-  background: rgba(var(--accent-rgb), 0.1);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.1);
   border-color: rgba(var(--accent-rgb), 0.3);
 }
 
@@ -10310,7 +10305,7 @@ span.ex-leaga {
   flex: 1;
   height: 7px;
   border-radius: 4px;
-  background: rgba(var(--primary-rgb), 0.1);
+  background: rgba(var(--tenta-rgb, var(--primary-rgb)), 0.1);
   overflow: hidden;
 }
 
@@ -10381,7 +10376,7 @@ span.ex-leaga {
 
 .acasa-antrenament {
   border: 1.5px solid rgba(var(--accent-light-rgb), 0.45) !important;
-  background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.3), rgba(var(--accent-rgb), 0.08) 60%), var(--m-card) !important;
+  background: linear-gradient(150deg, rgba(var(--tenta-rgb, var(--accent-rgb)), 0.3), rgba(var(--tenta-rgb, var(--accent-rgb)), 0.08) 60%), var(--m-card) !important;
 }
 
 .acasa-antrenament .acasa-eticheta {
@@ -10528,7 +10523,7 @@ span.ex-leaga {
 
 /* Contururi gri cât se încarcă prima dată */
 .schelet {
-  background: linear-gradient(90deg, rgba(var(--primary-rgb), 0.06) 25%, rgba(var(--primary-rgb), 0.12) 50%, rgba(var(--primary-rgb), 0.06) 75%) !important;
+  background: linear-gradient(90deg, rgba(var(--tenta-rgb, var(--primary-rgb)), 0.06) 25%, rgba(var(--tenta-rgb, var(--primary-rgb)), 0.12) 50%, rgba(var(--tenta-rgb, var(--primary-rgb)), 0.06) 75%) !important;
   background-size: 200% 100% !important;
   border-color: transparent !important;
   animation: schelet-val 1.3s ease-in-out infinite;
@@ -10552,7 +10547,7 @@ span.ex-leaga {
   margin-top: 8px;
   padding: 6px 9px;
   border-radius: 10px;
-  background: rgba(var(--primary-rgb), 0.06);
+  background: rgba(var(--tenta-rgb, var(--primary-rgb)), 0.06);
   color: var(--text-muted);
   font-size: 0.76rem;
   font-weight: 600;
@@ -10649,7 +10644,7 @@ button.serie-nr.is-inc {
   margin: 0 2px;
   height: 24px;
   border-radius: 8px;
-  background: rgba(var(--accent-rgb), 0.12);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12);
   color: var(--m-accent-text);
 }
 
@@ -11226,7 +11221,7 @@ select.plan-ex-input {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--accent-rgb), 0.13);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.13);
   border: 1px solid var(--m-border);
   box-shadow: var(--m-float-sm);
   color: var(--primary);
@@ -11881,7 +11876,7 @@ select.plan-ex-input {
 .mesaj.al-meu {
   align-self: flex-end;
   border-radius: 20px 20px 6px 20px;
-  background: rgba(var(--accent-rgb), 0.26);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.26);
   border-color: rgba(var(--accent-light-rgb), 0.38);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 6px 16px -8px rgba(var(--accent-rgb), 0.45);
 }
@@ -12202,14 +12197,14 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
 
 /* Trimite: ca butoanele principale ale aplicației (nuanța de accent, nu culoare plină) */
 .mesaje-scrie .btn.btn-trimite-mesaj {
-  color: var(--m-accent-text);
-  background: rgba(var(--accent-rgb), 0.26);
+  color: var(--activ-text, var(--m-accent-text));
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2);
 }
 
 [data-theme="dark"] .mesaje-scrie .btn.btn-trimite-mesaj {
-  background: rgba(var(--accent-rgb), 0.24);
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.24));
   border-color: rgba(var(--accent-pale-rgb), 0.35);
 }
 
@@ -12359,7 +12354,7 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--accent-rgb), 0.2);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2);
   color: var(--m-accent-text);
   cursor: pointer;
 }
@@ -12427,7 +12422,7 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
   padding: 1px 7px;
   border: 0;
   border-radius: 9px;
-  background: rgba(var(--accent-rgb), 0.18);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.18);
   color: var(--m-accent-text);
   font: inherit;
   font-size: 0.68rem;
@@ -12694,7 +12689,7 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
 
 .mesaj-reactii-alege button.activ,
 .reactii-grila button.activ {
-  background: rgba(var(--accent-rgb), 0.24);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.24);
 }
 
 .mesaj-reactii-alege .reactie-plus {
@@ -12816,13 +12811,13 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
   padding: 5px 9px;
   border-radius: 12px;
   border-left: 3px solid var(--m-accent-text);
-  background: rgba(var(--accent-rgb), 0.12);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12);
   font-size: 0.76rem;
   cursor: pointer;
 }
 
 .mesaj.al-meu .mesaj-citat {
-  background: rgba(var(--accent-rgb), 0.16);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16);
 }
 
 .mesaj-citat b {
@@ -12930,7 +12925,7 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
 }
 
 .trimite-plan-rand.anunt-rand:has(input:checked) {
-  background: rgba(var(--accent-rgb), 0.1);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.1);
 }
 
 .mesaj-nou-info {
@@ -12997,7 +12992,7 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--accent-rgb), 0.16);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16);
   color: var(--m-accent-text);
   font-weight: 800;
 }
@@ -13430,8 +13425,8 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 }
 
 .antr-pers-activitate.activ {
-  background: rgba(var(--accent-rgb), 0.26);
-  color: var(--primary);
+  background: var(--ales-fundal, rgba(var(--accent-rgb), 0.26));
+  color: var(--ales-text, var(--primary));
   font-weight: 800;
   border-color: rgba(var(--accent-light-rgb), 0.38);
   box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.2),
@@ -13545,7 +13540,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   padding: 0 9px 0 7px;
   border: 0;
   border-radius: 999px;
-  background: rgba(var(--accent-rgb), 0.12);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12);
   font: inherit;
   font-size: 0.72rem;
   font-weight: 800;
@@ -14023,7 +14018,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: rgba(var(--accent-rgb), 0.14);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -14372,7 +14367,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   height: 44px;
   margin-bottom: 2px;
   border-radius: 50%;
-  background: rgba(var(--accent-rgb), 0.14);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14);
   border: 1px solid rgba(var(--accent-light-rgb), 0.45);
   box-shadow: var(--m-float-sm);
 }
@@ -14509,13 +14504,13 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-cursa .comunitate-loc[role="button"] { cursor: pointer; }
 .comunitate-cursa .comunitate-nume { display: flex; flex-direction: column; gap: 5px; }
 .comunitate-cursa-linii { display: flex; gap: 3px; }
-.comunitate-cursa-linii i { width: 12px; height: 4px; border-radius: 2px; background: rgba(var(--accent-rgb), 0.16); }
+.comunitate-cursa-linii i { width: 12px; height: 4px; border-radius: 2px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16); }
 .comunitate-cursa-linii i.on { background: var(--accent-purple); }
 .comunitate-cursa .comunitate-pana { margin: 4px 4px 8px; }
 .comunitate-cursa-vin { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0 0 8px; padding: 10px 12px; border-radius: 14px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
 .comunitate-cursa-vin span { color: var(--m-muted); font-size: 1.1rem; }
 /* Îndemnul de încurajare: card în accent */
-.comunitate-indemn { display: flex; align-items: center; gap: 10px; background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-light-rgb), 0.4); }
+.comunitate-indemn { display: flex; align-items: center; gap: 10px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12); border-color: rgba(var(--accent-light-rgb), 0.4); }
 .comunitate-indemn .comunitate-autor b { white-space: normal; font-size: 0.9rem; }
 /* Cardul de activitate (Strava): antet, titlu, cifre pe coloane, realizări, cine a dat Bravo, bara de acțiuni */
 /* Fluxul ca fir (nu carduri): o linie verticală prin avatare, zilele ca titluri, activitatea lângă avatar */
@@ -14565,13 +14560,13 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 [data-theme="dark"] .comunitate-etichete span { color: #fbbf24; }
 .comunitate-bravo-cine { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: var(--m-btn); border: 1px solid var(--m-border); font-size: 0.8rem; color: var(--m-text); }
 .comunitate-bravo-cine b { font-weight: 700; }
-.comunitate-bravo-cine.antrenor { background: rgba(var(--accent-rgb), 0.12); border-color: rgba(var(--accent-light-rgb), 0.4); }
+.comunitate-bravo-cine.antrenor { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12); border-color: rgba(var(--accent-light-rgb), 0.4); }
 .comunitate-bravo-cine.antrenor b { color: var(--m-accent-text); }
 .comunitate-actiuni { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--m-divider); }
 .comunitate-actiuni .ciclu-simptom { display: inline-flex; align-items: center; gap: 6px; flex: 1; justify-content: center; }
 /* Butoanele mici: pastile de sticlă; Bravo dat, în accent */
 :is(.comunitate-actiuni, .comunitate-grup-rand, .comunitate-indemn) .ciclu-simptom { padding: 8px 12px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font-weight: 700; white-space: nowrap; }
-:is(.comunitate-actiuni, .comunitate-grup-rand, .comunitate-indemn) .ciclu-simptom.active { background: rgba(var(--accent-rgb), 0.2); border-color: rgba(var(--accent-light-rgb), 0.45); color: var(--m-accent-text); }
+:is(.comunitate-actiuni, .comunitate-grup-rand, .comunitate-indemn) .ciclu-simptom.active { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2); border-color: rgba(var(--accent-light-rgb), 0.45); color: var(--m-accent-text); }
 .comunitate-grup-rand .ciclu-simptom { padding: 5px 10px; }
 /* Dubla atingere: palmele cresc și dispar în mijlocul cardului */
 .comunitate-pop { position: absolute; left: 50%; top: 50%; font-size: 4rem; pointer-events: none; animation: comunitate-pop 0.7s ease-out forwards; }
@@ -14643,7 +14638,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 [data-theme="dark"] .treapta-platina > small:not(.comunitate-treapta-urm) { color: #7dd3fc; }
 /* Pagina fără taburi: titlul secțiunii cu butonul lui (Creează), rândurile mici (Tot clasamentul, Provocări trecute) */
 .comunitate-sectiune { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.comunitate-sectiune-btn { padding: 6px 12px; border-radius: 999px; background: rgba(var(--accent-rgb), 0.2); border: 1px solid rgba(var(--accent-light-rgb), 0.45); box-shadow: var(--m-float-sm); color: var(--m-accent-text); font-weight: 800; white-space: nowrap; }
+.comunitate-sectiune-btn { padding: 6px 12px; border-radius: 999px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2); border: 1px solid rgba(var(--accent-light-rgb), 0.45); box-shadow: var(--m-float-sm); color: var(--m-accent-text); font-weight: 800; white-space: nowrap; }
 .comunitate-rand-mic { margin-bottom: 10px; }
 /* Titlul „Activitatea studioului” nu ajunge sub antet când pagina derulează la el */
 .comunitate-activitatea-titlu { scroll-margin-top: calc(76px + env(safe-area-inset-top)); }
@@ -14662,8 +14657,8 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-club .comunitate-autor small { white-space: normal; }
 .comunitate-sigla { width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; }
 /* Butonul principal (Creează): sticla în accent, ca acțiunea principală din ferestrele de jos */
-.comunitate-cta { display: block; width: 100%; margin: 4px 0 6px; padding: 13px 16px; border-radius: 999px; border: 1px solid rgba(var(--accent-light-rgb), 0.38); background: rgba(var(--accent-rgb), 0.26); color: var(--primary-dark); font: inherit; font-weight: 800; font-size: 0.95rem; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2); cursor: pointer; }
-[data-theme="dark"] .comunitate-cta { color: var(--accent-purple-light); background: rgba(var(--accent-rgb), 0.24); border-color: rgba(var(--accent-pale-rgb), 0.35); }
+.comunitate-cta { display: block; width: 100%; margin: 4px 0 6px; padding: 13px 16px; border-radius: 999px; border: 1px solid rgba(var(--accent-light-rgb), 0.38); background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26)); color: var(--activ-text, var(--primary-dark)); font: inherit; font-weight: 800; font-size: 0.95rem; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2); cursor: pointer; }
+[data-theme="dark"] .comunitate-cta { color: var(--activ-text, var(--accent-purple-light)); background: var(--activ-fundal, rgba(var(--accent-rgb), 0.24)); border-color: rgba(var(--accent-pale-rgb), 0.35); }
 .comunitate-cta:disabled { opacity: 0.6; }
 /* Ferestrele de jos ale provocărilor: crearea (medalia în față, pastile) și detaliile (clasamentul) */
 .comunitate-foaie-medalie { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0 6px; text-align: center; }
@@ -14673,7 +14668,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-foaie-sus .comunitate-autor b { font-size: 1.1rem; white-space: normal; }
 .comunitate-pastile { display: flex; flex-wrap: wrap; gap: 8px; }
 .comunitate-pastile .ciclu-simptom { font-family: inherit; padding: 9px 14px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font-weight: 700; }
-.comunitate-pastile .ciclu-simptom.active { background: rgba(var(--accent-rgb), 0.2); border-color: rgba(var(--accent-light-rgb), 0.45); color: var(--m-accent-text); }
+.comunitate-pastile .ciclu-simptom.active { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2); border-color: rgba(var(--accent-light-rgb), 0.45); color: var(--m-accent-text); }
 .comunitate-date { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .comunitate-date label { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; font-weight: 700; color: var(--m-muted); }
 .comunitate-nume-camp { width: 100%; height: 46px; margin-bottom: 14px; padding: 0 14px; border-radius: 14px; font-size: 1rem; font-weight: 600; }
@@ -14716,7 +14711,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-ce-vad b { margin-bottom: 2px; }
 .comunitate-profil-setari { margin-top: 12px; }
 .comunitate-conf-grup { padding: 0 14px; }
-.comunitate-ca-altii { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 10px 10px 14px; border-radius: 18px; background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.25); font-size: 0.86rem; font-weight: 700; color: var(--m-accent-text); }
+.comunitate-ca-altii { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 10px 10px 14px; border-radius: 18px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.25); font-size: 0.86rem; font-weight: 700; color: var(--m-accent-text); }
 .comunitate-ca-altii .ciclu-simptom { padding: 6px 14px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-text); font-weight: 700; }
 .comunitate-cine { font-size: 0.8rem; padding: 5px 10px; }
 
@@ -14728,7 +14723,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .nutritie-imagine img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #ffffff; }
 .nutritie-imagine svg { width: 46%; height: 46%; fill: none; stroke: #94a3b8; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* Fără poză: iconița categoriei în bula de sticlă în culoarea aplicației (ca iconițele din Meniu), nu un pătrat alb */
-.nutritie-imagine.fara-poza { background: rgba(var(--accent-rgb), 0.12); border-color: transparent; }
+.nutritie-imagine.fara-poza { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12); border-color: transparent; }
 .nutritie-imagine.fara-poza svg { width: 52%; height: 52%; stroke: var(--m-accent-text); }
 .nutritie-produs { display: flex; align-items: center; gap: 10px; }
 .nutritie-rand { justify-content: flex-start; }
@@ -15234,7 +15229,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .acasa-zi b { font-size: 1.1rem; font-weight: 800; line-height: 1.1; color: var(--m-text); }
 .acasa-zi.trecut b { color: var(--m-muted); }
 .acasa-zi.azi b { color: var(--m-accent-text); }
-.acasa-zi.sel { background: rgba(var(--accent-rgb), 0.26); border-color: rgba(var(--accent-light-rgb), 0.38); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2); color: var(--m-text); }
+.acasa-zi.sel { background: var(--ales-card, rgba(var(--accent-rgb), 0.26)); border-color: rgba(var(--accent-light-rgb), 0.38); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2); color: var(--m-text); }
 .acasa-zi i { width: 6px; height: 6px; margin-top: 4px; border-radius: 50%; }
 .acasa-zi i.activ { background: #15803d; animation: bifaPop 0.4s ease both; }
 .acasa-zi i.rezervat { border: 1.5px solid var(--accent-purple); }
@@ -15255,7 +15250,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 /* Obiectivul săptămânii: textul și o bară subțire; seria în dreapta */
 .acasa-obiectiv { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; text-align: left; }
 .acasa-obiectiv b { color: var(--m-text); }
-.acasa-obiectiv i { height: 6px; border-radius: 9px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
+.acasa-obiectiv i { height: 6px; border-radius: 9px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14); overflow: hidden; }
 .acasa-obiectiv u { display: block; height: 100%; border-radius: inherit; background: var(--accent-purple); transform-origin: left; animation: baraUmple 0.8s 0.2s ease-out both; }
 .acasa-saptamana-jos.atins .acasa-obiectiv u { background: #15803d; }
 .acasa-serie { flex-shrink: 0; font-weight: 800; color: var(--m-text); }
@@ -15274,7 +15269,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .acasa-rand-text { flex: 1; min-width: 0; }
 .acasa-rand-text b { font-size: 0.9rem; }
 /* Iconița în bulă de sticlă, ca în meniu și pe Orar */
-.acasa-rand-icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-light-rgb), 0.45); box-shadow: var(--m-float-sm); color: var(--m-accent-text); }
+.acasa-rand-icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14); border: 1px solid rgba(var(--accent-light-rgb), 0.45); box-shadow: var(--m-float-sm); color: var(--m-accent-text); }
 .acasa-rand-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 :is(.ciclu-acasa, .ciclu-faza).faza-menstruala .acasa-rand-icon { background: rgba(185, 28, 28, 0.1); color: #b91c1c; }
 :is(.ciclu-acasa, .ciclu-faza).faza-foliculara .acasa-rand-icon { background: rgba(21, 128, 61, 0.1); color: #15803d; }
@@ -15305,7 +15300,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .acasa-tinta { cursor: pointer; display: flex; align-items: center; gap: 10px; padding-top: 10px; }
 .acasa-tinta .acasa-rand-icon { width: 34px; height: 34px; }
 .acasa-tinta small { flex-shrink: 0; font-size: 0.75rem; font-weight: 700; color: var(--m-muted); }
-.acasa-tinta-bara { height: 6px; margin-top: 6px; border-radius: 99px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
+.acasa-tinta-bara { height: 6px; margin-top: 6px; border-radius: 99px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14); overflow: hidden; }
 .acasa-tinta-bara i { display: block; height: 100%; border-radius: inherit; background: var(--accent-purple); transform-origin: left; animation: baraUmple 0.8s 0.2s ease-out both; }
 @keyframes baraUmple { from { transform: scaleX(0); } }
 /* Cardul antrenamentului de azi: titlul mare, harta mușchilor zilei în dreapta, pastilele, un singur buton, dedesubt antrenamentul propriu */
@@ -15318,7 +15313,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .acasa-cipuri { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .acasa-plan-zile { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 0; border: none; background: none; font-family: inherit; font-size: 0.76rem; font-weight: 800; color: var(--m-accent-text); cursor: pointer; }
 .acasa-plan .acasa-plan-zile span { display: flex; gap: 3px; overflow: visible; }
-.acasa-plan-zile i { width: 7px; height: 7px; border-radius: 50%; background: rgba(var(--accent-rgb), 0.22); }
+.acasa-plan-zile i { width: 7px; height: 7px; border-radius: 50%; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.22); }
 .acasa-plan-zile i.gata { background: var(--accent-purple); }
 .acasa-plan-zile i.acum { background: transparent; box-shadow: 0 0 0 1.5px var(--accent-purple); }
 .acasa-cipuri span { padding: 5px 10px; border-radius: 999px; background: var(--m-btn); border: 1px solid var(--m-border); font-size: 0.75rem; font-weight: 700; color: var(--m-text); }
@@ -15352,7 +15347,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .acasa-macro-rand { display: grid; grid-template-columns: 1fr auto; align-items: baseline; font-size: 0.74rem; font-weight: 700; color: var(--m-muted); }
 .acasa-macro-rand b { font-size: 0.85rem; color: var(--m-text); white-space: nowrap; }
 .acasa-macro-rand b small { font-size: 0.72rem; color: var(--m-muted); }
-.acasa-macro-rand i { grid-column: 1 / -1; height: 5px; margin-top: 4px; border-radius: 9px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
+.acasa-macro-rand i { grid-column: 1 / -1; height: 5px; margin-top: 4px; border-radius: 9px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14); overflow: hidden; }
 .acasa-macro-rand u { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: baraUmple 0.8s 0.15s ease-out both; }
 .acasa-macro-rand.proteine u { background: var(--mac-p); }
 .acasa-macro-rand.carbo u { background: var(--mac-c); }
@@ -15361,7 +15356,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .acasa-masa { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px; border-radius: 14px; border: 1px solid var(--m-border); background: var(--m-btn); box-shadow: var(--m-float-sm); font-family: inherit; color: var(--m-muted); cursor: pointer; }
 .acasa-masa span { max-width: 100%; font-size: 0.68rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acasa-masa b { font-size: 0.9rem; font-weight: 800; color: var(--m-accent-text); }
-.acasa-masa.notata { background: rgba(var(--accent-rgb), 0.16); border-color: rgba(var(--accent-light-rgb), 0.45); }
+.acasa-masa.notata { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16); border-color: rgba(var(--accent-light-rgb), 0.45); }
 .acasa-masa.notata b { color: var(--m-text); }
 .acasa-apa { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--m-divider); cursor: default; }
 /* Apa: paharul cu valul care urcă până la nivelul zilei, litrii, „−”, „+ recipient” și alegerea recipientului */
@@ -15449,7 +15444,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .acasa-scurtaturi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
 .acasa-scurtatura { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border: none; background: none; color: var(--text); font-family: inherit; font-size: 0.72rem; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acasa-scurtatura > span { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: var(--lumina-sticla), var(--m-btn); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-accent-text); }
-.acasa-scurtatura.activ > span { background: rgba(var(--accent-rgb), 0.26); border-color: rgba(var(--accent-light-rgb), 0.38); }
+.acasa-scurtatura.activ > span { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.26); border-color: rgba(var(--accent-light-rgb), 0.38); }
 .acasa-scurtatura svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .acasa-mic { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .acasa-mic .nutritie-sterge { margin-left: auto; }
@@ -15469,7 +15464,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .final-record small { font-size: 0.78rem; color: var(--m-muted); }
 .bilant-rand { display: flex; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--m-divider); }
 .bilant-rand:last-child { border-bottom: 0; }
-.bilant-rand > span { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--accent-rgb), 0.14); color: var(--m-accent-text); }
+.bilant-rand > span { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14); color: var(--m-accent-text); }
 .bilant-rand svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .bilant-rand.bine > span { background: rgba(21, 128, 61, 0.14); color: #15803d; }
 .bilant-rand.greu > span { background: rgba(245, 176, 65, 0.2); color: #b45309; }
@@ -15571,7 +15566,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 /* „+” la apă: bula de sticlă în albastrul apei (ca mercurul mov, dar albastru) */
 .apa-btn.plus { background: rgba(59, 130, 246, 0.24); border-color: rgba(96, 165, 250, 0.5); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(59, 130, 246, 0.2); color: #2563eb; }
 [data-theme="dark"] .apa-btn.plus { color: #93c5fd; }
-.nutritie-masa-plus { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(var(--accent-light-rgb), 0.38); background: rgba(var(--accent-rgb), 0.26); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2); color: var(--m-accent-text); font-size: 1.15rem; font-weight: 800; line-height: 1; cursor: pointer; }
+.nutritie-masa-plus { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(var(--accent-light-rgb), 0.38); background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.26); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2); color: var(--m-accent-text); font-size: 1.15rem; font-weight: 800; line-height: 1; cursor: pointer; }
 
 /* ==========================================
    JURNALUL ALIMENTAR (client, Nutriție): săptămâna cu inele, cardul zilei, mesele, activitățile, adăugarea
@@ -15600,10 +15595,10 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .jz-inel b { position: relative; font-size: 0.88rem; font-weight: 700; color: var(--m-text); }
 .jz-zi.azi .jz-inel b { color: var(--m-accent-text); font-weight: 800; }
 .jz-zi.azi .jz-inel::after { content: ""; position: absolute; bottom: 6px; width: 4px; height: 4px; border-radius: 50%; background: var(--m-accent-text); }
-.jz-zi.sel .jz-inel { background: rgba(var(--accent-rgb), 0.2); }
+.jz-zi.sel .jz-inel { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2); }
 .jz-legaturi { display: flex; justify-content: flex-end; gap: 18px; padding: 4px 6px 10px; }
 /* Nutriția are carduri pline, simple, ca lista lungă să se citească ușor (restul aplicației rămâne pe sticlă) */
-#clientaScreen.in-nutritie :is(.card, .lista-sticla) { --m-btn: rgba(var(--accent-rgb), 0.07); --card-bg: var(--jz-card); --m-card: var(--jz-card); --glass-shadow: 0 1px 4px rgba(15, 35, 60, 0.07); --m-shadow: var(--glass-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#clientaScreen.in-nutritie :is(.card, .lista-sticla) { --m-btn: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.07); --card-bg: var(--jz-card); --m-card: var(--jz-card); --glass-shadow: 0 1px 4px rgba(15, 35, 60, 0.07); --m-shadow: var(--glass-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
 #clientaScreen.in-nutritie :is(.card, .lista-sticla)::before { content: none; }
 #clientaScreen.in-nutritie .lista-sticla { border-radius: 18px; margin-bottom: 12px; }
 .jz-card { position: relative; margin-bottom: 12px; padding: 14px; }
@@ -15632,7 +15627,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .jz-bare { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; text-align: center; }
 .jz-bare span { font-size: 0.78rem; font-weight: 600; color: var(--m-text); }
 .jz-bare b { font-size: 0.78rem; font-weight: 700; color: var(--m-text); white-space: nowrap; }
-:is(.jz-bare, .jz-bara) i { display: block; height: 5px; margin: 5px 0; border-radius: 3px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
+:is(.jz-bare, .jz-bara) i { display: block; height: 5px; margin: 5px 0; border-radius: 3px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14); overflow: hidden; }
 :is(.jz-bare, .jz-bara) u { display: block; height: 100%; border-radius: inherit; background: var(--accent-purple); }
 :is(.jz-bare, .jz-bara).proteine u, .jz-bare .proteine u { background: var(--mac-p); }
 :is(.jz-bare, .jz-bara).carbo u, .jz-bare .carbo u { background: var(--mac-c); }
@@ -15685,13 +15680,13 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .jz-placa, .jz-file button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 2px; border: none; background: none; color: var(--m-text); font: inherit; font-size: 0.78rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 :is(.jz-placa, .jz-file button) span { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--m-btn); border: 1.5px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-accent-text); }
 :is(.jz-placa, .jz-file button) svg { width: 23px; height: 23px; }
-.jz-placa.ales span { background: rgba(var(--accent-rgb), 0.2); border-color: var(--accent-purple); }
+.jz-placa.ales span { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2); border-color: var(--accent-purple); }
 .jz-file .ales span { --ton: hsl(var(--nuanta) 70% 50% / 0.26); border-color: currentColor; }
 .jz-file { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 10px 0 8px; }
 .jz-file.cinci { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .jz-file button span { --ton: hsl(var(--nuanta) 70% 50% / 0.14); background: linear-gradient(var(--ton), var(--ton)), var(--jz-card); border-color: transparent; box-shadow: none; color: hsl(var(--nuanta) 65% var(--jz-ton)); }
 .jz-mari { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.jz-mari button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 78px; padding: 10px 6px; border: none; border-radius: 14px; background: linear-gradient(rgba(var(--accent-rgb), 0.12), rgba(var(--accent-rgb), 0.12)), var(--jz-card); color: var(--m-text); font: inherit; font-size: 0.78rem; font-weight: 700; line-height: 1.25; cursor: pointer; }
+.jz-mari button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 78px; padding: 10px 6px; border: none; border-radius: 14px; background: linear-gradient(rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12), rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12)), var(--jz-card); color: var(--m-text); font: inherit; font-size: 0.78rem; font-weight: 700; line-height: 1.25; cursor: pointer; }
 .jz-mari svg { width: 23px; height: 23px; flex-shrink: 0; fill: none; stroke: var(--m-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #reteteRezultate { padding-top: 8px; }
 .jz-grila { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -15705,7 +15700,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .jz-farfurie em { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 999px; background: var(--jz-card); color: var(--m-accent-text); font-size: 0.68rem; font-style: normal; font-weight: 700; }
 .jz-cauta { display: flex; align-items: center; gap: 8px; padding: 0 4px 0 14px; height: 50px; border-radius: 999px; background: var(--m-card); border: 1px solid var(--m-border); box-shadow: var(--m-float-sm); color: var(--m-muted); }
 .jz-cauta input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: none; color: var(--m-text); font: inherit; font-size: 1rem; }
-.jz-cauta button { flex-shrink: 0; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 50%; background: rgba(var(--accent-rgb), 0.2); color: var(--m-accent-text); cursor: pointer; }
+.jz-cauta button { flex-shrink: 0; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 50%; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2); color: var(--m-accent-text); cursor: pointer; }
 .jz-cauta button svg { width: 22px; height: 22px; }
 /* Conturul de câmp selectat stă pe toată pastila, nu pe dreptunghiul din ea */
 .jz-cauta:has(input:focus) { outline: 1px solid var(--accent-purple); outline-offset: -1px; }
@@ -15738,7 +15733,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .jz-nutrienti { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 10px; }
 .jz-nota { width: 100%; resize: vertical; }
 /* Notița zilei: un rând, crește cu textul (fără field-sizing: potrivesteInaltimeNotita) */
-.jz-card .cautare-client-camp.jz-nota { display: block; height: auto; min-height: 44px; max-height: 240px; margin-top: 8px; padding: 10px 14px; line-height: 1.4; font-weight: 500; resize: none; field-sizing: content; background: rgba(var(--accent-rgb), 0.07); }
+.jz-card .cautare-client-camp.jz-nota { display: block; height: auto; min-height: 44px; max-height: 240px; margin-top: 8px; padding: 10px 14px; line-height: 1.4; font-weight: 500; resize: none; field-sizing: content; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.07); }
 .jz-tranzit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .jz-tranzit button { padding-inline: 4px; }
 .jz-tranzit:last-child { margin-bottom: 0; }
@@ -15827,7 +15822,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .jz-create { display: flex; justify-content: flex-end; }
 .jz-create .plan-chip { padding: 7px 13px; }
 .jz-lista-goala { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 24px 20px; text-align: center; font-size: 0.88rem; color: var(--m-muted); }
-.jz-lista-goala svg { width: 54px; height: 54px; padding: 12px; border-radius: 50%; background: rgba(var(--accent-rgb), 0.14); fill: none; stroke: var(--m-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.jz-lista-goala svg { width: 54px; height: 54px; padding: 12px; border-radius: 50%; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14); fill: none; stroke: var(--m-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .jz-lista-goala b { font-size: 1.05rem; color: var(--m-text); }
 .jz-bara { margin-top: 10px; color: var(--m-text); font-size: 0.86rem; }
 .jz-bara > div { display: flex; justify-content: space-between; gap: 8px; }
@@ -15861,7 +15856,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .jz-portii-alese:empty { display: none; }
 .jz-portii-alese button { min-height: 38px; white-space: nowrap; }
 .jz-portii-alese small { margin-left: 2px; font-size: 0.74rem; font-weight: 500; opacity: 0.75; }
-.jz-cant-cifre { display: grid; grid-template-columns: 1.25fr repeat(3, minmax(0, 1fr)); gap: 6px; padding: 11px 12px; border-radius: 14px; background: rgba(var(--accent-rgb), 0.1); }
+.jz-cant-cifre { display: grid; grid-template-columns: 1.25fr repeat(3, minmax(0, 1fr)); gap: 6px; padding: 11px 12px; border-radius: 14px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.1); }
 .jz-cant-cifre span { min-width: 0; font-size: 0.74rem; color: var(--m-muted); white-space: nowrap; }
 .jz-cant-cifre b { display: block; margin-top: 2px; font-size: 0.98rem; font-weight: 800; color: var(--m-text); }
 .jz-cant-cifre .proteine b { color: var(--mac-p); }
@@ -15869,7 +15864,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .jz-cant-cifre .grasimi b { color: var(--mac-g-text); }
 .jz-cant-dupa { margin: 10px 2px 0; font-size: 0.8rem; color: var(--m-muted); }
 .jz-cant-dupa b { color: var(--m-text); }
-.jz-cant-dupa i { display: block; height: 5px; margin-bottom: 5px; border-radius: 3px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden; }
+.jz-cant-dupa i { display: block; height: 5px; margin-bottom: 5px; border-radius: 3px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14); overflow: hidden; }
 .jz-cant-dupa u { display: block; height: 100%; border-radius: inherit; background: var(--jz-bine); transition: width 0.2s ease; }
 .jz-cant-dupa.peste u { background: var(--mac-g); }
 .jz-cant-leg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-top: 8px; }
@@ -15986,7 +15981,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .gg-l-trend { width: 14px; height: 3px; border-radius: 2px; background: var(--primary); margin-left: 8px; }
 .adaptiv-consum { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
 .adaptiv-consum b { font-size: 1.15rem; color: var(--primary); }
-.adaptiv-propunere { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 12px; background: rgba(var(--primary-rgb), 0.07); }
+.adaptiv-propunere { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 12px; background: rgba(var(--tenta-rgb, var(--primary-rgb)), 0.07); }
 .adaptiv-propunere b { font-size: 1.05rem; color: var(--primary); }
 .adaptiv-propunere .btn { white-space: nowrap; }
 .adaptiv-motiv { padding: 8px 10px; border-radius: 10px; background: var(--input-glass-bg); }
@@ -16125,7 +16120,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 #planuriAlimAntrenor > .plan-alim-cauta { margin-bottom: 12px; }
 .plan-alim-bib-rand { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border: 0; border-bottom: 1px solid var(--m-divider); background: none; font: inherit; text-align: left; color: var(--m-text); cursor: pointer; }
 .plan-alim-bib-rand:last-child { border-bottom: 0; }
-.plan-alim-bib-rand:active { background: rgba(var(--accent-rgb), 0.06); }
+.plan-alim-bib-rand:active { background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.06); }
 .plan-alim-bib-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .plan-alim-bib-text b { font-size: 0.92rem; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .plan-alim-bib-text small { font-size: 0.78rem; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -16158,7 +16153,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .plan-alim-sectiune.deschis .plan-alim-sageata,
 .plan-alim-var-camp.deschis .plan-alim-sageata,
 .plan-alim-varianta.deschisa .plan-alim-var-rand .plan-alim-sageata { transform: rotate(90deg); }
-.plan-alim-sectiune-continut { padding: 12px 14px 14px; border-bottom: 1px solid var(--m-divider); background: rgba(var(--accent-rgb), 0.04); }
+.plan-alim-sectiune-continut { padding: 12px 14px 14px; border-bottom: 1px solid var(--m-divider); background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.04); }
 /* Secțiunile deschise: fundal ușor diferit; subtitlurile mici și gri doar la Preferințe alimentare (Activitate le păstrează pe ale ei) */
 .plan-alim-sectiune-continut:not(.plan-alim-activitate) .checkin-eticheta, .plan-alim-varianta .checkin-eticheta, .plan-alim-start .checkin-eticheta { font-size: 0.72rem; font-weight: 700; color: var(--m-muted); text-transform: uppercase; letter-spacing: 0.3px; }
 /* Titlurile mici deasupra câmpurilor încep odată cu textul din căsuță (padding + chenar) */
@@ -16185,7 +16180,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .aliment-ales > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aliment-ales > span:first-child { padding-left: 6px; }
 .aliment-ales svg { flex-shrink: 0; border-radius: 50%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.aliment-ales-ic { width: 24px; height: 24px; padding: 4px; background: rgba(var(--accent-rgb), 0.12); stroke: var(--m-accent-text); stroke-width: 2; }
+.aliment-ales-ic { width: 24px; height: 24px; padding: 4px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12); stroke: var(--m-accent-text); stroke-width: 2; }
 .aliment-ales-x { width: 20px; height: 20px; padding: 5px; background: var(--m-divider); stroke: var(--m-muted); stroke-width: 3; }
 .plan-alim-lipeste { margin-top: 10px; }
 /* Săptămâna planului la client: 7 pastile pe un rând, litera zilei deasupra datei; azi în culoarea accentului */
@@ -16341,7 +16336,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .plan-alim-prep { margin-top: 6px; font-style: italic; }
 /* Planul la client: taburile, cardul de sus cu caloriile zilei, mesele care se deschid pe loc, cumpărăturile pe zile */
 .plan-alim-taburi { margin-bottom: 12px; }
-.plan-alim-taburi small { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(var(--accent-rgb), 0.18); color: var(--m-accent-text); font-size: 0.7rem; font-weight: 800; }
+.plan-alim-taburi small { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.18); color: var(--m-accent-text); font-size: 0.7rem; font-weight: 800; }
 .plan-alim-erou { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .plan-alim-erou > small { color: var(--m-muted); font-size: 0.75rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plan-alim-erou-kcal { display: flex; align-items: baseline; gap: 8px; }
@@ -16396,13 +16391,13 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 #tabOrar .hour-icon-static:not(.camp-ora-icona) {
   margin-right: 0;
   border-radius: 16px;
-  background: rgba(var(--accent-rgb), 0.14);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14);
   border: 1px solid rgba(var(--accent-light-rgb), 0.45);
 }
 
 [data-theme="dark"] :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour,
 [data-theme="dark"] #tabOrar .hour-icon-static:not(.camp-ora-icona) {
-  background: rgba(var(--accent-rgb), 0.22);
+  background: var(--discret-fundal, rgba(var(--accent-rgb), 0.22));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 14px -6px rgba(0, 0, 0, 0.6);
 }
 
@@ -16476,12 +16471,12 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 }
 
 #tabOrar .slot-num {
-  background: rgba(var(--accent-rgb), 0.13);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.13);
   color: var(--primary);
 }
 
 [data-theme="dark"] #tabOrar .slot-num {
-  background: rgba(var(--accent-rgb), 0.22);
+  background: var(--discret-fundal, rgba(var(--accent-rgb), 0.22));
   color: var(--accent-purple-light);
 }
 
@@ -16553,7 +16548,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 
 /* Câmpurile scrise direct pe card: doar o nuanță slabă cât scrii, fără contur (cursorul arată restul) */
 #tabOrar .slot-input:focus {
-  background: rgba(var(--accent-rgb), 0.08);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.08);
 }
 
 #tabOrar .slot-input::placeholder {
@@ -16918,7 +16913,7 @@ body.orar-titlu-strans .tab-content .orar-titlu-text,
 }
 
 [data-theme="dark"] #clientaScreen {
-  --lumina-sticla: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 32%);
+  --lumina-sticla: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 32%));
 }
 
 .orar-titlu-mare span {
@@ -17032,7 +17027,7 @@ button.orar-cifra {
 /* Cifra aleasă (și „Toate lunile” din Istoric) pare apăsată: o nuanță de accent și o umbră interioară, fără contur */
 .orar-cifra.activ,
 .istoric-toate.activ {
-  background: rgba(var(--accent-rgb), 0.14);
+  background: var(--ales-card, rgba(var(--accent-rgb), 0.14));
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
@@ -17205,9 +17200,9 @@ body.zile-lipite #tabOrar > #orarCifre::before {
 }
 
 #tabOrar .day-btn.active {
-  background: rgba(var(--accent-rgb), 0.26);
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
   border-color: rgba(var(--accent-light-rgb), 0.38);
-  color: var(--text);
+  color: var(--activ-text, var(--text));
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2);
 }
 
@@ -17216,8 +17211,8 @@ body.zile-lipite #tabOrar > #orarCifre::before {
 }
 
 [data-theme="dark"] #tabOrar .day-btn.active {
-  background: rgba(var(--accent-rgb), 0.24);
-  color: var(--accent-purple-light);
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.24));
+  color: var(--activ-text, var(--accent-purple-light));
 }
 
 /* Ora curentă: chenar în culoarea aplicației și eticheta „Acum” cu punct care pulsează */
@@ -17235,7 +17230,7 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   font-weight: 700;
   letter-spacing: 0;
   color: var(--primary);
-  background: rgba(var(--accent-rgb), 0.13);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.13);
 }
 
 .hour-acum i {
@@ -17252,7 +17247,7 @@ body.zile-lipite #tabOrar > #orarCifre::before {
 
 [data-theme="dark"] .hour-acum {
   color: var(--accent-purple-light);
-  background: rgba(var(--accent-rgb), 0.22);
+  background: var(--discret-fundal, rgba(var(--accent-rgb), 0.22));
 }
 
 #tabOrar .hour-badge-prezenti {
@@ -17591,7 +17586,7 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   justify-content: center;
   overflow: hidden;
   font-weight: 800;
-  background: rgba(var(--accent-rgb), 0.13);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.13);
   color: var(--primary);
 }
 
@@ -17646,7 +17641,7 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%));
   mix-blend-mode: soft-light;
 }
 
@@ -17825,12 +17820,12 @@ body.zile-lipite #tabOrar > #orarCifre::before {
 /* Ferestrele de plată: cardurile cu nuanța albăstruie a sloturilor de pe Orar (acolo vine din fundalul paginii,
    aici din culoarea temei), nu gri peste gri */
 [data-theme="dark"] .incasare-foaie .form-group {
-  background: rgba(var(--accent-rgb), 0.1);
+  background: var(--plata-fundal, rgba(var(--accent-rgb), 0.1));
 }
 
 [data-theme="dark"] :is(.fisa-scurta-antet, .prog-row, .incasare-client, .conversatie-rand, .anunt-rand, .biblioteca-rand, .orar-titlu-mare) .slot-num,
 [data-theme="dark"] :is(.lista-avatar, .fisa-profil-avatar) {
-  background: rgba(var(--accent-rgb), 0.22);
+  background: var(--discret-fundal, rgba(var(--accent-rgb), 0.22));
   color: var(--accent-purple-light);
 }
 
@@ -18211,7 +18206,7 @@ body.stil-nou #mainAppHeader #headerIconOrarBtn {
 }
 
 #tabOrar .slot-select-type:focus {
-  background-color: rgba(var(--accent-rgb), 0.08) !important;
+  background-color: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.08) !important;
 }
 
 /* ✓ nebifat: cerc de sticlă gol; bifat: verde de sticlă cu ✓ alb */
@@ -18357,7 +18352,7 @@ body.stil-nou #mainAppHeader #headerIconOrarBtn {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%));
   mix-blend-mode: soft-light;
   z-index: -1;
 }
@@ -18561,7 +18556,7 @@ body.zile-lipite #tabOrar .day-selector::before {
   z-index: -1; /* sub iconiță */
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%));
   mix-blend-mode: soft-light;
 }
 
@@ -18709,7 +18704,7 @@ body.zile-lipite #tabOrar .day-selector::before {
 
 /* Butonul de calendar cu selectorul deschis: bulă de sticlă în culoarea aplicației, nu plin */
 body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn {
-  background: rgba(var(--accent-rgb), 0.26);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.26);
   border-color: rgba(var(--accent-light-rgb), 0.45);
   color: var(--m-accent-text);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 6px 16px -4px rgba(var(--accent-rgb), 0.45);
@@ -18749,7 +18744,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 }
 
 #tabOrar .hour-motiv-input:focus {
-  background: rgba(var(--accent-rgb), 0.08);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.08);
 }
 
 #tabOrar .hour-motiv-overlay {
@@ -18810,7 +18805,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
   z-index: -1; /* sub text */
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 42%));
   mix-blend-mode: soft-light;
 }
 
@@ -18869,8 +18864,8 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
   height: 38px;
   padding: 0 16px;
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
-  background: rgba(var(--accent-rgb), 0.26);
-  color: var(--primary-dark);
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
+  color: var(--activ-text, var(--primary-dark));
   font-weight: 800;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2);
   transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1);
@@ -18879,8 +18874,8 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 }
 
 [data-theme="dark"] :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today {
-  color: var(--accent-purple-light);
-  background: rgba(var(--accent-rgb), 0.24);
+  color: var(--activ-text, var(--accent-purple-light));
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.24));
   border-color: rgba(var(--accent-pale-rgb), 0.35);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.3);
 }
@@ -18914,7 +18909,7 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
   z-index: -1; /* sub text (fereastra e deja un strat propriu: are estompare) */
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 45%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 45%));
   mix-blend-mode: soft-light;
 }
 
@@ -18983,8 +18978,8 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 
 /* Confirmă: bula de mercur */
 #modalBtnConfirm{
-  color: var(--primary-dark);
-  background: rgba(var(--accent-rgb), 0.26);
+  color: var(--activ-text, var(--primary-dark));
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2);
 }
@@ -19097,8 +19092,8 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
   font-weight: 800;
   font-family: inherit;
   cursor: pointer;
-  color: var(--primary-dark);
-  background: rgba(var(--accent-rgb), 0.26);
+  color: var(--activ-text, var(--primary-dark));
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2);
 }
@@ -19138,16 +19133,16 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 /* Pata de jos a fundalului: albăstruie (indigo), nu verde */
 body.stil-nou,
 .stil-nou-ecran {
-  background-image: radial-gradient(circle at 8% 4%, rgba(var(--accent-rgb), 0.28) 0%, transparent 40%),
+  background-image: var(--fundal, radial-gradient(circle at 8% 4%, rgba(var(--accent-rgb), 0.28) 0%, transparent 40%),
                     radial-gradient(circle at 100% 38%, rgba(59, 130, 246, 0.14) 0%, transparent 38%),
-                    radial-gradient(circle at 10% 85%, rgba(129, 140, 248, 0.16) 0%, transparent 40%);
+                    radial-gradient(circle at 10% 85%, rgba(129, 140, 248, 0.16) 0%, transparent 40%));
 }
 
 [data-theme="dark"] body.stil-nou,
 [data-theme="dark"] .stil-nou-ecran {
-  background-image: radial-gradient(circle at 8% 4%, rgba(var(--accent-rgb), 0.35) 0%, transparent 40%),
+  background-image: var(--fundal, radial-gradient(circle at 8% 4%, rgba(var(--accent-rgb), 0.35) 0%, transparent 40%),
                     radial-gradient(circle at 100% 38%, rgba(59, 130, 246, 0.18) 0%, transparent 38%),
-                    radial-gradient(circle at 10% 85%, rgba(129, 140, 248, 0.2) 0%, transparent 40%);
+                    radial-gradient(circle at 10% 85%, rgba(129, 140, 248, 0.2) 0%, transparent 40%));
 }
 
 /* Tema deschisă: lumina din stânga-sus vizibilă (pe alb, „soft-light” nu se vede) */
@@ -19202,7 +19197,7 @@ html:not([data-theme="dark"]) body.pe-orar :is(#tabOrar, #detailsIstoricIncasari
 /* Ceasul orei pe tema deschisă, ca în machetă: bulă albastră deschisă cu margine albastră fină */
 html:not([data-theme="dark"]) body.pe-orar :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour,
 html:not([data-theme="dark"]) body.pe-orar #tabOrar .hour-icon-static:not(.camp-ora-icona) {
-  background: rgba(var(--accent-rgb), 0.14);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.14);
   border: 1px solid rgba(var(--accent-light-rgb), 0.45);
   box-shadow: var(--m-float-sm);
 }
@@ -19247,6 +19242,60 @@ html:not([data-theme="dark"]) body {
   --jz-card: #18202e;
   --jz-ton: 68%;
   --m-card: rgba(255, 255, 255, 0.07);
+}
+
+/* Albastru, roșu și portocaliu, întunecat: sticla în nuanța temei, nu albă (albul peste negru dădea gri). Volumul vine dintr-o strălucire
+   interioară difuză și din umbră, fără linii pe margini și fără rază din colț. Petele largi din fundal se văd prin sticlă */
+:root:is([data-accent="blue"], [data-accent="red"], [data-accent="orange"])[data-theme="dark"] body {
+  --bara-lumina: 0.25; /* cât accent are, în medie, marginea de sus din --fundal (bara telefonului, app.js) */
+  --sticla-rgb: var(--accent-light-rgb);
+  --sclipire-rgb: var(--accent-pale-rgb);
+  --lumina: linear-gradient(180deg, rgba(var(--sticla-rgb), 0.05) 0%, rgba(var(--sticla-rgb), 0) 100%);
+  --fundal: radial-gradient(ellipse 120% 55% at 30% -8%, rgba(var(--accent-rgb), 0.36) 0%, rgba(var(--accent-rgb), 0.14) 50%, transparent 100%),
+            radial-gradient(ellipse 90% 42% at 105% 58%, rgba(var(--accent-rgb), 0.08) 0%, transparent 100%),
+            radial-gradient(ellipse 90% 36% at -5% 98%, rgba(var(--accent-rgb), 0.15) 0%, transparent 100%);
+  --m-card: rgba(var(--sticla-rgb), 0.07);
+  --m-btn: rgba(var(--sticla-rgb), 0.1);
+  --m-border: rgba(var(--sticla-rgb), 0.09);
+  --m-dash: rgba(var(--sticla-rgb), 0.22);
+  --m-shadow: inset 0 14px 26px -16px rgba(var(--sclipire-rgb), 0.3), inset 0 -16px 28px -20px rgba(var(--sticla-rgb), 0.24), 0 3px 8px rgba(0, 0, 0, 0.3), 0 20px 36px -12px rgba(0, 0, 0, 0.8);
+  --m-float: inset 0 6px 10px -5px rgba(var(--sclipire-rgb), 0.36), inset 0 -6px 10px -7px rgba(var(--sticla-rgb), 0.3), 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 16px -4px rgba(0, 0, 0, 0.65);
+  --m-float-sm: inset 0 7px 10px -5px rgba(var(--sclipire-rgb), 0.42), inset 0 -5px 8px -6px rgba(var(--sticla-rgb), 0.26), 0 2px 3px rgba(0, 0, 0, 0.3), 0 6px 12px -3px rgba(0, 0, 0, 0.6);
+}
+
+/* Roșul și portocaliul întinse slab peste negru se fac vișiniu și maro: aici plăcile rămân aproape neutre, lumina stă doar sus,
+   iar culoarea e plină unde ceva e activ sau de apăsat */
+:root:is([data-accent="red"], [data-accent="orange"])[data-theme="dark"] body {
+  --sticla-rgb: 198, 182, 180;
+  --sclipire-rgb: 171, 156, 154;
+  --fundal: radial-gradient(ellipse 110% 34% at 25% -8%, rgba(var(--accent-rgb), 0.5) 0%, rgba(var(--accent-rgb), 0.16) 52%, transparent 100%);
+  --discret-fundal: rgba(var(--accent-rgb), 0.13);
+  --plata-fundal: rgba(var(--sticla-rgb), 0.05);
+}
+
+/* Pe ambele teme: plin pe ce e activ (transparent, portocaliul iese maro, iar roșul roz), pe deschis restul e neutru */
+:root:is([data-accent="red"], [data-accent="orange"]) body {
+  --activ-fundal: rgba(var(--accent-rgb), 0.82);
+  --activ-text: #fff;
+}
+
+:root:is([data-accent="red"], [data-accent="orange"]):not([data-theme="dark"]) body {
+  --activ-fundal: rgba(var(--accent-rgb), 0.92);
+  --ales-fundal: var(--activ-fundal);
+  --ales-text: #fff;
+  --ales-card: #fff;
+  --tenta-rgb: 150, 144, 148; /* suprafețele slab colorate: neutre, pe alb roșul slab iese roz și portocaliul piersică */
+  --fundal: none;
+  --bara-lumina: 0;
+}
+
+:root:is([data-accent="red"], [data-accent="orange"]) :is(#bottomNav, #clientaNav) button.active {
+  color: var(--activ-text);
+}
+
+/* Ce e ales (abonamentul, metoda, filtrul): conturul în culoarea plină, fundalul slab ar bate în maro */
+:root:is([data-accent="red"], [data-accent="orange"]) :is(.orar-cifra.activ, .istoric-toate.activ, .acasa-zi.sel) {
+  border-color: rgba(var(--accent-rgb), 0.85);
 }
 
 /* Fundalul cu pete de lumină: un strat fix separat, nu „background-attachment: fixed”
@@ -19333,7 +19382,7 @@ body.stil-nou::before {
   z-index: -1; /* sub lupă */
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 45%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 45%));
 }
 
 body.orar-titlu-strans #tabOrar .orar-cauta-btn {
@@ -19419,7 +19468,7 @@ body.orar-titlu-strans #mainAppHeader .orar-cauta-antet {
   overflow: hidden;
   font-size: 0.8rem;
   font-weight: 800;
-  background: rgba(var(--accent-rgb), 0.13);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.13);
   color: var(--primary);
 }
 
@@ -19452,7 +19501,7 @@ body.orar-titlu-strans #mainAppHeader .orar-cauta-antet {
   font-family: inherit;
   cursor: pointer;
   color: var(--primary-dark);
-  background: rgba(var(--accent-rgb), 0.2);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2);
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
 }
 
@@ -19480,7 +19529,7 @@ body.orar-titlu-strans #mainAppHeader .orar-cauta-antet {
 /* „Repetă săptămânal” din fișa pe scurt: buton de sticlă, sub cel principal ca importanță */
 .fisa-scurta-buton.fisa-scurta-buton-sticla {
   color: var(--primary-dark);
-  background: rgba(var(--accent-rgb), 0.2);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.2);
   border: 1px solid rgba(var(--accent-light-rgb), 0.38);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.18);
 }
@@ -19500,7 +19549,7 @@ body.orar-titlu-strans #mainAppHeader .orar-cauta-antet {
   overflow: hidden;
   border-radius: 50%;
   font-weight: 800;
-  background: rgba(var(--accent-rgb), 0.16);
+  background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16);
   color: var(--primary);
 }
 
@@ -19627,8 +19676,8 @@ body.orar-titlu-strans #mainAppHeader .orar-cauta-antet {
 .card-push .btn,
 #tabOrar #btnAddOraCustomAction,
 html[data-rol="clienta"] :is(body, #clientaScreen) .btn:not(.btn-clear, .btn-trimite-mesaj, .reinnoire-whatsapp, .nota-antrenor-whatsapp) {
-  color: var(--primary-dark);
-  background: rgba(var(--accent-rgb), 0.26);
+  color: var(--activ-text, var(--primary-dark));
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
   border-color: rgba(var(--accent-light-rgb), 0.38);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2);
 }
@@ -19644,8 +19693,8 @@ html[data-rol="clienta"] :is(body, #clientaScreen) .btn:not(.btn-clear, .btn-tri
 [data-theme="dark"] .card-push .btn,
 [data-theme="dark"] #tabOrar #btnAddOraCustomAction,
 [data-theme="dark"][data-rol="clienta"] :is(body, #clientaScreen) .btn:not(.btn-clear, .btn-trimite-mesaj, .reinnoire-whatsapp, .nota-antrenor-whatsapp) {
-  color: var(--accent-purple-light);
-  background: rgba(var(--accent-rgb), 0.24);
+  color: var(--activ-text, var(--accent-purple-light));
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.24));
   border-color: rgba(var(--accent-pale-rgb), 0.35);
 }
 
@@ -19778,13 +19827,13 @@ input[type="number"]::-webkit-outer-spin-button {
 /* Lumina de sticlă pe tema întunecată: aceeași intensitate, fără amestec de culori */
 [data-theme="dark"] :is(#tabOrar .hour-block, .orar-cifra, #tabOrar .extra-hour-card, :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari), :is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card, #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn, #tabOrar .btn-bifeaza-ora, #tabOrar #btnAddOraCustomAction, :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus, .sedinta-nav) .drawer-nav-btn, :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today, #tabOrar .btn-sterge-ora, #tabOrar .btn-adauga-loc, #tabOrar .orar-cauta-btn, #mainAppHeader .header-icon-bubble-btn, #bottomNav, #clientaNav, .custom-modal-card, .final-orb)::before {
   mix-blend-mode: normal;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 42%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 42%));
 }
 
 [data-theme="dark"] .final-orb::before,
 [data-theme="dark"] #tabOrar #btnAddOraCustomAction::before,
 [data-theme="dark"] :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today::before {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 32%);
+  background: var(--lumina, linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 32%));
 }
 
 :is(#customToast, .mesaje-notif-toast)::after {
@@ -20079,8 +20128,8 @@ html:has(#customModalBackdrop.deschis) body {
 .antr-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
 .antr-start-btn { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: 20px; border: 1px solid var(--m-border); background: var(--lumina-sticla), var(--m-card); box-shadow: var(--m-float-sm); font-family: inherit; text-align: left; color: var(--m-text); cursor: pointer; transition: transform 0.15s; }
 .antr-start-btn:active { transform: scale(0.97); }
-.antr-start-btn svg { width: 30px; height: 30px; padding: 5px; box-sizing: border-box; border-radius: 50%; background: rgba(var(--accent-rgb), 0.16); fill: none; stroke: var(--m-accent-text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.antr-start-btn.principal { border-color: rgba(var(--accent-light-rgb), 0.45); background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.3), rgba(var(--accent-rgb), 0.08) 60%), var(--m-card); }
+.antr-start-btn svg { width: 30px; height: 30px; padding: 5px; box-sizing: border-box; border-radius: 50%; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16); fill: none; stroke: var(--m-accent-text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.antr-start-btn.principal { border-color: rgba(var(--accent-light-rgb), 0.45); background: linear-gradient(150deg, rgba(var(--tenta-rgb, var(--accent-rgb)), 0.3), rgba(var(--tenta-rgb, var(--accent-rgb)), 0.08) 60%), var(--m-card); }
 .antr-start-btn b { font-size: 0.92rem; }
 .antr-start-btn.is-lat { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 1px; align-items: center; }
 .antr-start-btn.is-lat svg { grid-row: span 2; }
@@ -20093,12 +20142,12 @@ html:has(#customModalBackdrop.deschis) body {
 .antr-rand + .antr-rand { border-top: 1px solid var(--m-divider); }
 .antr-rand .harta-muschi { flex-shrink: 0; gap: 2px; margin: 0; padding: 0; }
 .antr-rand .harta-muschi svg { height: 46px; }
-.antr-rand-gol { flex-shrink: 0; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--accent-rgb), 0.12); }
+.antr-rand-gol { flex-shrink: 0; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.12); }
 .antr-rand-gol svg { width: 22px; height: 22px; fill: none; stroke: var(--m-accent-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .antr-rand-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .antr-rand-text b { font-size: 0.92rem; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .antr-rand-text small { font-size: 0.74rem; color: var(--m-muted); }
-.antr-rand-incepe { flex-shrink: 0; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(var(--accent-light-rgb), 0.45); background: rgba(var(--accent-rgb), 0.18); font-family: inherit; font-size: 0.8rem; font-weight: 800; color: var(--m-accent-text); cursor: pointer; }
+.antr-rand-incepe { flex-shrink: 0; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(var(--accent-light-rgb), 0.45); background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.18); font-family: inherit; font-size: 0.8rem; font-weight: 800; color: var(--m-accent-text); cursor: pointer; }
 .antr-sus { display: block; font-size: 0.8rem; font-weight: 700; color: var(--m-muted); }
 .antr-sus + h1 { cursor: pointer; }
 .antr-adauga-ex { width: 100%; margin-top: 10px; }
@@ -20107,10 +20156,10 @@ html:has(#customModalBackdrop.deschis) body {
 /* „Adaugă exercițiu”: căutarea, grupele ca pastile care se derulează, lista */
 .antr-cauta { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .antr-cauta-lista { max-height: 56vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-.antr-ex-rand .antr-cauta-plus { flex-shrink: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--accent-rgb), 0.16); font-weight: 800; color: var(--m-accent-text); }
+.antr-ex-rand .antr-cauta-plus { flex-shrink: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16); font-weight: 800; color: var(--m-accent-text); }
 .antr-ex-rand.adaugat .antr-cauta-plus { background: #15803d; color: #fff; animation: bifaPop 0.4s ease both; }
 .antr-gol { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 18px 18px; text-align: center; }
-.antr-gol-ic { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--accent-rgb), 0.16); }
+.antr-gol-ic { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16); }
 .antr-gol-ic svg, .antr-btn-ic { width: 28px; height: 28px; fill: none; stroke: var(--m-accent-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .antr-btn-ic { width: 20px; height: 20px; stroke: currentColor; }
 .antr-gol b { font-size: 1.05rem; color: var(--m-text); }
@@ -20146,10 +20195,10 @@ html:has(#customModalBackdrop.deschis) body {
 .activ-grila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 0 8px; }
 .activ-placuta { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: 18px; border: 1px solid var(--m-border); background: var(--lumina-sticla), var(--m-card); box-shadow: var(--m-float-sm); font-family: inherit; font-size: 0.74rem; font-weight: 700; line-height: 1.2; color: var(--m-text); text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: transform 0.15s; }
 .activ-placuta:active { transform: scale(0.95); }
-.activ-placuta span, .activ-erou > span { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--accent-rgb), 0.16); }
+.activ-placuta span, .activ-erou > span { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--tenta-rgb, var(--accent-rgb)), 0.16); }
 .activ-placuta svg, .activ-erou svg { width: 22px; height: 22px; fill: none; stroke: var(--m-accent-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .activ-erou { display: flex; align-items: center; gap: 12px; padding: 4px 0 6px; }
-.activ-erou > span { width: 56px; height: 56px; flex-shrink: 0; background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.32), rgba(var(--accent-rgb), 0.1)); }
+.activ-erou > span { width: 56px; height: 56px; flex-shrink: 0; background: linear-gradient(150deg, rgba(var(--tenta-rgb, var(--accent-rgb)), 0.32), rgba(var(--tenta-rgb, var(--accent-rgb)), 0.1)); }
 .activ-erou svg { width: 30px; height: 30px; }
 .activ-erou div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .activ-erou b { font-size: 1.2rem; color: var(--m-text); overflow-wrap: anywhere; }
