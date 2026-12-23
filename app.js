@@ -2308,8 +2308,8 @@ if ('serviceWorker' in navigator) {
     const raza = 0.4 * Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
     const intunecat = root.dataset.theme === 'dark';
     let a = 0;
-    for (let i = 0; i <= 8; i++) a += Math.max(0, 1 - Math.hypot(W * i / 8 - cx, cy) / raza) * (intunecat ? 0.35 : 0.28) / 9;
-    // Paletele cu fundalul lor (--fundal) spun direct cât accent au sus
+    for (let i = 0; i <= 8; i++) a += Math.max(0, 1 - Math.hypot(W * i / 8 - cx, cy) / raza) * 0.28 / 9;
+    // Tema întunecată (--fundal) spune direct cât accent are sus
     const laVarf = parseFloat(stil.getPropertyValue('--bara-lumina'));
     if (laVarf >= 0) a = laVarf;
     let culoare = baza.map((v, i) => v + (accent[i] - v) * a);
