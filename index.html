@@ -59,9 +59,30 @@
   <link rel="preconnect" href="https://challenges.cloudflare.com">
   <link rel="preconnect" href="https://images.openfoodfacts.org" crossorigin>
   <link rel="preconnect" href="https://world.openfoodfacts.org" crossorigin>
-  <link rel="stylesheet" href="style.css?v=fitFinal316">
+  <link rel="stylesheet" href="style.css?v=fitFinal317">
 </head>
 <body>
+  <!-- Medaliile (htmlMedalie3d din app.js): metalele sunt fixe, panglica ia tonurile paletei. Desenate o dată, folosite cu <use> -->
+  <svg class="medalii-surse" aria-hidden="true">
+    <defs>
+      <radialGradient id="medalie-umbra"><stop offset="0" style="stop-color:var(--ton-umbra)"/><stop offset="1" style="stop-color:var(--ton-umbra)" stop-opacity="0"/></radialGradient>
+      <linearGradient id="panglica-fata" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ton-2)"/><stop offset="1" style="stop-color:var(--ton-4)"/></linearGradient>
+      <linearGradient id="panglica-spate" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ton-3)"/><stop offset="1" style="stop-color:var(--ton-5)"/></linearGradient>
+      <path id="medalie-dantela" d="M48.0 26.5A5.7 5.7 0 0 1 59.0 28.2A5.7 5.7 0 0 1 68.9 33.3A5.7 5.7 0 0 1 76.7 41.1A5.7 5.7 0 0 1 81.8 51.0A5.7 5.7 0 0 1 83.5 62.0A5.7 5.7 0 0 1 81.8 73.0A5.7 5.7 0 0 1 76.7 82.9A5.7 5.7 0 0 1 68.9 90.7A5.7 5.7 0 0 1 59.0 95.8A5.7 5.7 0 0 1 48.0 97.5A5.7 5.7 0 0 1 37.0 95.8A5.7 5.7 0 0 1 27.1 90.7A5.7 5.7 0 0 1 19.3 82.9A5.7 5.7 0 0 1 14.2 73.0A5.7 5.7 0 0 1 12.5 62.0A5.7 5.7 0 0 1 14.2 51.0A5.7 5.7 0 0 1 19.3 41.1A5.7 5.7 0 0 1 27.1 33.3A5.7 5.7 0 0 1 37.0 28.2A5.7 5.7 0 0 1 48.0 26.5Z"/>
+      <linearGradient id="medalie-bronz-fata" x1=".15" y1="0" x2=".8" y2="1"><stop offset="0" style="stop-color:#d9a27a"/><stop offset="0.5" style="stop-color:#c48a60"/><stop offset="1" style="stop-color:#a56c44"/></linearGradient>
+      <linearGradient id="medalie-bronz-mijloc" x1=".2" y1="0" x2=".75" y2="1"><stop offset="0" style="stop-color:#a56c44"/><stop offset="1" style="stop-color:#c48a60"/></linearGradient>
+      <linearGradient id="medalie-bronz-margine" x2="1" y2="0"><stop offset="0" style="stop-color:#74482a"/><stop offset="0.5" style="stop-color:#a56c44"/><stop offset="1" style="stop-color:#74482a"/></linearGradient>
+      <linearGradient id="medalie-argint-fata" x1=".15" y1="0" x2=".8" y2="1"><stop offset="0" style="stop-color:#d3d9e2"/><stop offset="0.5" style="stop-color:#bcc5d1"/><stop offset="1" style="stop-color:#98a3b2"/></linearGradient>
+      <linearGradient id="medalie-argint-mijloc" x1=".2" y1="0" x2=".75" y2="1"><stop offset="0" style="stop-color:#98a3b2"/><stop offset="1" style="stop-color:#bcc5d1"/></linearGradient>
+      <linearGradient id="medalie-argint-margine" x2="1" y2="0"><stop offset="0" style="stop-color:#657081"/><stop offset="0.5" style="stop-color:#98a3b2"/><stop offset="1" style="stop-color:#657081"/></linearGradient>
+      <linearGradient id="medalie-aur-fata" x1=".15" y1="0" x2=".8" y2="1"><stop offset="0" style="stop-color:#e6c676"/><stop offset="0.5" style="stop-color:#d6ac50"/><stop offset="1" style="stop-color:#b3862f"/></linearGradient>
+      <linearGradient id="medalie-aur-mijloc" x1=".2" y1="0" x2=".75" y2="1"><stop offset="0" style="stop-color:#b3862f"/><stop offset="1" style="stop-color:#d6ac50"/></linearGradient>
+      <linearGradient id="medalie-aur-margine" x2="1" y2="0"><stop offset="0" style="stop-color:#7d5a1b"/><stop offset="0.5" style="stop-color:#b3862f"/><stop offset="1" style="stop-color:#7d5a1b"/></linearGradient>
+    </defs>
+    <symbol id="medalie-bronz" viewBox="0 0 96 104"><ellipse cx="48" cy="100" rx="28" ry="4" fill="url(#medalie-umbra)"/><path d="M22 1H42L58 34H38Z" fill="url(#panglica-spate)"/><path d="M74 1H54L38 34H58Z" fill="url(#panglica-fata)"/><g fill="url(#medalie-bronz-margine)"><circle cx="48" cy="66" r="36"/><circle cx="48" cy="64" r="36"/></g><g fill="url(#medalie-bronz-fata)"><circle cx="48" cy="62" r="36"/></g><circle cx="48" cy="62" r="28.5" fill="url(#medalie-bronz-mijloc)"/></symbol>
+    <symbol id="medalie-argint" viewBox="0 0 96 104"><ellipse cx="48" cy="100" rx="28" ry="4" fill="url(#medalie-umbra)"/><path d="M22 1H42L58 34H38Z" fill="url(#panglica-spate)"/><path d="M74 1H54L38 34H58Z" fill="url(#panglica-fata)"/><g fill="url(#medalie-argint-margine)"><circle cx="48" cy="66" r="36"/><circle cx="48" cy="64" r="36"/></g><g fill="url(#medalie-argint-fata)"><circle cx="48" cy="62" r="36"/></g><circle cx="48" cy="62" r="28.5" fill="url(#medalie-argint-mijloc)"/><circle cx="48" cy="62" r="32.3" fill="none" stroke="#64738a" stroke-width="2.4" stroke-linecap="round" stroke-dasharray=".1 5.64"/></symbol>
+    <symbol id="medalie-aur" viewBox="0 0 96 104"><ellipse cx="48" cy="100" rx="28" ry="4" fill="url(#medalie-umbra)"/><path d="M22 1H42L58 34H38Z" fill="url(#panglica-spate)"/><path d="M74 1H54L38 34H58Z" fill="url(#panglica-fata)"/><g fill="url(#medalie-aur-margine)"><use href="#medalie-dantela" y="4"/><use href="#medalie-dantela" y="2"/></g><g fill="url(#medalie-aur-fata)"><use href="#medalie-dantela" y="0"/></g><circle cx="48" cy="62" r="28.5" fill="url(#medalie-aur-mijloc)"/></symbol>
+  </svg>
   <!-- Pornirea: continuă splash-ul telefonului (același albastru, aceeași siglă, pe orice temă și paletă); la final sigla trece în logoul de pe login
        sau se estompează peste aplicație (inchideSplash). Inelul apare doar dacă pornirea durează peste 1,5 secunde. -->
   <div id="splashPornire" aria-hidden="true"><div class="splash-fundal"></div><div class="splash-logo"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" class="splash-fond"/><path class="splash-accent" d="M68.5,242.5 H69.5 Q75.5,242.5 75.5,248.5 V277.5 Q75.5,283.5 69.5,283.5 H68.5 Q62.5,283.5 62.5,277.5 V248.5 Q62.5,242.5 68.5,242.5 Z M94.5,208.5 H106.5 Q109.5,208.5 109.5,211.5 V311.5 Q109.5,314.5 106.5,314.5 H94.5 Q82.5,314.5 82.5,302.5 V220.5 Q82.5,208.5 94.5,208.5 Z M128.5,190.5 H146 Q150,190.5 150,194.5 V330.5 Q150,334.5 146,334.5 H128.5 Q116.5,334.5 116.5,322.5 V202.5 Q116.5,190.5 128.5,190.5 Z M445.5,242.5 H446.5 Q452.5,242.5 452.5,248.5 V277.5 Q452.5,283.5 446.5,283.5 H445.5 Q439.5,283.5 439.5,277.5 V248.5 Q439.5,242.5 445.5,242.5 Z M408.5,208.5 H420.5 Q432.5,208.5 432.5,220.5 V302.5 Q432.5,314.5 420.5,314.5 H408.5 Q405.5,314.5 405.5,311.5 V211.5 Q405.5,208.5 408.5,208.5 Z M369,190.5 H386.5 Q398.5,190.5 398.5,202.5 V322.5 Q398.5,334.5 386.5,334.5 H369 Q365,334.5 365,330.5 V194.5 Q365,190.5 369,190.5 Z M337.37,244.5 L336.35,245.5 L335.29,246.5 L334.17,247.5 L332.99,248.5 L331.76,249.5 L330.45,250.5 L329.07,251.5 L329.1,252.5 L330.71,253.5 L332.15,254.5 L333.45,255.5 L334.63,256.5 L335.72,257.5 L336.71,258.5 L337.63,259.5 L338.49,260.5 L339.28,261.5 L340.02,262.5 L340.71,263.5 L341.34,264.5 L341.94,265.5 L342.49,266.5 L343.01,267.5 L343.49,268.5 L343.94,269.5 L344.35,270.5 L344.73,271.5 L345.08,272.5 L358.5,272.5 L358.5,244.5 Z"/><path fill="#fff" fill-rule="evenodd" d="M200.46,166.5 L304.46,166.5 C327.19,166.5 341.75,183.39 341.75,205 C341.75,224.54 330.52,240.71 315.35,252 C328.34,260.72 334.38,271.25 334.38,287 C334.38,316.55 308.1,346.5 277.9,346.5 L165.9,346.5 Z"/><path class="splash-fond" d="M230.17,204.5 L290.17,204.5 L292.05,204.67 L293.8,205.16 L295.39,205.97 L296.74,207.07 L297.84,208.43 L298.64,210 L299.11,211.74 L299.26,213.59 L299.06,215.5 L296.66,228 L275.85,244.5 L241.4,272.5 L154.11,272.5 L161.79,232.5 L224.79,232.5 Z M154.11,272.5 L280.11,272.5 L280.11,272.5 L282.77,272.69 L285.27,273.25 L287.54,274.17 L289.51,275.42 L291.13,276.97 L292.34,278.75 L293.1,280.72 L293.39,282.83 L293.21,285 L290.52,299 L290.52,299 L290.09,300.56 L289.39,302.08 L288.45,303.5 L287.31,304.79 L285.99,305.89 L284.53,306.79 L282.98,307.46 L281.39,307.86 L279.8,308 L211.3,308 L216.48,281 L152.48,281 Z"/><path class="splash-accent" d="M157,244.5 L275.85,244.5 L241.4,272.5 L157,272.5 Z"/></svg></div><div class="splash-inel"></div></div>
@@ -1572,7 +1593,7 @@
         </div>
       </div>
 
-      <!-- CARD FINALUL PROGRAMULUI CU GANTERĂ -->
+      <!-- CARD FINALUL PROGRAMULUI, CU CUPA ÎN CULOAREA PALETEI -->
       <div class="end-schedule-card" id="endScheduleCard">
         <div class="end-schedule-icon-wrap" aria-hidden="true">
           <span class="final-inel"></span>
@@ -1581,12 +1602,30 @@
           <span class="final-stea s2"><svg viewBox="0 0 24 24"><path d="M12 1.5c.6 4.6 3.9 7.9 8.5 8.5-4.6.6-7.9 3.9-8.5 8.5-.6-4.6-3.9-7.9-8.5-8.5 4.6-.6 7.9-3.9 8.5-8.5z"/></svg></span>
           <span class="final-stea s3"><svg viewBox="0 0 24 24"><path d="M12 1.5c.6 4.6 3.9 7.9 8.5 8.5-4.6.6-7.9 3.9-8.5 8.5-.6-4.6-3.9-7.9-8.5-8.5 4.6-.6 7.9-3.9 8.5-8.5z"/></svg></span>
           <span class="final-orb">
-            <svg class="end-schedule-dumbbell-svg" viewBox="0 0 24 24">
-              <path d="M7.2 6H4.6a2.4 2.4 0 0 0 2.9 3.6M16.8 6h2.6a2.4 2.4 0 0 1-2.9 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-              <path d="M7 3.5h10v5a5 5 0 0 1-10 0z" fill="currentColor" />
-              <path d="M12 13.5v3.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-              <rect x="8" y="17.6" width="8" height="2.8" rx="1.4" fill="currentColor" />
-              <path d="M12 4.9l.85 1.75 1.9.25-1.4 1.3.35 1.9L12 9.2l-1.7.9.35-1.9-1.4-1.3 1.9-.25z" style="fill: rgba(var(--accent-rgb), 0.95);" />
+            <svg class="end-schedule-dumbbell-svg" viewBox="0 0 96 96">
+              <defs>
+                <radialGradient id="cupa-umbra"><stop offset="0" style="stop-color:var(--ton-umbra)"/><stop offset="1" style="stop-color:var(--ton-umbra)" stop-opacity="0"/></radialGradient>
+                <linearGradient id="cupa-corp" x2="1" y2="0"><stop offset="0" style="stop-color:var(--ton-4)"/><stop offset="0.35" style="stop-color:var(--ton-2)"/><stop offset="1" style="stop-color:var(--ton-4)"/></linearGradient>
+                <linearGradient id="cupa-soclu" x2="1" y2="0"><stop offset="0" style="stop-color:var(--ton-5)"/><stop offset="0.4" style="stop-color:var(--ton-4)"/><stop offset="1" style="stop-color:var(--ton-5)"/></linearGradient>
+                <linearGradient id="cupa-gura" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ton-5)"/><stop offset="1" style="stop-color:var(--ton-3)"/></linearGradient>
+                <linearGradient id="cupa-toarta" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ton-2)"/><stop offset="0.5" style="stop-color:var(--ton-3)"/><stop offset="1" style="stop-color:var(--ton-4)"/></linearGradient>
+              </defs>
+              <ellipse cx="48" cy="90" rx="30" ry="4.5" fill="url(#cupa-umbra)" />
+              <g fill="none" stroke-linecap="round">
+                <path d="M24 20C8 16 8 40 29 43M72 20C88 16 88 40 67 43" transform="translate(0 1.5)" stroke="var(--ton-5)" stroke-width="6" />
+                <path d="M24 20C8 16 8 40 29 43M72 20C88 16 88 40 67 43" stroke="url(#cupa-toarta)" stroke-width="5" />
+                <path d="M24 20C8 16 8 40 29 43M72 20C88 16 88 40 67 43" transform="translate(-.6 -1)" stroke="var(--ton-1)" stroke-width="1.2" opacity=".35" />
+              </g>
+              <path d="M44 52H52L54 70H42ZM36 68A12 3 0 0 0 60 68V72A12 3 0 0 1 36 72Z" fill="url(#cupa-corp)" />
+              <ellipse cx="48" cy="68" rx="12" ry="3" fill="var(--ton-2)" />
+              <path d="M29 76A19 4 0 0 1 67 76V86A19 4 0 0 1 29 86Z" fill="url(#cupa-soclu)" />
+              <ellipse cx="48" cy="76" rx="19" ry="4" fill="var(--ton-3)" />
+              <ellipse cx="48" cy="75" rx="12" ry="2.6" fill="var(--ton-3)" />
+              <path d="M22 12H74C74 36 66 56 48 56S22 36 22 12Z" fill="url(#cupa-corp)" />
+              <ellipse cx="48" cy="12" rx="26" ry="5.5" fill="var(--ton-1)" />
+              <ellipse cx="48" cy="12.6" rx="23" ry="4.2" fill="url(#cupa-gura)" />
+              <g transform="translate(33.5 18.9) scale(1.15)" fill="var(--ton-4)" stroke="var(--ton-4)" stroke-linecap="round"><rect x="5" y="5" width="3.5" height="14" rx="1.5" /><rect x="15.5" y="5" width="3.5" height="14" rx="1.5" /><rect x="2" y="8.5" width="3" height="7" rx="1.2" /><rect x="19" y="8.5" width="3" height="7" rx="1.2" /><path d="M8.5 12h7" stroke-width="2.6" /></g>
+              <g transform="translate(34.2 19.7) scale(1.15)" fill="#fff" stroke="#fff" stroke-linecap="round" opacity=".88"><rect x="5" y="5" width="3.5" height="14" rx="1.5" /><rect x="15.5" y="5" width="3.5" height="14" rx="1.5" /><rect x="2" y="8.5" width="3" height="7" rx="1.2" /><rect x="19" y="8.5" width="3" height="7" rx="1.2" /><path d="M8.5 12h7" stroke-width="2.6" /></g>
             </svg>
           </span>
         </div>
@@ -2221,8 +2260,8 @@
   </nav>
 
   <script src="vendor/supabase-2.118.0.js"></script>
-  <script src="corp.js?v=fitFinal316"></script>
-  <script src="sabloane.js?v=fitFinal316"></script>
-  <script src="app.js?v=fitFinal316"></script>
+  <script src="corp.js?v=fitFinal317"></script>
+  <script src="sabloane.js?v=fitFinal317"></script>
+  <script src="app.js?v=fitFinal317"></script>
 </body>
 </html>

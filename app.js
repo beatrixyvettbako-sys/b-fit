@@ -2099,12 +2099,14 @@ let verificaAntetul = () => {}; // starea antetului după derulare, cerută pe l
   let stareLipite = null;
   const verificaDerularea = () => {
     derulareProgramata = false;
-    const strans = window.scrollY > 60;
-    if (strans !== stareStrans) { stareStrans = strans; document.body.classList.toggle('orar-titlu-strans', strans); }
+    // Pragul: când titlul mare și lupa ating antetul (nu mai trec pe sub butoanele lui)
+    const strans = window.scrollY > 28;
     const bara = document.getElementById('dayButtonsContainer');
     const antet = document.getElementById('mainAppHeader');
     // Bara ascunsă (alt tab): starea se golește, altfel la întoarcerea pe Orar fără derulare (altă zi, sus) rămânea „lipită”
     const lipite = !!(bara && antet && bara.offsetParent) && bara.getBoundingClientRect().top <= antet.offsetHeight + 1;
+    // Întâi măsurătorile, apoi clasele: altfel pagina se recalcula de două ori în același cadru
+    if (strans !== stareStrans) { stareStrans = strans; document.body.classList.toggle('orar-titlu-strans', strans); }
     if (lipite !== stareLipite) { stareLipite = lipite; document.body.classList.toggle('zile-lipite', lipite); }
   };
   verificaAntetul = verificaDerularea;
@@ -2303,7 +2305,7 @@ if ('serviceWorker' in navigator) {
     if (root.classList.contains('app-pornire')) return;
     const stil = getComputedStyle(document.body);
     const bg = stil.getPropertyValue('--bg').trim().match(/^#([0-9a-f]{6})$/i);
-    const accent = stil.getPropertyValue('--accent-rgb').split(',').map(Number);
+    const accent = (stil.getPropertyValue('--pata-rgb') || stil.getPropertyValue('--accent-rgb')).split(',').map(Number);
     if (!bg || accent.length !== 3) return;
     const baza = [0, 2, 4].map(i => parseInt(bg[1].substr(i, 2), 16));
     const W = innerWidth, H = innerHeight, cx = 0.08 * W, cy = 0.04 * H;
@@ -2314,6 +2316,7 @@ if ('serviceWorker' in navigator) {
     // Tema întunecată (--fundal) spune direct cât accent are sus
     const laVarf = parseFloat(stil.getPropertyValue('--bara-lumina'));
     if (laVarf >= 0) a = laVarf;
+    a *= parseFloat(stil.getPropertyValue('--intens')) || 1; // cât se întinde culoarea paletei în fundal
     let culoare = baza.map((v, i) => v + (accent[i] - v) * a);
     const ecranClient = document.getElementById('clientaScreen');
     const sticla = document.body.classList.contains('orar-titlu-strans')
@@ -20716,24 +20719,24 @@ function puneSaptamanaPauza() {
 
 // Insignele clientului: antrenamente (tip 'sedinte': sala, planul și cele proprii), serii de săptămâni și check-in-uri; cele neobținute arată cât mai e
 const INSIGNE = [
-  { tip: 'sedinte', prag: 1, ro: 'Primul antrenament', en: 'First workout' },
-  { tip: 'sedinte', prag: 10, ro: '10 antrenamente', en: '10 workouts' },
-  { tip: 'sedinte', prag: 25, ro: '25 de antrenamente', en: '25 workouts' },
-  { tip: 'sedinte', prag: 50, ro: '50 de antrenamente', en: '50 workouts' },
-  { tip: 'sedinte', prag: 100, ro: '100 de antrenamente', en: '100 workouts' },
-  { tip: 'serie', prag: 4, ro: '4 săptămâni la rând', en: '4 weeks in a row' },
-  { tip: 'serie', prag: 8, ro: '8 săptămâni la rând', en: '8 weeks in a row' },
-  { tip: 'serie', prag: 12, ro: '12 săptămâni la rând', en: '12 weeks in a row' },
-  { tip: 'serie', prag: 26, ro: '26 de săptămâni la rând', en: '26 weeks in a row' },
-  { tip: 'checkin', prag: 1, ro: 'Primul check-in', en: 'First check-in' },
-  { tip: 'checkin', prag: 10, ro: '10 check-in-uri', en: '10 check-ins' },
-  { tip: 'proprii', prag: 1, ro: 'Primul antrenament propriu', en: 'First own workout' },
-  { tip: 'proprii', prag: 10, ro: '10 antrenamente proprii', en: '10 own workouts' },
-  { tip: 'proprii', prag: 25, ro: '25 de antrenamente proprii', en: '25 own workouts' },
-  { tip: 'proprii', prag: 50, ro: '50 de antrenamente proprii', en: '50 own workouts' },
-  { tip: 'obiective', prag: 1, ro: 'Primul obiectiv atins', en: 'First goal reached' },
-  { tip: 'obiective', prag: 5, ro: '5 obiective atinse', en: '5 goals reached' },
-  { tip: 'obiective', prag: 10, ro: '10 obiective atinse', en: '10 goals reached' }
+  { tip: 'sedinte', prag: 1, metal: 'bronz', ro: 'Primul antrenament', en: 'First workout' },
+  { tip: 'sedinte', prag: 10, metal: 'bronz', ro: '10 antrenamente', en: '10 workouts' },
+  { tip: 'sedinte', prag: 25, metal: 'argint', ro: '25 de antrenamente', en: '25 workouts' },
+  { tip: 'sedinte', prag: 50, metal: 'argint', ro: '50 de antrenamente', en: '50 workouts' },
+  { tip: 'sedinte', prag: 100, metal: 'aur', ro: '100 de antrenamente', en: '100 workouts' },
+  { tip: 'serie', prag: 4, metal: 'bronz', ro: '4 săptămâni la rând', en: '4 weeks in a row' },
+  { tip: 'serie', prag: 8, metal: 'argint', ro: '8 săptămâni la rând', en: '8 weeks in a row' },
+  { tip: 'serie', prag: 12, metal: 'argint', ro: '12 săptămâni la rând', en: '12 weeks in a row' },
+  { tip: 'serie', prag: 26, metal: 'aur', ro: '26 de săptămâni la rând', en: '26 weeks in a row' },
+  { tip: 'checkin', prag: 1, metal: 'bronz', ro: 'Primul check-in', en: 'First check-in' },
+  { tip: 'checkin', prag: 10, metal: 'argint', ro: '10 check-in-uri', en: '10 check-ins' },
+  { tip: 'proprii', prag: 1, metal: 'bronz', ro: 'Primul antrenament propriu', en: 'First own workout' },
+  { tip: 'proprii', prag: 10, metal: 'bronz', ro: '10 antrenamente proprii', en: '10 own workouts' },
+  { tip: 'proprii', prag: 25, metal: 'argint', ro: '25 de antrenamente proprii', en: '25 own workouts' },
+  { tip: 'proprii', prag: 50, metal: 'aur', ro: '50 de antrenamente proprii', en: '50 own workouts' },
+  { tip: 'obiective', prag: 1, metal: 'bronz', ro: 'Primul obiectiv atins', en: 'First goal reached' },
+  { tip: 'obiective', prag: 5, metal: 'argint', ro: '5 obiective atinse', en: '5 goals reached' },
+  { tip: 'obiective', prag: 10, metal: 'aur', ro: '10 obiective atinse', en: '10 goals reached' }
 ];
 const ICONITE_INSIGNE = {
   sedinte: PATH_ANTRENAMENT,
@@ -20743,8 +20746,16 @@ const ICONITE_INSIGNE = {
   obiective: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'
 };
 
-// Medaliile clientului (o pagină, ca „All Badges” la Garmin / „Trophy Case” la Strava): insignele pe categorii, câștigate în
-// culoare, următoarea cu bara ei, restul estompate; check-in-urile și obiectivele le vede doar clientul; dedesubt provocările
+// Medalia câștigată, în relief: metalul după cât de greu se câștigă, semnul categoriei și pragul gravat (la prima, doar semnul).
+// Relieful = același desen de trei ori: lumina, umbra, apoi tonul adânc
+function htmlMedalie3d(metal, desen, prag) {
+  const semn = prag > 1 ? 'translate(38.5 39.5) scale(0.79)' : 'translate(31 45) scale(1.42)';
+  const strat = cls => `<g class="${cls}"><g transform="${semn}">${desen}</g>${prag > 1 ? `<text x="48" y="80"${prag > 99 ? ' class="lung"' : ''}>${prag}</text>` : ''}</g>`;
+  return `<svg class="medalie-3d ${metal}" viewBox="0 0 96 104" aria-hidden="true"><use href="#medalie-${metal}"/>${strat('lumina') + strat('umbra') + strat('adanc')}</svg>`;
+}
+
+// Medaliile clientului (o pagină, ca „All Badges” la Garmin / „Trophy Case” la Strava): insignele pe categorii, cele câștigate în
+// bronz, argint sau aur, următoarea cu bara ei, restul estompate; check-in-urile și obiectivele le vede doar clientul; dedesubt provocările
 // terminate în comunitate. Deschisă din Progres, de pe insigna nouă de pe Acasă și din profilul tău din Comunitate
 const ICON_MEDALIE = '<circle cx="12" cy="9" r="6"/><path d="m9 14.2-1 7.8 4-2 4 2-1-7.8"/>';
 const CATEGORII_INSIGNE = [['sedinte', 'Antrenamente', 'Workouts'], ['proprii', 'Antrenamente proprii', 'Own workouts'],
@@ -20787,7 +20798,7 @@ function deschideMedaliiClient(dinComunitate) {
 // Medaliile de la antrenor, cea mai nouă prima: textul și ziua (pagina clientului; la antrenor, cu ștergere)
 function htmlMedaliiAntrenor(lista, cuStergere) {
   return lista.slice().reverse().map(m => `<div class="insigna obtinuta">
-      <span class="insigna-icon"><svg viewBox="0 0 24 24">${ICON_MEDALIE}</svg></span>
+      ${htmlMedalie3d('aur', '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/>')}
       <span class="insigna-nume">${escAttr(m.text)}</span>
       <span class="insigna-cat">${formatZiLuna(new Date(m.created_at))}</span>
       ${cuStergere ? `<button type="button" class="notificare-x nutritie-sterge" onclick="stergeMedalieAntrenor('${m.id}')" aria-label="${tr('Șterge medalia', 'Delete the medal')}">×</button>` : ''}
@@ -20814,7 +20825,7 @@ async function randeazaMedaliiClient() {
       <div class="card insigne-grila">${INSIGNE.filter(i => i.tip === tip).map(i => {
         const are = v[tip] >= i.prag;
         return `<div class="insigna${are ? ' obtinuta' : i === urm ? ' urmatoarea' : ''}">
-          <span class="insigna-icon"><svg viewBox="0 0 24 24">${ICONITE_INSIGNE[tip]}</svg></span>
+          ${are ? htmlMedalie3d(i.metal, ICONITE_INSIGNE[tip], i.prag) : `<span class="insigna-icon"><svg viewBox="0 0 24 24">${ICONITE_INSIGNE[tip]}</svg></span>`}
           <span class="insigna-nume">${tr(i.ro, i.en)}</span>
           ${i === urm ? `<span class="insigna-cat">${progresInsigna(tip, v)}/${i.prag}</span><div class="acasa-tinta-bara"><i style="transform:scaleX(${(progresInsigna(tip, v) / i.prag).toFixed(3)})"></i></div>` : ''}
         </div>`;
@@ -21373,6 +21384,13 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 317, data: '2026-12-24', client: [
+    ['Medaliile câștigate sunt acum de bronz, argint sau aur, cu pragul gravat pe ele.', 'The medals you earn are now bronze, silver or gold, with the milestone engraved on them.'],
+    ['Temele roșu, portocaliu și verde au culori mai echilibrate, pe luminos și pe întunecat.', 'The red, orange and green themes have more balanced colors, in light and dark mode.']
+  ], antrenor: [
+    ['Medaliile clienților sunt acum de bronz, argint sau aur, iar cele date de tine sunt de aur.', 'Client medals are now bronze, silver or gold, and the ones you award are gold.'],
+    ['Temele roșu, portocaliu și verde au culori mai echilibrate, pe luminos și pe întunecat.', 'The red, orange and green themes have more balanced colors, in light and dark mode.']
+  ] },
   { v: 315, data: '2026-12-24', client: [
     ['La Progres › Check-in-uri vezi și greutatea, ca linie sub barele de energie și somn.', 'Progress › Check-ins now shows your weight too, as a line under the energy and sleep bars.'],
     ['În fiecare check-in, săgeata îți arată ce s-a schimbat față de cel anterior.', 'In each check-in, the arrow shows what changed since the previous one.']

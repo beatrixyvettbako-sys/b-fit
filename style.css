@@ -1437,10 +1437,10 @@ header {
 .drawer-nav-icon {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.2) 0%, rgba(var(--primary-rgb), 0.25) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 2px 6px rgba(var(--primary-rgb), 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(var(--accent-rgb), 0.14);
+  border: 1px solid rgba(var(--accent-light-rgb), 0.45);
+  box-shadow: var(--m-float-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1451,12 +1451,8 @@ header {
 .drawer-nav-icon svg {
   width: 20px;
   height: 20px;
-  stroke: var(--primary);
+  stroke: var(--m-accent-text);
   fill: none;
-}
-
-[data-theme="dark"] .drawer-nav-icon svg {
-  stroke: var(--accent-purple-light);
 }
 
 .drawer-nav-title {
@@ -1582,17 +1578,6 @@ button.drawer-nav-card {
 .lista-sticla .drawer-nav-card:active {
   transform: none;
   background: var(--m-btn);
-}
-
-.lista-sticla .drawer-nav-icon {
-  border-radius: 50%;
-  background: rgba(var(--accent-rgb), 0.14);
-  border: 1px solid rgba(var(--accent-light-rgb), 0.45);
-  box-shadow: var(--m-float-sm);
-}
-
-.lista-sticla .drawer-nav-icon svg {
-  stroke: var(--m-accent-text);
 }
 
 .lista-sticla .drawer-nav-title {
@@ -5107,7 +5092,7 @@ nav button.active svg {
   background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
   color: var(--activ-text, var(--primary));
   font-weight: 800;
-  border-color: rgba(var(--accent-light-rgb), 0.38);
+  border-color: rgba(var(--accent-light-rgb), calc(0.38 * var(--intens, 1)));
   box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.2),
               inset 0 1px 1px rgba(255, 255, 255, 0.35);
 }
@@ -8864,7 +8849,7 @@ details[open] > summary .summary-sageata {
   transform: scale(0.99);
 }
 
-/* Iconița: bula din Meniu (.lista-sticla .drawer-nav-icon) cu o ganteră */
+/* Iconița: bula din Meniu (.drawer-nav-icon) cu o ganteră */
 .plan-fisa-nou-icon svg {
   width: 24px;
   height: 24px;
@@ -8898,11 +8883,7 @@ details[open] > summary .summary-sageata {
   opacity: 0.55;
 }
 
-/* Fișa pe scurt › „Notează antrenamentul”: gantera în culoarea de accent, rândul de sub titlu pe o singură linie */
-.fisa-scurta-notare .plan-fisa-nou-icon {
-  color: var(--m-accent-text);
-}
-
+/* Fișa pe scurt › „Notează antrenamentul”: rândul de sub titlu pe o singură linie */
 .fisa-scurta-notare .plan-fisa-nou-text small {
   white-space: nowrap;
   overflow: hidden;
@@ -13325,15 +13306,44 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
   color: var(--text-muted);
 }
 
+/* Medalia câștigată: desenele stau în index.html (.medalii-surse) */
+.medalie-3d {
+  width: 60px;
+  height: 65px;
+}
+
+.medalie-3d g { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.medalie-3d text { fill: currentColor; stroke: none; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; text-anchor: middle; }
+.medalie-3d text.lung { font-size: 24px; }
+.medalie-3d .lumina { transform: translate(0.9px, 1px); opacity: 0.45; }
+.medalie-3d .umbra { transform: translate(-0.7px, -0.8px); opacity: 0.5; }
+.medalie-3d.bronz .lumina { color: #ffe0c2; }
+.medalie-3d.bronz .umbra { color: #4a210a; }
+.medalie-3d.bronz .adanc { color: #5f2c0d; }
+.medalie-3d.argint .lumina { color: #fff; }
+.medalie-3d.argint .umbra { color: #3a4659; }
+.medalie-3d.argint .adanc { color: #46536a; }
+.medalie-3d.aur .lumina { color: #fff3c4; }
+.medalie-3d.aur .umbra { color: #5f3503; }
+.medalie-3d.aur .adanc { color: #764503; }
+
+/* Desenele sursă: fără loc în pagină (nu display: none, ar opri culorile) */
+.medalii-surse {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* Locul gol al unei medalii necâștigate, la înălțimea discului medaliei */
 .insigna-icon {
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
+  margin: 15px 0 4px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--m-btn);
-  border: 1px solid var(--m-border);
+  border: 1.5px dashed var(--m-muted);
 }
 
 .insigna-icon svg {
@@ -13348,13 +13358,6 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
 
 .insigna.obtinuta {
   color: var(--text);
-}
-
-.insigna.obtinuta .insigna-icon {
-  background: linear-gradient(135deg, #f5b041 0%, #ea580c 100%);
-  border: none;
-  color: #fff;
-  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.3);
 }
 
 .insigna-nume {
@@ -16797,7 +16800,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
   fill: none;
 }
 
-/* Finalul programului: fără card, trofeu care plutește, inele care pulsează, steluțe */
+/* Finalul programului: fără card, cupă în culoarea paletei care plutește, inele care pulsează, steluțe */
 #tabOrar .end-schedule-card,
 #tabOrar .end-schedule-card.state-ora-18 {
   background: transparent;
@@ -16840,27 +16843,13 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 }
 
 .final-orb {
-  position: relative;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background: linear-gradient(150deg, rgba(var(--accent-light-rgb), 0.78) 0%, rgba(var(--accent-rgb), 0.78) 100%);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), inset 0 -5px 10px rgba(0, 0, 0, 0.06),
-              0 16px 30px -10px rgba(var(--accent-rgb), 0.55);
+  position: relative; /* deasupra inelelor */
   animation: finalPluteste 2.2s ease-in-out infinite alternate;
 }
 
-#tabOrar .end-schedule-dumbbell-svg,
-#tabOrar .end-schedule-card.state-ora-18 .end-schedule-dumbbell-svg {
-  width: 32px;
-  height: 32px;
-  color: #fff;
-  transform: none;
+#tabOrar .end-schedule-dumbbell-svg {
+  width: 66px;
+  height: 66px;
 }
 
 .final-inel {
@@ -17070,7 +17059,11 @@ body.orar-titlu-strans .tab-content .orar-titlu-text,
 }
 
 #pageTitle {
-  transition: opacity 0.2s ease, transform 0.25s ease;
+  transition: opacity 0.12s ease-out, transform 0.16s ease-out;
+}
+
+.tab-content .orar-titlu-text {
+  transition-duration: 0.12s;
 }
 
 /* La schimbarea ecranului antetul nu mai trece treptat de la o stare la alta (asazaAntetul) */
@@ -17339,7 +17332,7 @@ body.zile-lipite #tabOrar > #orarCifre::before {
 
 #tabOrar .day-btn.active {
   background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
-  border-color: rgba(var(--accent-light-rgb), 0.38);
+  border-color: rgba(var(--accent-light-rgb), calc(0.38 * var(--intens, 1)));
   color: var(--activ-text, var(--text));
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(var(--accent-rgb), 0.2);
 }
@@ -18163,6 +18156,24 @@ body {
   --m-divider: rgba(15, 94, 99, 0.07);
   --m-dash: #b4c6c8;
   --m-accent-text: var(--primary-dark);
+  /* Obiectele în relief (cupa din Orar, panglica medaliilor): cinci tonuri ale paletei, de la lumină la umbră */
+  --ton-1: rgb(var(--accent-light-rgb));
+  --ton-2: rgb(var(--accent-light-rgb));
+  --ton-3: rgb(var(--accent-rgb));
+  --ton-4: rgb(var(--accent-rgb));
+  --ton-5: var(--primary-dark);
+  --ton-umbra: rgba(30, 40, 60, 0.28);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  body {
+    /* Mate, ca sticla din aplicație: tonuri apropiate, stinse spre fundalul temei */
+    --ton-1: color-mix(in srgb, rgb(var(--accent-light-rgb)) 82%, #fff);
+    --ton-2: color-mix(in srgb, rgb(var(--accent-light-rgb)) 74%, var(--bg));
+    --ton-3: color-mix(in srgb, rgb(var(--accent-rgb)) 68%, var(--bg));
+    --ton-4: color-mix(in srgb, color-mix(in srgb, rgb(var(--accent-rgb)) 72%, var(--primary-dark)) 62%, #10151f);
+    --ton-5: color-mix(in srgb, rgb(var(--accent-rgb)) 38%, #0b0f17);
+  }
 }
 
 [data-theme="dark"] body {
@@ -18170,6 +18181,7 @@ body {
   --m-muted: #93a7a8;
   --m-divider: rgba(255, 255, 255, 0.06);
   --m-accent-text: var(--accent-purple-light);
+  --ton-umbra: rgba(0, 0, 0, 0.6);
 }
 
 /* Textele din Orar și antet: culorile din machetă */
@@ -18461,8 +18473,7 @@ body.stil-nou #mainAppHeader #headerIconOrarBtn {
   isolation: isolate;
 }
 
-#tabOrar .day-selector,
-.final-orb {
+#tabOrar .day-selector {
   isolation: isolate;
 }
 
@@ -18479,7 +18490,6 @@ body.stil-nou #mainAppHeader #headerIconOrarBtn {
 #tabOrar .btn-bifeaza-ora::before,
 #tabOrar #btnAddOraCustomAction::before,
 :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus, .sedinta-nav) .drawer-nav-btn::before,
-.final-orb::before,
 :is(body.stil-nou #mainAppHeader, .stil-nou-antet) .header-icon-bubble-btn::before,
 :is(body.stil-nou #bottomNav, #clientaNav)::before {
   content: "";
@@ -19268,9 +19278,9 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 /* Fundalul deschis: aceleași trei lumini, la fel de tari, în culoarea temei, pe toate paletele */
 body.stil-nou,
 .stil-nou-ecran {
-  background-image: var(--fundal, radial-gradient(circle at 8% 4%, rgba(var(--accent-rgb), 0.28) 0%, transparent 40%),
-                    radial-gradient(circle at 100% 38%, rgba(var(--accent-rgb), 0.14) 0%, transparent 38%),
-                    radial-gradient(circle at 10% 85%, rgba(var(--accent-rgb), 0.16) 0%, transparent 40%));
+  background-image: var(--fundal, radial-gradient(circle at 8% 4%, rgba(var(--accent-rgb), calc(0.28 * var(--intens, 1))) 0%, transparent 40%),
+                    radial-gradient(circle at 100% 38%, rgba(var(--accent-rgb), calc(0.14 * var(--intens, 1))) 0%, transparent 38%),
+                    radial-gradient(circle at 10% 85%, rgba(var(--accent-rgb), calc(0.16 * var(--intens, 1))) 0%, transparent 40%));
 }
 
 [data-theme="dark"] body.stil-nou,
@@ -19279,7 +19289,7 @@ body.stil-nou,
 }
 
 /* Tema deschisă: lumina din stânga-sus vizibilă (pe alb, „soft-light” nu se vede) */
-html:not([data-theme="dark"]) :is( #tabOrar .hour-block, .orar-cifra, #tabOrar .extra-hour-card, :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari), :is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card.is-expanded, #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn, #tabOrar .btn-bifeaza-ora, #tabOrar #btnAddOraCustomAction, :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus, .sedinta-nav) .drawer-nav-btn, :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today, #tabOrar .btn-sterge-ora, #tabOrar .btn-adauga-loc, .final-orb, :is(body.stil-nou #mainAppHeader, .stil-nou-antet) .header-icon-bubble-btn, body.stil-nou #bottomNav, #clientaNav, .custom-modal-card )::before {
+html:not([data-theme="dark"]) :is( #tabOrar .hour-block, .orar-cifra, #tabOrar .extra-hour-card, :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari), :is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card.is-expanded, #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn, #tabOrar .btn-bifeaza-ora, #tabOrar #btnAddOraCustomAction, :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus, .sedinta-nav) .drawer-nav-btn, :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today, #tabOrar .btn-sterge-ora, #tabOrar .btn-adauga-loc, :is(body.stil-nou #mainAppHeader, .stil-nou-antet) .header-icon-bubble-btn, body.stil-nou #bottomNav, #clientaNav, .custom-modal-card )::before {
   mix-blend-mode: normal;
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.12) 30%, rgba(255, 255, 255, 0) 48%);
 }
@@ -19381,29 +19391,49 @@ html:not([data-theme="dark"]) body {
    Cel mult două umbre pe element: cu patru, Orarul și meniul sacadau pe Android */
 [data-theme="dark"] body {
   --bara-lumina: 0.25; /* cât accent are, în medie, marginea de sus din --fundal (bara telefonului, app.js) */
+  --pata-rgb: var(--accent-rgb); /* petele de lumină din fundal */
   --sticla-rgb: var(--accent-light-rgb);
   --sclipire-rgb: var(--accent-pale-rgb);
-  --lumina: linear-gradient(180deg, rgba(var(--sticla-rgb), 0.05) 0%, rgba(var(--sticla-rgb), 0) 100%);
-  --fundal: radial-gradient(ellipse 120% 55% at 30% -8%, rgba(var(--accent-rgb), 0.36) 0%, rgba(var(--accent-rgb), 0.14) 50%, transparent 100%),
-            radial-gradient(ellipse 90% 42% at 105% 58%, rgba(var(--accent-rgb), 0.08) 0%, transparent 100%),
-            radial-gradient(ellipse 90% 36% at -5% 98%, rgba(var(--accent-rgb), 0.15) 0%, transparent 100%);
-  --m-card: rgba(var(--sticla-rgb), 0.07);
-  --m-btn: rgba(var(--sticla-rgb), 0.1);
-  --m-border: rgba(var(--sticla-rgb), 0.09);
-  --m-dash: rgba(var(--sticla-rgb), 0.22);
-  --m-shadow: inset 0 14px 26px -16px rgba(var(--sclipire-rgb), 0.3), 0 10px 20px -8px rgba(0, 0, 0, 0.8);
-  --m-float: inset 0 6px 10px -5px rgba(var(--sclipire-rgb), 0.36), 0 4px 10px -3px rgba(0, 0, 0, 0.65);
-  --m-float-sm: inset 0 7px 10px -5px rgba(var(--sclipire-rgb), 0.42), 0 3px 8px -2px rgba(0, 0, 0, 0.6);
+  --lumina: linear-gradient(180deg, rgba(var(--sticla-rgb), calc(0.05 * var(--intens, 1))) 0%, rgba(var(--sticla-rgb), 0) 100%);
+  --fundal: radial-gradient(ellipse 120% 55% at 30% -8%, rgba(var(--pata-rgb), calc(0.36 * var(--intens, 1))) 0%, rgba(var(--pata-rgb), calc(0.14 * var(--intens, 1))) 50%, transparent 100%),
+            radial-gradient(ellipse 90% 42% at 105% 58%, rgba(var(--pata-rgb), calc(0.08 * var(--intens, 1))) 0%, transparent 100%),
+            radial-gradient(ellipse 90% 36% at -5% 98%, rgba(var(--pata-rgb), calc(0.15 * var(--intens, 1))) 0%, transparent 100%);
+  --m-card: rgba(var(--sticla-rgb), calc(0.07 * var(--intens, 1)));
+  --m-btn: rgba(var(--sticla-rgb), calc(0.1 * var(--intens, 1)));
+  --m-border: rgba(var(--sticla-rgb), calc(0.09 * var(--intens, 1)));
+  --m-dash: rgba(var(--sticla-rgb), calc(0.22 * var(--intens, 1)));
+  --m-shadow: inset 0 14px 26px -16px rgba(var(--sclipire-rgb), calc(0.3 * var(--intens, 1))), 0 10px 20px -8px rgba(0, 0, 0, 0.8);
+  --m-float: inset 0 6px 10px -5px rgba(var(--sclipire-rgb), calc(0.36 * var(--intens, 1))), 0 4px 10px -3px rgba(0, 0, 0, 0.65);
+  --m-float-sm: inset 0 7px 10px -5px rgba(var(--sclipire-rgb), calc(0.42 * var(--intens, 1))), 0 3px 8px -2px rgba(0, 0, 0, 0.6);
 }
 
-/* Roșu și portocaliu pe tema întunecată: aceeași lumină și sticlă, dar din culoarea curată (variantele ei deschise ies roz și
-   piersică). Ce e activ e plin: întinsă slab pe negru, culoarea bate în maro */
+/* Cât se întinde culoarea paletei în fundal și în sticlă (1 = albastrul): roșul, portocaliul și verdele se văd mai tare la aceeași cantitate */
+:root[data-accent="red"] body { --intens: 0.68; }
+:root[data-accent="orange"] body { --intens: 0.72; }
+:root[data-accent="green"] body { --intens: 0.75; }
+:root[data-accent="green"][data-theme="dark"] body { --intens: 0.92; } /* mai puțin ar întuneca și cardurile */
+
+:root:is([data-accent="red"], [data-accent="orange"], [data-accent="green"]) body {
+  --activ-fundal: rgba(var(--accent-rgb), calc(0.26 * var(--intens)));
+}
+
+/* Roșu și portocaliu pe tema întunecată: aceeași lumină și sticlă, dar dintr-un ton mai roșiatic: întinsă slab pe negru, culoarea
+   lor bate în maro (iar variantele deschise, în roz și piersică). Ce e activ rămâne plin, din același motiv */
 :root:is([data-accent="red"], [data-accent="orange"])[data-theme="dark"] body {
+  --intens: 1;
+  --bg: #120b0d; /* cardurile ajung la luminozitatea celor albastre */
   --activ-fundal: rgba(var(--accent-rgb), 0.82);
   --activ-text: #fff;
-  --sticla-rgb: var(--accent-rgb);
+  --sticla-rgb: 255, 60, 80;
   --sclipire-rgb: var(--accent-light-rgb);
-  --m-card: rgba(var(--accent-rgb), 0.09);
+  --m-card: rgba(var(--sticla-rgb), 0.1);
+  --m-btn: rgba(var(--sticla-rgb), 0.13);
+}
+
+:root[data-accent="orange"][data-theme="dark"] body {
+  --bg: #120c0a;
+  --pata-rgb: 255, 52, 0;
+  --sticla-rgb: 255, 84, 40;
 }
 
 :root:is([data-accent="red"], [data-accent="orange"])[data-theme="dark"] :is(#bottomNav, #clientaNav) button.active {
@@ -19479,7 +19509,7 @@ body.stil-nou::before {
   background: var(--m-card, var(--card-bg));
   border: 1px solid var(--m-border, var(--glass-border));
   box-shadow: var(--m-float, var(--glass-shadow));
-  transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.2s ease;
+  transition: transform 0.16s ease-out, opacity 0.1s ease-out;
 }
 
 .orar-cauta-btn:active {
@@ -19503,18 +19533,18 @@ body.stil-nou::before {
 
 body.orar-titlu-strans #tabOrar .orar-cauta-btn {
   opacity: 0;
+  transform: scale(0.8);
   pointer-events: none;
 }
 
 #mainAppHeader .orar-cauta-antet {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
+  transition: transform 0.16s ease-out, opacity 0.12s ease-out;
 }
 
-body.orar-titlu-strans #mainAppHeader .orar-cauta-antet {
-  opacity: 1;
-  pointer-events: auto;
+body:not(.orar-titlu-strans) #mainAppHeader .orar-cauta-antet {
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
 }
 
 /* Căutarea rapidă (fereastra de jos) */
@@ -19941,12 +19971,11 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 /* Lumina de sticlă pe tema întunecată: aceeași intensitate, fără amestec de culori */
-[data-theme="dark"] :is(#tabOrar .hour-block, .orar-cifra, #tabOrar .extra-hour-card, :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari), :is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card, #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn, #tabOrar .btn-bifeaza-ora, #tabOrar #btnAddOraCustomAction, :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus, .sedinta-nav) .drawer-nav-btn, :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today, #tabOrar .btn-sterge-ora, #tabOrar .btn-adauga-loc, #tabOrar .orar-cauta-btn, #mainAppHeader .header-icon-bubble-btn, #bottomNav, #clientaNav, .custom-modal-card, .final-orb)::before {
+[data-theme="dark"] :is(#tabOrar .hour-block, .orar-cifra, #tabOrar .extra-hour-card, :is(#tabOrar #detailsIstoricOrar, #detailsIstoricIncasari), :is(#tabOrar, #cardSaptamanaAcasa) .calendar-expandable-card, #tabOrar .btn-save-check, #tabOrar .btn-clear, :is(#tabOrar, #detailsIstoricIncasari, .prog-hold) .btn-lock-hour, #tabOrar .slot-num-btn, #tabOrar .btn-bifeaza-ora, #tabOrar #btnAddOraCustomAction, :is(#tabOrar, #cardSaptamanaAcasa, .istoric-luna, .nutritie-rezumat-sus, .sedinta-nav) .drawer-nav-btn, :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today, #tabOrar .btn-sterge-ora, #tabOrar .btn-adauga-loc, #tabOrar .orar-cauta-btn, #mainAppHeader .header-icon-bubble-btn, #bottomNav, #clientaNav, .custom-modal-card)::before {
   mix-blend-mode: normal;
   background: var(--lumina);
 }
 
-[data-theme="dark"] .final-orb::before,
 [data-theme="dark"] #tabOrar #btnAddOraCustomAction::before,
 [data-theme="dark"] :is(#tabOrar, #cardSaptamanaAcasa) .drawer-btn-today::before {
   background: var(--lumina);
