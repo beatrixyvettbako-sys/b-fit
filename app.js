@@ -2931,7 +2931,7 @@ async function executaActiuneSupabase(actionName, payload) {
     };
     if (uid) slotNou.user_id = uid;
 
-    const { data: creat } = await sb.from('orar').insert([slotNou]).select().single();
+    const { data: creat } = await sb.from('orar').insert([slotNou]).select().single().throwOnError();
     return creat;
   };
 
@@ -3067,7 +3067,7 @@ async function executaActiuneSupabase(actionName, payload) {
       clienta: payload.clienta || "",
       antrenament: payload.antrenament || "",
       client_id: idCli
-    }).eq('row', slot.row);
+    }).eq('row', slot.row).throwOnError();
     return { success: true, row: slot.row };
   }
 
@@ -3173,7 +3173,7 @@ async function executaActiuneSupabase(actionName, payload) {
       if (uid) item.user_id = uid;
       return item;
     });
-    const { data: randuri } = await sb.from('orar').insert(noi).select();
+    const { data: randuri } = await sb.from('orar').insert(noi).select().throwOnError();
     return { success: true, ora: oraNorm, randuri: randuri || [] };
   }
 
@@ -3185,10 +3185,10 @@ async function executaActiuneSupabase(actionName, payload) {
       .in('ziRaw', payload.zi === "Marti" ? [tagZi, payload.saptamanaCheie + "_Marți"] : [tagZi])
       .eq('ora', oraNorm);
     if (uid) q = q.eq('user_id', uid);
-    const { data: gasite } = await q;
+    const { data: gasite } = await q.throwOnError();
     // Verificare și aici, pe datele din bază: între timp cineva putea rezerva un loc
     if ((gasite || []).some(s => (s.clienta || '').trim() || s.bifat)) return { success: false };
-    if (gasite && gasite.length) await sb.from('orar').delete().in('row', gasite.map(s => s.row));
+    if (gasite && gasite.length) await sb.from('orar').delete().in('row', gasite.map(s => s.row)).throwOnError();
     return { success: true };
   }
 
@@ -3201,7 +3201,7 @@ async function executaActiuneSupabase(actionName, payload) {
       .in('ziRaw', payload.zi === "Marti" ? [tagZi, payload.saptamanaCheie + "_Marți"] : [tagZi])
       .eq('ora', oraNorm);
     if (uid) q = q.eq('user_id', uid);
-    const { data: gasite } = await q;
+    const { data: gasite } = await q.throwOnError();
     const item = {
       ziRaw: tagZi, ora: oraNorm, clienta: "", antrenament: "", blocat: false, bifat: false, client_id: "", suplimentar: true,
       slotIndex: Math.max(setariOrar.locuri, ...(gasite || []).map(s => (Number(s.slotIndex) || 0) + 1))
@@ -3216,7 +3216,7 @@ async function executaActiuneSupabase(actionName, payload) {
   if (actionName === "stergeLocSuplimentar") {
     const { data: sterse } = await sb.from('orar').delete()
       .eq('row', payload.row).eq('suplimentar', true).eq('bifat', false).or('clienta.is.null,clienta.eq.')
-      .select('row');
+      .select('row').throwOnError();
     return { success: !!(sterse && sterse.length) };
   }
 
@@ -3273,7 +3273,13 @@ async function executaActiuneSupabase(actionName, payload) {
     const platit = payload.mod !== 'fara_plata';
     if (payload.mod === 'doar_plata') {
       idCli = exCli[0].id || ("cli_" + exCli[0].row);
-      await sb.from('cliente').update({ platit: true }).eq('row', exCli[0].row);
+      await sb.from('cliente').update({ platit: true }).eq('row', exCli[0].row).throwOnError();
+      // Reluare după o plată eșuată: poate ajunsese totuși în bază (s-a pierdut doar răspunsul), atunci nu se mai scrie o dată
+      if (payload.dupaRow !== undefined) {
+        const { data: ajunsa } = await sb.from('incasari').select('row').eq('client_id', idCli).eq('data', dataPlataRo).eq('tip', payload.tip)
+          .eq('suma', (payload.suma || "").toString()).eq('metoda', payload.metoda || "").gt('row', payload.dupaRow).limit(1).throwOnError();
+        if (ajunsa.length) return { success: true };
+      }
     } else if (!exCli || exCli.length === 0) {
       const rowCliNou = {
         nume: payload.nume.trim(),
@@ -3305,7 +3311,7 @@ async function executaActiuneSupabase(actionName, payload) {
         platit,
         // Abonamentul nou înlocuiește și o pauză în curs
         ...(exCli[0].inghetare ? { inghetare: null } : {})
-      }).eq('row', exCli[0].row);
+      }).eq('row', exCli[0].row).throwOnError();
     }
     // Activat din fișă, înainte de plată: nimic la încasări
     if (payload.mod === 'fara_plata') return { success: true };
@@ -3321,7 +3327,9 @@ async function executaActiuneSupabase(actionName, payload) {
     };
     if (uid) rowIncNou.user_id = uid;
 
-    await sb.from('incasari').insert([rowIncNou]);
+    // Abonamentul e deja salvat: ecranul propune reluarea doar pentru plată
+    const { error: errPlata } = await sb.from('incasari').insert([rowIncNou]);
+    if (errPlata) return { success: false, refuz: 'plata_nesalvata' };
     return { success: true };
   }
 
@@ -3351,7 +3359,7 @@ async function executaActiuneSupabase(actionName, payload) {
       tip: payload.tip || "",
       luna: lunaNume,
       client_id: idCli
-    }).eq('row', payload.row);
+    }).eq('row', payload.row).throwOnError();
     return { success: true };
   }
 
@@ -3359,7 +3367,7 @@ async function executaActiuneSupabase(actionName, payload) {
     const upd = {};
     if (payload.col === 3) upd.prezenta = payload.val;
     else if (payload.col === 4) upd.mentiuni = payload.val;
-    await sb.from('confirmari').update(upd).eq('row', payload.row);
+    await sb.from('confirmari').update(upd).eq('row', payload.row).throwOnError();
     return { success: true };
   }
 
@@ -3374,17 +3382,17 @@ async function executaActiuneSupabase(actionName, payload) {
       client_id: idCli
     };
     if (uid) rowProgNou.user_id = uid;
-    await sb.from('confirmari').insert([rowProgNou]);
+    await sb.from('confirmari').insert([rowProgNou]).throwOnError();
     return { success: true };
   }
 
   if (actionName === "mutaInHold") {
-    await sb.from('confirmari').update({ sectiune: "Hold", prezenta: "" }).eq('row', payload.row);
+    await sb.from('confirmari').update({ sectiune: "Hold", prezenta: "" }).eq('row', payload.row).throwOnError();
     return { success: true };
   }
 
   if (actionName === "stergeRandProgramare") {
-    await sb.from('confirmari').delete().eq('row', payload.row);
+    await sb.from('confirmari').delete().eq('row', payload.row).throwOnError();
     return { success: true };
   }
 
@@ -3433,7 +3441,7 @@ async function executaActiuneSupabase(actionName, payload) {
         let q = sb.from(tabel).update({ [col]: numeNou, client_id: idClienta }).in('row', randuri);
         cereri.push(uid ? q.eq('user_id', uid) : q);
       });
-      await Promise.all(cereri);
+      await Promise.all(cereri.map(q => q.throwOnError()));
       return { success: true, numeNou };
     }
     return { success: false, numeNou };
@@ -12078,7 +12086,10 @@ async function pornesteCiclu(btn) {
   const { data, error } = await supabaseClient.from('ciclu_setari').insert({ client_id: c.id, user_id: c.user_id }).select().single();
   if (error || !data) { btn.disabled = false; return eroareCiclu(); }
   ciclu.setari = data;
-  if (start) await supabaseClient.from('ciclu_menstruatii').insert({ client_id: c.id, user_id: c.user_id, data_start: start });
+  if (start) {
+    const { error: errStart } = await supabaseClient.from('ciclu_menstruatii').insert({ client_id: c.id, user_id: c.user_id, data_start: start });
+    if (errStart) eroareCiclu();
+  }
   await incarcaCicluClient();
   ciclu.formular = null;
   randeazaCiclu();
@@ -24531,9 +24542,7 @@ function peSchimbareNumeClienta(zi, ora, slotIdx, ev) {
       }
       callBackend("salveazaSlotAuto", {
         row: rowNum, saptamanaCheie: saptamanaCheie, dataCalendar: dataCalendar, zi: zi, ora: oraNorm, clienta: "", antrenament: "", slotIndex: slotIdx
-      }, function() {
-        incarcaBazaDateSilencios();
-      });
+      }, () => incarcaBazaDateSilencios(), () => incarcaBazaDateSilencios()); // și la eroare: Orarul revine la ce e în bază
       return;
     }
 
@@ -24596,7 +24605,7 @@ function peSchimbareNumeClienta(zi, ora, slotIdx, ev) {
         try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch(e) {}
       }
       incarcaBazaDateSilencios();
-    });
+    }, () => incarcaBazaDateSilencios());
     }
   }, 400);
 }
@@ -24803,7 +24812,7 @@ function peSchimbareAntrenament(zi, ora, slotIdx, faraToast) {
     if (faraToast) return;
     if (avertizare) showToast('⚠ ' + avertizare, 'error');
     else showToast(tipAles(antrenament) ? t('toastWorkoutSaved') : tr('✓ Antrenament scos', '✓ Workout removed'));
-  });
+  }, () => incarcaBazaDateSilencios());
 }
 
 // Doar textul antrenamentului din prezență (aceeași potrivire ca la bifare: dată + oră + client); numărul de ședințe nu se schimbă.
@@ -25823,7 +25832,7 @@ function schimbaPrezenta(row, selectEl) {
   actualizeazaProgramareLocal(row, 'prezenta', val);
   callBackend("actualizeazaCampProgramare", { row: row, col: 3, val: val }, function() {
     showToast(currentLang === 'en' ? "✓ Status updated!" : "✓ Status actualizat!");
-  });
+  }, () => incarcaBazaDateSilencios());
 }
 
 // Memoria și cache-ul local rămân la zi, ca o re-randare (ex. schimbarea limbii) să nu readucă valoarea veche
@@ -25835,8 +25844,10 @@ function actualizeazaProgramareLocal(row, camp, val) {
 }
 
 function schimbaMentiune(row, val) {
+  const inainte = ((DB.progActive || []).concat(DB.progHold || []).find(p => p.row === row) || {}).mentiuni;
   actualizeazaProgramareLocal(row, 'mentiuni', val);
-  callBackend("actualizeazaCampProgramare", { row: row, col: 4, val: val }, function() {});
+  // La eroare textul rămâne în câmp, doar memoria revine la ce e în bază
+  callBackend("actualizeazaCampProgramare", { row: row, col: 4, val: val }, function() {}, () => actualizeazaProgramareLocal(row, 'mentiuni', inainte));
 }
 
 // Hold › „Revine”: fără întrebare (se poate anula). Rândul dispare pe loc, clientul apare în lista săptămânii, iar ștergerea
@@ -26560,11 +26571,18 @@ async function deschideMesaje(clientId, userId, titlu) {
 // Conversațiile deschise în sesiune (clientId → mesaje): la redeschidere apar instant, fără „Se încarcă”
 const mesajeSesiune = new Map();
 
+// Ultimele 500 de mesaje, în ordinea scrierii (cerute de la cel mai nou, altfel limita le-ar tăia tocmai pe cele noi)
+// „*”: și coloanele adăugate în timp (răspuns, reacții), fără ca o bază încă neactualizată să strice conversația
+async function citesteMesaje(clientId) {
+  const { data, error } = await supabaseClient.from('mesaje').select('*').eq('client_id', clientId).order('created_at', { ascending: false }).limit(500);
+  return { data: (data || []).reverse(), error };
+}
+
 // Încărcate dinainte, în fundal (la pornire pentru client, la lista conversațiilor pentru cele mai recente ale antrenorului),
 // ca prima deschidere să fie și ea instant
 async function preincarcaConversatie(clientId) {
   if (!clientId || mesajeSesiune.has(clientId) || !supabaseClient) return;
-  const { data, error } = await supabaseClient.from('mesaje').select('*').eq('client_id', clientId).order('created_at').limit(500);
+  const { data, error } = await citesteMesaje(clientId);
   if (!error && !mesajeSesiune.has(clientId)) {
     mesajeSesiune.set(clientId, data || []);
     preincarcaPozeChat(clientId, data);
@@ -26612,8 +26630,7 @@ new ResizeObserver(() => {
 async function incarcaConversatie() {
   if (!conversatie) return;
   const { clientId } = conversatie;
-  // „*”: și coloanele adăugate în timp (răspuns, reacții), fără ca o bază încă neactualizată să strice conversația
-  const { data, error } = await supabaseClient.from('mesaje').select('*').eq('client_id', clientId).order('created_at').limit(500);
+  const { data, error } = await citesteMesaje(clientId);
   if (!conversatie || conversatie.clientId !== clientId) return;
   if (error) {
     // Cu mesajele din sesiune deja afișate, ele rămân; altfel se spune că nu s-au putut încărca
@@ -26678,7 +26695,7 @@ function randeazaConversatie() {
     const citat = original ? `<div class="mesaj-citat" onclick="event.stopPropagation(); aratMesajCitat(${original.id})"><b>${escAttr(numeAutorMesaj(original))}</b><span>${escAttr(textScurtMesaj(original))}</span></div>` : '';
     // Reacțiile (câte una de fiecare): sub bulă, ca o pastilă mică
     const reactii = Object.values(m.reactii || {});
-    const reactiiHtml = reactii.length ? `<span class="mesaj-reactii">${[...new Set(reactii)].map(e => e + (reactii.filter(x => x === e).length > 1 ? '<i>2</i>' : '')).join('')}</span>` : '';
+    const reactiiHtml = reactii.length ? `<span class="mesaj-reactii">${[...new Set(reactii)].map(e => escAttr(e) + (reactii.filter(x => x === e).length > 1 ? '<i>2</i>' : '')).join('')}</span>` : '';
     // Poza: proporțiile vin din mesaj, ca lista să nu sară cât se încarcă; „📷” = poză fără descriere
     const poza = m.tip === 'poza' && cx.poza
       ? `<img class="mesaj-poza" data-poza-chat="${escAttr(cx.poza)}"${cx.comun ? ' data-comun="1"' : ''}${pozeChatGata.has(cx.poza) ? ` src="${pozeChatGata.get(cx.poza)}"` : ''} alt="" style="aspect-ratio:${Number(cx.w) || 4} / ${Number(cx.h) || 3}" onclick="aratPozaMesaj(this)">` : '';
@@ -30655,7 +30672,8 @@ function construiestePastileIncasare(fereastra = '#cardInregistrareIncasare') {
 let esteIncasareInCurs = false;
 
 // `mod` (opțional), după întrebarea despre abonamentul activ: 'inlocuieste' sau 'doar_plata'
-function salveazaIncasare(mod) {
+// `dupaRow`: reluarea unei plăți nesalvate; ultima încasare știută înainte de ea, ca să nu se scrie de două ori
+function salveazaIncasare(mod, dupaRow) {
   if (esteIncasareInCurs) return;
 
   let inp = document.getElementById('incasareNume');
@@ -30706,17 +30724,29 @@ function salveazaIncasare(mod) {
     btnSubmit.style.opacity = '0.65';
     btnSubmit.style.pointerEvents = 'none';
   }
+  const deblocheaza = () => {
+    esteIncasareInCurs = false;
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      actualizeazaButonIncasare();
+      btnSubmit.style.opacity = '';
+      btnSubmit.style.pointerEvents = '';
+    }
+  };
+  const ultimaPlata = dupaRow !== undefined ? dupaRow : (DB.incasari || []).reduce((m, i) => Math.max(m, Number(i.row) || 0), 0);
 
   callBackend("inregistreazaAbonament", {
-    nume: nume, tip: tip, suma: suma, metoda: metoda, dataPlata: dataPlata, dataStart: dataStart, mod: mod || ''
+    nume: nume, tip: tip, suma: suma, metoda: metoda, dataPlata: dataPlata, dataStart: dataStart, mod: mod || '', dupaRow: dupaRow
   }, function(res) {
     if (res && res.refuz) {
-      esteIncasareInCurs = false;
-      if (btnSubmit) {
-        btnSubmit.disabled = false;
-        actualizeazaButonIncasare();
-        btnSubmit.style.opacity = '';
-        btnSubmit.style.pointerEvents = '';
+      deblocheaza();
+      if (res.refuz === 'plata_nesalvata') {
+        incarcaBazaDateSilencios();
+        customConfirm(tr('Plata nu s-a salvat', 'Payment not saved'),
+          tr(`Abonamentul pentru ${nume} s-a salvat, dar plata nu. Verifică internetul și reia plata.`, `The subscription for ${nume} was saved, but the payment was not. Check your internet and retry the payment.`),
+          () => salveazaIncasare('doar_plata', ultimaPlata));
+        document.getElementById('modalBtnConfirm').innerText = tr('Reia plata', 'Retry payment');
+        return;
       }
       if (res.refuz === 'confirma_abonament_activ') {
         customConfirm(res.neplatit ? tr('Abonament neplătit', 'Unpaid subscription') : tr('Abonament activ', 'Active subscription'),
@@ -30760,15 +30790,8 @@ function salveazaIncasare(mod) {
     
     reseteazaDateIncasariAzi();
     incarcaBazaDateSilencios();
-
-    esteIncasareInCurs = false;
-    if (btnSubmit) {
-      btnSubmit.disabled = false;
-      actualizeazaButonIncasare();
-      btnSubmit.style.opacity = '';
-      btnSubmit.style.pointerEvents = '';
-    }
-  });
+    deblocheaza();
+  }, deblocheaza);
 }
 
 function deschideModalEditareIncasare(itemEncoded) {
@@ -33154,7 +33177,7 @@ async function stergePlanCurent() {
 
   customConfirm(tr(`Ștergere ${c.roNou}`, `Delete ${c.en}`), tr(`Ștergi definitiv ${c.ro} „${planActiv.titlu}”?`, `Permanently delete the ${c.en} "${planActiv.titlu}"?`), async function() {
     try {
-      await supabaseClient.from('planuri_antrenament').delete().eq('id', planActiv.id);
+      await supabaseClient.from('planuri_antrenament').delete().eq('id', planActiv.id).throwOnError();
       DB.planuri = (DB.planuri || []).filter(p => p.id !== planActiv.id);
       try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch(e) {}
       planActiv = construiesteSablonPlanDefault();
