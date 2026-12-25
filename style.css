@@ -3300,8 +3300,7 @@ html[data-rol="clienta"] #bottomNav {
 }
 
 /* Notificările: grupate pe zile, fiecare grup un card de sticlă ca pe Orar, cu rânduri despărțite de linii fine */
-.lista-titlu,
-.client-sticla .antr-pers-sectiune {
+.lista-titlu {
   margin: 16px 6px 8px;
   font-size: 0.74rem;
   font-weight: 700;
@@ -5822,11 +5821,6 @@ select.form-control {
   background: rgba(21, 128, 61, 0.4);
 }
 
-.progres-placa-desen.puncte .asteptare {
-  border: 2px dashed var(--accent-purple);
-  background: none;
-}
-
 .progres-placa-desen.bara i {
   height: 8px;
   border-radius: 99px;
@@ -5872,16 +5866,287 @@ select.form-control {
   color: #4ade80;
 }
 
-.progres-antrenament {
-  padding: 12px 14px;
+/* Fereastra Antrenamente › Ședințe: cifrele săptămânii (aleg graficul), graficul pe săptămâni, ședințele (rândurile meselor), mușchii */
+.sedinte-cifre {
+  margin-bottom: 10px;
 }
 
-.progres-antrenament span {
+.sedinte-cifre .orar-cifra {
+  padding: 10px 6px;
+  align-items: center;
+  text-align: center;
+}
+
+.sedinte-cifre .orar-cifra b {
+  font-size: 1.2rem;
+  white-space: nowrap;
+}
+
+.sedinte-cifre .orar-cifra.activ b {
+  color: var(--m-accent-text);
+}
+
+.sedinte-grafic,
+.sedinte-muschi {
+  padding: 14px;
+}
+
+.sedinte-grafic-titlu {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--m-text);
+}
+
+.sedinte-grafic-titlu small,
+.sedinte-legenda {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--m-muted);
+}
+
+.sedinte-coloane {
+  display: flex;
+  gap: 2px;
+  margin-top: 10px;
+}
+
+.sedinte-coloane button {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 2px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sedinte-coloane .ales {
+  background: rgba(var(--accent-rgb), 0.16);
+}
+
+.sedinte-coloane button > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  height: 104px;
+}
+
+/* Un pătrat = o ședință; peste 5 pe săptămână se micșorează toate la fel */
+.sedinte-coloane i {
   flex-shrink: 0;
+  height: min(20px, 104px / var(--max) - 3px);
 }
 
-.progres-antrenament:first-child {
-  border-top: 0;
+.sedinte-coloane i,
+.sedinte-legenda i,
+.sedinta-tip {
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+.sedinte-coloane small {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--m-muted);
+}
+
+.sedinte-coloane .ales small {
+  color: var(--m-accent-text);
+}
+
+.sedinte-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+}
+
+.sedinte-legenda i,
+.sedinta-tip {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 3px;
+}
+
+:is(.sedinte-grafic .studio, .sedinta-tip.studio) {
+  background: var(--accent-purple);
+}
+
+:is(.sedinte-grafic .plan, .sedinta-tip.plan) {
+  background: color-mix(in srgb, var(--accent-purple) 50%, var(--m-text));
+}
+
+:is(.sedinte-grafic .propriu, .sedinta-tip.propriu) {
+  background: color-mix(in srgb, var(--m-muted) 75%, transparent);
+}
+
+.sedinte-grafic .ramas {
+  border: 1.5px dashed var(--m-muted);
+}
+
+.sedinte-grafic .gol {
+  background: var(--m-divider);
+}
+
+.sedinte-sapt {
+  margin: 14px 0 10px;
+}
+
+.sedinta-zi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--m-text);
+}
+
+.sedinta-zi small {
+  font-size: 0.64rem;
+  color: var(--m-muted);
+}
+
+.sedinta-zi.ramasa {
+  border: 1.5px dashed var(--m-muted);
+  background: none;
+}
+
+.sedinta-tip {
+  margin-right: 2px;
+}
+
+.sedinta-cifre {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+  padding-bottom: 10px;
+  text-align: center;
+}
+
+.sedinta-cifre b {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--m-text);
+}
+
+.sedinta-cifre small,
+.sedinta-ex > small,
+.sedinte-muschi small,
+.sedinta-ce-a-scris {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--m-muted);
+}
+
+.sedinta-ex {
+  padding: 10px 0;
+  border-top: 1px solid var(--m-divider);
+}
+
+.sedinta-ex.nefacut {
+  opacity: 0.6;
+}
+
+.sedinta-ex-cap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: var(--m-text);
+}
+
+.sedinta-ex-cap button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sedinta-ex-cap button svg {
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  fill: none;
+  stroke: var(--m-accent-text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sedinta-serii {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.sedinta-serii span {
+  padding: 4px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--m-border);
+  background: var(--m-btn);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--m-text);
+}
+
+.sedinta-serii .record {
+  border-color: #f5b041;
+}
+
+.sedinta-ce-a-scris {
+  margin: 4px 0 0;
+}
+
+.sedinte-muschi {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.sedinte-muschi .harta-muschi {
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.sedinte-muschi .harta-muschi svg {
+  height: 128px;
+}
+
+.sedinte-muschi .plan-volum-rand > span:first-child {
+  width: 76px;
+}
+
+.sedinte-muschi .nutritie-concluzie-rand {
+  grid-column: 1 / -1;
+  font-size: 0.82rem;
 }
 
 /* „nou”: check-in pe care antrenorul nu l-a deschis încă */
@@ -13653,12 +13918,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 /* Antrenamente proprii (client): listă, editor sală / cardio, vizualizare la antrenor */
 
 
-.antr-pers-sectiune {
-  font-weight: 800;
-  color: var(--primary);
-  margin: 14px 2px 6px;
-}
-
 .antr-pers-gol {
   font-size: 0.82rem;
   color: var(--text-muted);
@@ -13754,36 +14013,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 
 .antr-pers-campuri select.plan-ex-input {
   padding-right: 32px;
-}
-
-
-
-.antr-pers-antrenor {
-  margin-bottom: 6px;
-}
-
-.antr-pers-antrenor summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-}
-
-.antr-pers-antrenor summary::-webkit-details-marker {
-  display: none;
-}
-
-.antr-pers-antrenor summary .acasa-eticheta {
-  width: 100%;
-}
-
-.antr-pers-antrenor ul {
-  margin: 8px 0 4px;
-  padding-left: 18px;
-  font-size: 0.8rem;
-  line-height: 1.45;
 }
 
 /* Progres pe exerciții: numele exercițiului se atinge pentru grafic; lista din fișă; fereastra cu graficul */

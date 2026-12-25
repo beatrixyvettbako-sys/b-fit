@@ -28,6 +28,7 @@ jobs:
       - run: node teste/fisiere.js
       - run: npm install --no-save --no-package-lock playwright@1.49.1 && npx playwright install --with-deps ${{ matrix.motor }}
       - run: node teste/ecrane.js ${{ matrix.motor }}
+      - run: node teste/conectare.js ${{ matrix.motor }}
       - run: node teste/plati.js ${{ matrix.motor }}
       - run: node teste/sume.js ${{ matrix.motor }}
       - run: node teste/cantitati.js ${{ matrix.motor }}
