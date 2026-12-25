@@ -1667,25 +1667,27 @@ async function dateleClientuluiPentruExport() {
     return lista(toateRandurile(apoi ? q.order(apoi) : q));
   };
   const [checkin, greutati, antrenamente, obiective, jurnal, setariNutritie, apa, cantariri, masuratori, noteNutritie, salvate, retete,
-    cicluSetari, menstruatii, cicluZilnic, comunitateMembru, comunitateActivitati, mesaje, medalii, obiceiuri, bife, bravo] = await Promise.all([
+    cicluSetari, menstruatii, cicluZilnic, comunitateMembru, comunitateActivitati, mesaje, medalii, obiceiuri, bife, bravo, blocariConversatie, membriBlocati] = await Promise.all([
     ale('checkin_saptamanal', 'saptamana'), ale('greutati'), ale('antrenamente_personale', 'data', 'id'), ale('obiective'), ale('jurnal_alimente', 'data', 'id'),
     ale('setari_nutritie', 'client_id'), ale('apa_zilnica', 'data'), ale('greutate_zilnica', 'data'), ale('masuratori', 'data'), ale('note_nutritie', 'data'), ale('nutritie_salvate'), ale('retete'),
     ale('ciclu_setari', 'client_id'), ale('ciclu_menstruatii', 'data_start'), ale('ciclu_zilnic', 'data'), ale('comunitate_membri', 'client_id'),
     ale('comunitate_activitati', 'data', 'id'), ale('mesaje', 'created_at', 'id'), ale('medalii'), ale('obiceiuri'), ale('obiceiuri_bife', 'data', 'obicei_id'),
-    lista(supabaseClient.from('comunitate_bravo').select('*').eq('auth_user_id', utilizatorCurent.id))
+    lista(supabaseClient.from('comunitate_bravo').select('*').eq('auth_user_id', utilizatorCurent.id)), ale('blocari_client'),
+    lista(supabaseClient.from('comunitate_blocari').select('nume, created_at'))
   ]);
   return { checkin, greutati, antrenamente, obiective, medalii, obiceiuri: { lista: obiceiuri, bife }, jurnal, setariNutritie, apa, cantariri, masuratori, noteNutritie, salvate, retete,
-    ciclu: { setari: cicluSetari, menstruatii, zilnic: cicluZilnic }, comunitate: { membru: comunitateMembru, activitati: comunitateActivitati, bravoDate: bravo }, mesaje };
+    ciclu: { setari: cicluSetari, menstruatii, zilnic: cicluZilnic }, comunitate: { membru: comunitateMembru, activitati: comunitateActivitati, bravoDate: bravo, membriBlocati }, mesaje, blocari: blocariConversatie };
 }
 
 // Ce ține de antrenor, în afară de DB: rețetele pentru clienți și provocările din comunitate
 async function dateleAntrenoruluiPentruExport() {
   const lista = q => q.then(r => r.error ? [] : (r.data || [])).catch(() => []);
-  const [retete, provocari] = await Promise.all([
+  const [retete, provocari, blocariClienti] = await Promise.all([
     lista(supabaseClient.from('retete').select('*').is('client_id', null).eq('user_id', utilizatorCurent.id).order('nume')),
-    lista(supabaseClient.from('provocari').select('*').eq('user_id', utilizatorCurent.id).order('de'))
+    lista(supabaseClient.from('provocari').select('*').eq('user_id', utilizatorCurent.id).order('de')),
+    lista(supabaseClient.from('blocari_client').select('*'))
   ]);
-  return { retete, provocari };
+  return { retete, provocari, blocari: blocariClienti };
 }
 
 // Aceleași date în format tehnic (portabilitate, GDPR art. 20), pentru import în alt program
@@ -11869,6 +11871,7 @@ async function comutaApreciere(aprecieri, k, clientId, context, btn) {
   const { data, error } = id ? await supabaseClient.rpc('sterge_mesaj', { p_id: id })
     : await supabaseClient.from('mesaje').insert({ user_id: utilizatorCurent.id, client_id: clientId, autor: 'antrenor', tip: 'nota', context, text: '👏' }).select('id').single();
   btn.disabled = false;
+  if (eroareBlocata(error)) return showToast(tr('Conversația cu acest client e blocată.', 'The conversation with this client is blocked.'), 'error');
   if (error || !data || (id && data !== 'ok')) return showToast(tr('Aprecierea nu s-a salvat. Verifică internetul.', 'The applause was not saved. Check your internet.'), 'error');
   if (id) aprecieri.delete(k); else { aprecieri.set(k, data.id); if (navigator.vibrate) navigator.vibrate(15); }
   btn.classList.toggle('activ', !id);
@@ -12404,6 +12407,7 @@ async function incarcaMembruComunitate() {
   if (error) return;
   comunitate.membru = data || null;
   if (data) await incarcaComunitate(data.user_id);
+  else await incarcaBlocari(); // scos de antrenor: nu i se mai propune să intre
 }
 
 // Membrii, activitățile din ultimele ~6 luni, bravo-urile celor mai noi 60 și provocările (client și antrenor).
@@ -12411,18 +12415,20 @@ async function incarcaMembruComunitate() {
 async function incarcaComunitate(antrenorId) {
   const de = new Date(); de.setDate(de.getDate() - 190);
   const maine = isoDinData(new Date(Date.now() + 86400000));
-  const [resM, resA, resP, resV, resR] = await Promise.all([
+  const [resM, resA, resP, resV, resR, resBl] = await Promise.all([
     supabaseClient.from('comunitate_membri').select('*').eq('user_id', antrenorId),
     supabaseClient.from('comunitate_activitati').select('*').eq('user_id', antrenorId).gte('data', isoDinData(de))
       .order('data', { ascending: false }).order('created_at', { ascending: false }).limit(1500),
     supabaseClient.from('provocari').select('*').eq('user_id', antrenorId).order('de', { ascending: false }).limit(30),
     toateRandurile(supabaseClient.from('comunitate_activitati').select('client_id, data, tip, ascuns').eq('user_id', antrenorId).lt('data', isoDinData(de)).order('id')),
     // Câți vin mâine (sql/2026-12-12_rezervari_comunitate.sql): doar numărul, fără nume
-    supabaseClient.rpc('rezervari_comunitate', { p_de: maine, p_pana: maine })
+    supabaseClient.rpc('rezervari_comunitate', { p_de: maine, p_pana: maine }),
+    supabaseClient.from('comunitate_blocari').select('blocat, nume').order('created_at')
   ]);
   if (resM.error || resA.error) return false;
   comunitate.antrenorId = antrenorId;
   comunitate.membri = resM.data || [];
+  comunitate.blocati = resBl.error ? null : (resBl.data || []); // null: blocarea nu e disponibilă, nu apare
   comunitate.activitati = resA.data || [];
   comunitate.vin = new Map(resR.error ? [] : (resR.data || []).map(r => [r.zi, r.nr]));
   comunitate.provocari = (resP.error ? [] : (resP.data || [])).concat(provocariLunii());
@@ -12717,6 +12723,10 @@ function randeazaComunitate() {
     el.innerHTML = `<div class="progres-gol">${tr('Comunitatea nu e disponibilă acum. Verifică internetul.', 'The community is not available right now. Check your internet.')}</div>`;
     return;
   }
+  if (!comunitate.membru && eBlocat((dateClienta.fisa || {}).id, 'comunitate')) {
+    el.innerHTML = `<div class="progres-gol">${tr('Antrenorul te-a scos din comunitate. Programările, abonamentul și planurile rămân neschimbate.', 'Your trainer removed you from the community. Your bookings, membership and plans stay unchanged.')}</div>`;
+    return;
+  }
   if (!comunitate.membru) {
     const prenume = ((dateClienta.fisa && dateClienta.fisa.nume) || '').trim().split(' ')[0];
     el.innerHTML = `<div class="client-sticla card ciclu-intro">
@@ -12732,8 +12742,9 @@ function randeazaComunitate() {
         </div>
         <p>${tr('Alegi oricând ce se vede, din Confidențialitate, și poți face orice activitate „Doar tu”. Poți ieși oricând.', 'Change what is shown anytime in Privacy, and make any activity “Only you”. You can leave anytime.')}</p>
         <label class="ciclu-camp">${tr('Numele afișat', 'Display name')}
-          <input type="text" id="comunitateNume" class="plan-ex-input" maxlength="40" value="${escAttr(prenume)}"></label>
-        <button type="button" class="btn profile-save-btn" onclick="intraComunitate(this)">${tr('Intră în comunitate', 'Join the community')}</button>
+          <input type="text" id="comunitateNume" class="cautare-client-camp" maxlength="40" value="${escAttr(prenume)}"></label>
+        <label class="checkin-bifa"><input type="checkbox" id="comunitateReguli"${reguliAcceptate() ? ' checked' : ''}><span>${tr('Accept', 'I accept')} ${linkReguli().replace(/>(.)/, (x, l) => '>' + l.toLowerCase())}. ${TEXT_REGULI()}</span></label>
+        <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="intraComunitate(this)">${tr('Intră în comunitate', 'Join the community')}</button>
       </div>`;
     return;
   }
@@ -12760,7 +12771,8 @@ function htmlProfilMembru(clientId) {
   const alMeu = m.client_id === clientId, eu = alMeu && !comunitate.caAltii;
   const dinData = membru.created_at ? new Date(membru.created_at).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { month: 'long', year: 'numeric' }) : '';
   let html = `<div class="orar-titlu-mare comunitate-profil-sus"><span class="mesaje-avatar">${avatarSlotHtml({ nume: membru.nume_afisat || numeMembru(clientId), authUserId: membru.auth_user_id })}</span>
-      <div class="orar-titlu-text">${dinData ? `<span>${tr(`Membru din ${dinData}`, `Member since ${dinData}`)}</span>` : ''}<h1>${escAttr(numeMembru(clientId))}</h1></div></div>
+      <div class="orar-titlu-text">${dinData ? `<span>${tr(`Membru din ${dinData}`, `Member since ${dinData}`)}</span>` : ''}<h1>${escAttr(numeMembru(clientId))}</h1></div>${alMeu || !comunitate.blocati || !membru.auth_user_id ? ''
+        : `<button type="button" class="istoric-toate comunitate-optiuni" onclick="deschideOptiuniMembru('${escAttr(clientId)}')" aria-label="${tr('Raportează sau blochează', 'Report or block')}">⋯</button>`}</div>
     <div class="orar-cifre">${htmlCifra(zileActiveMembru(clientId, ...intervalPerioada('luna')).size, tr('zile luna asta', 'days this month'), 'accent')}${htmlCifra(`🔥 ${serieProfil(clientId)}`, tr('săpt. la rând', 'weeks in a row'))}${totalAntrenamente(clientId) === null ? '' : htmlCifra(totalAntrenamente(clientId), tr('antrenamente', 'workouts'))}</div>`;
   // Profilul tău: numele, confidențialitatea și „Vezi cum te văd ceilalți”, sus (ca rândurile din Meniu); în previzualizare, banda de sus
   if (eu) html += `<div class="lista-sticla comunitate-profil-setari">
@@ -12833,7 +12845,50 @@ function deschideConfComunitate() {
       ${comutator('in_clasament', 'Apar în clasament', 'Show me on the leaderboard', '', '')}
       ${comutator('in_provocari', 'Apar la provocările terminate', 'Show me on completed challenges', '', '')}</div>
     <p class="obiectiv-nota">${tr('Doar pentru comunitate. Ce vede antrenorul alegi separat. Greutățile, notele, pozele și datele despre sănătate nu ajung niciodată în comunitate.', 'Community only. What your trainer sees is chosen separately. Weights, notes, photos and health data never reach the community.')}</p>
+    ${(comunitate.blocati || []).length ? `<div class="lista-titlu">${tr('Membri blocați', 'Blocked members')}</div>
+    <div class="lista-sticla comunitate-conf-grup">${comunitate.blocati.map(b => `<div class="setare-notificare"><span><b>${escAttr(b.nume)}</b></span>
+      <button type="button" class="istoric-toate" onclick="deblocheazaMembru('${escAttr(b.blocat)}')">${tr('Deblochează', 'Unblock')}</button></div>`).join('')}</div>` : ''}
     <button type="button" class="comunitate-sterge-text" onclick="inchideFisaScurta(); iesiComunitate()">${tr('Ieși din comunitate', 'Leave the community')}</button>`, 'comunitate-foaie');
+}
+
+// Alt membru: Raportează și Blochează (cel blocat nu află, dar nu vă mai vedeți în comunitate)
+function deschideOptiuniMembru(clientId) {
+  const id = escAttr(clientId);
+  deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${escAttr(numeMembru(clientId))}</h3>
+    <div class="foaie-optiuni">
+      <button type="button" class="fisa-scurta-actiune" onclick="deschideRaport('membru', '${id}')"><svg viewBox="0 0 24 24">${SVG_RAPORTEAZA}</svg>${tr('Raportează', 'Report')}</button>
+      <button type="button" class="fisa-scurta-actiune obiectiv-sterge" onclick="inchideFisaScurta(); blocheazaMembru('${id}')"><svg viewBox="0 0 24 24">${SVG_BLOCHEAZA}</svg>${tr('Blochează', 'Block')}</button>
+    </div>`, 'foaie-siguranta');
+}
+
+function blocheazaMembru(clientId) {
+  customConfirm(tr(`Blochezi pe ${numeMembru(clientId)}?`, `Block ${numeMembru(clientId)}?`),
+    tr('Nu vă mai vedeți deloc în comunitate. Persoana nu e anunțată. Deblochezi oricând din Confidențialitate.', 'You will no longer see each other in the community. The person is not notified. Unblock anytime in Privacy.'), () => blocheazaAcumMembru(clientId));
+  document.getElementById('modalBtnConfirm').innerText = tr('Blochează', 'Block');
+}
+
+async function blocheazaAcumMembru(clientId) {
+  const membru = setariMembru(clientId);
+  if (!membru) return;
+  const { error } = await supabaseClient.from('comunitate_blocari').insert({ blocat: membru.auth_user_id, nume: membru.nume_afisat });
+  if (error) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
+  // Dispare pe loc, și dacă reîncărcarea nu reușește
+  comunitate.membri = comunitate.membri.filter(m => m.client_id !== clientId);
+  comunitate.activitati = comunitate.activitati.filter(a => a.client_id !== clientId);
+  comunitate.blocati = (comunitate.blocati || []).concat({ blocat: membru.auth_user_id, nume: membru.nume_afisat });
+  comunitate.profil = null;
+  randeazaComunitate();
+  showToast(tr('Membrul e blocat', 'Member blocked'));
+}
+
+async function deblocheazaMembru(blocat) {
+  const { error } = await supabaseClient.from('comunitate_blocari').delete().eq('blocat', blocat);
+  if (error) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
+  comunitate.blocati = comunitate.blocati.filter(b => b.blocat !== blocat);
+  inchideFisaScurta();
+  showToast(tr('✓ Membrul e deblocat', '✓ Member unblocked'));
+  await incarcaComunitate(comunitate.membru.user_id);
+  randeazaComunitate();
 }
 
 // „Vezi cum te văd ceilalți”: profilul tău ca la alt membru (fără „Doar tu”, fără setări); „Închide” revine
@@ -13248,8 +13303,11 @@ function randeazaProvocareNoua() {
 async function intraComunitate(btn) {
   const nume = document.getElementById('comunitateNume').value.trim();
   if (!nume) return showToast(tr('Alege un nume afișat.', 'Choose a display name.'), 'error');
+  if (!document.getElementById('comunitateReguli').checked) return showToast(tr('Bifează că accepți regulile.', 'Tick the box to accept the rules.'), 'error');
   const c = dateClienta.fisa;
   btn.disabled = true;
+  if (!reguliAcceptate()) await acceptaReguli();
+  if (!reguliAcceptate()) { btn.disabled = false; return; }
   const { data, error } = await supabaseClient.from('comunitate_membri').insert({ client_id: c.id, user_id: c.user_id, nume_afisat: nume.slice(0, 40) }).select().single();
   if (error || !data) { btn.disabled = false; return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error'); }
   comunitate.membru = data;
@@ -13381,9 +13439,47 @@ async function deschideComunitateAntrenor() {
   navigheazaSubMeniu('comunitate');
   const el = document.getElementById('comunitateAntrenor');
   if (!comunitate.antrenorId) el.innerHTML = `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
-  const ok = await incarcaComunitate(utilizatorCurent.id);
+  const [ok] = await Promise.all([incarcaComunitate(utilizatorCurent.id), incarcaBlocari()]);
   if (!ok) { el.innerHTML = `<div class="progres-gol">${tr('Comunitatea nu e disponibilă acum. Verifică internetul.', 'The community is not available right now. Check your internet.')}</div>`; return; }
   randeazaComunitateAntrenor();
+}
+
+// Membrii (antrenor): numele afișat, clientul din spatele lui și Scoate. Cei scoși nu pot reintra până nu îi lași
+function deschideMembriComunitate() {
+  const client = id => ((DB.clienti || []).find(c => c.id === id) || {}).nume || '';
+  const rand = (id, avatar, nume, sub, fn, text) => `<div class="conversatie-rand"><span class="slot-num">${avatar}</span>
+      <span class="conversatie-text"><b>${escAttr(nume)}</b>${sub && sub !== nume ? `<small>${escAttr(sub)}</small>` : ''}</span>
+      <button type="button" class="istoric-toate" onclick="${fn}('${escAttr(id)}')">${text}</button></div>`;
+  const scosi = blocari.filter(b => b.fel === 'comunitate');
+  deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${tr('Membrii comunității', 'Community members')}</h3>
+    ${comunitate.membri.length ? `<div class="lista-sticla conversatii-lista">${comunitate.membri.map(m => rand(m.client_id, avatarSlotHtml({ nume: m.nume_afisat, authUserId: m.auth_user_id }), m.nume_afisat, client(m.client_id), 'scoateDinComunitate', tr('Scoate', 'Remove'))).join('')}</div>` : ''}
+    ${scosi.length ? `<div class="lista-titlu">${tr('Scoși din comunitate', 'Removed from the community')}</div>
+      <div class="lista-sticla conversatii-lista">${scosi.map(b => { const nume = client(b.client_id) || tr('Client', 'Client'); return rand(b.client_id, avatarSlotHtml({ nume }), nume, '', 'reprimesteInComunitate', tr('Permite', 'Allow')); }).join('')}</div>
+      <p class="obiectiv-nota">${tr('Permite: poate intra din nou, dacă vrea.', 'Allow: they can join again if they want.')}</p>` : ''}`, 'foaie-siguranta', 'meniu');
+}
+
+function scoateDinComunitate(clientId) {
+  const nume = numeMembru(clientId);
+  inchideFisaScurta();
+  customConfirm(tr(`Scoți pe ${nume} din comunitate?`, `Remove ${nume} from the community?`),
+    tr('Activitățile și aplauzele primite dispar din comunitate și nu poate reintra până nu îi permiți. Programările, abonamentul și antrenamentele rămân neschimbate.', 'Their activities and the kudos received disappear from the community and they can’t rejoin until you allow it. Bookings, membership and workouts stay unchanged.'), async () => {
+      // Întâi interdicția: altfel ar putea reintra imediat
+      const ok = await puneBlocare(clientId, utilizatorCurent.id, 'comunitate');
+      const { error } = ok ? await supabaseClient.from('comunitate_membri').delete().eq('client_id', clientId) : { error: true };
+      if (error) return showToast(tr('Nu s-a putut salva. Verifică internetul și reîncearcă.', 'Could not save. Check your internet and try again.'), 'error');
+      comunitate.membri = comunitate.membri.filter(m => m.client_id !== clientId);
+      comunitate.activitati = comunitate.activitati.filter(a => a.client_id !== clientId);
+      randeazaComunitateAntrenor();
+      showToast(tr('Scos din comunitate', 'Removed from the community'));
+    });
+  document.getElementById('modalBtnConfirm').innerText = tr('Scoate', 'Remove');
+}
+
+async function reprimesteInComunitate(clientId) {
+  if (!await scoateBlocare(clientId, 'comunitate')) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
+  inchideFisaScurta();
+  randeazaComunitateAntrenor();
+  showToast(tr('✓ Poate intra din nou în comunitate', '✓ They can join the community again'));
 }
 
 function randeazaComunitateAntrenor() {
@@ -13392,7 +13488,7 @@ function randeazaComunitateAntrenor() {
   const nr = comunitate.membri.length;
   // Cardul clubului (ca pagina unui club Strava): sigla și membrii; cifrele săptămânii sunt în puls
   let html = `<div class="orar-titlu-mare"><div class="orar-titlu-text"><h1>${tr('Comunitate', 'Community')}</h1></div></div>
-    <div class="card comunitate-club">
+    <div class="card comunitate-club"${blocari && (nr || blocari.some(b => b.fel === 'comunitate')) ? ' role="button" tabindex="0" onclick="deschideMembriComunitate()"' : ''}>
       <div class="comunitate-sus"><img class="comunitate-sigla" src="icon.svg" alt="">
         <div class="comunitate-autor"><b>${nr} ${nr === 1 ? tr('membru', 'member') : tr('membri', 'members')}</b>${nr ? '' : `<small>${tr('Clienții se înscriu în Comunitate de pe ecranul Acasă', 'Clients join the Community from their Home screen')}</small>`}</div>
         <span class="comunitate-cine-avatare">${comunitate.membri.slice(0, 3).map(m => `<span class="mesaje-avatar">${avatarSlotHtml({ nume: m.nume_afisat, authUserId: m.auth_user_id })}</span>`).join('')}</span></div>
@@ -21593,6 +21689,15 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 326, data: '2026-12-26', client: [
+    ['Poți raporta un mesaj primit: ține apăsat pe el. Conversația se blochează din ⋯, sus.', 'You can report a message you received: press and hold it. Block the conversation from ⋯ at the top.'],
+    ['În comunitate poți raporta sau bloca un membru, din profilul lui.', 'In the community you can report or block a member from their profile.'],
+    ['Regulile pentru mesaje și comunitate sunt în Termeni. Le accepți o singură dată.', 'The rules for messages and the community are in the Terms. You accept them once.']
+  ], antrenor: [
+    ['Poți raporta un mesaj primit, ținând apăsat pe el, și poți bloca o conversație din ⋯, sus.', 'You can report a message you received by pressing and holding it, and block a conversation from ⋯ at the top.'],
+    ['În Comunitate, atinge cardul cu membrii ca să scoți pe cineva sau să îi permiți să revină.', 'In Community, tap the members card to remove someone or allow them back.'],
+    ['Regulile pentru mesaje și comunitate sunt în Termeni. Le accepți o singură dată.', 'The rules for messages and the community are in the Terms. You accept them once.']
+  ] },
   { v: 324, data: '2026-12-25', client: [], antrenor: [
     ['Fișa clientului › Progres › Greutate are un grafic nou: tendința, ținta și ritmul de acum. Plimbi degetul pe el și vezi fiecare cântărire.', 'Client file › Progress › Weight has a new chart: the trend, the target and the current pace. Slide your finger on it to see each weigh-in.'],
     ['Afli când ajunge clientul la țintă, dacă e în ritm cu termenul și cât s-a schimbat în fiecare săptămână.', 'See when the client will reach the target, whether they are on pace for the deadline and how much changed each week.'],
@@ -26816,6 +26921,137 @@ function deschideMesajeClienta() {
   deschideMesaje(c.id, c.user_id, prenume || tr('Antrenorul tău', 'Your trainer'));
 }
 
+// ---- Siguranță: raportare, conversația blocată, regulile acceptate (sql/2026-12-25_raportare_blocare.sql) ----
+let blocari = null; // rândurile { client_id, fel } ale contului; null = necunoscute (fără internet sau fără tabel): opțiunile nu apar
+
+async function incarcaBlocari() {
+  const { data, error } = await supabaseClient.from('blocari_client').select('client_id, fel');
+  if (!error) blocari = data || [];
+}
+
+const eBlocat = (clientId, ...feluri) => (blocari || []).some(b => b.client_id === clientId && feluri.includes(b.fel));
+const conversatieBlocata = clientId => eBlocat(clientId, 'mesaje_client', 'mesaje_antrenor');
+const eroareBlocata = e => /conversatie_blocata/.test((e && e.message) || '');
+
+async function puneBlocare(clientId, userId, fel) {
+  const rand = { client_id: clientId, user_id: userId, fel };
+  const { error } = await supabaseClient.from('blocari_client').upsert(rand, { onConflict: 'client_id,fel', ignoreDuplicates: true });
+  if (!error && !eBlocat(clientId, fel)) blocari = (blocari || []).concat(rand);
+  return !error;
+}
+
+async function scoateBlocare(clientId, fel) {
+  const { error } = await supabaseClient.from('blocari_client').delete().eq('client_id', clientId).eq('fel', fel);
+  if (!error) blocari = (blocari || []).filter(b => b.client_id !== clientId || b.fel !== fel);
+  return !error;
+}
+
+// Cei cu conversația blocată nu primesc anunțul: baza ar refuza tot anunțul pentru unul singur
+async function faraBlocati(ids) {
+  await incarcaBlocari();
+  return ids.filter(id => !conversatieBlocata(id));
+}
+
+const reguliAcceptate = () => !!((utilizatorCurent && utilizatorCurent.user_metadata) || {}).reguli_acceptate;
+const linkReguli = () => `<a href="termeni.html#${tr('reguli', 'rules')}" target="_blank" rel="noopener">${tr('Regulile', 'The rules')}</a>`;
+const TEXT_REGULI = () => tr('Fără conținut jignitor, hărțuire, conținut sexual, spam sau identități false.', 'No offensive content, harassment, sexual content, spam or impersonation.');
+
+async function acceptaReguli(dupa) {
+  const { data, error } = await supabaseClient.auth.updateUser({ data: { reguli_acceptate: new Date().toISOString() } });
+  if (error || !data || !data.user) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
+  utilizatorCurent = data.user;
+  aplicaStareConversatie();
+  if (dupa) dupa();
+}
+
+// Conversația blocată sau regulile încă neacceptate: în locul câmpului de scris, o bară cu ce e de făcut
+function aplicaStareConversatie() {
+  if (!conversatie) return;
+  const id = conversatie.clientId, blocata = conversatieBlocata(id), deMine = eBlocat(id, 'mesaje_' + autorulMeu());
+  const faraScris = blocata || !reguliAcceptate();
+  const bara = document.getElementById('mesajBlocat');
+  document.getElementById('panouMesaje').classList.toggle('fara-scris', faraScris);
+  document.getElementById('btnOptiuniChat').hidden = !blocari && !conversatie.mesaje.length;
+  bara.hidden = !faraScris;
+  if (!faraScris) return;
+  bara.innerHTML = deMine ? `<span>${tr('Ai blocat conversația.', 'You blocked this conversation.')}</span><button type="button" class="istoric-toate" onclick="deblocheazaConversatia()">${tr('Deblochează', 'Unblock')}</button>`
+    : blocata ? `<span>${tr('Nu se pot trimite mesaje în această conversație.', 'Messages can’t be sent in this conversation.')}</span>`
+    : `<span>${TEXT_REGULI()} ${linkReguli()}</span><button type="button" class="istoric-toate" onclick="acceptaReguli()">${tr('Accept', 'Accept')}</button>`;
+}
+
+function deschideOptiuniChat() {
+  if (!conversatie) return;
+  const deMine = eBlocat(conversatie.clientId, 'mesaje_' + autorulMeu());
+  const b = (fn, svg, text, cls = '') => `<button type="button" class="fisa-scurta-actiune${cls}" onclick="inchideFisaScurta(); ${fn}()"><svg viewBox="0 0 24 24">${svg}</svg>${text}</button>`;
+  deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${escAttr(document.getElementById('panouMesajeTitlu').textContent)}</h3>
+    ${blocari ? `<p class="obiectiv-nota">${tr('Ca să raportezi un mesaj, ține apăsat pe el.', 'To report a message, press and hold it.')}</p>` : ''}
+    <div class="foaie-optiuni">
+      ${!blocari ? '' : deMine ? b('deblocheazaConversatia', SVG_BLOCHEAZA, tr('Deblochează conversația', 'Unblock conversation'))
+        : b('blocheazaConversatia', SVG_BLOCHEAZA, tr('Blochează conversația', 'Block conversation'), ' obiectiv-sterge')}
+      ${conversatie.mesaje.length ? b('stergeConversatia', '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>', tr('Șterge conversația', 'Delete conversation'), ' obiectiv-sterge') : ''}
+    </div>`, 'foaie-siguranta');
+}
+
+const SVG_BLOCHEAZA = '<circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/>';
+const SVG_RAPORTEAZA = '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>';
+
+function blocheazaConversatia() {
+  customConfirm(tr('Blochezi conversația?', 'Block this conversation?'),
+    tr('Niciunul dintre voi nu mai poate trimite mesaje, poze sau vocale. Programările, abonamentul și planurile rămân neschimbate. O deblochezi oricând.', 'Neither of you can send messages, photos or voice notes. Bookings, membership and plans stay unchanged. You can unblock it anytime.'), blocheazaAcumConversatia);
+  document.getElementById('modalBtnConfirm').innerText = tr('Blochează', 'Block');
+}
+
+async function blocheazaAcumConversatia() {
+  if (!conversatie) return;
+  const ok = await puneBlocare(conversatie.clientId, conversatie.userId, 'mesaje_' + autorulMeu());
+  if (!ok) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
+  aplicaStareConversatie();
+  showToast(tr('Conversația e blocată', 'Conversation blocked'));
+}
+
+async function deblocheazaConversatia() {
+  if (!conversatie) return;
+  if (!await scoateBlocare(conversatie.clientId, 'mesaje_' + autorulMeu())) return showToast(tr('Nu s-a putut salva. Verifică internetul.', 'Could not save. Check your internet.'), 'error');
+  aplicaStareConversatie();
+  showToast(tr('✓ Conversația e deblocată', '✓ Conversation unblocked'));
+}
+
+// Raportul (un mesaj primit sau un membru al comunității) ajunge la administratorul aplicației, nu la antrenor
+const MOTIVE_RAPORT = [['jignitor', 'Jignitor', 'Offensive'], ['hartuire', 'Hărțuire', 'Harassment'], ['sexual', 'Conținut sexual', 'Sexual content'],
+  ['fals', 'Identitate falsă', 'Impersonation'], ['spam', 'Spam', 'Spam'], ['altceva', 'Altceva', 'Something else']];
+let raportTrimis = null; // { fel: 'mesaj' | 'membru', tinta, motiv }
+
+function deschideRaport(fel, tinta) {
+  raportTrimis = { fel, tinta: String(tinta), motiv: '' };
+  deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${fel === 'mesaj' ? tr('Raportează mesajul', 'Report message') : tr('Raportează membrul', 'Report member')}</h3>
+    <p class="obiectiv-nota">${fel === 'mesaj' ? tr('O copie a mesajului ajunge la echipa B-Fit. Cine l-a scris nu e anunțat.', 'A copy of the message goes to the B-Fit team. The sender is not notified.')
+      : tr('Numele afișat și titlurile activităților ajung la echipa B-Fit. Persoana nu e anunțată.', 'The display name and activity titles go to the B-Fit team. The person is not notified.')}</p>
+    <div class="pastile-alegere raport-motive">${MOTIVE_RAPORT.map(([id, ro, en]) => `<button type="button" class="istoric-toate" data-motiv="${id}" onclick="alegeMotivRaport(this)">${tr(ro, en)}</button>`).join('')}</div>
+    <textarea id="raportDetalii" class="cautare-client-camp raport-detalii" rows="3" maxlength="500" placeholder="${tr('Detalii (opțional)', 'Details (optional)')}"></textarea>
+    <div class="foaie-optiuni"><button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" id="btnTrimiteRaport" onclick="trimiteRaport(this)" disabled>${tr('Trimite raportul', 'Send report')}</button></div>`, 'foaie-siguranta');
+}
+
+function alegeMotivRaport(btn) {
+  raportTrimis.motiv = btn.dataset.motiv;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('activ', b === btn));
+  document.getElementById('btnTrimiteRaport').disabled = false;
+}
+
+async function trimiteRaport(btn) {
+  const { fel, tinta, motiv } = raportTrimis;
+  btn.disabled = true;
+  const { data, error } = await supabaseClient.rpc('trimite_raport', { p_fel: fel, p_tinta: tinta, p_motiv: motiv, p_detalii: document.getElementById('raportDetalii').value.trim() });
+  btn.disabled = false;
+  if (data === 'prea_multe') return showToast(tr('Ai trimis multe rapoarte azi. Încearcă din nou mâine.', 'You sent many reports today. Try again tomorrow.'), 'error');
+  if (error || data !== 'ok') return showToast(tr('Raportul nu s-a trimis. Verifică internetul și reîncearcă.', 'The report was not sent. Check your internet and try again.'), 'error');
+  inchideFisaScurta();
+  if (fel === 'mesaj' && (!conversatie || conversatieBlocata(conversatie.clientId))) return showToast(tr('✓ Raport trimis', '✓ Report sent'));
+  customConfirm(tr('✓ Raport trimis', '✓ Report sent'), fel === 'mesaj' ? tr('Vrei să blochezi și conversația? O deblochezi oricând.', 'Block the conversation too? You can unblock it anytime.')
+    : tr('Vrei să blochezi și membrul? Nu vă mai vedeți în comunitate.', 'Block this member too? You will no longer see each other in the community.'),
+    () => fel === 'mesaj' ? blocheazaAcumConversatia() : blocheazaAcumMembru(tinta));
+  document.getElementById('modalBtnConfirm').innerText = tr('Blochează', 'Block');
+}
+
 async function deschideMesaje(clientId, userId, titlu) {
   conversatie = { clientId, userId, mesaje: [] };
   // Câmpul pornește gol: o ciornă nescrisă nu trece la conversația altui client
@@ -26823,7 +27059,7 @@ async function deschideMesaje(clientId, userId, titlu) {
   camp.value = '';
   camp.style.height = '';
   seteazaEditareMesaj(null);
-  document.getElementById('btnStergeConversatia').hidden = true;
+  aplicaStareConversatie();
   document.getElementById('panouMesajeTitlu').textContent = titlu;
   // Poza celuilalt (clientul pentru antrenor, antrenorul pentru client), cu inițialele dacă nu are poză
   const client = rolUtilizator === 'clienta' ? null : (DB.clienti || []).find(x => x && x.id === clientId);
@@ -26843,7 +27079,7 @@ async function deschideMesaje(clientId, userId, titlu) {
   seteazaRaspunsMesaj(null);
   document.getElementById('btnRaspunsuriRapide').hidden = rolUtilizator === 'clienta';
   sincronizeazaIstoricInapoi();
-  await incarcaConversatie();
+  await Promise.all([incarcaConversatie(), incarcaBlocari().then(aplicaStareConversatie)]);
 }
 
 // Conversațiile deschise în sesiune (clientId → mesaje): la redeschidere apar instant, fără „Se încarcă”
@@ -26928,7 +27164,7 @@ async function incarcaConversatie() {
 function randeazaConversatie() {
   const lista = document.getElementById('mesajeLista');
   mesajeSesiune.set(conversatie.clientId, conversatie.mesaje);
-  document.getElementById('btnStergeConversatia').hidden = !conversatie.mesaje.length;
+  aplicaStareConversatie();
   if (!conversatie.mesaje.length) {
     // Conversația goală, ca la WhatsApp: fără explicații, „Salut 👋” trimis dintr-o atingere și câteva începuturi de mesaj
     const inceputuri = rolUtilizator === 'clienta'
@@ -27097,6 +27333,9 @@ const cuNetrimise = (clientId, mesaje) => mesaje.filter(m => !m._stare)
 
 // Mesaj nou în conversația deschisă: apare pe loc („Se trimite…”), se păstrează pe telefon și pleacă
 function adaugaMesajDeTrimis(date) {
+  if (conversatieBlocata(conversatie.clientId) || !reguliAcceptate()) {
+    return showToast(conversatieBlocata(conversatie.clientId) ? tr('Conversația e blocată.', 'The conversation is blocked.') : tr('Acceptă întâi regulile, de jos.', 'Accept the rules below first.'), 'error');
+  }
   const cheie = crypto.randomUUID();
   const m = { id: 'tmp' + cheie, cheie, client_id: conversatie.clientId, user_id: conversatie.userId, autor: autorulMeu(), created_at: new Date().toISOString(),
     citit: false, tip: 'text', context: null, raspuns_la: raspunsLa ? raspunsLa.id : null, ...date, _stare: 'trimite' };
@@ -27166,6 +27405,7 @@ async function trimiteMesajNetrimis(m) {
     // O cerere agățată (semnal slab) nu ține conversația pe loc; reluarea e sigură datorită cheii
     rez = await (AbortSignal.timeout ? cerere.abortSignal(AbortSignal.timeout(20000)) : cerere);
     if (!rez.error && !rez.data.length) rez = await dejaInBaza();
+    if (eroareBlocata(rez.error)) incarcaBlocari().then(aplicaStareConversatie); // blocată între timp de celălalt
     if (rez.error) return esec(rez.status);
   }
   scoateNetrimis(m, rez.data[0]);
@@ -27557,16 +27797,17 @@ function actiuniMesaj(i) {
   fundal.id = 'fisaScurtaFundal';
   fundal.onclick = inchideFisaScurta;
   const grup = document.createElement('div');
-  grup.className = `mesaj-meniu${alMeu ? ' al-meu' : ''}`;
+  const faraScris = document.getElementById('panouMesaje').classList.contains('fara-scris');
+  grup.className = `mesaj-meniu${alMeu ? ' al-meu' : ''}${faraScris ? ' fara-scris' : ''}`;
   grup.id = 'fisaScurta';
   // Cele 6 rapide, reacția ta aleasă din „+” (dacă e alta) și „+” pentru restul emoticoanelor
   const rapide = aMea && !REACTII_MESAJ.includes(aMea) ? REACTII_MESAJ.concat(aMea) : REACTII_MESAJ;
   grup.innerHTML = `<div class="mesaj-reactii-alege">${rapide.map(e => `<button type="button" class="${aMea === e ? 'activ' : ''}" data-e="${e}">${e}</button>`).join('')}<button type="button" class="reactie-plus" aria-label="${tr('Alte reacții', 'More reactions')}">+</button></div>
     <div class="mesaj-meniu-lista">
-      ${rand('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', tr('Răspunde', 'Reply'), 'actiune-raspunde')}
+      ${faraScris ? '' : rand('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', tr('Răspunde', 'Reply'), 'actiune-raspunde')}
       ${(m.tip === 'poza' && m.text === '📷') || m.tip === 'voce' ? '' : rand('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', tr('Copiază', 'Copy'), 'actiune-copiaza')}
-      ${alMeu && m.tip === 'text' ? rand('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', tr('Editează', 'Edit'), 'actiune-editeaza') : ''}
-      ${alMeu ? rand('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>', tr('Șterge', 'Delete'), 'actiune-sterge rosu') : ''}
+      ${alMeu && m.tip === 'text' && !faraScris ? rand('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', tr('Editează', 'Edit'), 'actiune-editeaza') : ''}
+      ${alMeu ? rand('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>', tr('Șterge', 'Delete'), 'actiune-sterge rosu') : blocari ? rand(SVG_RAPORTEAZA, tr('Raportează', 'Report'), 'actiune-raporteaza rosu') : ''}
     </div>`;
   const copie = bula.cloneNode(true);
   copie.removeAttribute('onclick');
@@ -27581,7 +27822,8 @@ function actiuniMesaj(i) {
   sincronizeazaIstoricInapoi();
   grup.querySelectorAll('.mesaj-reactii-alege button[data-e]').forEach(b => { b.onclick = () => { inchideFisaScurta(); reactioneazaMesaj(m, b.dataset.e); }; });
   grup.querySelector('.reactie-plus').onclick = () => alegeReactie(m);
-  grup.querySelector('.actiune-raspunde').onclick = () => { inchideFisaScurta(); seteazaRaspunsMesaj(m); };
+  grup.querySelector('.actiune-raspunde')?.addEventListener('click', () => { inchideFisaScurta(); seteazaRaspunsMesaj(m); });
+  grup.querySelector('.actiune-raporteaza')?.addEventListener('click', () => deschideRaport('mesaj', m.id));
   grup.querySelector('.actiune-copiaza')?.addEventListener('click', () => {
     inchideFisaScurta();
     navigator.clipboard?.writeText(m.text).then(() => showToast(tr('✓ Copiat', '✓ Copied')), () => {});
@@ -27818,7 +28060,8 @@ function inchidePanouConversatii() {
 async function incarcaConversatii() {
   const corp = document.getElementById('conversatiiContinut');
   if (!conversatiiDate.length) corp.innerHTML = `<div class="orar-titlu-mare"><div class="orar-titlu-text"><span>&nbsp;</span><h1>${tr('Mesaje', 'Messages')}</h1></div></div><div class="mesaje-gol">${tr('Se încarcă...', 'Loading...')}</div>`;
-  const { data, error } = await supabaseClient.from('mesaje').select('client_id, autor, text, created_at, citit, tip, context').order('created_at', { ascending: false }).limit(2000);
+  const [{ data, error }] = await Promise.all([
+    supabaseClient.from('mesaje').select('client_id, autor, text, created_at, citit, tip, context').order('created_at', { ascending: false }).limit(2000), incarcaBlocari()]);
   if (error) {
     if (selectieMesaj) return; // Mesaj nou rămâne deschis; lista se reîncearcă la următoarea deschidere
     corp.innerHTML = `<div class="mesaje-gol" style="padding-top:40px;">${tr('Mesajele nu s-au putut încărca. Verifică internetul și reîncearcă.', 'Messages could not be loaded. Check your internet and try again.')}</div>`;
@@ -27847,7 +28090,7 @@ const SVG_ANUNT = '<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stro
 const SVG_MESAJ_NOU = '<svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>';
 
 function clientiMesajNou() {
-  return (DB.clienti || []).filter(c => c.contConectat && !/^(arhivat|archived)$/i.test(c.status || ''))
+  return (DB.clienti || []).filter(c => c.contConectat && !/^(arhivat|archived)$/i.test(c.status || '') && !conversatieBlocata(c.id))
     .sort((a, b) => a.nume.localeCompare(b.nume));
 }
 
@@ -27936,6 +28179,11 @@ async function deschideProdusDinMesaj(i) {
 }
 
 function deschideAnuntMesaj() {
+  if (!reguliAcceptate()) {
+    customConfirm(tr('Regulile mesajelor', 'Message rules'), `${TEXT_REGULI()} ${tr('Pe larg, în Termeni și condiții.', 'Details in the Terms and conditions.')}`, () => acceptaReguli(deschideAnuntMesaj));
+    document.getElementById('modalBtnConfirm').innerText = tr('Accept', 'Accept');
+    return;
+  }
   const clienti = clientiMesajNou();
   const corp = document.getElementById('conversatiiContinut');
   selectieMesaj = new Set();
@@ -28034,7 +28282,7 @@ async function alegePozaAnunt(input) {
 async function trimiteFisierAnunt(tip, blob, extra, reluat) {
   const camp = document.getElementById('mesajNouText');
   const anunt = reluat || { ids: [...(selectieMesaj || [])], descriere: tip === 'poza' && camp ? camp.value.trim().slice(0, 2000) : '', p: crypto.randomUUID(), cheie: crypto.randomUUID(), urcat: false };
-  const { ids, descriere, p, cheie } = anunt;
+  const { descriere, p, cheie } = anunt, ids = await faraBlocati(anunt.ids);
   if (!ids.length) return showToast(tr('Alege cel puțin un client.', 'Choose at least one client.'), 'error');
   const context = Object.assign(tip === 'voce' ? { voce: p } : { poza: p }, extra, { comun: true });
   const esec = () => {
@@ -28065,10 +28313,12 @@ let anuntNereusit = null; // { text, cheie }: reluat cu același text, anunțul 
 async function trimiteMesajNou() {
   if (inregistrare && inregistrare.anunt) return opresteVocal(true); // Trimite, în timpul înregistrării: vocalul pleacă
   const text = document.getElementById('mesajNouText').value.trim();
-  const ids = [...(selectieMesaj || [])];
+  const btn = document.getElementById('btnTrimiteMesajNou');
+  btn.disabled = true;
+  const ids = await faraBlocati([...(selectieMesaj || [])]);
+  btn.disabled = false;
   if (!ids.length) return showToast(tr('Alege cel puțin un client.', 'Choose at least one client.'), 'error');
   if (!text) return;
-  const btn = document.getElementById('btnTrimiteMesajNou');
   btn.disabled = true;
   // {prenume} (din răspunsurile rapide) se completează pentru fiecare client
   const prenumeClient = id => ((DB.clienti || []).find(x => x.id === id)?.nume || '').trim().split(/\s+/)[0];
@@ -28125,7 +28375,7 @@ function randeazaConversatii() {
   // Rândul: poza clientului, numele, ultimul mesaj (îngroșat cât e necitit), ora și câte sunt necitite
   const rand = x => {
     const u = ultimul(x);
-    const deLa = u._stare === 'eroare' ? `<i class="conversatie-netrimis">${tr('Netrimis', 'Not sent')}</i> · ` : u.autor === 'antrenor' ? tr('Tu: ', 'You: ') : '';
+    const deLa = conversatieBlocata(x.client.id) ? `<i class="conversatie-netrimis">${tr('Blocată', 'Blocked')}</i> · ` : u._stare === 'eroare' ? `<i class="conversatie-netrimis">${tr('Netrimis', 'Not sent')}</i> · ` : u.autor === 'antrenor' ? tr('Tu: ', 'You: ') : '';
     return `<button type="button" class="conversatie-rand${x.necitite ? ' necitita' : ''}" data-nume="${escAttr(cheieNume(x.client.nume))}" onclick="deschideConversatieDinLista(${conversatiiDate.indexOf(x)})">
       <span class="slot-num">${avatarSlotHtml(x.client)}</span>
       <span class="conversatie-text"><b>${escAttr(x.client.nume)}</b><small>${deLa}${escAttr(textScurtMesaj(u))}</small></span>
@@ -28749,7 +28999,7 @@ function obiectivClient(obiectiv, fisaInscriere) {
 }
 
 // ---- Fereastra „Greutate” din fișa clientului ----
-let greutateFisa = null; // { luni: perioada (0 = tot), aleasa: indexul cântăririi atinse, toate: toate săptămânile, desen: punctele de pe grafic }
+let greutateFisa = null; // { luni: perioada (0 = tot), aleasa: punctul atins (index în desen), toate: toate săptămânile, desen: punctele de pe grafic, peZile: săptămâna sau luna deschisă pe zile }
 const ziLunaIntreaga = iso => dataDinIso(iso).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long' });
 const cuSemn = v => `${v > 0 ? '+' : '−'}${formatKg(Math.abs(v))}`;
 const SURSE_GREUTATE = { acasa: ['notată de client, acasă', 'logged by the client, at home'], sala: ['notată de antrenor', 'logged by the trainer'],
@@ -28824,6 +29074,8 @@ function htmlGreutateFisa() {
   const jos = masuri ? `<div class="lista-titlu">${tr('Măsurători', 'Measurements')}</div><div class="lista-sticla nutritie-masuri">${masuri}</div>${textGrasimeEstimata(grasimeEstimata(nutritieFisa.masuratori, client.fisaInscriere))}` : '';
   if (!puncte.length) return `<div class="progres-gol">${tr('Nicio cântărire încă.', 'No weigh-ins yet.')}</div>${deVerificat}${actiuni}${jos}`;
 
+  const zile = g.peZile ? puncte.filter(p => g.peZile.cheie(p.iso) === g.peZile.grup) : [];
+  if (!zile.length) g.peZile = null;
   const de = g.luni ? ziPlus(azi, g.luni === 1 ? -30 : -91) : '', vizibile = puncte.filter(p => p.iso >= de), u = puncte[puncte.length - 1];
   const sens = ob ? Math.sign(ob.kg - puncte[0].kg) : 0, spre = v => v * sens > 0 ? ' class="spre"' : '';
   const dif = vizibile.length > 1 ? rotunjeste1(u.trend - vizibile[0].trend) : 0, [culoare, concluzie] = concluzieGreutate(puncte, ob);
@@ -28832,8 +29084,10 @@ function htmlGreutateFisa() {
 
   return `<div class="pastile-egale comunitate-perioade">${[[1, tr('1 lună', '1 month')], [3, tr('3 luni', '3 months')], [0, tr('Tot', 'All')]].map(([l, et]) =>
       `<button type="button"${g.luni === l ? ' class="active"' : ''} onclick="alegeInGreutate('luni', ${l})">${et}</button>`).join('')}</div>
-    <div class="lista-sticla greutate-card">${cap}${htmlGraficGreutateFisa(puncte, vizibile, ob)}
-      <div class="nutritie-concluzie-rand"><i class="fisa-acum-punct ${culoare}"></i><span>${concluzie}</span></div></div>
+    <div class="lista-sticla greutate-card">${g.peZile ? `<div class="greutate-cap"><div><b class="greutate-acum">${formatKg(mediaKg(zile))}<small> kg</small></b><small>${tr('în medie', 'on average')}, ${g.peZile.nume}</small></div>
+        <button type="button" class="istoric-toate" onclick="greutatePeZile(false)">${tr('Înapoi', 'Back')}</button></div>${htmlGraficGreutateFisa(zile, zile, null)}`
+      : `${cap}${htmlGraficGreutateFisa(puncte, vizibile, ob)}
+      <div class="nutritie-concluzie-rand"><i class="fisa-acum-punct ${culoare}"></i><span>${concluzie}</span></div>`}</div>
     ${deVerificat}${actiuni}
     ${htmlSaptamaniGreutate(puncte, ob, sens)}${jos}`;
 }
@@ -28848,8 +29102,8 @@ function ritmCerut(puncte, ob) {
 // Cât s-a schimbat media în fiecare săptămână, față de săptămâna cu cântăriri dinainte: bare la aceeași scară, cu ritmul cerut de termen pe ele
 function htmlSaptamaniGreutate(puncte, ob, sens) {
   const sapt = new Map(), acum = luniaZilei(aziIsoAntrPers()), toate = greutateFisa.toate, cerut = ritmCerut(puncte, ob), PE_SCURT = 5;
-  puncte.forEach(p => { const l = luniaZilei(p.iso); sapt.set(l, [...(sapt.get(l) || []), p.kg]); });
-  const medii = [...sapt].map(([luni, kg]) => ({ luni, n: kg.length, kg: rotunjeste1(kg.reduce((a, b) => a + b, 0) / kg.length) })).sort((a, b) => b.luni.localeCompare(a.luni));
+  puncte.forEach(p => { const l = luniaZilei(p.iso); sapt.set(l, [...(sapt.get(l) || []), p]); });
+  const medii = [...sapt].map(([luni, p]) => ({ luni, n: p.length, kg: mediaKg(p) })).sort((a, b) => b.luni.localeCompare(a.luni));
   medii.forEach((m, i) => {
     const inainte = medii[i + 1];
     if (!inainte) return;
@@ -28862,8 +29116,7 @@ function htmlSaptamaniGreutate(puncte, ob, sens) {
   const minus = Math.max(0, ...valori.map(v => -v)), plus = Math.max(0, ...valori), scara = 92 / Math.max(minus + plus, 0.4), zero = 50 + (minus - plus) * scara / 2;
   const pauza = n => n === 1 ? tr('O săptămână fără cântăriri', 'One week without weigh-ins') : tr(`${n} săptămâni fără cântăriri`, `${n} weeks without weigh-ins`);
   const randuri = vazute.map((m, i) => {
-    const sf = ziPlus(m.luni, 6), interval = m.luni === acum ? tr('Săptămâna asta', 'This week') : m.luni === ziPlus(acum, -7) ? tr('Săptămâna trecută', 'Last week')
-      : m.luni.slice(0, 7) === sf.slice(0, 7) ? `${dataDinIso(m.luni).getDate()}–${ziLunaIntreaga(sf)}` : intervalSaptamana(m.luni);
+    const interval = m.luni === acum ? tr('Săptămâna asta', 'This week') : m.luni === ziPlus(acum, -7) ? tr('Săptămâna trecută', 'Last week') : numeSaptamana(m.luni);
     const spre = m.dif * sens > 0, lipsa = i ? 0 : Math.round(zileIntre(m.luni, acum) / 7) - 1;
     return `${lipsa > 0 ? `<div class="greutate-pauza">${pauza(lipsa)}</div>` : ''}<div class="greutate-sapt"><span>${interval}<small>${m.n} ${m.n === 1 ? tr('cântărire', 'weigh-in') : tr('cântăriri', 'weigh-ins')}${m.luni === acum ? ` ${tr('până acum', 'so far')}` : ''}</small></span>
       <div${m.bara ? ` class="greutate-bara" style="--zero:${zero.toFixed(1)}%"` : ''}>${m.bara && m.dif ? `<i class="${sens ? spre ? 'spre' : '' : 'fara-tinta'}${m.luni === acum ? ' neincheiata' : ''}" style="left:${(zero + Math.min(0, m.dif) * scara).toFixed(1)}%;width:${(Math.abs(m.dif) * scara).toFixed(1)}%"></i>` : ''}${m.bara && m.cerut ? `<u style="left:${(zero + m.cerut * scara).toFixed(1)}%"></u>` : ''}</div>
@@ -28882,11 +29135,37 @@ function htmlSaptamaniGreutate(puncte, ob, sens) {
 
 function alegeInGreutate(ce, valoare) {
   greutateFisa[ce] = valoare;
-  if (ce === 'luni') greutateFisa.aleasa = null;
+  if (ce === 'luni') greutateFisa.aleasa = greutateFisa.peZile = null;
   deseneazaFoaieProgres();
 }
 
-// Graficul: cântăririle ca puncte, tendința ca linie. Cu țintă, de la ultima cântărire pleacă ritmul de acum și, cu termen, ritmul cerut de el.
+const mediaKg = puncte => rotunjeste1(puncte.reduce((s, p) => s + p.kg, 0) / puncte.length);
+const lunaZilei = iso => iso.slice(0, 7);
+const numeSaptamana = luni => lunaZilei(luni) === lunaZilei(ziPlus(luni, 6)) ? `${dataDinIso(luni).getDate()}–${ziLunaIntreaga(ziPlus(luni, 6))}` : intervalSaptamana(luni);
+
+// Punctele de pe grafic: { x, y, kg, nume, p: cântărirea } sau, când pe zile s-ar călca unul pe altul, media fiecărei săptămâni
+// ori luni: { x, y, kg, nume, n, grup, cheie }. La 1 lună și în perioada deschisă pe zile rămân mereu zilele
+function puncteGraficGreutate(puncte, vizibile, x, y) {
+  const zile = vizibile.map(p => ({ x: x(p.iso), y: y(p.kg), kg: p.kg, nume: ziLunaIntreaga(p.iso), p }));
+  const inghesuite = l => l.filter((q, i) => i && q.x > l[i - 1].x && q.x - l[i - 1].x < 7).length * 3 > l.length;
+  if (greutateFisa.luni === 1 || greutateFisa.peZile || !inghesuite(zile)) return zile;
+  const medii = (cheie, nume) => [...new Set(vizibile.map(p => cheie(p.iso)))].map(grup => {
+    const ale = puncte.filter(p => cheie(p.iso) === grup), kg = mediaKg(ale); // toată săptămâna, și zilele dinaintea perioadei: aceeași medie ca în lista de jos
+    return { x: ale.reduce((s, p) => s + x(p.iso), 0) / ale.length, y: y(kg), kg, nume: nume(grup), n: ale.length, grup, cheie, zile: new Set(ale.map(p => p.iso)).size, ...(ale.length === 1 && { p: ale[0], nume: ziLunaIntreaga(ale[0].iso) }) };
+  });
+  const sapt = medii(luniaZilei, numeSaptamana);
+  return inghesuite(sapt) ? medii(lunaZilei, l => dataDinIso(l + '-01').toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { month: 'long', year: 'numeric' })) : sapt;
+}
+
+// Săptămâna sau luna atinsă, deschisă pe zile, și înapoi la aceeași medie
+function greutatePeZile(deschide) {
+  const g = greutateFisa;
+  if (deschide) { const { cheie, grup, nume } = g.desen[g.aleasa]; g.peZile = { cheie, grup, nume, aleasa: g.aleasa }; g.aleasa = null; }
+  else { g.aleasa = g.peZile.aleasa; g.peZile = null; }
+  deseneazaFoaieProgres();
+}
+
+// Graficul: cântăririle (sau mediile lor) ca puncte, tendința ca linie. Cu țintă, de la ultima cântărire pleacă ritmul de acum și, cu termen, ritmul cerut de el.
 // Degetul plimbat pe grafic arată cântărirea de acolo
 function htmlGraficGreutateFisa(puncte, vizibile, ob) {
   greutateFisa.desen = [];
@@ -28894,7 +29173,7 @@ function htmlGraficGreutateFisa(puncte, vizibile, ob) {
   if (zile.length < 2) return `<div class="progres-gol">${puncte.length < 2 ? tr('Graficul apare de la a doua cântărire.', 'The chart appears from the second weigh-in.') : tr('Prea puține cântăriri în perioada asta.', 'Too few weigh-ins in this period.')}</div>`;
   const L = 330, H = 220, st = 30, dr = 14, sus = 42, jos = 24, SAPT = 7 * ZI_MS, timp = p => dataDinIso(p.iso).getTime(), azi = aziIsoAntrPers(), u = puncte[puncte.length - 1];
   // Fără cântăriri de peste două săptămâni, graficul se oprește la ultima, nu lasă gol până azi
-  const proaspat = zileIntre(u.iso, azi) <= 14, t0 = timp(zile[0]), tU = timp(u), tAzi = proaspat ? Math.max(tU, dataDinIso(azi).getTime()) : tU;
+  const proaspat = !greutateFisa.peZile && zileIntre(u.iso, azi) <= 14, t0 = timp(zile[0]), tU = timp(u), tAzi = proaspat ? Math.max(tU, dataDinIso(azi).getTime()) : tU;
   const ritm = ritmGreutate(puncte), sens = ob ? Math.sign(ob.kg - puncte[0].kg) || Math.sign(ob.kg - u.trend) : 0, deParcurs = proaspat && ob && (ob.kg - u.trend) * sens > 0;
   const cerut = ritmCerut(puncte, ob), tTermen = cerut === null ? 0 : dataDinIso(ob.data).getTime();
   const tSosire = deParcurs && Math.abs(ritm) >= 0.1 && ritm * sens > 0 ? tU + (ob.kg - u.trend) / ritm * SAPT : 0;
@@ -28912,7 +29191,7 @@ function htmlGraficGreutateFisa(puncte, vizibile, ob) {
   const pas = [0.5, 1, 2, 5, 10, 20, 50].find(p => (max - min) / p <= 4.5) || 100, gradatii = [];
   for (let v = Math.ceil(min / pas) * pas; v <= max; v += pas) if (!cuTinta || Math.abs(y(v) - y(ob.kg)) > 11) gradatii.push(v);
   const repere = Math.min(4, Math.round((t1 - t0) / ZI_MS) + 1), date = Array.from({ length: repere }, (_, i) => t0 + (t1 - t0) * i / (repere - 1));
-  greutateFisa.desen = vizibile.map(p => ({ i: puncte.indexOf(p), x: Number(x(timp(p))), y: Number(y(p.kg)) }));
+  greutateFisa.desen = puncteGraficGreutate(puncte, vizibile, iso => Math.max(st, Number(x(dataDinIso(iso).getTime()))), v => Number(y(v)));
   const linie = zile.map((p, i) => `${i ? 'L' : 'M'}${x(timp(p))},${y(p.trend)}`).join(' '), xU = x(tU), yU = y(u.trend), xAzi = x(tAzi);
   const peSapt = v => rotunjeste1(v) ? `${cuSemn(rotunjeste1(v))} kg ${tr('pe săptămână', 'a week')}` : tr('pe loc', 'flat');
   const legenda = [...capete.map(([fel]) => fel === 'cerut' ? ['cerut', `${tr('ritmul cerut de termen', 'pace the deadline needs')}, ${peSapt(cerut)}`] : ['viitor', `${tr('ritmul de acum', 'current pace')}, ${peSapt(ritm)}`]).reverse(),
@@ -28933,26 +29212,32 @@ function htmlGraficGreutateFisa(puncte, vizibile, ob) {
 
 // Cântărirea atinsă: bula de deasupra graficului
 function htmlSemnGreutate() {
-  const p = greutateFisa.desen.find(q => q.i === greutateFisa.aleasa);
+  const p = greutateFisa.desen[greutateFisa.aleasa];
   if (!p) return '';
-  const c = progresParti.cantariri.puncte[p.i], xBula = Math.max(30, Math.min(224, p.x - 46));
+  const xBula = Math.max(30, Math.min(224, p.x - 46));
   return `<line x1="${p.x}" x2="${p.x}" y1="34" y2="196"/><circle class="acum" cx="${p.x}" cy="${p.y}" r="5"/><rect x="${xBula}" y="1" width="92" height="33" rx="11"/>
-    <text class="bula-kg" x="${xBula + 46}" y="15" text-anchor="middle">${formatKg(c.kg)} kg</text><text x="${xBula + 46}" y="27" text-anchor="middle">${ziLunaIntreaga(c.iso)}</text>`;
+    <text class="bula-kg" x="${xBula + 46}" y="15" text-anchor="middle">${formatKg(p.kg)} kg</text><text x="${xBula + 46}" y="27" text-anchor="middle">${p.nume}</text>`;
 }
 
 function htmlGreutateAleasa() {
-  const p = greutateFisa.desen.some(q => q.i === greutateFisa.aleasa) && progresParti.cantariri.puncte[greutateFisa.aleasa];
-  if (!p) return '';
-  return `<span>${ziIntreaga(p.iso)}<small>${tr(...SURSE_GREUTATE[p.sursa])}</small></span><b>${formatKg(p.kg)} kg</b>
-    ${p.id ? `<button type="button" class="jz-ic" onclick="stergeGreutateSala(${Number(p.id)})" aria-label="${tr('Șterge cântărirea', 'Delete the weigh-in')}"><svg viewBox="0 0 24 24">${IC_NUTRITIE.gunoi}</svg></button>` : ''}`;
+  const { desen, aleasa } = greutateFisa, q = desen[aleasa];
+  if (!q) return '';
+  const p = q.p, sageata = (d, cale, et) => `<button type="button" class="jz-ic" onclick="alegeGreutate(${aleasa + d})"${desen[aleasa + d] ? '' : ' disabled'} aria-label="${et}"><svg viewBox="0 0 24 24"><path d="${cale}"/></svg></button>`;
+  return `${sageata(-1, 'M15 6l-6 6 6 6', tr('Cântărirea dinainte', 'Previous weigh-in'))}<span><b>${p ? '' : tr('În medie ', 'Average ')}${formatKg(q.kg)} kg</b><small>${p ? `${ziIntreaga(p.iso)}, ${tr(...SURSE_GREUTATE[p.sursa])}` : `${q.nume}, ${q.n} ${tr('cântăriri', 'weigh-ins')}`}</small></span>
+    ${!p && q.zile > 1 ? `<button type="button" class="istoric-toate" onclick="greutatePeZile(true)">${tr('Pe zile', 'By day')}</button>` : ''}
+    ${p && p.id ? `<button type="button" class="jz-ic" onclick="stergeGreutateSala(${Number(p.id)})" aria-label="${tr('Șterge cântărirea', 'Delete the weigh-in')}"><svg viewBox="0 0 24 24">${IC_NUTRITIE.gunoi}</svg></button>` : ''}
+    ${sageata(1, 'M9 6l6 6-6 6', tr('Cântărirea de după', 'Next weigh-in'))}`;
 }
 
 function atingeGreutate(e) {
   const g = greutateFisa, svg = e.currentTarget, r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 330, y = (e.clientY - r.top) / r.height * 220;
   // Întâi ziua, apoi înălțimea (mai multe cântăriri în aceeași zi)
   const p = g.desen.reduce((a, b) => Math.abs(b.x - x) * 4 + Math.abs(b.y - y) / 9 < Math.abs(a.x - x) * 4 + Math.abs(a.y - y) / 9 ? b : a);
-  if (g.aleasa === p.i) return;
-  g.aleasa = p.i;
+  if (g.desen[g.aleasa] !== p) alegeGreutate(g.desen.indexOf(p));
+}
+
+function alegeGreutate(i) {
+  greutateFisa.aleasa = i;
   document.getElementById('greutateSemn').innerHTML = htmlSemnGreutate();
   document.getElementById('greutateAleasa').innerHTML = htmlGreutateAleasa();
 }

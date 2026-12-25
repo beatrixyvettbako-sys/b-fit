@@ -7931,7 +7931,7 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
 }
 
 /* Fereastra derulează: câmpurile își păstrează înălțimea, nu se strâng ca să încapă */
-.incasare-foaie > * {
+:is(.incasare-foaie, .comunitate-foaie, .foaie-siguranta) > * {
   flex-shrink: 0;
 }
 
@@ -12493,6 +12493,28 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
   height: 30px;
 }
 
+/* Conversația blocată sau regulile neacceptate: bara în locul câmpului, fără răspunsuri, reacții și începuturi de mesaj */
+#mesajBlocat {
+  gap: 12px;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)) 18px;
+  line-height: 1.4;
+  color: var(--m-text);
+}
+
+#mesajBlocat .istoric-toate {
+  flex-shrink: 0;
+  height: 40px;
+}
+
+#mesajBlocat a {
+  color: var(--m-accent-text);
+}
+
+#panouMesaje.fara-scris :is(.mesaje-scrie, #mesajRaspuns, #mesajEditare, .mesaje-sugestii),
+.mesaj-meniu.fara-scris .mesaj-reactii-alege {
+  display: none;
+}
+
 .mesaj-text {
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -13093,6 +13115,36 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
   width: 20px;
   height: 20px;
   color: var(--m-accent-text);
+}
+
+/* Raportare și blocare: motivele, detaliile și acțiunile una sub alta */
+.foaie-optiuni {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.raport-motive {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.cautare-client-camp.raport-detalii {
+  display: block;
+  height: auto;
+  margin-top: 12px;
+  padding: 12px 16px;
+  line-height: 1.4;
+  resize: none;
+}
+
+.foaie-siguranta .conversatie-rand {
+  cursor: default;
+}
+
+.foaie-siguranta .conversatie-rand .istoric-toate {
+  flex-shrink: 0;
 }
 
 /* Poze și vocale: grilă de pătrate */
@@ -13768,13 +13820,13 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
   border-color: var(--accent-purple);
 }
 
-/* Înălțime fixă: butonul de șters apare doar la cântăririle antrenorului */
+/* Înălțime fixă: rândul are una sau două linii și butoane diferite, graficul nu sare cât plimbi degetul */
 .greutate-aleasa:empty {
   height: 12px;
 }
 
 .greutate-aleasa:not(:empty) {
-  min-height: 44px;
+  min-height: 66px;
   margin: 10px 0;
   padding: 8px 0;
   border-block: 1px solid var(--m-divider);
@@ -13784,9 +13836,10 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
 
 .greutate-aleasa > span {
   flex: 1;
+  min-width: 0;
 }
 
-.greutate-aleasa > b {
+.greutate-aleasa b {
   font-size: 1.05rem;
 }
 
@@ -15189,6 +15242,8 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
    CICLU MENSTRUAL (client: Setări › Ciclu menstrual, card pe Acasă; antrenor: Fișă › Progres)
    ========================================== */
 .ciclu-intro { display: flex; flex-direction: column; gap: 10px; }
+.ciclu-intro > .fisa-scurta-actiune-principala { order: 0; }
+.ciclu-intro .checkin-bifa a { color: var(--m-accent-text); }
 .ciclu-intro p { margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--text); }
 .ciclu-camp { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
 .ciclu-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
@@ -15311,6 +15366,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .comunitate-recap > small { font-size: 0.74rem; font-weight: 700; color: var(--m-muted); }
 .comunitate-recap .orar-cifre { margin: 0; }
 .orar-titlu-mare.comunitate-profil-sus { align-items: center; justify-content: flex-start; }
+.comunitate-optiuni { flex-shrink: 0; width: 40px; height: 40px; margin-left: auto; padding: 0; justify-content: center; font-size: 1.1rem; }
 .comunitate-profil-sus > .mesaje-avatar { width: 56px; height: 56px; font-size: 1.1rem; flex-shrink: 0; }
 /* Ultimele 12 săptămâni: o coloană pe săptămână, luni sus */
 /* Profil: ultimele 12 săptămâni, o bară pe săptămână (zilele active), cifra deasupra, luna dedesubt */

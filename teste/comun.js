@@ -57,13 +57,13 @@ function bazaDeProba() {
 }
 
 // Pagina deschisă, trecută de conectare, cu doi clienți inventați
-async function deschide(context, adresa, { rol = 'antrenor', cont = 'u1', limba = 'ro', tema = 'light', creat = '2026-01-01' } = {}, erori = []) {
+async function deschide(context, adresa, { rol = 'antrenor', cont = 'u1', limba = 'ro', tema = 'light', creat = '2026-01-01', reguli = '2026-01-01' } = {}, erori = []) {
   const p = await context.newPage();
   p.on('pageerror', e => erori.push(e.message));
   await p.addInitScript(([l, t]) => { localStorage.setItem('beatrix_lang', l); localStorage.setItem('beatrix_theme', t); localStorage.setItem('BFIT_NOUTATI_VAZUT', '99999'); }, [limba, tema]);
   await p.goto(adresa + '/index.html');
   await p.waitForTimeout(800);
-  await p.evaluate(([rol, cont, creat]) => {
+  await p.evaluate(([rol, cont, creat, reguli]) => {
     document.documentElement.classList.remove('app-pornire');
     document.body.classList.remove('no-scroll');
     document.querySelectorAll('body > [id^=auth]').forEach(e => e.classList.add('auth-hidden'));
@@ -82,8 +82,8 @@ async function deschide(context, adresa, { rol = 'antrenor', cont = 'u1', limba 
       document.getElementById('clientaScreen').classList.remove('auth-hidden');
       document.getElementById('clientaNav').style.display = 'flex';
     }
-    actualizeazaDateProfilUI({ id: cont, email: 'proba@example.com', created_at: creat, user_metadata: { full_name: 'Proba' } });
-  }, [rol, cont, creat]);
+    actualizeazaDateProfilUI({ id: cont, email: 'proba@example.com', created_at: creat, user_metadata: { full_name: 'Proba', reguli_acceptate: reguli } });
+  }, [rol, cont, creat, reguli]);
   await p.waitForTimeout(400);
   return p;
 }
