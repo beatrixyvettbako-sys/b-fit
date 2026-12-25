@@ -3075,6 +3075,12 @@ html[data-rol="clienta"] #bottomNav {
   padding: 12px 14px;
 }
 
+/* În Setări › Notificări e un rând din lista de sticlă */
+.setari-lista-sticla > .card-push {
+  margin: 0;
+  padding: 10px 0;
+}
+
 /* Iconița într-o bulă (clopoțel; tăiat și portocaliu la „blocate”), apoi titlul și explicația */
 .card-push > span {
   position: relative;
@@ -5767,8 +5773,25 @@ select.form-control {
   background: var(--m-divider);
 }
 
-.progres-placa-desen :is(.somn, .peste) {
+.progres-placa-desen :is(.somn, .sub) {
   background: #f5b041;
+}
+
+/* Caloriile: culorile din fereastra Nutriție; banda din spate e zona de țintă (80% din înălțime, cu 10% în plus sau în minus) */
+.progres-placa-desen.cu-tinta {
+  background: linear-gradient(transparent 12%, rgba(21, 128, 61, 0.22) 12% 28%, transparent 28%);
+}
+
+.progres-placa-desen .in {
+  background: #15803d;
+}
+
+.progres-placa-desen .peste {
+  background: #b91c1c;
+}
+
+.progres-placa-desen .azi {
+  opacity: 0.5;
 }
 
 .progres-placa-desen:is(.puncte, .bara, .medalii) {
@@ -6091,10 +6114,6 @@ select.form-control {
   color: var(--m-muted);
 }
 
-.nutritie-rezumat .inel-progres .inel-text {
-  font-size: 12px;
-}
-
 .nutritie-bare {
   margin-top: 12px;
 }
@@ -6331,6 +6350,7 @@ select.form-control {
 .nutritie-concluzie-actiune {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 10px;
 }
 
@@ -6338,14 +6358,14 @@ select.form-control {
   color: var(--m-accent-text);
 }
 
-/* Ziua aleasă sub grafic: ‹ ziua ›, cifrele zilei, apoi mesele cu alimentele */
+/* Ziua aleasă sub grafic: ‹ ziua ›, cifrele și inelul (piesele .jz-* din jurnalul clientului) */
 .nutritie-ziua {
   margin-bottom: 10px;
-  padding: 12px 14px 6px;
+  padding: 12px 14px;
 }
 
 .nutritie-ziua .istoric-luna {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .nutritie-ziua .drawer-nav-btn:disabled,
@@ -6354,87 +6374,161 @@ select.form-control {
   opacity: 0.35;
 }
 
-.nutritie-ziua-cifre {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 4px;
+.nutritie-ziua .jz-cifre > :nth-child(3) b svg {
+  color: #3b82f6;
 }
 
-.nutritie-ziua-cifre span {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--m-btn);
-  font-size: 0.72rem;
-  font-weight: 700;
+.nutritie-ziua .jz-mare {
+  margin-top: 4px;
+}
+
+.nutritie-ziua .jz-mare span {
+  max-width: 80px;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.nutritie-ziua .jz-mare.gol b {
   color: var(--m-muted);
 }
 
-.nutritie-ziua-cifre b {
-  font-size: 0.86rem;
-  font-weight: 800;
-  color: var(--m-text);
-}
-
-.nutritie-ziua-cifre .in b {
-  color: #15803d;
-}
-
-.nutritie-ziua-cifre .sub b {
-  color: #f5b041;
-}
-
-.nutritie-ziua-cifre .peste b {
-  color: #b91c1c;
+/* Mesele zilei: un rând pe masă (poza sau inelul, textul, săgeata); alimentele apar la atingere */
+.nutritie-mese {
+  margin-bottom: 10px;
+  padding: 0 14px;
 }
 
 .nutritie-masa {
-  padding: 10px 0 6px;
+  padding: 10px 0;
 }
 
 .nutritie-masa + .nutritie-masa {
   border-top: 1px solid var(--m-divider);
 }
 
-.nutritie-masa-sus,
-.nutritie-aliment {
+.nutritie-masa-cap {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
 }
 
-.nutritie-masa-sus {
-  margin-bottom: 4px;
-  font-size: 0.86rem;
-  font-weight: 800;
+.nutritie-masa-rand {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nutritie-masa-cap .jz-masa-inel,
+.nutritie-masa-poza {
+  flex-shrink: 0;
+}
+
+.nutritie-masa-cap:not(.gol) .jz-masa-inel b {
   color: var(--m-text);
 }
 
-.nutritie-masa-sus span {
-  font-size: 0.78rem;
+.nutritie-masa-cap.gol .jz-masa-inel {
+  opacity: 0.6;
+}
+
+.nutritie-masa-poza {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--m-btn);
+}
+
+.nutritie-masa-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--m-text);
+}
+
+.nutritie-masa-text > b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.nutritie-masa-text em {
+  font-size: 0.8rem;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
   color: var(--m-accent-text);
 }
 
-.nutritie-aliment {
-  padding: 3px 0;
-  font-size: 0.82rem;
-  color: var(--m-text);
-}
-
-.nutritie-aliment span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.nutritie-aliment small {
+.nutritie-masa-rand > svg {
   flex-shrink: 0;
-  font-size: 0.74rem;
-  font-weight: 700;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--m-muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nutritie-masa.deschis .nutritie-masa-rand > svg {
+  transform: rotate(180deg);
+}
+
+.nutritie-masa-text small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
   color: var(--m-muted);
+}
+
+/* Deschisă (sau nenotată): ce era în plan se vede întreg, iar alimentele sunt deja dedesubt */
+:is(.nutritie-masa.deschis, .nutritie-masa-cap.gol) .in-plan {
+  white-space: normal;
+}
+
+.nutritie-masa.deschis .nutritie-masa-text small:not([class]) {
+  display: none;
+}
+
+.nutritie-masa-text .din-plan {
+  font-weight: 700;
+  color: var(--jz-bine);
+}
+
+.nutritie-masa-text .in-plan {
+  font-weight: 600;
+  color: var(--m-accent-text);
+}
+
+.nutritie-masa-detalii {
+  display: none;
+  padding-top: 8px;
+}
+
+.nutritie-masa.deschis .nutritie-masa-detalii {
+  display: block;
+}
+
+.nutritie-masa-actiuni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.nutritie-masa-actiuni .istoric-toate {
+  flex: 1 0 40%;
+  padding: 0 8px;
+  white-space: nowrap;
+  color: var(--m-accent-text);
 }
 
 /* Fereastra unei plăci: conținutul are culorile sticlei, ca secțiunile fișei */
@@ -12146,6 +12240,10 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
   margin: 0 0 4px;
 }
 
+.mesaj-cu-poza .mesaj-context {
+  margin: 4px 8px 6px;
+}
+
 .mesaj-cu-poza .mesaj-text {
   margin-top: 5px;
 }
@@ -12460,8 +12558,12 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
   padding: 5px 10px 5px 5px;
 }
 
-.mesaj.mesaj-cu-vocal > .mesaj-citat {
+.mesaj.mesaj-cu-vocal > :is(.mesaj-citat, .mesaj-context) {
   grid-column: 1 / -1;
+}
+
+.mesaj-cu-vocal > .mesaj-context {
+  margin: 3px 0 4px 5px;
 }
 
 .mesaj.mesaj-cu-vocal > small {
@@ -14340,24 +14442,6 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   margin-top: 8px;
 }
 
-.nutritie-masa {
-  margin-bottom: 8px;
-}
-
-.nutritie-masa-sus {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  color: var(--primary);
-  margin-bottom: 4px;
-}
-
-.nutritie-masa-sus span {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
 .nutritie-rand {
   display: flex;
   align-items: center;
@@ -15985,6 +16069,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .jz-plan { display: flex; align-items: center; gap: 12px; width: 100%; font: inherit; text-align: left; cursor: pointer; }
 .jz-plan > svg { width: 24px; height: 24px; flex-shrink: 0; fill: none; stroke: var(--m-accent-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .jz-plan > span:nth-child(2) { flex: 1; min-width: 0; color: var(--m-text); }
+.jz-alta-varianta { min-height: 36px; margin: 4px 0 0 12px; }
 .jz-propunere.din-plan { border-left: 3px solid var(--accent-purple); }
 .jz-propunere .jz-rand-corp > span > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 0.86rem; }
 .jz-create { display: flex; justify-content: flex-end; }
@@ -16136,8 +16221,6 @@ button.jz-rand { width: 100%; padding: 9px 0; }
    ȚINTE ADAPTIVE: greutatea de azi, tendința, consumul real și ținta propusă
    ========================================== */
 .nutritie-adaptiv { display: flex; flex-direction: column; gap: 6px; }
-.nutritie-adaptiv .nutritie-masa-sus { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.nutritie-adaptiv .nutritie-masa-sus span { font-size: 0.8rem; color: var(--text-muted); text-align: right; }
 .adaptiv-cantar { display: flex; gap: 8px; }
 .adaptiv-cantar input { flex: 1; min-width: 0; }
 .adaptiv-cantar .btn { white-space: nowrap; }
@@ -16165,7 +16248,7 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .grafic-raport .rb.sub { fill: #f5b041; }
 .grafic-raport .rb.peste { fill: #b91c1c; }
 .grafic-raport .rz { fill: transparent; cursor: pointer; }
-.grafic-raport .rl { stroke: var(--text-muted); stroke-width: 1.2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.grafic-raport .rl { fill: none; stroke: var(--text-muted); stroke-width: 1.2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 
 /* ==========================================
    FIȘA DE OBIECTIVE EDITABILĂ (antrenor din fișă, client din Fișa mea)

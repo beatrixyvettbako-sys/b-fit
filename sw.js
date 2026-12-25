@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bfit-cache-v319';
+const CACHE_NAME = 'bfit-cache-v320';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -45,45 +45,82 @@ self.addEventListener('activate', (event) => {
 });
 
 // Notificări push: mesajul vine criptat de la Worker-ul B-Fit, cu titlul și textul deja compuse
-// Fără icon sau badge, Android pune în loc prima literă a domeniului („A” de la app.beatrixyvett.com).
-// La mesaje, iconița mare e cercul cu inițialele celui care scrie (ca un contact fără poză în WhatsApp); la rest, sigla.
-// Ca în WhatsApp: o singură notificare pe conversație (și pe tip, la rest), cu textele una sub alta. Cu câte una
-// pe fiecare mesaj, de la 4 în sus Android le strângea într-un grup cu iconiță generică (pătratul din bara telefonului).
+// Ca în WhatsApp: o singură notificare pe conversație (și pe tip, la rest), cu textele una sub alta.
+// Pe Android, iconița mare a unei notificări singure stă în dreapta, iar a uneia dintr-un grup în stânga, ca avatarul din WhatsApp.
+// De aceea avatarul (la mesaje) sau sigla (la rest) apar abia când telefonul e pe cale să le grupeze, iar până atunci iconița e transparentă:
+// fără ea, Android pune prima literă a domeniului („A” de la app.beatrixyvett.com). Pe calculator rămân avatarul și sigla.
+const E_ANDROID = /Android/i.test(self.navigator.userAgent);
+const E_SAFARI = /AppleWebKit(?!.*Chrome)/.test(self.navigator.userAgent); // iPhone, iPad și Safari pe Mac: iconița e mereu a aplicației
+const PRAG_GRUP = 2; // de la câte notificări le strânge Android 16 într-un grup (config_autoGroupAtCount)
+const PAUZA_GRUP = 1500; // le grupează la 3 secunde după ce apar; una schimbată după aceea iese din grup pentru alte 3 secunde
+// Notificările din Chrome se grupează singure abia de la Android 16; pe cele mai vechi, avatarul ar rămâne în dreapta
+const grupeazaSingur = async () => {
+  const v = self.navigator.userAgentData && await self.navigator.userAgentData.getHighEntropyValues(['platformVersion']).catch(() => null);
+  return parseInt(v && v.platformVersion, 10) >= 16;
+};
+const SIGLA = './icon-192.png';
+const FARA_ICONITA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgAQMAAADYVuV7AAAAA1BMVEUAAACnej3aAAAAAXRSTlMAQObYZgAAABJJREFUeNpjYBgFo2AUjILhCQAE4AAB+I3MKgAAAABJRU5ErkJggg==';
+
+const iconitaMare = async (titlu, tag, poza) => {
+  if (E_SAFARI) return SIGLA;
+  const desen = tag.startsWith('chat-') ? avatarRotund(titlu, poza) : E_ANDROID ? avatarRotund('', SIGLA) : null;
+  return await Promise.resolve(desen).catch(() => null) || SIGLA;
+};
+const arataNotificare = (titlu, o) => self.registration.showNotification(titlu, { badge: './badge-96.png', ...o });
+const puneIconita = async (n) => {
+  const icon = await iconitaMare(n.title, n.tag, n.data.poza);
+  const acum = (await self.registration.getNotifications({ tag: n.tag }))[0];
+  if (!acum || acum.data.iconita || acum.timestamp !== n.timestamp) return; // între timp ștearsă, schimbată deja sau cu un mesaj nou
+  await arataNotificare(n.title, { icon, body: n.body, tag: n.tag, silent: true, timestamp: n.timestamp, data: { ...n.data, iconita: true } });
+};
+
 self.addEventListener('push', (event) => {
   let m = {};
   try { m = event.data ? event.data.json() : {}; } catch (e) {}
   event.waitUntil((async () => {
-    const icon = m.tip === 'mesaj_nou' ? await avatarInitiale(m.titlu).catch(() => null) : null;
-    const tag = m.tip === 'mesaj_nou' ? 'chat-' + (m.titlu || '') : 'tip-' + (m.tip || '');
-    const anterioare = await self.registration.getNotifications({ tag });
-    const linii = ((anterioare[0] && anterioare[0].data && anterioare[0].data.linii) || []).concat(m.corp || '').slice(-6);
-    await self.registration.showNotification(m.titlu || 'B-Fit', {
-      body: linii.join('\n'),
-      icon: icon || './icon-192.png',
-      badge: './badge-96.png',
-      tag,
-      renotify: true,
-      data: { url: m.url || './', linii }
-    });
+    const chat = m.tip === 'mesaj_nou';
+    const tag = chat ? 'chat-' + (m.titlu || '') : 'tip-' + (m.tip || '');
+    const anterioara = (await self.registration.getNotifications({ tag }))[0];
+    if (E_SAFARI && anterioara) anterioara.close(); // Safari nu o înlocuiește pe cea cu același tag: ar rămâne amândouă, cu mesajele repetate
+    const linii = [m.corp || ''].concat((anterioara && anterioara.data && anterioara.data.linii) || []).slice(0, 6); // cel nou primul: strânsă, notificarea arată doar primul rând
+    const titlu = m.titlu || 'B-Fit';
+    const icon = E_ANDROID ? FARA_ICONITA : await iconitaMare(titlu, tag, m.poza);
+    await arataNotificare(titlu, { icon, body: linii.join('\n'), tag, renotify: true, data: { url: m.url || './', linii, poza: m.poza, iconita: !E_ANDROID } });
+    // Pe Android, iconițele se pun chiar înainte ca telefonul să grupeze notificările, fără sunet, și doar la cele rămase pe ecran
+    if (!E_ANDROID || !await grupeazaSingur()) return;
+    if (m.poza) fetch(m.poza).then((r) => r.blob()).catch(() => {}); // poza ajunge în cache până e nevoie de ea
+    await new Promise((gata) => setTimeout(gata, PAUZA_GRUP));
+    const acum = await self.registration.getNotifications();
+    if (acum.length < PRAG_GRUP) return;
+    await Promise.all(acum.filter((n) => n.data && !n.data.iconita).map(puneIconita));
   })());
 });
 
-// Cerc în culoarea aplicației cu inițialele numelui („Ana Pop” → „AP”), ca imagine data: pentru notificare
-async function avatarInitiale(nume) {
-  const initiale = (nume || '').trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase();
-  if (!initiale || typeof OffscreenCanvas === 'undefined') return null;
+// Poza de profil tăiată rotund; fără poză (sau fără rețea), cercul în culoarea aplicației cu inițialele („Ana Pop” → „AP”).
+// Rezultatul e o imagine data: pentru notificare
+async function avatarRotund(nume, poza) {
+  if (typeof OffscreenCanvas === 'undefined') return null;
   const latura = 192;
   const canvas = new OffscreenCanvas(latura, latura);
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#335c8f';
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }); // fără placa video: cu aplicația în fundal, desenul ieșea gol
   ctx.beginPath();
   ctx.arc(latura / 2, latura / 2, latura / 2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.font = `700 ${initiale.length > 1 ? 76 : 92}px sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(initiale, latura / 2, latura / 2 + 4);
+  const imagine = poza && await fetch(poza, { signal: AbortSignal.timeout(4000) })
+    .then((r) => r.ok ? r.blob() : null).then((b) => b && createImageBitmap(b)).catch(() => null);
+  if (imagine) {
+    ctx.clip();
+    ctx.drawImage(imagine, 0, 0, latura, latura);
+  } else {
+    const initiale = (nume || '').trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase();
+    if (!initiale) return null;
+    ctx.fillStyle = '#335c8f';
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = `700 ${initiale.length > 1 ? 76 : 92}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(initiale, latura / 2, latura / 2 + 4);
+  }
   const octeti = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
   let binar = '';
   for (let i = 0; i < octeti.length; i += 0x8000) binar += String.fromCharCode.apply(null, octeti.subarray(i, i + 0x8000));

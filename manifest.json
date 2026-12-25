@@ -7,6 +7,9 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#335c8f",
+  "related_applications": [
+    { "platform": "webapp", "url": "manifest.json" }
+  ],
   "icons": [
     {
       "src": "icon-192.png",

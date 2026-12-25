@@ -1820,14 +1820,14 @@ async function exportaDateleMele() {
       const sn = (x.setariNutritie || [])[0] || {};
       sectiune(tr('Nutriție: ținte și setări', 'Nutrition: targets and settings'));
       perechi([[tr('Calorii', 'Calories'), sn.kcal], [tr('Proteine (g)', 'Protein (g)'), sn.proteine], [tr('Carbohidrați (g)', 'Carbohydrates (g)'), sn.carbo],
-        [tr('Grăsimi (g)', 'Fat (g)'), sn.grasimi], [tr('Apă (pahare)', 'Water (glasses)'), sn.apa_tinta], [tr('Obiectiv', 'Goal'), sn.obiectiv],
+        [tr('Grăsimi (g)', 'Fat (g)'), sn.grasimi], [tr('Apă (L)', 'Water (L)'), sn.apa_tinta ? litri(sn.apa_tinta) : ''], [tr('Obiectiv', 'Goal'), sn.obiectiv],
         [tr('Țintele setate de', 'Targets set by'), sn.tinte_setate_de], [tr('Jurnal vizibil antrenorului', 'Log visible to trainer'), sn.vizibil_antrenor === undefined ? '' : (sn.vizibil_antrenor ? tr('da', 'yes') : tr('nu', 'no'))]]);
       sectiune(tr('Jurnal alimentar', 'Food log'), (x.jurnal || []).length);
       tabel([tr('Data', 'Date'), tr('Masa', 'Meal'), tr('Aliment', 'Food'), 'g', 'kcal', tr('Proteine', 'Protein'), tr('Carbo', 'Carbs'), tr('Grăsimi', 'Fat')],
         (x.jurnal || []).map(j => [data(j.data), j.masa, j.nume + (j.marca ? ` (${j.marca})` : ''), Number(j.cantitate_g) === 1 ? '' : j.cantitate_g, Math.round(j.kcal), j.proteine, j.carbo, j.grasimi]),
         [50, 45, '*', 30, 30, 40, 36, 40]);
       sectiune(tr('Apă', 'Water'), (x.apa || []).length);
-      tabel([tr('Data', 'Date'), tr('Pahare', 'Glasses')], (x.apa || []).map(a => [data(a.data), a.pahare]), [120, '*']);
+      tabel([tr('Data', 'Date'), tr('Litri', 'Litres')], (x.apa || []).map(a => [data(a.data), litri(a.pahare)]), [120, '*']);
       sectiune(tr('Favorite și mese salvate', 'Favourites and saved meals'), (x.salvate || []).length);
       tabel([tr('Tip', 'Type'), tr('Nume', 'Name'), tr('Alimente', 'Foods')], (x.salvate || []).map(f => [f.tip, f.nume, (f.continut || []).map(a => `${a.nume} ${a.cantitate_g || ''} g`).join(', ')]), [50, 110, '*']);
       sectiune(tr('Rețetele mele', 'My recipes'), (x.retete || []).length);
@@ -2248,13 +2248,25 @@ if ('serviceWorker' in navigator) {
   }
 }
 
+// Instalarea propriu-zisă pe Android: fereastra Chrome dacă a oferit-o, altfel calea din meniul browserului
+let promptInstalare = null;
+async function instaleazaAplicatia() {
+  if (!promptInstalare) {
+    showToast(tr('Deschide B-Fit în Chrome, apoi meniul ⋮ › „Instalează aplicația”.', 'Open B-Fit in Chrome, then menu ⋮ › “Install app”.'));
+    return '';
+  }
+  const p = promptInstalare;
+  promptInstalare = null;
+  p.prompt();
+  return (await p.userChoice.catch(() => ({}))).outcome || '';
+}
+
 // Invitație de instalare la deschiderea linkului în browser: Android prin promptul nativ, iPhone cu pașii „Adaugă pe ecranul principal”
 (function () {
   const CHEIE = 'BFIT_INSTALL_AMANAT';
   const PAUZA_MS = 7 * 24 * 3600 * 1000;
   const instalata = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const esteIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let promptAndroid = null;
   if (instalata) return;
 
   const amanat = () => {
@@ -2278,22 +2290,18 @@ if ('serviceWorker' in navigator) {
     document.getElementById('btnInchideInstalare').onclick = () => inchide(true);
     const btn = document.getElementById('btnInstaleaza');
     if (btn) btn.onclick = async () => {
-      if (!promptAndroid) return inchide(false);
-      promptAndroid.prompt();
       // Refuzată în fereastra Chrome: amânată ca la ×, altfel Chrome repornește invitația și bannerul reapare imediat
-      const alegere = await promptAndroid.userChoice.catch(() => ({}));
-      promptAndroid = null;
-      inchide(alegere.outcome === 'dismissed');
+      inchide((await instaleazaAplicatia()) === 'dismissed');
     };
   };
 
-  window.addEventListener('appinstalled', () => inchide(false));
+  window.addEventListener('appinstalled', () => { inchide(false); actualizeazaCardPushAcasa(); });
   if (esteIos) {
     setTimeout(arata, 1500);
   } else {
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
-      promptAndroid = e;
+      promptInstalare = e;
       setTimeout(arata, 1500);
     });
   }
@@ -4509,10 +4517,13 @@ async function actualizeazaCardPushAcasa() {
   if (!el) return;
   let ascuns = false;
   try { ascuns = !!localStorage.getItem('BFIT_PUSH_ACASA_ASCUNS'); } catch (e) {}
-  if (ascuns || (await stareNotificari()) !== 'oprite') { el.innerHTML = ''; return; }
+  const stare = await stareNotificari();
+  if (ascuns || !['oprite', 'instaleaza'].includes(stare)) { el.innerHTML = ''; return; }
+  const deInstalat = stare === 'instaleaza';
   el.innerHTML = `<div class="card card-push card-push-blocat">
-      <span>${tr('Pornește notificările ca să afli la timp de programări, planuri și mesajele antrenorului.', 'Turn on notifications to hear in time about bookings, plans and your trainer’s messages.')}</span>
-      <button type="button" class="btn" onclick="activeazaPush().then(actualizeazaCardPushAcasa)">${tr('Pornește', 'Turn on')}</button>
+      <span>${deInstalat ? tr('Instalează B-Fit ca să primești notificări despre programări, planuri și mesajele antrenorului.', 'Install B-Fit to get notifications about bookings, plans and your trainer’s messages.')
+        : tr('Pornește notificările ca să afli la timp de programări, planuri și mesajele antrenorului.', 'Turn on notifications to hear in time about bookings, plans and your trainer’s messages.')}</span>
+      <button type="button" class="btn" onclick="${deInstalat ? 'instaleazaAplicatia()' : 'activeazaPush().then(actualizeazaCardPushAcasa)'}">${deInstalat ? tr('Instalează', 'Install') : tr('Pornește', 'Turn on')}</button>
       <button type="button" class="notificare-x card-push-x" onclick="ascundeCardPushAcasa()" aria-label="${tr('Închide', 'Close')}">×</button>
     </div>`;
 }
@@ -8356,9 +8367,15 @@ function ziPlus(iso, n) {
   return isoDinData(d);
 }
 
-function numeZiNutritie(iso) {
+function numeZiNutritie(iso, faraLuna) {
   const azi = aziIsoAntrPers();
-  return iso === azi ? tr('Azi', 'Today') : iso === ziPlus(azi, -1) ? tr('Ieri', 'Yesterday') : iso === ziPlus(azi, 1) ? tr('Mâine', 'Tomorrow') : etichetaDataAntrPers(iso);
+  return iso === azi ? tr('Azi', 'Today') : iso === ziPlus(azi, -1) ? tr('Ieri', 'Yesterday') : iso === ziPlus(azi, 1) ? tr('Mâine', 'Tomorrow') : ziIntreaga(iso, faraLuna);
+}
+
+// Data unei zile ca titlu, fără prescurtări și punctuație: „Marți 22 decembrie” (fără lună unde ea scrie deja alături)
+function ziIntreaga(iso, faraLuna) {
+  const t = dataDinIso(iso).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { weekday: 'long' }) + ' ' + dataDinIso(iso).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', faraLuna ? { day: 'numeric' } : { day: 'numeric', month: 'long' });
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 async function incarcaIstoricNutritie() {
@@ -8642,11 +8659,21 @@ async function stergeRanduriJurnal(ids) {
   return true;
 }
 
+// Inelul mare al zilei (p = cât din țintă) și macronutrienții față de țintă: la client și în fișa antrenorului
+function htmlInelZi(p, cls, cifra, text) {
+  const c = 2 * Math.PI * 42;
+  return `<div class="jz-mare${cls}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/>${p
+    ? `<circle class="plin" cx="50" cy="50" r="42" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - Math.min(1, p))).toFixed(1)}" transform="rotate(-90 50 50)"/>` : ''}</svg>
+    <div><b>${cifra}</b><span>${text}</span></div></div>`;
+}
+
+const htmlBareMacroZi = (t, sz) => `<div class="jz-bare">${[['proteine', tr('Proteine', 'Protein')], ['carbo', tr('Carbohidrați', 'Carbs')], ['grasimi', tr('Grăsimi', 'Fat')]].map(([k, et]) =>
+  `<div class="${k}"><span>${et}</span><i><u style="width:${sz[k] ? Math.min(100, t[k] / sz[k] * 100) : 0}%"></u></i><b>${formatKg(rotunjeste1(t[k]))}${sz[k] ? ` / ${sz[k]}` : ''} g</b></div>`).join('')}</div>`;
+
 // Cardul de sus: ținta, ce s-a mâncat, activitățile, inelul cu ce a rămas și macronutrienții
 function htmlRezumatZiNutritie(t, sz, activitati) {
-  const ramas = (sz.kcal || 0) - Math.round(t.kcal), p = sz.kcal ? t.kcal / sz.kcal : 0, c = 2 * Math.PI * 42;
+  const ramas = (sz.kcal || 0) - Math.round(t.kcal), p = sz.kcal ? t.kcal / sz.kcal : 0;
   const rand = (ic, et, val, extra) => `<div><small>${et}</small><b>${icNutritie(ic)}${val}</b>${extra || ''}</div>`;
-  const macro = (k, et) => `<div class="${k}"><span>${et}</span><i><u style="width:${sz[k] ? Math.min(100, t[k] / sz[k] * 100) : 0}%"></u></i><b>${formatKg(rotunjeste1(t[k]))}${sz[k] ? ` / ${sz[k]}` : ''} g</b></div>`;
   const nutrienti = [['fibre', 'Fibre', 'Fibre'], ['zaharuri', 'Zaharuri', 'Sugars'], ['saturate', 'Saturate', 'Saturates'], ['sare', 'Sare', 'Salt']].filter(x => (jurnalSetat(nutritie.setari).nutrienti || []).includes(x[0]))
     .map(([k, ro, en]) => `<span>${tr(ro, en)} <b>${t[k] === undefined ? '–' : `${formatKg(rotunjeste1(t[k]))} g`}</b></span>`).join('');
   return `<div class="card jz-card jz-rezumat">
@@ -8656,10 +8683,8 @@ function htmlRezumatZiNutritie(t, sz, activitati) {
         ${rand('pranz', nutritie.zi > aziIsoAntrPers() ? tr('Planificat', 'Planned') : tr('Consumat', 'Eaten'), `${Math.round(t.kcal)} <em>kcal</em>`)}
         ${rand('foc', tr('Activități fizice', 'Activity'), `${activitati.reduce((s, a) => s + a.kcal, 0)} <em>kcal</em>`, activitati.length || nutritie.zi <= aziIsoAntrPers()
           ? `<button type="button" class="jz-leg" onclick="deschideActivitatiNutritie()">${icNutritie(activitati.length ? 'creion' : 'plus')}${activitati.length ? tr('Vezi', 'View') : tr('Adaugă', 'Add')}</button>` : '')}</div>
-      <div class="jz-mare${p > 1.15 ? ' mult' : p > 1.05 ? ' peste' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/>${p
-        ? `<circle class="plin" cx="50" cy="50" r="42" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - Math.min(1, p))).toFixed(1)}" transform="rotate(-90 50 50)"/>` : ''}</svg>
-        <div><b>${sz.kcal ? Math.abs(ramas) : Math.round(t.kcal)}</b><span>${!sz.kcal ? tr('kcal mâncate', 'kcal eaten') : ramas < 0 ? tr('kcal peste', 'kcal over') : tr('kcal rămase', 'kcal left')}</span></div></div></div>
-    <div class="jz-bare">${macro('proteine', tr('Proteine', 'Protein'))}${macro('carbo', tr('Carbohidrați', 'Carbs'))}${macro('grasimi', tr('Grăsimi', 'Fat'))}</div>
+      ${htmlInelZi(p, p > 1.15 ? ' mult' : p > 1.05 ? ' peste' : '', sz.kcal ? Math.abs(ramas) : Math.round(t.kcal), !sz.kcal ? tr('kcal mâncate', 'kcal eaten') : ramas < 0 ? tr('kcal peste', 'kcal over') : tr('kcal rămase', 'kcal left'))}</div>
+    ${htmlBareMacroZi(t, sz)}
     ${nutrienti ? `<div class="jz-detalii jz-nutrienti">${nutrienti}</div>` : ''}
   </div>`;
 }
@@ -8670,7 +8695,7 @@ function randeazaNutritieZi() {
   const bula = (fct, ic, et) => `<button type="button" class="cal-nav" onclick="${fct}" aria-label="${et}" title="${et}">${icNutritie(ic)}</button>`;
   document.getElementById('clientaTitlu').innerText = tr('Nutriție', 'Nutrition');
   document.getElementById('clientaContinut').innerHTML = `<div class="orar-titlu-mare nutritie-zi-nav jz-antet">${bula('deschideRetete()', 'carte', tr('Rețete', 'Recipes'))}
-      <div class="orar-titlu-text"><h1>${escAttr(numeZiNutritie(zi))}</h1></div>${bula('deschideListaCumparaturi()', 'cos', tr('Cumpărături', 'Shopping list'))}</div>
+      <div class="orar-titlu-text"><h1>${escAttr(numeZiNutritie(zi, true))}</h1></div>${bula('deschideListaCumparaturi()', 'cos', tr('Cumpărături', 'Shopping list'))}</div>
     ${htmlSaptamanaNutritie()}
     <div class="jz-legaturi"><button type="button" class="jz-leg" onclick="distribuieZiNutritie()">${icNutritie('trimite')}${tr('Distribuie', 'Share')}</button>
       <button type="button" class="jz-leg" onclick="deschideRaportNutritie()">${icNutritie('grafic')}${tr('Raport', 'Report')}</button></div>
@@ -11656,6 +11681,11 @@ let nutritieFisa = null; // { client, setari, zile: [{ data, totaluri, randuri }
 let nutritieEditorDeschis = false;
 let nutritieZiAleasa = null; // ziua deschisă sub grafic (iso); null = ultima zi notată
 
+// O zi (sau o medie) față de ținta ei, cu 10% în plus sau în minus: aceeași regulă în fereastra Nutriție și pe placa din Progres
+const stareKcal = (kcal, tinta) => kcal > tinta * 1.1 ? 'peste' : kcal < tinta * 0.9 ? 'sub' : 'in';
+// Ținta medie a zilelor date: diferă de cea din setări când zilele de pauză sau unele zile au altă țintă. Zilele fără țintă nu intră
+const tintaMedie = (tinte, k) => { const v = tinte.map(x => Number(x[k]) || 0).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+
 function htmlNutritieAntrenor() {
   const n = nutritieFisa;
   if (!n) return '';
@@ -11695,31 +11725,31 @@ function htmlNutritieAntrenor() {
   const complete = zile.filter(z => z.notat && !z.azi);
   const medie = k => complete.length ? complete.reduce((t, z) => t + z.t[k], 0) / complete.length : 0;
   const tintaKcal = Number(s.kcal) || 0;
-  const stare = z => !z.notat ? 'gol' : !tintaKcal ? '' : z.t.kcal > z.tinta.kcal * 1.1 ? 'peste' : z.t.kcal < z.tinta.kcal * 0.9 ? 'sub' : 'in';
+  const tinta = k => Number(s[k]) ? tintaMedie(complete.map(z => z.tinta), k) || Number(s[k]) : 0; // față de ea se citesc mediile
+  const stare = z => !z.notat ? 'gol' : !z.tinta.kcal ? '' : stareKcal(z.t.kcal, z.tinta.kcal);
   const inTinta = complete.filter(z => stare(z) === 'in').length;
   // Ziua de sub grafic: cea aleasă (dacă e în perioadă), altfel ultima notată, altfel azi
   const notate = zile.filter(z => z.notat);
   const ziua = zile.find(z => z.data === nutritieZiAleasa) || notate[notate.length - 1] || zile[zile.length - 1];
-  // Bare pe zile, colorate față de ținta fiecărei zile, cu linia țintei; apăsarea unei coloane alege ziua
-  const max = Math.max(tintaKcal * 1.25, ...zile.map(z => z.t.kcal), 1000), W = 300, H = 110, lat = W / zile.length; // H = înălțimea din .grafic-raport
-  const yT = tintaKcal ? (H - 4 - tintaKcal / max * (H - 8)).toFixed(1) : null;
+  // Bare pe zile, colorate față de ținta fiecărei zile, cu linia țintei (în trepte, când ținta diferă de la o zi la alta); apăsarea unei coloane alege ziua
+  const max = Math.max(...zile.flatMap(z => [Number(z.tinta.kcal || 0) * 1.25, z.t.kcal]), 1000), W = 300, H = 110, lat = W / zile.length; // H = înălțimea din .grafic-raport
+  const linie = zile.map((z, i) => z.tinta.kcal ? `${i && zile[i - 1].tinta.kcal ? 'L' : 'M'}${(i * lat).toFixed(1)} ${(H - 4 - z.tinta.kcal / max * (H - 8)).toFixed(1)}h${lat.toFixed(1)}` : '').join('');
   const bare = zile.map((z, i) => { const h = z.notat ? Math.max(3, z.t.kcal / max * (H - 8)) : 3;
     return (z === ziua ? `<rect class="rsel" x="${(i * lat).toFixed(1)}" y="0" width="${lat.toFixed(1)}" height="${H}" rx="4"/>` : '')
       + `<rect class="rb ${stare(z)}${z.azi ? ' azi' : ''}" x="${(i * lat + lat * 0.18).toFixed(1)}" y="${(H - 4 - h).toFixed(1)}" width="${(lat * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4, lat * 0.2).toFixed(1)}"/>`; }).join('')
-    + (yT ? `<line class="rl" x1="0" x2="${W}" y1="${yT}" y2="${yT}"/>` : '')
+    + (linie ? `<path class="rl" d="${linie}"/>` : '')
     + zile.map((z, i) => `<rect class="rz" x="${(i * lat).toFixed(1)}" y="0" width="${lat.toFixed(1)}" height="${H}" onclick="alegeZiNutritie('${z.data}')"/>`).join('');
   const zileScurt = raport.zile === 7 ? `<div class="nutritie-zile-etichete">${zile.map(z => `<span${z === ziua ? ' class="ales"' : ''}>${escAttr(etichetaDataAntrPers(z.data).slice(0, 2))}</span>`).join('')}</div>` : '';
   const macro = ([k, et]) => {
-    const v = medie(k), t = Number(s[k]) || 0;
+    const v = medie(k), t = tinta(k);
     const cls = !t ? '' : Math.abs(v - t) <= t * 0.1 ? 'in' : v > t ? 'peste' : 'sub';
-    return `<div class="nutritie-macro-rand ${cls}"><span>${et}</span><i><em style="width:${t ? Math.min(100, Math.round(v / t * 100)) : 0}%"></em></i><b>${complete.length ? nr(v) : '–'}${t ? `<small> / ${t} g</small>` : '<small> g</small>'}</b></div>`;
+    return `<div class="nutritie-macro-rand ${cls}"><span>${et}</span><i><em style="width:${t ? Math.min(100, Math.round(v / t * 100)) : 0}%"></em></i><b>${complete.length ? nr(v) : '–'}${t ? `<small> / ${nr(t)} g</small>` : '<small> g</small>'}</b></div>`;
   };
   const kcalMedie = medie('kcal');
   const perioade = `<div class="pastile-egale comunitate-perioade">${[7, 30].map(z => `<button type="button"${raport.zile === z ? ' class="active"' : ''} onclick="schimbaPerioadaNutritie(${z})">${z === 7 ? tr('Ultimele 7 zile', 'Last 7 days') : tr('Ultimele 30 de zile', 'Last 30 days')}</button>`).join('')}</div>`;
   const rezumat = `<div class="lista-sticla nutritie-rezumat">
       <div class="nutritie-rezumat-sus">
-        ${htmlInelProgres(tintaKcal ? kcalMedie / tintaKcal * 100 : 0, tintaKcal && complete.length ? `${Math.round(kcalMedie / tintaKcal * 100)}%` : '–', tintaKcal && complete.length && Math.abs(kcalMedie - tintaKcal) <= tintaKcal * 0.1)}
-        <div><b>${complete.length ? `${nr(kcalMedie)}${tintaKcal ? `<small> / ${nr(tintaKcal)}</small>` : ''} kcal` : tr('Nimic notat', 'Nothing logged')}</b>
+        <div><b>${complete.length ? `${nr(kcalMedie)}${tintaKcal ? `<small> / ${nr(tinta('kcal'))}</small>` : ''} kcal` : tr('Nimic notat', 'Nothing logged')}</b>
           <small>${tr('pe zi, în medie', 'a day, on average')}</small>
           <small>${tr(`${notate.length} din ${zile.length} zile notate`, `${notate.length} of ${zile.length} days logged`)}${tintaKcal && complete.length ? tr(` · ${inTinta} în țintă`, ` · ${inTinta} on target`) : ''}</small></div>
         <button type="button" class="drawer-nav-btn nutritie-descarca" id="btnJurnalPdf" onclick="exportaJurnalPdf()" aria-label="${tr('Descarcă jurnalul perioadei (PDF)', 'Download the period’s log (PDF)')}" title="${tr('Descarcă jurnalul (PDF)', 'Download the log (PDF)')}"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>
@@ -11728,31 +11758,129 @@ function htmlNutritieAntrenor() {
       ${tinte.slice(1).map(macro).join('')}
       ${htmlRespectarePlan(n, zile[0].data)}
     </div>`;
-  // Ziua aleasă: calorii și macronutrienți față de ținta zilei, apa, planul, apoi mesele cu alimentele
-  const zi = n.zile.find(x => x.data === ziua.data);
-  const st = stare(ziua);
+  // Ziua aleasă, ca la client: obiectivul, ce a mâncat, apa, inelul (culoarea barei ei) și macronutrienții, apoi mesele
+  const zi = n.zile.find(x => x.data === ziua.data), sz = ziua.tinta;
+  const st = stare(ziua), dif = Number(sz.kcal || 0) - Math.round(ziua.t.kcal);
   const pas = d => { const x = notate[notate.indexOf(ziua) + d]; return x ? `alegeZiNutritie('${x.data}')` : ''; };
   const sageata = (d, cale, et, en) => `<button type="button" class="drawer-nav-btn" onclick="${pas(d)}"${pas(d) ? '' : ' disabled'} aria-label="${tr(et, en)}"><svg viewBox="0 0 24 24"><path d="${cale}"/></svg></button>`;
-  const mese = zi ? meseJurnal(s, zi.randuri).map(([cod, ro, en]) => {
-    const r = zi.randuri.filter(x => x.masa === cod);
-    if (!r.length) return '';
-    return `<div class="nutritie-masa"><div class="nutritie-masa-sus"><b>${tr(ro, en)}</b><span>${nr(r.reduce((t, x) => t + Number(x.kcal || 0), 0))} kcal</span></div>
-      ${(n.poze[zi.data] || {})[cod] ? `<img class="jz-poza" data-poza-masa="${zi.data}|${cod}|${n.poze[zi.data][cod]}" alt="${tr('Poza mesei', 'Meal photo')}" onclick="this.classList.toggle('mare')">` : ''}
-      ${r.map(x => `<div class="nutritie-aliment"><span>${escAttr(x.nume)}</span><small>${Number(x.cantitate_g) === 1 ? '' : `${formatKg(Number(x.cantitate_g))} g · `}${Math.round(x.kcal)} kcal</small></div>`).join('')}</div>`;
-  }).join('') : '';
-  const ziCard = `<div class="lista-sticla nutritie-ziua">
-      <div class="istoric-luna">${sageata(-1, 'M15 6l-6 6 6 6', 'Ziua notată anterioară', 'Previous logged day')}<b>${ziua.azi ? tr('Azi', 'Today') : escAttr(etichetaDataAntrPers(ziua.data))}</b>${sageata(1, 'M9 6l6 6-6 6', 'Ziua notată următoare', 'Next logged day')}</div>
-      <div class="nutritie-ziua-cifre">
-        <span class="${st}"><b>${ziua.notat ? nr(ziua.t.kcal) : '–'}</b>${tintaKcal ? `<small>/ ${nr(ziua.tinta.kcal)} kcal</small>` : '<small>kcal</small>'}</span>
-        ${ziua.notat ? `<span><b>${nr(ziua.t.proteine)} · ${nr(ziua.t.carbo)} · ${nr(ziua.t.grasimi)}</b><small>${tr('g proteine · carbo · grăsimi', 'g protein · carbs · fat')}</small></span>` : ''}
-        ${ziua.notat && areValoare(ziua.t.fibre) ? `<span><b>${nr(ziua.t.fibre)}</b><small>${tr(`g fibre (din ${tintaFibre(ziua.tinta.kcal)})`, `g fibre (of ${tintaFibre(ziua.tinta.kcal)})`)}</small></span>` : ''}
-        <span><b>${ziua.apa}</b><small>${tr('pahare de apă', 'glasses of water')}</small></span>
-        ${zi && zi.respectare && zi.respectare.total ? `<span><b>${zi.respectare.tinute}/${zi.respectare.total}</b><small>${tr('mese din plan', 'plan meals')}</small></span>` : ''}
-      </div>
-      ${mese || `<div class="progres-gol">${tr('Nimic notat în ziua asta.', 'Nothing logged this day.')}</div>`}
-    </div>`;
+  const cifra = (ic, et, val, u) => `<div><small>${et}</small><b>${icNutritie(ic)}${val} <em>${u}</em></b></div>`;
+  const nutrienti = [['fibre', tr('Fibre', 'Fibre'), sz.kcal ? ` / ${tintaFibre(sz.kcal)}` : ''], ['zaharuri', tr('Zaharuri', 'Sugars'), ''], ['sare', tr('Sare', 'Salt'), '']].filter(([k]) => areValoare(ziua.t[k]))
+    .map(([k, et, din]) => `<span>${et} <b>${formatKg(k === 'sare' ? rotunjeste1(ziua.t[k]) : Math.round(ziua.t[k]))}${din} g</b></span>`).join('');
+  const ziCard = `<div class="lista-sticla jz-rezumat nutritie-ziua">
+      <div class="istoric-luna">${sageata(-1, 'M15 6l-6 6 6 6', 'Ziua notată anterioară', 'Previous logged day')}<b>${escAttr(numeZiNutritie(ziua.data))}</b>${sageata(1, 'M9 6l6 6-6 6', 'Ziua notată următoare', 'Next logged day')}</div>
+      <div class="jz-rezumat-sus"><div class="jz-cifre">
+          ${cifra('tinta', sz.pauza ? tr('Obiectiv · zi de pauză', 'Goal · rest day') : tr('Obiectiv', 'Goal'), sz.kcal ? nr(sz.kcal) : '–', 'kcal')}
+          ${cifra('pranz', tr('Consumat', 'Eaten'), ziua.notat ? nr(ziua.t.kcal) : '–', 'kcal')}
+          ${cifra('apa', tr('Apă', 'Water'), litri(ziua.apa), `/ ${litri((n.setari && n.setari.apa_tinta) || 8)} L`)}</div>
+        ${!ziua.notat ? htmlInelZi(0, ' gol', '–', tr('nimic notat', 'nothing logged'))
+          : !sz.kcal ? htmlInelZi(0, '', nr(ziua.t.kcal), tr('kcal mâncate', 'kcal eaten'))
+          : htmlInelZi(ziua.t.kcal / sz.kcal, st === 'peste' ? ' mult' : st === 'sub' && !ziua.azi ? ' peste' : '', nr(Math.abs(dif)), dif < 0 ? tr('kcal peste țintă', 'kcal over target') : ziua.azi ? tr('kcal rămase', 'kcal left') : tr('kcal sub țintă', 'kcal under target'))}</div>
+      ${ziua.notat ? htmlBareMacroZi(ziua.t, sz) + (nutrienti ? `<div class="jz-detalii jz-nutrienti">${nutrienti}</div>` : '') : ''}
+    </div>${zi ? htmlMeseZiFisa(n, zi) : ''}`;
   if (zi && !n.poze[zi.data]) incarcaPozeMeseAntrenor(n, zi.data);
-  return perioade + htmlConcluzieNutritie(n, { zile, complete, medie, tintaKcal, kcalMedie }) + rezumat + ziCard + randTinte + masuri;
+  return perioade + htmlConcluzieNutritie(n, { zile, complete, medie, tinta, tintaKcal: tinta('kcal'), kcalMedie }) + rezumat + ziCard + randTinte + masuri;
+}
+
+// Mesele zilei: poza (sau inelul), alimentele pe scurt și planul; atingerea deschide alimentele și butoanele Apreciază / Scrie.
+//   Mesele din plan nenotate apar și ele, cu inelul gol
+const meseDeschiseFisa = new Set(); // `zi|masa`
+
+function htmlMeseZiFisa(n, zi) {
+  const s = n.setari || {}, plan = zi.respectare ? n.planAlim : null;
+  const mesePlan = plan ? plan.continut.mese.map((m, mi) => ({ m, mi })).filter(x => (x.m.variante || []).length) : [];
+  const cuCont = n.client.contConectat;
+  return `<div class="lista-sticla nutritie-mese">${meseJurnal(s, zi.randuri.concat(mesePlan.map(x => ({ masa: x.m.cod })))).map(([cod, ro, en]) => {
+    const r = zi.randuri.filter(x => x.masa === cod), dePlan = mesePlan.filter(x => x.m.cod === cod);
+    if (!r.length && !dePlan.length) return '';
+    const netinute = dePlan.filter(x => !masaPlanTinuta(x.m, r));
+    const textPlan = !dePlan.length ? '' : !netinute.length ? `<small class="din-plan">✓ ${tr('din plan', 'from plan')}</small>`
+      : `<small class="in-plan">${tr('În plan', 'In plan')}: ${escAttr(netinute.map(x => { const v = x.m.variante[variantaAziPlanAlim(plan, x.mi, zi.data)]; return v.titlu || (v.ingrediente || []).map(i => i.nume || i.text).filter(Boolean).join(', '); }).join(' · '))}</small>`;
+    if (!r.length) return `<div class="nutritie-masa"><div class="nutritie-masa-cap gol"><span class="jz-masa-inel"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22"/></svg><span><b>–</b></span></span><span class="nutritie-masa-text"><b>${escAttr(tr(ro, en))}</b>${textPlan}</span></div></div>`;
+    const t = totaluriNutritie(r), k = `${zi.data}|${cod}`, ora = (n.poze[zi.data] || {})[cod], deschisa = meseDeschiseFisa.has(k), apreciata = n.aprecieri.has(k);
+    const poza = (cls, clic) => `<img class="${cls}" data-poza-masa="${k}|${ora}" alt="${tr('Poza mesei', 'Meal photo')}"${clic}>`;
+    return `<div class="nutritie-masa${deschisa ? ' deschis' : ''}">
+      <button type="button" class="nutritie-masa-cap nutritie-masa-rand" aria-expanded="${deschisa}" onclick="comutaMasaFisa('${k}', this)">
+          ${ora ? poza('nutritie-masa-poza', '') : htmlInelMasaNutritie(t)}
+          <span class="nutritie-masa-text"><b>${escAttr(tr(ro, en))}${ora ? ` <em>${Math.round(t.kcal)} kcal</em>` : ''}</b>
+            <small>${escAttr(r.map(x => x.nume).join(', '))}</small>${textPlan}</span><svg viewBox="0 0 24 24" aria-hidden="true">${IC_NUTRITIE.jos}</svg></button>
+      <div class="nutritie-masa-detalii">${ora ? poza('jz-poza', ` onclick="this.classList.toggle('mare')"`) : ''}${htmlMacroScurt(t)}
+        ${r.map(x => `<div class="jz-rand">${htmlImagineProdus(x.imagine, 'mica', x.nume)}<div><div class="jz-nume">${escAttr(x.nume)}${x.marca ? ` <small>${escAttr(x.marca)}</small>` : ''}</div>
+          <div class="jz-detalii">${Number(x.cantitate_g) === 1 ? tr('Doar calorii', 'Calories only') : `${formatKg(Number(x.cantitate_g))} g`} · <b>${Math.round(x.kcal)} kcal</b></div></div></div>`).join('')}
+        ${cuCont || dePlan.length ? `<div class="nutritie-masa-actiuni">${cuCont ? `<button type="button" class="istoric-toate${apreciata ? ' activ' : ''}" aria-pressed="${apreciata}" onclick="apreciazaMasa('${zi.data}', '${cod}', this)">${textApreciaza(apreciata)}</button>
+          <button type="button" class="istoric-toate" onclick="scrieDespreMasa('${zi.data}', '${cod}')">${tr('Scrie despre masă', 'Comment')}</button>` : ''}
+          ${dePlan.length ? `<button type="button" class="istoric-toate" onclick="deschidePlanAlimDinFisa(${(netinute[0] || dePlan[0]).mi})">${tr('Schimbă în plan', 'Change in plan')}</button>` : ''}</div>` : ''}</div></div>`;
+  }).join('')}</div>`;
+}
+
+function comutaMasaFisa(k, btn) {
+  const deschisa = btn.closest('.nutritie-masa').classList.toggle('deschis');
+  btn.setAttribute('aria-expanded', deschisa);
+  if (deschisa) meseDeschiseFisa.add(k); else meseDeschiseFisa.delete(k);
+}
+
+// Un mesaj legat de o masă e o notiță cu masa în context; „zi” e textul din conversație și din notificare
+function contextMasaFisa(zi, cod) {
+  const n = nutritieFisa, r = n.zile.find(x => x.data === zi).randuri.filter(x => x.masa === cod);
+  return { masa: cod, data: zi, zi: `${numeMasa(cod, n.setari).slice(0, 60)} · ${ziIntreaga(zi).toLowerCase()} · ${Math.round(totaluriNutritie(r).kcal)} kcal` };
+}
+
+const textApreciaza = apreciata => `👏 ${apreciata ? tr('Apreciată', 'Applauded') : tr('Apreciază', 'Applaud')}`;
+
+// 👏 ajunge la client ca mesaj; a doua atingere îl retrage
+async function apreciazaMasa(zi, cod, btn) {
+  const n = nutritieFisa, k = `${zi}|${cod}`, id = n.aprecieri.get(k);
+  btn.disabled = true;
+  const { data, error } = id ? await supabaseClient.rpc('sterge_mesaj', { p_id: id })
+    : await supabaseClient.from('mesaje').insert({ user_id: utilizatorCurent.id, client_id: n.client.id, autor: 'antrenor', tip: 'nota', context: contextMasaFisa(zi, cod), text: '👏' }).select('id').single();
+  btn.disabled = false;
+  if (error || !data || (id && data !== 'ok')) return showToast(tr('Aprecierea nu s-a salvat. Verifică internetul.', 'The applause was not saved. Check your internet.'), 'error');
+  if (id) n.aprecieri.delete(k); else { n.aprecieri.set(k, data.id); if (navigator.vibrate) navigator.vibrate(15); }
+  btn.classList.toggle('activ', !id);
+  btn.setAttribute('aria-pressed', !id);
+  btn.textContent = textApreciaza(!id);
+  showToast(id ? tr('Aprecierea a fost retrasă', 'Applause removed') : tr('👏 Trimis clientului', '👏 Sent to the client'));
+}
+
+function scrieDespreMasa(zi, cod) {
+  const c = nutritieFisa.client, context = contextMasaFisa(zi, cod);
+  deschideMesaje(c.id, utilizatorCurent.id, c.nume);
+  seteazaRaspunsMesaj(null, context);
+}
+
+// Planul clientului, din concluzie sau de la o masă (`mi` = masa din plan la care sare): se deschide în meniu, iar Înapoi revine la fereastra Nutriție
+async function deschidePlanAlimDinFisa(mi) {
+  const id = nutritieFisa.planAlim.id;
+  inchideFoaieFisa();
+  deschideMeniuLateral();
+  await deschidePlanuriAlimentare();
+  if (planAlim.vedere !== 'lista' || !document.getElementById('appDrawer').classList.contains('open')) return;
+  planAlim.sursa = 'fisa';
+  deschidePlanAlim(id);
+  // Doar pe verticală, sub antet: scrollIntoView ar împinge în lateral meniul care încă intră pe ecran
+  const cap = document.getElementById(`planAlimMasaEd_${mi}`);
+  if (cap) elPlanAlim().scrollTop += cap.getBoundingClientRect().top - document.querySelector('#appDrawer .drawer-header').getBoundingClientRect().bottom - 12;
+}
+
+// Alimentul notat în cele mai multe zile: { nume, zile }
+function alimentDes(zile, potrivit) {
+  const m = new Map();
+  zile.forEach(z => new Map(z.randuri.filter(potrivit).map(r => [faraDiacritice(r.nume), r])).forEach((r, k) => { const x = m.get(k) || { nume: r.nume, zile: 0, kcal: 0 }; x.zile++; x.kcal += Number(r.kcal) || 0; m.set(k, x); }));
+  return [...m.values()].sort((a, b) => b.zile - a.zile || b.kcal - a.kcal)[0];
+}
+
+// O singură observație despre mese: cu plan, masa ținută cel mai rar; fără plan, când e peste țintă, ce se repetă
+function observatieMese(n, complete, abatere) {
+  const zile = n.zile.filter(z => complete.some(c => c.data === z.data));
+  if (n.planAlim) {
+    const cu = zile.filter(z => z.respectare), mese = n.planAlim.continut.mese;
+    const rar = mese.map((m, mi) => ({ m, mi, tinute: cu.filter(z => masaPlanTinuta(m, z.randuri)).length })).filter(x => (x.m.variante || []).length).sort((a, b) => a.tinute - b.tinute)[0];
+    if (cu.length < 3 || !rar || rar.tinute * 2 >= cu.length) return null;
+    const des = alimentDes(cu.filter(z => !masaPlanTinuta(rar.m, z.randuri)), r => r.masa === rar.m.cod), nume = numeMasaInPlan(mese, rar.mi);
+    return { plan: true, text: tr(`${nume}, după plan: ${rar.tinute} din ${cu.length} zile.`, `${nume}, as planned: ${rar.tinute} of ${cu.length} days.`)
+      + (des && des.zile > 1 ? tr(` De obicei: ${des.nume}.`, ` Usually: ${des.nume}.`) : '') };
+  }
+  const des = abatere > 0.1 && alimentDes(zile, r => Number(r.kcal) >= 100);
+  return des && des.zile >= 3 && des.zile * 2 >= zile.length ? { text: tr(`Se repetă: ${des.nume}, ${des.zile} din ${zile.length} zile.`, `Repeats: ${des.nume}, ${des.zile} of ${zile.length} days.`) } : null;
 }
 
 // Concluzia perioadei, deasupra cifrelor: leagă greutatea de obiectiv și de calorii, ca antrenorul să știe ce are de făcut
@@ -11802,11 +11930,14 @@ function htmlConcluzieNutritie(n, p) {
     text = tr(`Mănâncă în țintă. Greutatea arată ritmul după câteva cântăriri.`, `Eats on target. Weight shows the pace after a few weigh-ins.`);
   }
   // Proteinele, separat: cea mai des întâlnită problemă, chiar când caloriile sunt bune
-  const tP = Number(s.proteine) || 0, mP = p.medie('proteine');
+  const tP = p.tinta('proteine'), mP = p.medie('proteine');
   const proteine = tP && p.complete.length && mP < tP * 0.85
     ? `<div class="nutritie-concluzie-rand"><i class="fisa-acum-punct portocaliu"></i><span>${tr(`Proteine: lipsesc ~${Math.round(tP - mP)} g pe zi.`, `Protein: ~${Math.round(tP - mP)} g short a day.`)}</span></div>` : '';
+  const obs = observatieMese(n, p.complete, abatere);
+  if (obs && obs.plan) actiune = `<button type="button" class="istoric-toate" onclick="deschidePlanAlimDinFisa()">${tr('Vezi planul', 'View plan')}</button>${actiune}`;
   return `<div class="lista-sticla nutritie-concluzie">
       <div class="nutritie-concluzie-rand"><i class="fisa-acum-punct ${cul}"></i><span>${text}</span></div>${proteine}
+      ${obs ? `<div class="nutritie-concluzie-rand"><i class="fisa-acum-punct accent"></i><span>${escAttr(obs.text)}</span></div>` : ''}
       ${actiune ? `<div class="nutritie-concluzie-actiune">${actiune}</div>` : ''}
     </div>`;
 }
@@ -11860,13 +11991,13 @@ function respectarePlanZi(plan, randuri) {
   return { tinute: mese.filter(m => masaPlanTinuta(m, randuri)).length, total: mese.length };
 }
 
-// Planul alimentar în perioadă (de la `deLa`): mesele ținute din cele din plan, ca rândurile macronutrienților
+// Planul alimentar în perioadă (de la `deLa`, fără azi, ca mediile): mesele ținute din cele din plan, ca rândurile macronutrienților
 function htmlRespectarePlan(n, deLa) {
   if (!n.planAlim) return '';
-  const zile = n.zile.filter(z => z.respectare && z.data >= deLa), t = zile.reduce((a, z) => a + z.respectare.tinute, 0), tot = zile.reduce((a, z) => a + z.respectare.total, 0);
+  const zile = n.zile.filter(z => z.respectare && z.data >= deLa && z.data < aziIsoAntrPers()), t = zile.reduce((a, z) => a + z.respectare.tinute, 0), tot = zile.reduce((a, z) => a + z.respectare.total, 0);
   if (!tot) return '';
   const p = Math.round(t / tot * 100);
-  return `<div class="nutritie-macro-rand ${p >= 80 ? 'in' : p >= 50 ? 'sub' : 'peste'}" title="${escAttr(n.planAlim.titlu)}"><span>${tr('Din plan', 'From plan')}</span><i><em style="width:${p}%"></em></i><b>${t}<small> / ${tot} ${tr('mese', 'meals')}</small></b></div>`;
+  return `<div class="nutritie-macro-rand ${p >= 80 ? 'in' : 'sub'}" title="${escAttr(n.planAlim.titlu)}"><span>${tr('Din plan', 'From plan')}</span><i><em style="width:${p}%"></em></i><b>${t}<small> / ${tot} ${tr('mese', 'meals')}</small></b></div>`;
 }
 
 // Pozele meselor din ziua aleasă; ziua se ține minte, deci se cere o singură dată
@@ -11881,12 +12012,13 @@ async function incarcaPozeMeseAntrenor(n, zi) {
 // Ultimele 30 de zile: rapoartele (7 / 30) și, sub grafic, alimentele zilei alese
 async function incarcaNutritieAntrenor(client) {
   const iso = isoDinData(new Date(Date.now() - 30 * 86400000));
-  const [resJ, resS, resA, resP, resM] = await Promise.all([
+  const [resJ, resS, resA, resP, resM, resL] = await Promise.all([
     supabaseClient.from('jurnal_alimente').select('*').eq('client_id', client.id).gte('data', iso).lte('data', aziIsoAntrPers()).order('data', { ascending: false }).order('created_at'), // fără mesele planificate înainte
     supabaseClient.from('setari_nutritie').select('*').eq('client_id', client.id).maybeSingle(),
     supabaseClient.from('apa_zilnica').select('data, pahare').eq('client_id', client.id).gte('data', iso),
     supabaseClient.from('planuri_alimentare').select('*').eq('client_id', client.id).order('updated_at', { ascending: false }).limit(1),
-    supabaseClient.from('masuratori').select('data, valori').eq('client_id', client.id).order('data')
+    supabaseClient.from('masuratori').select('data, valori').eq('client_id', client.id).order('data'),
+    supabaseClient.from('mesaje').select('id, context').eq('client_id', client.id).eq('autor', 'antrenor').eq('tip', 'nota').eq('text', '👏').gte('created_at', iso)
   ]);
   if (resJ.error && resS.error) { nutritieFisa = null; return; }
   const peZi = new Map();
@@ -11895,6 +12027,7 @@ async function incarcaNutritieAntrenor(client) {
   const planAlim = (resP && !resP.error && (resP.data || [])[0]) || null;
   const deLa = planAlim ? String(planAlim.created_at || planAlim.updated_at || '').slice(0, 10) : '';
   nutritieFisa = { client, setari: resS.data || null, planAlim, masuratori: resM.data || [], poze: {},
+    aprecieri: new Map((resL.data || []).filter(x => x.context && x.context.masa).map(x => [`${x.context.data}|${x.context.masa}`, x.id])),
     zile: [...peZi.entries()].map(([data, randuri]) => ({ data, randuri, totaluri: totaluriNutritie(randuri),
       respectare: planAlim && data >= deLa ? respectarePlanZi(planAlim, randuri) : null })),
     adaptiv: await incarcaDateAdaptive(client.id) };
@@ -16299,10 +16432,16 @@ function copiazaPlanAlim() {
 }
 
 function inchideEditorPlanAlim() {
+  const dinFisa = planAlim.sursa === 'fisa';
+  if (dinFisa) planAlim.sursa = null;
   planAlim.vedere = planAlim.sursa || 'lista';
   planAlim.cautare = null;
   Object.assign(planAlim, { sectiune: null, varDeschisa: null, schimba: null });
   randeazaPlanAlim();
+  if (!dinFisa) return;
+  inchideMeniuLateral();
+  deschideFoaieProgres('nutritie');
+  incarcaProgresFisa(); // planul și țintele se pot schimba cât a fost deschis
 }
 
 async function salveazaPlanAlim(btn) {
@@ -17245,11 +17384,26 @@ function htmlMesePlanInJurnal(cod, randuri) {
   // Masa are deja altceva notat: propunerea rămâne doar dacă planul are mai multe mese de felul ei (gustările)
   if (randuri.length && plan.continut.mese.filter(m => m.cod === cod).length < 2) return '';
   return ale.map(({ m, mi }) => {
-    const v = m.variante[variantaAziPlanAlim(plan, mi, nutritie.zi)], ing = alimenteMasaPlan(plan, m, v);
-    return `<div class="jz-propunere din-plan"><button type="button" class="jz-rand-corp" onclick="deschidePlanAlimClient('${nutritie.zi}')"><span><small>${tr('Din planul tău', 'From your plan')}</small>
-      <span>${escAttr(v.titlu || ing.map(i => i.nume).join(', '))} · <b>${Math.round(valoriVariantaPlan({ ingrediente: ing }).kcal)} kcal</b></span></span></button>
-      ${ing.length ? `<button type="button" class="nutritie-masa-plus" onclick="noteazaMesePlan('${nutritie.zi}', [${mi}], this)" aria-label="${tr('Notează masa din plan', 'Log the plan meal')}">+</button>` : ''}</div>`;
+    const azi = variantaAziPlanAlim(plan, mi, nutritie.zi), alte = m.variante.filter((v, vi) => vi !== azi && alimenteMasaPlan(plan, m, v).length).length;
+    return htmlVariantaInJurnal(plan, mi, azi, tr('Din planul tău', 'From your plan'))
+      + (alte ? `<button type="button" class="jz-leg jz-alta-varianta" onclick="deschideVarianteMasa(${mi})">${alte === 1 ? tr('Altă variantă', 'Another option') : tr(`Alte variante (${alte})`, `Other options (${alte})`)}</button>` : '');
   }).join('');
+}
+
+// O variantă a mesei din plan, cu „+”; în jurnal textul deschide planul, în foaia cu variante doar se citește
+function htmlVariantaInJurnal(plan, mi, vi, eticheta, inFoaie) {
+  const m = plan.continut.mese[mi], v = m.variante[vi], ing = alimenteMasaPlan(plan, m, v);
+  const text = `<span><small>${eticheta}</small>
+      <span>${escAttr(v.titlu || ing.map(i => i.nume).join(', '))} · <b>${Math.round(valoriVariantaPlan({ ingrediente: ing }).kcal)} kcal</b></span></span>`;
+  return `<div class="jz-propunere din-plan">${inFoaie ? `<div class="jz-rand-corp">${text}</div>` : `<button type="button" class="jz-rand-corp" onclick="deschidePlanAlimClient('${nutritie.zi}')">${text}</button>`}
+      ${ing.length ? `<button type="button" class="nutritie-masa-plus" onclick="noteazaMesePlan('${nutritie.zi}', [${mi}], this${inFoaie ? `, ${vi}` : ''})" aria-label="${tr('Notează masa din plan', 'Log the plan meal')}">+</button>` : ''}</div>`;
+}
+
+// „Altă variantă”: toate variantele mesei, cu cea a zilei prima; oricare notată contează ca masă din plan
+function deschideVarianteMasa(mi) {
+  const plan = planAlimZi(nutritie.zi), m = plan.continut.mese[mi], azi = variantaAziPlanAlim(plan, mi, nutritie.zi);
+  const ordine = [azi].concat(m.variante.map((v, vi) => vi).filter(vi => vi !== azi && alimenteMasaPlan(plan, m, m.variante[vi]).length));
+  foaieNutritie(`${numeMasaInPlan(plan.continut.mese, mi)} · ${tr('din plan', 'from plan')}`, ordine.map(vi => htmlVariantaInJurnal(plan, mi, vi, vi === azi ? tr('Propusă pentru ziua asta', 'Suggested for this day') : tr('Altă variantă', 'Another option'), true)).join(''));
 }
 
 function htmlPlanAlimInNutritie() {
@@ -17276,15 +17430,17 @@ function deschidePlanAlimClient(zi, tab) {
 }
 
 // Mesele alese din plan intră în jurnalul zilei, aliment cu aliment. Din jurnal sau din plan (toată ziua deodată)
-async function noteazaMesePlan(zi, care, btn) {
+//   `varianta`: cea aleasă din „Altă variantă”, altfel cea a zilei
+async function noteazaMesePlan(zi, care, btn, varianta) {
   const dinPlan = antrPers.ecran === 'nutritie-plan-alim', plan = dinPlan ? planAlimDeschis : planAlimZi(zi);
-  const lista = care.flatMap(mi => { const m = plan.continut.mese[mi]; return alimenteMasaPlan(plan, m, m.variante[variantaAziPlanAlim(plan, mi, zi)])
+  const lista = care.flatMap(mi => { const m = plan.continut.mese[mi]; return alimenteMasaPlan(plan, m, m.variante[varianta ?? variantaAziPlanAlim(plan, mi, zi)])
     .map(i => ({ masa: m.cod, grame: Number(i.cantitate_g), produs: Object.assign({ nume: i.nume, marca: '', cod: null, imagine: '', kcal: i.kcal, proteine: i.proteine, carbo: i.carbo, grasimi: i.grasimi }, extraDinProdus(i)) })); });
   if (!lista.length) return;
   btn.disabled = true;
   const ok = await insereazaInJurnal(lista, lista[0].masa, zi);
   btn.disabled = false;
   if (!ok) return;
+  if (varianta !== undefined) inchideFoaieObiectiv();
   if (navigator.vibrate) navigator.vibrate(15);
   showToast(tr(`✓ ${care.length === 1 ? numeMasaInPlan(plan.continut.mese, care[0]) : 'Ziua din plan'}, în jurnal`, `✓ ${care.length === 1 ? numeMasaInPlan(plan.continut.mese, care[0]) : 'Plan day'} added to the diary`));
   if (dinPlan) rerandeazaPlanAlimDeschis(); else randeazaNutritieZi();
@@ -21399,6 +21555,18 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 320, data: '2026-12-25', client: [
+    ['Când o masă din plan are mai multe variante, le vezi pe toate din Nutriție și o notezi pe cea mâncată.', 'When a meal in your plan has several options, you can see them all in Nutrition and log the one you ate.'],
+    ['Antrenorul îți poate aprecia mesele și îți poate scrie despre ele. În conversație vezi despre ce masă e vorba.', 'Your trainer can applaud your meals and comment on them. The conversation shows which meal it’s about.'],
+    ['Pe Android, notificările vin doar din aplicația instalată, cu numele și iconița B-Fit. Dacă folosești B-Fit în browser, o instalezi din Setări › Notificări.', 'On Android, notifications now come only from the installed app, with the B-Fit name and icon. If you use B-Fit in the browser, install it from Settings › Notifications.'],
+    ['Notificarea unei conversații arată întâi ultimul mesaj primit.', 'A conversation’s notification now shows the latest message first.']
+  ], antrenor: [
+    ['Fișa clientului › Progres › Nutriție arată fiecare zi pe mese: poza, alimentele, caloriile și ce era în plan.', 'Client file › Progress › Nutrition shows each day meal by meal: the photo, foods, calories and what was planned.'],
+    ['Poți aprecia o masă sau poți scrie despre ea, cu text, poză sau mesaj vocal. Din aceeași masă deschizi și planul alimentar, ca să îl schimbi.', 'You can applaud a meal or comment on it with text, a photo or a voice message. From the same meal you can also open the meal plan to change it.'],
+    ['Caloriile se compară cu ținta fiecărei zile, inclusiv în zilele de pauză, iar cardul Nutriție din Progres arată dacă media e în țintă.', 'Calories are compared with each day’s target, rest days included, and the Nutrition card in Progress shows whether the average is on target.'],
+    ['Pe Android, notificările vin doar din aplicația instalată, cu numele și iconița B-Fit. Dacă folosești B-Fit în browser, o instalezi din Setări › Notificări.', 'On Android, notifications now come only from the installed app, with the B-Fit name and icon. If you use B-Fit in the browser, install it from Settings › Notifications.'],
+    ['Notificarea unei conversații arată întâi ultimul mesaj primit.', 'A conversation’s notification now shows the latest message first.']
+  ] },
   { v: 319, data: '2026-12-25', client: [
     ['Mesajele, pozele și vocalele scrise fără internet rămân pe telefon și pleacă singure când revine internetul, chiar dacă ai închis aplicația între timp.', 'Messages, photos and voice notes written without internet stay on your phone and are sent automatically once you’re back online, even if you closed the app in the meantime.'],
     ['Greutatea se poate scrie și cu virgulă, de exemplu 70,5.', 'You can also enter your weight with a comma, for example 70,5.']
@@ -26533,10 +26701,11 @@ const textUltimulMesaj = r => r && r.ultim
 // Textul scurt al unui mesaj (liste, Acasă, fișă): notițele și recordurile din antrenament cu exercițiul în față
 function textScurtMesaj(m) {
   const ex = (m.context && (m.context.exercitiu || m.context.zi)) || '';
-  if (m.tip === 'nota') return '📝 ' + (ex ? ex + ': ' : '') + m.text;
+  const masa = m.context && m.context.masa ? `🍽️ ${ex}: ` : '';
+  if (m.tip === 'nota') return (masa || '📝 ' + (ex ? ex + ': ' : '')) + m.text;
   if (m.tip === 'record') return '🏆 ' + tr('Record', 'Record') + (ex ? ' ' + ex : '') + ': ' + m.text;
-  if (m.tip === 'poza') return '📷 ' + (m.text === '📷' ? tr('Poză', 'Photo') : m.text);
-  if (m.tip === 'voce') return `🎤 ${tr('Mesaj vocal', 'Voice message')} (${durataVocal((m.context || {}).durata)})`;
+  if (m.tip === 'poza') return masa + '📷 ' + (m.text === '📷' ? tr('Poză', 'Photo') : m.text);
+  if (m.tip === 'voce') return `${masa}🎤 ${tr('Mesaj vocal', 'Voice message')} (${durataVocal((m.context || {}).durata)})`;
   return m.text;
 }
 
@@ -26715,9 +26884,9 @@ function randeazaConversatie() {
     ziAnterioara = zi;
     const cuPrecedentul = !separator && inGrup(lista_[i - 1], m), cuUrmatorul = inGrup(m, lista_[i + 1]);
     const ora = d.toLocaleTimeString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { hour: '2-digit', minute: '2-digit' });
-    // Notițele și recordurile din antrenament: card cu exercițiul și ziua deasupra textului
+    // Notițele și recordurile din antrenament: card cu exercițiul și ziua deasupra textului; la fel masa, și la poze și vocale
     const cx = m.context || {};
-    const antet = m.tip === 'nota' ? `📝 ${tr('Notiță', 'Note')}` : m.tip === 'record' ? `🏆 ${tr('Record nou', 'New record')}` : '';
+    const antet = cx.masa ? `🍽️ ${tr('Despre masă', 'About the meal')}` : m.tip === 'nota' ? `📝 ${tr('Notiță', 'Note')}` : m.tip === 'record' ? `🏆 ${tr('Record nou', 'New record')}` : '';
     const unde = [cx.exercitiu, cx.zi].filter(Boolean).map(escAttr).join(' · ');
     const context = antet ? `<div class="mesaj-context"><b>${antet}</b>${unde ? `<span>${unde}</span>` : ''}</div>` : '';
     // Mesajele proprii: atingerea deschide Editează / Șterge
@@ -26747,7 +26916,7 @@ function randeazaConversatie() {
     // Produs (Verifică un produs › Trimite în chat): card cu poza, numele, caloriile și Nutri-Score; atingerea îl deschide
     const produs = m.tip === 'produs' && cx.nume ? htmlCardProdusMesaj(cx, i) : '';
     const text = (poza && m.text === '📷') || vocal || produs ? '' : `<div class="mesaj-text">${escAttr(m.text)}</div>`;
-    const cls = `mesaj${alMeu ? ' al-meu' : ''}${antet ? ' mesaj-' + m.tip : ''}${poza ? ' mesaj-cu-poza' : ''}${vocal ? ' mesaj-cu-vocal' : ''}${produs ? ' mesaj-cu-produs' : ''}${mesajEditat && mesajEditat.id === m.id ? ' in-editare' : ''}${cuPrecedentul ? ' grup-sus' : ''}${cuUrmatorul ? ' grup-jos' : ''}${m._stare ? ' mesaj-' + m._stare : ''}${reactiiHtml ? ' cu-reactii' : ''}`;
+    const cls = `mesaj${alMeu ? ' al-meu' : ''}${antet ? ' mesaj-' + (cx.masa ? 'nota' : m.tip) : ''}${poza ? ' mesaj-cu-poza' : ''}${vocal ? ' mesaj-cu-vocal' : ''}${produs ? ' mesaj-cu-produs' : ''}${mesajEditat && mesajEditat.id === m.id ? ' in-editare' : ''}${cuPrecedentul ? ' grup-sus' : ''}${cuUrmatorul ? ' grup-jos' : ''}${m._stare ? ' mesaj-' + m._stare : ''}${reactiiHtml ? ' cu-reactii' : ''}`;
     return `${separator}<div class="${cls}" data-id="${escAttr(m.id)}"${clic}>${citat}${context}${poza}${vocal}${produs}${text}${subsol}${reactiiHtml}</div>`;
   }).join('');
   umplePozeChat(lista);
@@ -26806,7 +26975,7 @@ async function trimiteMesaj() {
   // Mesajul apare pe loc („Se trimite…”), câmpul se golește; dacă nu pleacă, rămâne „Netrimis · Reîncearcă”
   camp.value = '';
   camp.style.height = '';
-  adaugaMesajDeTrimis({ text });
+  adaugaMesajDeTrimis(masaLegata ? { text, tip: 'nota', context: masaLegata } : { text });
 }
 
 // ---- Mesajele netrimise stau pe telefon (IndexedDB, cu tot cu poză / vocal) până ajung în bază: nu se pierd la închiderea
@@ -27008,7 +27177,7 @@ async function alegePozaMesaj(input) {
   camp.style.height = '';
   const p = crypto.randomUUID();
   tineFisierulLocal(p, blob);
-  adaugaMesajDeTrimis({ text, tip: 'poza', context: { poza: p, w: bmp.width, h: bmp.height }, _fisier: blob });
+  adaugaMesajDeTrimis({ text, tip: 'poza', context: { ...masaLegata, poza: p, w: bmp.width, h: bmp.height }, _fisier: blob });
   bmp.close();
 }
 
@@ -27152,7 +27321,7 @@ function bareUndaVocal(cx) {
 function trimiteVocal(blob, durata, unda) {
   const p = crypto.randomUUID();
   tineFisierulLocal(p, blob);
-  adaugaMesajDeTrimis({ text: '🎤', tip: 'voce', context: { voce: p, durata: Math.min(durata, MAX_VOCAL_SEC), ...(unda ? { unda } : {}) }, _fisier: blob });
+  adaugaMesajDeTrimis({ text: '🎤', tip: 'voce', context: { ...masaLegata, voce: p, durata: Math.min(durata, MAX_VOCAL_SEC), ...(unda ? { unda } : {}) }, _fisier: blob });
 }
 
 // Redarea: un singur vocal odată; bara se umple cât se ascultă, durata arată cât a mai rămas
@@ -27452,14 +27621,15 @@ async function reactioneazaMesaj(m, emoji) {
 }
 
 // Răspunsul la un mesaj: bara de deasupra câmpului arată cui răspunzi; null = mesaj obișnuit
-let raspunsLa = null;
-function seteazaRaspunsMesaj(m) {
+let raspunsLa = null, masaLegata = null; // masaLegata = contextul mesei despre care scrie antrenorul (scrieDespreMasa); pleacă cu textul, poza sau vocalul
+function seteazaRaspunsMesaj(m, masa) {
   raspunsLa = m;
+  masaLegata = masa || null;
   if (m && mesajEditat) seteazaEditareMesaj(null);
-  document.getElementById('mesajRaspuns').hidden = !m;
-  if (m) {
-    document.getElementById('mesajRaspunsCui').textContent = numeAutorMesaj(m);
-    document.getElementById('mesajRaspunsText').textContent = textScurtMesaj(m);
+  document.getElementById('mesajRaspuns').hidden = !m && !masa;
+  if (m || masa) {
+    document.getElementById('mesajRaspunsCui').textContent = m ? numeAutorMesaj(m) : `🍽️ ${tr('Despre masă', 'About the meal')}`;
+    document.getElementById('mesajRaspunsText').textContent = m ? textScurtMesaj(m) : masa.zi;
     document.getElementById('mesajText').focus();
   }
   if (conversatie && conversatie.mesaje.length) randeazaConversatie();
@@ -27500,7 +27670,7 @@ async function stergeMesaj(m) {
 // Editarea se face în câmpul de jos, cu bara „Editezi mesajul” deasupra; null = înapoi la mesaj nou
 function seteazaEditareMesaj(m) {
   mesajEditat = m;
-  if (m && raspunsLa) { raspunsLa = null; document.getElementById('mesajRaspuns').hidden = true; } // editarea înlocuiește răspunsul
+  if (m && (raspunsLa || masaLegata)) { raspunsLa = masaLegata = null; document.getElementById('mesajRaspuns').hidden = true; } // editarea înlocuiește răspunsul
   const camp = document.getElementById('mesajText');
   document.getElementById('mesajEditare').hidden = !m;
   camp.value = m ? m.text : '';
@@ -28996,7 +29166,21 @@ const pushOpritManual = () => { try { return !!localStorage.getItem(CHEIE_PUSH_O
 
 // La fiecare deschidere / conectare, abonamentul se leagă de contul logat și de limba curentă.
 // La deconectare abonamentul se șterge, dar permisiunea telefonului rămâne: la noul cont îl refacem fără să mai întrebăm.
+// Pe Android, în browser notificările ar veni cu iconița Chrome: se primesc doar din aplicația instalată. Aplicația și
+// browserul împart același abonament, deci cel vechi se șterge doar când sigur nu e instalată.
+const inBrowserAndroid = () => { const { android, instalata } = dispozitivNotificari(); return android && !instalata; };
+// true / false, sau null când browserul nu poate spune; ultimul răspuns rămâne pentru cardul de la clopoțel
+let aplicatieInstalata = null;
+async function areAplicatiaInstalata() {
+  if (!navigator.getInstalledRelatedApps) return null;
+  return aplicatieInstalata = await navigator.getInstalledRelatedApps().then(a => a.length > 0, () => null);
+}
+
 async function sincronizeazaPush() {
+  if (inBrowserAndroid()) {
+    if ((await areAplicatiaInstalata()) === false) dezaboneazaPush();
+    return;
+  }
   if (!suportaPush() || Notification.permission !== 'granted' || pushOpritManual()) return;
   const abonament = await aboneazaDispozitiv().catch(() => null);
   if (abonament) salveazaAbonamentPush(abonament);
@@ -29030,17 +29214,23 @@ async function dezaboneazaPush() {
   } catch (e) { /* deconectarea merge oricum */ }
 }
 
-function htmlCardPush() {
+// La clopoțel e un card de sticlă; în Setări e un rând din lista de sticlă (sticla = '')
+function htmlCardPush(sticla = 'lista-sticla ') {
   const esteIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const instalata = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   let titlu = '', text = '', buton = '', icon = ICON_SECTIUNE.general;
   // Mesajul „blocate” închis cu ×: nu mai apare pe acest dispozitiv cât notificările rămân blocate
-  const blocate = suportaPush() && Notification.permission === 'denied';
+  const blocate = !inBrowserAndroid() && suportaPush() && Notification.permission === 'denied';
   try {
     if (!blocate) localStorage.removeItem('BFIT_PUSH_BLOCAT_ASCUNS');
     else if (localStorage.getItem('BFIT_PUSH_BLOCAT_ASCUNS')) return '';
   } catch (e) {}
-  if (!suportaPush()) {
+  if (inBrowserAndroid()) {
+    if (aplicatieInstalata) return '';
+    titlu = tr('Instalează B-Fit', 'Install B-Fit');
+    text = tr('Notificările vin în aplicația instalată, chiar și când e închisă.', 'Notifications arrive in the installed app, even when it’s closed.');
+    buton = `<button type="button" class="btn" onclick="instaleazaAplicatia()">${tr('Instalează', 'Install')}</button>`;
+  } else if (!suportaPush()) {
     if (!esteIos || instalata) return '';
     titlu = tr('Notificări pe iPhone', 'Notifications on iPhone');
     text = tr('Ajung doar dacă adaugi aplicația pe ecranul principal: Partajează › „Adaugă pe ecranul principal”.', 'They only arrive if you add the app to your home screen: Share › “Add to Home Screen”.');
@@ -29056,12 +29246,13 @@ function htmlCardPush() {
   } else {
     return '';
   }
-  return `<div class="lista-sticla card-push${blocate ? ' card-push-blocat' : ''}"><span class="card-push-icon">${icon}</span>
+  return `<div class="${sticla}card-push${blocate ? ' card-push-blocat' : ''}"><span class="card-push-icon">${icon}</span>
     <span class="card-push-text"><b>${titlu}</b><span>${text}</span></span>${buton}</div>`;
 }
 
 // Setări › Notificări: starea pe acest telefon și pornirea / oprirea lor (și după ce cardul de la clopoțel a fost închis)
 async function stareNotificari() {
+  if (inBrowserAndroid()) return (await areAplicatiaInstalata()) ? 'aplicatie' : 'instaleaza';
   if (!suportaPush()) return 'nesuportat';
   if (Notification.permission === 'denied') return 'blocate';
   if (Notification.permission !== 'granted') return 'oprite';
@@ -29073,7 +29264,8 @@ async function actualizeazaRezumatNotificari() {
   if (!el) return;
   const stare = await stareNotificari();
   el.textContent = { pornite: tr('Pornite pe acest dispozitiv', 'On for this device'), oprite: tr('Oprite pe acest dispozitiv', 'Off for this device'),
-    blocate: tr('Blocate din setări', 'Blocked in settings'), nesuportat: tr('Indisponibile aici', 'Not available here') }[stare];
+    blocate: tr('Blocate din setări', 'Blocked in settings'), nesuportat: tr('Indisponibile aici', 'Not available here'),
+    instaleaza: tr('Doar din aplicația instalată', 'Only in the installed app'), aplicatie: tr('În aplicația instalată', 'In the installed app') }[stare];
 }
 
 async function comutaNotificariSetari() {
@@ -29145,7 +29337,7 @@ async function randeazaSetariNotificari() {
     oprite: tr('Pornește-le ca să afli la timp de programări și mesaje, chiar și cu aplicația închisă.', 'Turn them on to hear about bookings and messages in time, even with the app closed.'),
     blocate: tr('Blocate pentru B-Fit. Le poți porni din setările browserului sau ale telefonului.', 'Blocked for B-Fit. You can turn them on in your browser or phone settings.'),
     nesuportat: tr('Pe acest dispozitiv notificările nu sunt disponibile. Pe iPhone, adaugă aplicația pe ecranul principal: Partajează › „Adaugă pe ecranul principal”.', 'Notifications aren’t available on this device. On iPhone, add the app to your home screen: Share › “Add to Home Screen”.')
-  }[stare];
+  }[stare] || tr('B-Fit e instalată pe acest telefon: notificările vin acolo și se pornesc din setările ei.', 'B-Fit is installed on this phone: notifications arrive there and you turn them on in its settings.');
   // Pornite / oprite: comutator „Pe acest telefon”. Blocate / nesuportat: cardul cu ce pierzi și pașii pentru acest
   // dispozitiv (aplicația nu poate deschide singură setările telefonului); la întoarcere ecranul se reverifică singur.
   const ajutor = pasiPornireNotificari(stare);
@@ -29153,6 +29345,7 @@ async function randeazaSetariNotificari() {
   const randTelefon = stare === 'pornite' || stare === 'oprite'
     ? `<label class="setare-notificare"><span><b>${peTelefon ? tr('Pe acest telefon', 'On this phone') : tr('În acest browser', 'In this browser')}</b><small>${textStare}</small></span>
         <input type="checkbox" class="comutator" ${stare === 'pornite' ? 'checked' : ''} onchange="this.checked = !this.checked; comutaNotificariSetari()"></label>`
+    : stare === 'instaleaza' ? htmlCardPush('')
     : ajutor ? `<div class="setari-notif-ajutor">
         <div class="setari-notif-sus">
           <span class="setari-notif-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.7 21a2 2 0 0 1-3.4 0M18.6 13A17.9 17.9 0 0 1 18 8M6.3 6.3A6 6 0 0 0 6 8c0 7-3 9-3 9h14M18 8a6 6 0 0 0-9.3-5M2 2l20 20"/></svg></span>
@@ -29300,7 +29493,7 @@ function textNotificare(n) {
       ? tr(`Mai ai 1 antrenament până la obiectivul săptămânii (${d.facute} din ${d.tinta}).`, `1 more workout to reach this week’s goal (${d.facute} of ${d.tinta}).`)
       : tr(`Mai ai ${d.ramase} antrenamente până la obiectivul săptămânii (${d.facute} din ${d.tinta}).`, `${d.ramase} more workouts to reach this week’s goal (${d.facute} of ${d.tinta}).`)],
     serie_pericol: [tr('Seria ta e în pericol', 'Your streak is at risk'), tr(`Seria ta de ${d.serie} săptămâni se încheie azi. Un antrenament scurt o păstrează.`, `Your ${d.serie}-week streak ends today. A short workout keeps it going.`)],
-    masa_nenotata: d.masa === 'apa' ? [tr('Un pahar de apă?', 'A glass of water?'), tr(`Ai ${d.pahare || 0} din ${d.tinta || 8} pahare azi.`, `You’re at ${d.pahare || 0} of ${d.tinta || 8} glasses today.`)]
+    masa_nenotata: d.masa === 'apa' ? [tr('Bei puțină apă?', 'Time for some water?'), tr(`Ai băut ${litri(d.pahare || 0)} din ${litri(d.tinta || 8)} L azi.`, `You’ve had ${litri(d.pahare || 0)} of ${litri(d.tinta || 8)} L today.`)]
       : d.masa === 'masuratori' ? [tr('Ziua de măsurători', 'Measurement day'), tr('Cinci minute cu banda, înainte de micul dejun.', 'Five minutes with the tape, before breakfast.')]
       : d.nume ? [tr(`Notează: ${d.nume}`, `Log: ${d.nume}`), tr('Câteva secunde: scanezi sau alegi din favorite.', 'A few seconds: scan or pick from favourites.')]
       : d.masa === 'cina' ? [tr('Notează cina', 'Log your dinner'), tr('Câteva secunde și ziua e completă: scanezi sau alegi din favorite.', 'A few seconds and your day is complete: scan or pick from favourites.')]
@@ -29872,7 +30065,7 @@ function htmlAntrenamenteFisa(proprii) {
 }
 
 // Desenele plăcilor. Bare: [înălțimea în %, clasa], null = zi sau săptămână goală. Puncte: clasa fiecărei zile
-const barePlaca = bare => `<span class="progres-placa-desen">${bare.map(b => b ? `<i class="${b[1] || ''}" style="--h:${Math.round(Math.max(8, Math.min(100, b[0])))}%"></i>` : '<i class="gol"></i>').join('')}</span>`;
+const barePlaca = (bare, cls = '') => `<span class="progres-placa-desen ${cls}">${bare.map(b => b ? `<i class="${b[1] || ''}" style="--h:${Math.round(Math.max(8, Math.min(100, b[0])))}%"></i>` : '<i class="gol"></i>').join('')}</span>`;
 const punctePlaca = zile => `<span class="progres-placa-desen puncte">${zile.map(c => `<i class="${c}"></i>`).join('')}</span>`;
 
 // Plăcile din Progres: un desen mic, cifra-cheie și un rând scurt. Întâi ce se schimbă de la o zi la alta, apoi ce se schimbă încet
@@ -29910,17 +30103,24 @@ function randeazaPlaciProgres(client) {
   placi.push(placa('antrenamente', punctePlaca(zile7.map(z => p.zileAntr.has(z) ? 'plin' : nebifate.has(z) ? 'asteptare' : '')), cu(facute, tr('în 7 zile', 'in 7 days')),
     asteapta ? tr(`${asteapta} în așteptare`, `${asteapta} pending`) : ultimul ? `${tr('ultimul', 'last')}: ${escAttr(etichetaDataAntrPers(ultimul).toLowerCase())}` : tr('Niciunul încă', 'None yet')));
 
-  // Nutriție: caloriile ultimelor 7 zile față de ținta fiecăreia; media doar pe zilele încheiate
+  // Nutriție: caloriile ultimelor 7 zile față de ținta fiecăreia (la 80% din înălțime, cu zona de țintă în spate);
+  //   media și concluzia doar pe zilele încheiate, de la 3 în sus
   if (nutritieFisa) {
     const s = nutritieFisa.setari || {}, ascuns = s.vizibil_antrenor === false, dupa = new Map(nutritieFisa.zile.map(z => [z.data, Number(z.totaluri.kcal) || 0]));
     const notate = zile7.filter(z => dupa.has(z)), incheiate = notate.filter(z => z !== azi), max = Math.max(1, ...notate.map(z => dupa.get(z)));
+    const tinte = z => tinteZi(s, z, raport.zileAntr), areTinta = Number(s.kcal) > 0;
     const bare = zile7.map(z => {
-      const kcal = dupa.get(z), tinta = Number(tinteZi(s, z, raport.zileAntr).kcal) || 0;
-      return kcal ? [tinta ? kcal / tinta * 80 : kcal / max * 100, tinta && kcal > tinta * 1.05 ? 'peste' : ''] : null;
+      const kcal = dupa.get(z), t = Number(tinte(z).kcal) || 0, st = t ? stareKcal(kcal, t) : '';
+      return kcal ? [t ? kcal / t * 80 : kcal / max * 100, z !== azi ? st : st === 'sub' ? 'azi' : `${st} azi`] : null; // azi încă nu poate fi „sub”
     });
+    const destule = incheiate.length > 2, kcal = incheiate.reduce((a, z) => a + dupa.get(z), 0) / incheiate.length;
+    const tinta = areTinta && (tintaMedie(incheiate.map(tinte), 'kcal') || Number(s.kcal)), dif = kcal - tinta;
     const nr = n => Math.round(n).toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO');
-    placi.push(placa('nutritie', !ascuns && barePlaca(bare), !ascuns && incheiate.length ? cu(nr(incheiate.reduce((a, z) => a + dupa.get(z), 0) / incheiate.length), tr('kcal pe zi', 'kcal a day')) : '–',
-      ascuns ? tr('Jurnal ascuns de client', 'Log hidden by the client') : tr(`${notate.length} din 7 zile notate`, `${notate.length} of 7 days logged`)));
+    placi.push(placa('nutritie', !ascuns && barePlaca(bare, areTinta ? 'cu-tinta' : ''),
+      ascuns ? '–' : destule ? cu(nr(kcal), tr('kcal pe zi', 'kcal a day')) : cu(notate.length, tr('din 7 zile notate', 'of 7 days logged')),
+      ascuns ? tr('Jurnal ascuns de client', 'Log hidden by client') : !notate.length ? tr('Nimic notat', 'Nothing logged') : !destule ? tr('Prea puține zile', 'Too few days')
+        : !areTinta ? tr('Fără țintă setată', 'No target set') : stareKcal(kcal, tinta) === 'in' ? `<em>${tr('În țintă', 'On target')}</em>`
+        : dif > 0 ? tr(`Cu ${nr(dif)} peste țintă`, `${nr(dif)} over target`) : tr(`Cu ${nr(-dif)} sub țintă`, `${nr(-dif)} under target`)));
   }
 
   // Obiceiuri: zilele cu toate făcute (plin) sau o parte (deschis); azi nebifat încă nu scade procentul
