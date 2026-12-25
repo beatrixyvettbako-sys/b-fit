@@ -110,5 +110,13 @@ ruleaza('siguranta', async ({ b, ok, adresa }) => {
   await pa.evaluate(async () => { deschideConversatii(); await incarcaConversatii(); deschideAnuntMesaj(); selectieMesaj = new Set(['c1', 'c2']); document.getElementById('mesajNouText').value = 'anunț'; await trimiteMesajNou(); });
   await pa.waitForTimeout(300);
   ok('antrenor: anunțul ajunge la ceilalți, nu la cel blocat', a.baza.mesaje.map(m => m.client_id).join() === 'c2', a.baza.mesaje);
+
+  // Alerta la un raport nou, la clopoțel: ce s-a raportat și motivul, fără legătură spre alt ecran
+  const alerta = await pa.evaluate(() => {
+    notificari = [['mesaj', 'hartuire'], ['membru', 'necunoscut']].map(([fel, motiv], i) => ({ id: 'n' + i, tip: 'raport_nou', date: { fel, motiv }, created_at: new Date().toISOString() }));
+    randeazaNotificari();
+    return [...document.querySelectorAll('#notificariContinut .notificare')].map(e => [e.querySelector('b').textContent, e.querySelector('.notificare-text > span').textContent, e.disabled, !!e.querySelector('.nf-rosu')].join('|'));
+  });
+  ok('alerta raportului: tipul și motivul', alerta.join() === 'Mesaj raportat|Motiv: hărțuire. Raportul întreg e în Supabase.|true|true,Membru raportat|Motiv: altceva. Raportul întreg e în Supabase.|true|true', alerta);
   ok('fără erori în pagină', !erori.length, erori);
 });

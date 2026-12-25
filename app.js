@@ -27019,6 +27019,7 @@ async function deblocheazaConversatia() {
 // Raportul (un mesaj primit sau un membru al comunității) ajunge la administratorul aplicației, nu la antrenor
 const MOTIVE_RAPORT = [['jignitor', 'Jignitor', 'Offensive'], ['hartuire', 'Hărțuire', 'Harassment'], ['sexual', 'Conținut sexual', 'Sexual content'],
   ['fals', 'Identitate falsă', 'Impersonation'], ['spam', 'Spam', 'Spam'], ['altceva', 'Altceva', 'Something else']];
+const motivRaport = id => tr(...(MOTIVE_RAPORT.find(m => m[0] === id) || MOTIVE_RAPORT[MOTIVE_RAPORT.length - 1]).slice(1));
 let raportTrimis = null; // { fel: 'mesaj' | 'membru', tinta, motiv }
 
 function deschideRaport(fel, tinta) {
@@ -30010,6 +30011,9 @@ function textNotificare(n) {
     programari_lipsa: [tr('Clienți neprogramați', 'Clients not booked'), tr(`${d.nr} ${plural(d.nr, 'client nu și-a', 'clienți nu și-au')} programat toate ședințele săptămânii: ${listaNume}${d.nr > 3 ? '…' : ''}`, `${d.nr} ${plural(d.nr, 'client hasn’t', 'clients haven’t')} booked all of this week’s sessions: ${listaNume}${d.nr > 3 ? '…' : ''}`)],
     fisa_modificata: [d.de === 'client' ? tr(`${d.nume || 'Clientul'} și-a actualizat fișa de obiective`, `${d.nume || 'The client'} updated their goal-setting form`) : tr('Antrenorul ți-a actualizat fișa de obiective', 'Your trainer updated your goal-setting form'),
       textSchimbariFisa(d.schimbari, d.nr)],
+    // Doar la administratorul aplicației (tabelul operatori, sql/2026-12-26_alerta_rapoarte.sql)
+    raport_nou: [d.fel === 'membru' ? tr('Membru raportat', 'Member reported') : tr('Mesaj raportat', 'Message reported'),
+      tr(`Motiv: ${motivRaport(d.motiv).toLowerCase()}. Raportul întreg e în Supabase.`, `Reason: ${motivRaport(d.motiv).toLowerCase()}. The full report is in Supabase.`)]
   }[n.tip];
   return t || [tr('Notificare', 'Notification'), ''];
 }
@@ -30131,7 +30135,7 @@ const SECTIUNE_NOTIFICARE = {
 };
 const CULOARE_NOTIFICARE = {
   'nf-verde': ['medalie_noua', 'obicei_format', 'rezervare', 'checkin_nou', 'programare_maine', 'programari_saptamana', 'ziua_maine', 'loc_liber'],
-  'nf-rosu': ['anulare', 'lipsa_checkin', 'programari_lipsa', 'serie_pericol'],
+  'nf-rosu': ['anulare', 'lipsa_checkin', 'programari_lipsa', 'serie_pericol', 'raport_nou'],
   'nf-portocaliu': ['abonament_expira', 'abonamente_expira', 'sedinte_putine']
 };
 const ICON_SECTIUNE = {
