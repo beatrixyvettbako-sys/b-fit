@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   teste:
-    runs-on: ubuntu-24.04 # Playwright 1.49.1 nu are WebKit pentru Ubuntu 26.04 (ubuntu-latest)
+    # WebKit pe Mac, ca Safari: pe Linux se închidea singur pe ecranele antrenorului. Ubuntu 24.04: ultimul știut de Playwright 1.49.1
+    runs-on: ${{ matrix.motor == 'webkit' && 'macos-15' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
