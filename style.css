@@ -7898,18 +7898,36 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
 
 .incasare-foaie {
   max-height: 88dvh;
-  overflow-y: auto;
+  overflow: hidden auto; /* Safari ar lăsa și derulare laterală sub titlul fix */
   scrollbar-width: none; /* fără bară: altfel apare mereu și iese peste colțurile rotunjite de sus */
-  gap: 8px; /* derularea cu degetul: în regula comună .fisa-scurta (mai jos) */
+  scroll-padding-top: 64px; /* câmpul în care se scrie nu ajunge sub titlul fix */
+  /* derularea cu degetul: în regula comună .fisa-scurta (mai jos) */
 }
 
 .incasare-foaie::-webkit-scrollbar {
   display: none;
 }
 
-/* Se trage în jos de mâner și de titlu; restul ferestrei derulează */
-.incasare-foaie :is(.fisa-scurta-maner, .incasare-foaie-titlu) {
+/* Se trage în jos de mâner și de titlu; restul ferestrei derulează pe sub ele, ca să se poată închide oricând */
+.fisa-scurta > :is(.fisa-scurta-maner, .incasare-foaie-titlu) {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  align-self: stretch;
+  margin-inline: -16px;
   touch-action: none;
+}
+
+.fisa-scurta > .incasare-foaie-titlu {
+  top: 17px; /* sub mâner */
+  margin-block: -12px 0; /* acoperă și golul dintre ele */
+  padding: 12px 16px 6px;
+}
+
+.fisa-scurta.derulata > :is(.fisa-scurta-maner, .incasare-foaie-titlu) {
+  background: var(--card-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
 /* Fereastra derulează: câmpurile își păstrează înălțimea, nu se strâng ca să încapă */
@@ -20345,7 +20363,7 @@ body:not(.orar-titlu-strans) #mainAppHeader .orar-cauta-antet {
    Se trage în jos de oriunde: tragerea prin touch (trageInJosDinConținut) oprește derularea când degetul coboară */
 #fisaScurta:not(.cautare-client):not(.notif-rapid) {
   max-height: 88dvh;
-  overflow-y: auto;
+  overflow: hidden auto;
   scrollbar-width: none;
   touch-action: pan-y;
   overscroll-behavior: contain;

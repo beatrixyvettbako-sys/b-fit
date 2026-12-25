@@ -12008,7 +12008,7 @@ function comutaEditorNutritie(btn) {
   // Deschis: dacă încape în fereastră rămâne pe loc; altfel urcă întreg, cu un spațiu sub marginea ferestrei
   const foaie = card.closest('.fisa-scurta');
   if (!nutritieEditorDeschis || !foaie) return;
-  const sus = foaie.getBoundingClientRect().top + 12, c = card.getBoundingClientRect();
+  const sus = foaie.querySelector('.incasare-foaie-titlu').getBoundingClientRect().bottom + 6, c = card.getBoundingClientRect();
   if (c.bottom > window.innerHeight || c.top < sus) foaie.scrollTo({ top: foaie.scrollTop + c.top - sus, behavior: 'smooth' });
 }
 
@@ -24044,15 +24044,18 @@ function trageInJosCaSaInchizi(foaie, inchide, zona) {
 }
 
 // Pe telefon, de oriunde (și din conținut, ca în aplicațiile native): din `zona` mereu, din rest doar când fereastra e
-// derulată sus și degetul coboară; altfel derulează normal. Prin touch, pentru că derularea ia evenimentele pointer
+// derulată sus (și lista atinsă la fel) și degetul coboară; altfel derulează normal. Prin touch, pentru că derularea ia evenimentele pointer
 // (pointercancel) înainte ca fereastra să le poată urma.
 function trageInJosDinConținut(foaie, inchide, zona) {
   let x0 = 0, y0 = null, trage = false, dinZona = false;
   const viteza = urmaresteVitezaTragere();
+  // Fereastra sau o listă din ea care derulează separat (Noutăți, căutarea) nu e sus: degetul în jos o derulează înapoi
+  const derulatSub = el => { for (; el && foaie.contains(el); el = el.parentElement) if (el.scrollTop > 0) return true; return false; };
+  foaie.addEventListener('scroll', () => foaie.classList.toggle('derulata', foaie.scrollTop > 0), { passive: true });
   foaie.addEventListener('touchstart', e => {
     y0 = e.touches.length === 1 ? e.touches[0].clientY : null;
     x0 = y0 === null ? 0 : e.touches[0].clientX;
-    dinZona = !!(zona && e.target.closest(zona));
+    dinZona = !!e.target.closest(zona || '.fisa-scurta-maner, .incasare-foaie-titlu');
     trage = false;
     if (y0 !== null) viteza.start(y0, e.timeStamp);
   }, { passive: true });
@@ -24064,7 +24067,7 @@ function trageInJosDinConținut(foaie, inchide, zona) {
       // dacă derularea a pornit deja (touchmove necancelabil), rămâne derulare
       const dx = Math.abs(e.touches[0].clientX - x0);
       if (Math.max(dx, Math.abs(dy)) < 10 && e.cancelable) return;
-      if ((!dinZona && foaie.scrollTop > 0) || dy <= 0 || dx > dy || !e.cancelable) { y0 = null; return; }
+      if ((!dinZona && derulatSub(e.target)) || dy <= 0 || dx > dy || !e.cancelable) { y0 = null; return; }
       trage = true;
       foaie.style.animation = 'none'; foaie.style.transition = 'none';
     }
