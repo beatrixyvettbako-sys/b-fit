@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   teste:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.49.1 nu are WebKit pentru Ubuntu 26.04 (ubuntu-latest)
     timeout-minutes: 15
     strategy:
       fail-fast: false
