@@ -1045,17 +1045,19 @@ async function loginCuGoogle() {
 // peToate: închide sesiunea pe toate dispozitivele (telefon pierdut), nu doar pe acesta
 async function deconectareUtilizator(peToate) {
   customConfirm(peToate ? tr('Deconectezi toate dispozitivele?', 'Log out all devices?') : t('authLogoutConfirmTitle'),
-    peToate ? tr('Contul se închide pe toate telefoanele și calculatoarele unde ești conectat, inclusiv aici.', 'You will be logged out on every phone and computer where you are signed in, including this one.') : t('authLogoutConfirmText'), async function() {
+    (peToate ? tr('Contul se închide pe toate telefoanele și calculatoarele unde ești conectat, inclusiv aici.', 'You will be logged out on every phone and computer where you are signed in, including this one.') : t('authLogoutConfirmText'))
+    + (mesajeNetrimise.length ? ' ' + tr('Ai mesaje netrimise: dacă nu pleacă acum, se șterg.', 'You have unsent messages: if they can’t be sent now, they will be deleted.') : ''), async function() {
     deconectareInCurs = true;
     document.documentElement.classList.add('deconectare');
     if (supabaseClient) {
       // Bifele notate fără internet pleacă înainte de ieșire (după ieșire nu mai pot fi trimise)
       if (rolUtilizator === 'clienta' && Object.keys(progresNetrimis()).length) await trimiteProgresNetrimis();
+      if (mesajeNetrimise.length) await Promise.race([trimiteNetrimise(), new Promise(gata => setTimeout(gata, 8000))]);
       await dezaboneazaPush();
       await supabaseClient.auth.signOut(peToate ? { scope: 'global' } : undefined);
     }
     localStorage.removeItem('BFIT_DB_LOCAL');
-    stergeCacheClienti();
+    await stergeCacheClienti();
     sessionStorage.setItem('BFIT_IESIRE', '1');
     window.location.reload();
   });
@@ -1064,6 +1066,7 @@ async function deconectareUtilizator(peToate) {
 function actualizeazaDateProfilUI(user) {
   if (!user) return;
   utilizatorCurent = user;
+  incarcaNetrimise();
 
   const meta = user.user_metadata || {};
   const numeComplet = meta.full_name || meta.name || user.email?.split('@')[0] || 'B-Fit';
@@ -1077,6 +1080,11 @@ function actualizeazaDateProfilUI(user) {
   }
   if (meta.setari_studio && !salvareSetariStudioInCurs && JSON.stringify(meta.setari_studio) !== JSON.stringify(setariStudio)) {
     seteazaSetariStudio(meta.setari_studio, true);
+  } else if (!meta.setari_studio && !salvareSetariStudioInCurs) {
+    // Fără setări în cont: lista de pornire potrivită contului, doar în locul celeilalte liste de pornire (una modificată nu se atinge)
+    const liste = [ABONAMENTE_IMPLICITE, abonamenteContNou()];
+    if ((user.created_at || '') >= ABONAMENTE_GENERICE_DE_LA) liste.reverse();
+    if (JSON.stringify(setariStudio.abonamente) === JSON.stringify(liste[1])) seteazaSetariStudio({ abonamente: liste[0] }, true);
   }
 
   // Numele și poza apar în cardul de profil din meniu și, mici, în antetul meniului la derulare
@@ -1942,7 +1950,7 @@ function stergeContulMeu() {
     await supabaseClient.auth.signOut().catch(() => {});
     localStorage.removeItem('BFIT_DB_LOCAL');
     localStorage.removeItem('BFIT_ROL');
-    stergeCacheClienti();
+    await stergeCacheClienti();
     sessionStorage.setItem('BFIT_CONT_STERS', '1');
     window.location.reload();
   }, { placeholder: cuvant });
@@ -2706,6 +2714,11 @@ const ABONAMENTE_IMPLICITE = [
   { nume: "Sedinta Gratuita", pret: 0, sedinte: 1, zile: 30, fel: 'gratuita' }
 ];
 if (!Array.isArray(setariStudio.abonamente)) setariStudio.abonamente = ABONAMENTE_IMPLICITE.map(a => ({ ...a }));
+
+// Conturile de antrenor făcute de la data asta pornesc cu tipuri generice, fără prețuri (pret: null = încă necompletat);
+// cele mai vechi, care n-au salvat nimic în Setări, rămân pe lista de mai sus, ca fișele și plățile lor să nu se schimbe
+const ABONAMENTE_GENERICE_DE_LA = '2026-12-25';
+const abonamenteContNou = () => ABONAMENTE_IMPLICITE.filter(a => !/1:1|trainers/.test(a.nume)).map(a => ({ ...a, pret: a.fel === 'gratuita' ? 0 : null }));
 
 // Numele salvate au variante („8 sedinte ”, „Sedinta Individuala” / „sedinta individuala”): se compară fără spații în plus, majuscule și diacritice
 function cheieAbonament(tip) {
@@ -9878,7 +9891,7 @@ function htmlAdaptiv(d, setari, inaltime, laAntrenor) {
     <b>${tr('Greutate și consum', 'Weight and expenditure')}</b>
     ${rez.tendinta ? `<div class="adaptiv-tendinta"><b>${formatKg(Math.round(rez.tendinta * 10) / 10)} kg</b> ${tr('tendința', 'trend')}${rez.ritmSapt !== null ? ` · ${textRitm(rez.ritmSapt)}` : ''}</div>` : ''}
     ${laAntrenor ? '' : `<div class="adaptiv-cantar">
-      <input type="number" inputmode="decimal" id="greutateAzi" class="plan-ex-input" min="30" max="300" step="0.1" placeholder="${tr('kg azi', 'kg today')}" value="${d.azi ? d.azi.kg : ''}">
+      <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="greutateAzi" class="plan-ex-input" placeholder="${tr('kg azi', 'kg today')}" value="${d.azi ? d.azi.kg : ''}">
       <button type="button" class="btn btn-clear" onclick="salveazaGreutateAzi(this)">${d.azi ? tr('Actualizează', 'Update') : tr('Notează greutatea', 'Log weight')}</button>
     </div>`}
     ${laAntrenor ? htmlGraficTendinta(rez.puncte) : ''}
@@ -11399,7 +11412,7 @@ function randeazaCantitateVerificare() {
   document.getElementById('verificaCantitate').innerHTML = `
     <div class="pastile-egale">${optiuni.map(([g, et]) => `<button type="button"${!alta && verificare.grame === g ? ' class="active"' : ''} onclick="alegeGrameVerificare(${g})">${et}</button>`).join('')}
       <button type="button"${alta ? ' class="active"' : ''} onclick="alegeGrameVerificare(null)">${tr('Altă cantitate', 'Other amount')}</button></div>
-    ${alta ? `<div class="lista-sticla"><div class="setari-cod-rand"><input type="number" inputmode="decimal" id="verificaGrame" class="setari-cod-camp" value="${verificare.grame}" oninput="grameScriseVerificare(this)"><span class="verifica-unitate">g</span></div></div>` : ''}
+    ${alta ? `<div class="lista-sticla"><div class="setari-cod-rand"><input type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="verificaGrame" class="setari-cod-camp" value="${verificare.grame}" oninput="grameScriseVerificare(this)"><span class="verifica-unitate">g</span></div></div>` : ''}
     <div id="verificaCifre">${htmlCifreVerificare(p, verificare.grame)}</div>`;
 }
 
@@ -14215,8 +14228,8 @@ function inlocuiesteIngrPlan(vechi, p) {
 function textCantitatePlan(i) {
   if (i.text) return '';
   const g = Number(i.cantitate_g) || 0;
-  if (i.unitate && i.unitate.g > 0) return `${formatKg(g / i.unitate.g)} ${escAttr(i.unitate.nume)} (${formatKg(Math.round(g))} g)`;
-  return `${formatKg(Math.round(g))} g`;
+  if (i.unitate && i.unitate.g > 0) return `${formatKg(g / i.unitate.g)} ${escAttr(i.unitate.nume)} (${formatKg(g)} g)`;
+  return `${formatKg(g)} g`;
 }
 
 // ---- Antrenorul: lista ----
@@ -14699,7 +14712,7 @@ const MACRO_PLAN = [['echilibrat', 'Echilibrat', 'Balanced'], ['lowcarb', 'Mai p
 function htmlProfilCampuri(pr, fn, cuDieta) {
   const dinDieta = cuDieta && ['keto', 'mediteranean'].includes(pr.macro) ? MACRO_PLAN.find(m => m[0] === pr.macro) : null;
   const buton = (camp, val, et) => `<button type="button" class="antr-pers-activitate${String(pr[camp]) === String(val) ? ' activ' : ''}" onclick="${fn}('${camp}', '${val}')">${et}</button>`;
-  const camp = (id, et) => `<label>${et}<input type="number" inputmode="decimal" class="plan-ex-input" value="${escAttr(String(pr[id] || ''))}" onchange="${fn}('${id}', this.value)"></label>`;
+  const camp = (id, et) => `<label>${et}<input type="text" inputmode="decimal" autocomplete="off" maxlength="6" class="plan-ex-input" value="${escAttr(String(pr[id] || ''))}" onchange="${fn}('${id}', this.value)"></label>`;
   return `<div class="antr-pers-activitati">${buton('sex', 'f', tr('Feminin', 'Female'))}${buton('sex', 'm', tr('Masculin', 'Male'))}${buton('sex', 'x', tr('Nespecificat', 'Not specified'))}</div>
     ${pr.sex === 'x' ? `<div class="acasa-antrenament-detalii">${tr('Calculat cu media formulelor pentru femei și bărbați.', 'Calculated with the average of the female and male formulas.')}</div>` : ''}
     <div class="antr-pers-campuri" style="margin-top:8px;">${camp('varsta', tr('Vârsta', 'Age'))}${camp('inaltime', tr('Înălțimea (cm)', 'Height (cm)'))}${camp('greutate', tr('Greutatea (kg)', 'Weight (kg)'))}</div>
@@ -15872,8 +15885,8 @@ function htmlIngrEditorPlan(i, mi, vi, ii, iRepaus) {
   const altRepaus = iRepaus && Number(iRepaus.cantitate_g) !== Number(i.cantitate_g) ? ` · ${tr('repaus', 'rest')} ${textCantitatePlan(iRepaus)}` : '';
   const lovite = planAlim.restrictii ? restrictiiAliment(i, planAlim.restrictii.lista, planAlim.restrictii.nota) : [];
   const camp = i.text ? '' : i.unitate && i.unitate.g > 0
-    ? `<label class="plan-alim-grame"><input type="number" inputmode="decimal" class="plan-ex-input" step="0.5" min="0.5" value="${Number(i.cantitate_g) / i.unitate.g}" onchange="schimbaCantitatePlan(${mi}, ${vi}, ${ii}, this.value)">${escAttr(i.unitate.nume)}</label>`
-    : `<label class="plan-alim-grame"><input type="number" inputmode="decimal" class="plan-ex-input" min="1" value="${Math.round(Number(i.cantitate_g) || 0)}" onchange="schimbaCantitatePlan(${mi}, ${vi}, ${ii}, this.value)">g</label>`;
+    ? `<label class="plan-alim-grame"><input type="text" inputmode="decimal" autocomplete="off" maxlength="6" class="plan-ex-input" value="${String(Number(i.cantitate_g) / i.unitate.g).replace('.', tr(',', '.'))}" onchange="schimbaCantitatePlan(${mi}, ${vi}, ${ii}, this.value)">${escAttr(i.unitate.nume)}</label>`
+    : `<label class="plan-alim-grame"><input type="text" inputmode="decimal" autocomplete="off" maxlength="6" class="plan-ex-input" value="${scrieCantitate(i.cantitate_g)}" onchange="schimbaCantitatePlan(${mi}, ${vi}, ${ii}, this.value)">g</label>`;
   const detalii = i.text ? tr('fără calorii numărate', 'calories not counted')
     : i.negasit ? `<span class="plan-alim-negasit">${tr('Negăsit în bază: atinge ca să alegi alimentul', 'Not in the database: tap to pick the food')}</span>`
     // Alimentul din bază („= Piept de pui, crud”) doar cât potrivirea e de verificat; altfel e doar zgomot
@@ -19748,7 +19761,7 @@ function htmlCheckinClienta() {
   const greutate = `<div class="checkin-camp" id="checkinQ_greutate">
       <div class="checkin-eticheta"><span>${tr('Greutatea corporală', 'Body weight')} <span class="inscriere-obligatoriu">*</span></span></div>
       <div class="checkin-detalii">${tr('Media săptămânală (cântărit dimineața, pe stomacul gol) e mai relevantă decât o singură cântărire', 'The weekly average (weighed in the morning, on an empty stomach) tells more than a single weigh-in')}</div>
-      <div class="checkin-greutate"><input type="number" inputmode="decimal" step="0.1" min="30" max="300" class="form-control" value="${f.greutate ?? ''}" oninput="checkinFormular.greutate = this.value; salveazaCiornaCheckin()"><span>kg</span></div>
+      <div class="checkin-greutate"><input type="text" inputmode="decimal" autocomplete="off" maxlength="6" class="form-control" value="${f.greutate ?? ''}" oninput="checkinFormular.greutate = this.value; salveazaCiornaCheckin()"><span>kg</span></div>
       ${greutateSaptamana && !checkinLink ? `<div class="checkin-sursa">${tr(`Media celor ${greutateSaptamana.n} cântăriri din săptămâna asta: ${formatKg(greutateSaptamana.kg)} kg. O poți schimba.`, `Average of this week’s ${greutateSaptamana.n} weigh-ins: ${formatKg(greutateSaptamana.kg)} kg. You can change it.`)}${Number(String(f.greutate ?? '').replace(',', '.')) !== greutateSaptamana.kg ? ` <button type="button" class="fisa-link-nou" onclick="checkinFormular.greutate = greutateSaptamana.kg; salveazaCiornaCheckin(); redeseneazaCheckin()">${tr(`Folosește ${formatKg(greutateSaptamana.kg)} kg`, `Use ${formatKg(greutateSaptamana.kg)} kg`)}</button>` : ''}</div>` : ''}
     </div>`;
   return `<div class="checkin-form-sus">
@@ -21185,8 +21198,10 @@ function citesteCacheClienta() {
 }
 
 // La ieșirea din cont rămân pe telefon doar preferințele, nu datele clientului
-function stergeCacheClienti() {
+async function stergeCacheClienti() {
   try { Object.keys(localStorage).filter(k => k.startsWith('BFIT_CLIENT_') || k.startsWith('BFIT_PROGRES_NETRIMIS_')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  mesajeNetrimise = [];
+  await bazaNetrimise('readwrite', s => s.clear());
 }
 
 // Contururi gri cât se încarcă prima dată (fără date salvate): fără ecran gol și fără sărituri
@@ -21384,6 +21399,14 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 319, data: '2026-12-25', client: [
+    ['Mesajele, pozele și vocalele scrise fără internet rămân pe telefon și pleacă singure când revine internetul, chiar dacă ai închis aplicația între timp.', 'Messages, photos and voice notes written without internet stay on your phone and are sent automatically once you’re back online, even if you closed the app in the meantime.'],
+    ['Greutatea se poate scrie și cu virgulă, de exemplu 70,5.', 'You can also enter your weight with a comma, for example 70,5.']
+  ], antrenor: [
+    ['Mesajele, pozele și vocalele scrise fără internet rămân pe telefon și pleacă singure când revine internetul, chiar dacă ai închis aplicația între timp.', 'Messages, photos and voice notes written without internet stay on your phone and are sent automatically once you’re back online, even if you closed the app in the meantime.'],
+    ['Sumele, prețurile, greutățile și gramele se pot scrie și cu virgulă, de exemplu 70,50. O sumă neobișnuită cere confirmare înainte de salvare.', 'Amounts, prices, weights and grams can also be entered with a comma, for example 70,50. An unusual amount asks for confirmation before saving.'],
+    ['Totalurile din Încasări sunt corecte și la sumele cu bani.', 'Payment totals are now correct for amounts with decimals too.']
+  ] },
   { v: 317, data: '2026-12-24', client: [
     ['Medaliile câștigate sunt acum de bronz, argint sau aur, cu pragul gravat pe ele.', 'The medals you earn are now bronze, silver or gold, with the milestone engraved on them.'],
     ['Temele roșu, portocaliu și verde au culori mai echilibrate, pe luminos și pe întunecat.', 'The red, orange and green themes have more balanced colors, in light and dark mode.']
@@ -26576,7 +26599,7 @@ async function deschideMesaje(clientId, userId, titlu) {
   arataPanou('panouMesaje');
   // Deschidere instant: mesajele de data trecută (din această sesiune) apar pe loc, apoi se actualizează din bază
   const dinSesiune = mesajeSesiune.get(clientId);
-  if (dinSesiune) { conversatie.mesaje = dinSesiune; randeazaConversatie(); }
+  if (dinSesiune) { conversatie.mesaje = cuNetrimise(clientId, dinSesiune); randeazaConversatie(); }
   else document.getElementById('mesajeLista').innerHTML = `<div class="mesaje-gol">${tr('Se încarcă...', 'Loading...')}</div>`;
   document.getElementById('panouMesajeNotif').hidden = true;
   if (rolUtilizator !== 'clienta') aratAvizNotificari(clientId);
@@ -26651,13 +26674,14 @@ async function incarcaConversatie() {
   const { data, error } = await citesteMesaje(clientId);
   if (!conversatie || conversatie.clientId !== clientId) return;
   if (error) {
-    // Cu mesajele din sesiune deja afișate, ele rămân; altfel se spune că nu s-au putut încărca
-    if (!mesajeSesiune.has(clientId)) document.getElementById('mesajeLista').innerHTML = `<div class="mesaje-gol">${tr('Mesajele nu s-au putut încărca. Verifică internetul și reîncearcă.', 'Messages could not be loaded. Check your internet and try again.')}</div>`;
+    // Cu mesajele din sesiune deja afișate, ele rămân; altfel cele netrimise de pe telefon sau, fără ele, de ce e gol
+    const locale = cuNetrimise(clientId, mesajeSesiune.get(clientId) || []);
+    if (locale.length !== conversatie.mesaje.length) { conversatie.mesaje = locale; randeazaConversatie(); }
+    else if (!mesajeSesiune.has(clientId)) document.getElementById('mesajeLista').innerHTML = `<div class="mesaje-gol">${tr('Mesajele nu s-au putut încărca. Verifică internetul și reîncearcă.', 'Messages could not be loaded. Check your internet and try again.')}</div>`;
     return;
   }
   // Mesajele încă netrimise (în curs sau eșuate) rămân la final, peste ce vine din bază
-  const netrimise = conversatie.mesaje.filter(m => m._stare);
-  conversatie.mesaje = (data || []).concat(netrimise);
+  conversatie.mesaje = cuNetrimise(clientId, data || []);
   randeazaConversatie();
   if (conversatie.mesaje.some(m => !m.citit && m.autor !== autorulMeu())) {
     await supabaseClient.rpc('marcheaza_mesaje_citite', { p_client_id: clientId });
@@ -26699,8 +26723,8 @@ function randeazaConversatie() {
     // Mesajele proprii: atingerea deschide Editează / Șterge
     const alMeu = m.autor === autorulMeu();
     const editat = m.editat_la ? `${tr('editat', 'edited')} · ` : '';
-    // Netrimis: „Se trimite…”, apoi (la eroare) „Netrimis · Reîncearcă”, iar atingerea îl retrimite
-    const stare = m._stare === 'trimite' ? tr('Se trimite…', 'Sending…') : m._stare === 'eroare' ? tr('Netrimis · Reîncearcă', 'Not sent · Retry') : '';
+    // Netrimis: „Se trimite…”, apoi (la eroare) „Netrimis”; pleacă singur când se poate, iar atingerea îl retrimite pe loc
+    const stare = m._stare === 'trimite' ? tr('Se trimite…', 'Sending…') : m._stare === 'eroare' ? (navigator.onLine ? tr('Netrimis · Reîncearcă', 'Not sent · Retry') : tr('Netrimis · Așteaptă internetul', 'Not sent · Waiting for internet')) : '';
     // Ale tale, lângă oră (ca în Telegram): ✓ trimis, ✓✓ în accent = citit. În grup doar la ultimul (citirea le prinde pe toate)
     const bife = alMeu ? (m.citit
       ? `<i class="mesaj-bife citit" title="${tr('Văzut', 'Seen')}"><svg viewBox="0 0 24 16"><path d="M1.5 8.5l4.5 4.5L15 3.5"/><path d="M9.5 12l1 1L19.5 3.5"/></svg></i>`
@@ -26782,44 +26806,153 @@ async function trimiteMesaj() {
   // Mesajul apare pe loc („Se trimite…”), câmpul se golește; dacă nu pleacă, rămâne „Netrimis · Reîncearcă”
   camp.value = '';
   camp.style.height = '';
-  const temp = { id: 'tmp' + Date.now(), autor: autorulMeu(), text, created_at: new Date().toISOString(), citit: false, tip: 'text', context: null,
-    raspuns_la: raspunsLa ? raspunsLa.id : null, _stare: 'trimite' };
-  conversatie.mesaje.push(temp);
-  seteazaRaspunsMesaj(null); // randează și conversația
-  trimiteMesajTemporar(temp, conversatie);
+  adaugaMesajDeTrimis({ text });
 }
 
-// Trimite un mesaj din conversație (nou sau retrimis): la reușită ia locul celui temporar, la eșec rămâne de retrimis
-async function trimiteMesajTemporar(temp, conv) {
-  const rand = { user_id: conv.userId, client_id: conv.clientId, autor: temp.autor, text: temp.text };
-  if (temp.raspuns_la) rand.raspuns_la = temp.raspuns_la;
-  if (temp.tip === 'poza' || temp.tip === 'voce') {
-    // Întâi fișierul (o singură dată, și la retrimitere), apoi mesajul: celălalt îl poate deschide din prima
-    if (temp._fisier) {
-      const r = await cerePozeAntr('PUT', '/chat-poza', parametriFisierChat(conv.clientId, temp), temp._fisier);
-      if (!r || !r.ok) {
-        temp._stare = 'eroare';
-        if (conversatie === conv) randeazaConversatie();
-        return;
-      }
-      delete temp._fisier;
+// ---- Mesajele netrimise stau pe telefon (IndexedDB, cu tot cu poză / vocal) până ajung în bază: nu se pierd la închiderea
+// aplicației și pleacă singure, în ordine, când revine internetul. Fiecare are o cheie unică (mesaje.cheie,
+// sql/2026-12-24_mesaje_cheie.sql): retrimis după un răspuns pierdut, nu apare de două ori ----
+let mesajeNetrimise = []; // în ordinea scrierii, din toate conversațiile
+let contNetrimise = null; // contul pentru care s-au citit
+const conversatiiInTrimitere = new Set();
+
+let conexiuneNetrimise = null;
+function bazaNetrimise(mod, cerere) {
+  conexiuneNetrimise = conexiuneNetrimise || new Promise((ok, esec) => {
+    const c = indexedDB.open('BFIT_NETRIMISE', 1);
+    c.onupgradeneeded = () => c.result.createObjectStore('mesaje', { keyPath: 'cheie' });
+    c.onsuccess = () => ok(c.result);
+    c.onerror = () => esec(c.error);
+  });
+  return conexiuneNetrimise.then(baza => new Promise((ok, esec) => {
+    const c = cerere(baza.transaction('mesaje', mod).objectStore('mesaje'));
+    c.onsuccess = () => ok(c.result);
+    c.onerror = () => esec(c.error);
+  })).catch(() => { conexiuneNetrimise = null; }); // fără IndexedDB rămân doar în memorie, cât e deschisă aplicația
+}
+
+// Poza / vocalul se păstrează ca octeți: Safari nu salvează mereu un Blob în IndexedDB
+async function pastreazaNetrimis(m) {
+  const { _stare, _refuzat, _fisier, ...date } = m;
+  const rand = { cheie: m.cheie, uid: contNetrimise, m: date };
+  if (_fisier) Object.assign(rand, { octeti: await _fisier.arrayBuffer(), tipFisier: _fisier.type });
+  if (mesajeNetrimise.includes(m)) await bazaNetrimise('readwrite', s => s.put(rand)); // altfel a plecat între timp
+}
+
+// La pornire și la schimbarea contului: ce a rămas de data trecută pleacă acum
+async function incarcaNetrimise() {
+  const uid = utilizatorCurent.id;
+  if (contNetrimise === uid) return;
+  contNetrimise = uid;
+  mesajeNetrimise = [];
+  const salvate = ((await bazaNetrimise('readonly', s => s.getAll())) || []).filter(x => x.uid === uid)
+    .map(x => ({ ...x.m, ...(x.octeti ? { _fisier: new Blob([x.octeti], { type: x.tipFisier }) } : {}), _stare: 'eroare' })).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  if (contNetrimise !== uid || !salvate.length) return;
+  salvate.filter(m => m._fisier).forEach(m => tineFisierulLocal(m.context.poza || m.context.voce, m._fisier));
+  mesajeNetrimise = salvate.concat(mesajeNetrimise);
+  if (conversatie) incarcaConversatie();
+  trimiteNetrimise();
+}
+
+// Mesajele din bază, cu cele netrimise la final (fără cele care au ajuns între timp)
+const cuNetrimise = (clientId, mesaje) => mesaje.filter(m => !m._stare)
+  .concat(mesajeNetrimise.filter(n => n.client_id === clientId && !mesaje.some(m => !m._stare && m.cheie === n.cheie)));
+
+// Mesaj nou în conversația deschisă: apare pe loc („Se trimite…”), se păstrează pe telefon și pleacă
+function adaugaMesajDeTrimis(date) {
+  const cheie = crypto.randomUUID();
+  const m = { id: 'tmp' + cheie, cheie, client_id: conversatie.clientId, user_id: conversatie.userId, autor: autorulMeu(), created_at: new Date().toISOString(),
+    citit: false, tip: 'text', context: null, raspuns_la: raspunsLa ? raspunsLa.id : null, ...date, _stare: 'trimite' };
+  mesajeNetrimise.push(m);
+  conversatie.mesaje.push(m);
+  pastreazaNetrimis(m);
+  seteazaRaspunsMesaj(null); // randează și conversația
+  trimiteNetrimise();
+}
+
+// Toate cele care așteaptă, pe conversații (un vocal mare către un client nu ține pe loc mesajele către altul)
+function trimiteNetrimise() {
+  mesajeNetrimise.forEach(m => { if (!m._refuzat) m._stare = 'trimite'; });
+  return Promise.all([...new Set(mesajeNetrimise.map(m => m.client_id))].map(trimiteConversatia));
+}
+
+async function trimiteConversatia(clientId) {
+  if (conversatiiInTrimitere.has(clientId)) return;
+  conversatiiInTrimitere.add(clientId);
+  const inAsteptare = () => mesajeNetrimise.filter(m => m.client_id === clientId && m._stare === 'trimite');
+  redeseneazaNetrimise(clientId);
+  let trimise = 0;
+  for (let m; (m = inAsteptare()[0]);) {
+    const rezultat = navigator.onLine ? await trimiteMesajNetrimis(m).catch(() => 'retea') : 'retea';
+    // Fără legătură se opresc toate, ca ordinea să rămână; un mesaj refuzat de server îl așteaptă pe om, restul merg mai departe
+    if (rezultat === 'retea') inAsteptare().forEach(x => { x._stare = 'eroare'; });
+    else if (rezultat === 'refuzat') Object.assign(m, { _stare: 'eroare', _refuzat: true });
+    else trimise++;
+    redeseneazaNetrimise(clientId);
+  }
+  conversatiiInTrimitere.delete(clientId);
+  if (!document.getElementById('panouConversatii').classList.contains('auth-hidden')) {
+    if (trimise) incarcaConversatii(); else if (conversatiiDate.length) randeazaConversatii();
+  }
+}
+
+// Reîncercarea din fundal nu mută lista celui care citește mai sus
+function redeseneazaNetrimise(clientId) {
+  if (!conversatie || conversatie.clientId !== clientId || !conversatie.mesaje.length) return;
+  const lista = document.getElementById('mesajeLista'), sus = lista.scrollTop, jos = listaMesajeJos();
+  randeazaConversatie();
+  if (!jos) lista.scrollTop = sus;
+}
+
+// 'ok', 'retea' (se reîncearcă singur) sau 'refuzat' (serverul nu-l acceptă)
+async function trimiteMesajNetrimis(m) {
+  const esec = status => !status || status >= 500 || [401, 408, 429].includes(status) ? 'retea' : 'refuzat';
+  const dejaInBaza = () => supabaseClient.from('mesaje').select('*').eq('client_id', m.client_id).eq('cheie', m.cheie).limit(1);
+  let rez = null;
+  // Întâi fișierul (o singură dată, și la retrimitere), apoi mesajul: celălalt îl poate deschide din prima
+  if (m._fisier && !m._urcat) {
+    const r = await cerePozeAntr('PUT', '/chat-poza', parametriFisierChat(m.client_id, m), m._fisier);
+    if (r && r.ok) {
+      m._urcat = true;
+      pastreazaNetrimis(m);
+    } else {
+      // Fișierul e refuzat și când mesajul lui a ajuns deja în bază
+      rez = r && await dejaInBaza();
+      if (!rez || rez.error || !rez.data.length) return esec(r && r.status);
     }
   }
-  if (temp.tip && temp.tip !== 'text') {
-    rand.tip = temp.tip;
-    rand.context = temp.context;
+  if (!rez) {
+    const rand = { user_id: m.user_id, client_id: m.client_id, autor: m.autor, text: m.text, cheie: m.cheie };
+    if (m.raspuns_la) rand.raspuns_la = m.raspuns_la;
+    if (m.tip !== 'text') Object.assign(rand, { tip: m.tip, context: m.context });
+    const cerere = supabaseClient.from('mesaje').upsert(rand, { onConflict: 'client_id,cheie', ignoreDuplicates: true }).select('*');
+    // O cerere agățată (semnal slab) nu ține conversația pe loc; reluarea e sigură datorită cheii
+    rez = await (AbortSignal.timeout ? cerere.abortSignal(AbortSignal.timeout(20000)) : cerere);
+    if (!rez.error && !rez.data.length) rez = await dejaInBaza();
+    if (rez.error) return esec(rez.status);
   }
-  const { data, error } = await supabaseClient.from('mesaje').insert(rand).select('*').single();
-  const lista = conv.mesaje;
-  const i = lista.indexOf(temp);
-  if (error) temp._stare = 'eroare';
-  else {
-    // Conversația se poate reîncărca între timp și să aibă deja mesajul din bază: fără dublură
-    if (i !== -1) lista.splice(i, 1);
-    if (!lista.some(m => m.id === data.id)) lista.splice(i !== -1 ? i : lista.length, 0, data);
-  }
-  if (conversatie === conv) randeazaConversatie();
+  scoateNetrimis(m, rez.data[0]);
+  return 'ok';
 }
+
+// Mesajul a ajuns (îi ia locul cel din bază) sau a fost șters de cel care l-a scris
+function scoateNetrimis(m, dinBaza) {
+  mesajeNetrimise = mesajeNetrimise.filter(x => x !== m);
+  bazaNetrimise('readwrite', s => s.delete(m.cheie));
+  const mesaje = conversatie && conversatie.clientId === m.client_id ? conversatie.mesaje : mesajeSesiune.get(m.client_id);
+  if (!mesaje) return;
+  const i = mesaje.indexOf(m);
+  if (i !== -1) mesaje.splice(i, 1);
+  // Conversația se poate reîncărca între timp și să aibă deja mesajul din bază: fără dublură
+  if (dinBaza && !mesaje.some(x => x.id === dinBaza.id)) mesaje.splice(i !== -1 ? i : mesaje.length, 0, dinBaza);
+}
+
+window.addEventListener('online', () => {
+  if (!utilizatorCurent) return;
+  trimiteNetrimise();
+  if (conversatie) incarcaConversatie();
+});
+setInterval(() => { if (utilizatorCurent && navigator.onLine && mesajeNetrimise.length) trimiteNetrimise(); }, 30000);
 
 // ---- Poze în chat (Worker-ul bfit-poze, /chat-poza; sql/2026-11-16_mesaje_poze.sql): textul scris deja în câmp devine descrierea ----
 const cachePozeChat = new Map(); // uuid -> Promise<object URL>
@@ -26830,6 +26963,13 @@ const pozeChatGata = new Map(); // uuid -> object URL deja încărcat: intră di
 const parametriFisierChat = (clientId, m) => Object.assign(
   m.tip === 'voce' ? { client: clientId, p: m.context.voce, f: 'voce' } : { client: clientId, p: m.context.poza },
   m.context.comun ? { comun: 1 } : {});
+
+// Fișierul tocmai ales / înregistrat se vede din telefon, fără să fie cerut de la server
+function tineFisierulLocal(p, blob) {
+  const url = URL.createObjectURL(blob);
+  cachePozeChat.set(p, Promise.resolve(url));
+  pozeChatGata.set(p, url);
+}
 
 function cerePozaChat(clientId, p, voce, comun) {
   if (!cachePozeChat.has(p)) {
@@ -26867,15 +27007,9 @@ async function alegePozaMesaj(input) {
   camp.value = '';
   camp.style.height = '';
   const p = crypto.randomUUID();
-  const url = URL.createObjectURL(blob);
-  cachePozeChat.set(p, Promise.resolve(url));
-  pozeChatGata.set(p, url);
-  const temp = { id: 'tmp' + Date.now(), autor: autorulMeu(), text, created_at: new Date().toISOString(), citit: false, tip: 'poza',
-    context: { poza: p, w: bmp.width, h: bmp.height }, raspuns_la: raspunsLa ? raspunsLa.id : null, _stare: 'trimite', _fisier: blob };
+  tineFisierulLocal(p, blob);
+  adaugaMesajDeTrimis({ text, tip: 'poza', context: { poza: p, w: bmp.width, h: bmp.height }, _fisier: blob });
   bmp.close();
-  conversatie.mesaje.push(temp);
-  seteazaRaspunsMesaj(null); // randează și conversația
-  trimiteMesajTemporar(temp, conversatie);
 }
 
 // ---- Mesaje vocale (sql/2026-11-17_mesaje_vocale.sql): microfonul ia locul lui Trimite cât câmpul e gol (ca în WhatsApp).
@@ -27017,14 +27151,8 @@ function bareUndaVocal(cx) {
 
 function trimiteVocal(blob, durata, unda) {
   const p = crypto.randomUUID();
-  const url = URL.createObjectURL(blob);
-  cachePozeChat.set(p, Promise.resolve(url));
-  pozeChatGata.set(p, url);
-  const temp = { id: 'tmp' + Date.now(), autor: autorulMeu(), text: '🎤', created_at: new Date().toISOString(), citit: false, tip: 'voce',
-    context: { voce: p, durata: Math.min(durata, MAX_VOCAL_SEC), ...(unda ? { unda } : {}) }, raspuns_la: raspunsLa ? raspunsLa.id : null, _stare: 'trimite', _fisier: blob };
-  conversatie.mesaje.push(temp);
-  seteazaRaspunsMesaj(null); // randează și conversația
-  trimiteMesajTemporar(temp, conversatie);
+  tineFisierulLocal(p, blob);
+  adaugaMesajDeTrimis({ text: '🎤', tip: 'voce', context: { voce: p, durata: Math.min(durata, MAX_VOCAL_SEC), ...(unda ? { unda } : {}) }, _fisier: blob });
 }
 
 // Redarea: un singur vocal odată; bara se umple cât se ascultă, durata arată cât a mai rămas
@@ -27137,9 +27265,8 @@ function aratPeEcran(continut, cls) {
 function retrimiteMesaj(i) {
   const m = conversatie && conversatie.mesaje[i];
   if (!m || m._stare !== 'eroare') return;
-  m._stare = 'trimite';
-  randeazaConversatie();
-  trimiteMesajTemporar(m, conversatie);
+  m._refuzat = false;
+  trimiteNetrimise();
 }
 
 // Cine a scris un mesaj, pentru citat: „Tu” sau numele celuilalt (titlul conversației)
@@ -27179,7 +27306,8 @@ const REACTII_MESAJ = ['👍', '❤️', '💪', '🔥', '👏', '😂'];
 function actiuniMesaj(i) {
   const m = conversatie && conversatie.mesaje[i];
   const bula = m && document.querySelector(`#mesajeLista .mesaj[data-id="${m.id}"]`);
-  if (!m || m._stare || !bula) return;
+  if (!m || !bula) return;
+  if (m._stare) return m._stare === 'eroare' ? confirmaStergereNetrimis(m) : undefined;
   inchideFisaScurta();
   if (navigator.vibrate) navigator.vibrate(12);
   const alMeu = m.autor === autorulMeu();
@@ -27342,6 +27470,17 @@ function confirmaStergereMesaj(m) {
   document.getElementById('modalBtnConfirm').innerText = tr('Șterge', 'Delete');
 }
 
+// Netrimis, ținut apăsat: singura acțiune e renunțarea la el (atingerea îl retrimite)
+function confirmaStergereNetrimis(m) {
+  customConfirm(tr('Ștergi mesajul netrimis?', 'Delete the unsent message?'), tr('Nu se mai trimite.', 'It won’t be sent.'), () => {
+    if (m._stare !== 'eroare') return; // a plecat între timp
+    scoateNetrimis(m);
+    if (m._urcat) cerePozeAntr('DELETE', '/chat-poza', parametriFisierChat(m.client_id, m));
+    if (conversatie) randeazaConversatie();
+  });
+  document.getElementById('modalBtnConfirm').innerText = tr('Șterge', 'Delete');
+}
+
 async function stergeMesaj(m) {
   const { data, error } = await supabaseClient.rpc('sterge_mesaj', { p_id: m.id });
   if (error || data !== 'ok') return showToast(tr('Mesajul nu s-a șters. Verifică internetul și reîncearcă.', 'The message was not deleted. Check your internet and try again.'), 'error');
@@ -27382,6 +27521,7 @@ function stergeConversatia() {
     tr(`Conversația dispare doar din lista ta. ${nume} își păstrează mesajele.`, `The conversation is removed only from your list. ${nume} keeps the messages.`), async () => {
       const { error } = await supabaseClient.rpc('sterge_conversatia', { p_client_id: conversatie.clientId });
       if (error) return showToast(tr('Conversația nu s-a șters. Verifică internetul și reîncearcă.', 'The conversation was not deleted. Check your internet and try again.'), 'error');
+      mesajeNetrimise.filter(m => m.client_id === conversatie.clientId).forEach(m => scoateNetrimis(m));
       showToast(tr('✓ Conversația a fost ștearsă', '✓ Conversation deleted'));
       inchidePanouMesaje();
     });
@@ -27513,11 +27653,7 @@ async function alegeClientMesajNou(id) {
   if (!c) return;
   await deschideMesaje(c.id, utilizatorCurent.id, c.nume);
   if (produs && conversatie && conversatie.clientId === c.id) {
-    const temp = { id: 'tmp' + Date.now(), autor: autorulMeu(), text: `🛒 ${produs.nume}`, created_at: new Date().toISOString(), citit: false,
-      tip: 'produs', context: contextProdusMesaj(produs), raspuns_la: null, _stare: 'trimite' };
-    conversatie.mesaje.push(temp);
-    randeazaConversatie();
-    trimiteMesajTemporar(temp, conversatie);
+    adaugaMesajDeTrimis({ text: `🛒 ${produs.nume}`, tip: 'produs', context: contextProdusMesaj(produs) });
     document.getElementById('mesajText').focus();
   }
 }
@@ -27656,21 +27792,30 @@ async function alegePozaAnunt(input) {
   trimiteFisierAnunt('poza', blob, dim);
 }
 
-async function trimiteFisierAnunt(tip, blob, extra) {
-  const ids = [...(selectieMesaj || [])];
-  if (!ids.length) return showToast(tr('Alege cel puțin un client.', 'Choose at least one client.'), 'error');
+// La eșec, poza / vocalul nu se pierde: fereastra propune reluarea, cu același fișier și aceeași cheie (nu ajunge de două ori)
+async function trimiteFisierAnunt(tip, blob, extra, reluat) {
   const camp = document.getElementById('mesajNouText');
-  const descriere = tip === 'poza' && camp ? camp.value.trim().slice(0, 2000) : '';
-  const p = crypto.randomUUID();
+  const anunt = reluat || { ids: [...(selectieMesaj || [])], descriere: tip === 'poza' && camp ? camp.value.trim().slice(0, 2000) : '', p: crypto.randomUUID(), cheie: crypto.randomUUID(), urcat: false };
+  const { ids, descriere, p, cheie } = anunt;
+  if (!ids.length) return showToast(tr('Alege cel puțin un client.', 'Choose at least one client.'), 'error');
   const context = Object.assign(tip === 'voce' ? { voce: p } : { poza: p }, extra, { comun: true });
+  const esec = () => {
+    customConfirm(tr('Anunțul nu s-a trimis', 'The message was not sent'),
+      tip === 'voce' ? tr('Verifică internetul. Dacă renunți, înregistrarea se pierde.', 'Check your internet. If you cancel, the recording is lost.') : tr('Verifică internetul și reîncearcă.', 'Check your internet and try again.'),
+      () => trimiteFisierAnunt(tip, blob, extra, anunt));
+    document.getElementById('modalBtnConfirm').innerText = tr('Reîncearcă', 'Retry');
+  };
   showToast(tr('Se trimite...', 'Sending...'));
-  const r = await cerePozeAntr('PUT', '/chat-poza', parametriFisierChat(ids[0], { tip, context }), blob);
-  if (!r || !r.ok) return showToast(tr('Fișierul nu s-a trimis. Verifică internetul și reîncearcă.', 'The file was not sent. Check your internet and try again.'), 'error');
+  if (!anunt.urcat) {
+    const r = await cerePozeAntr('PUT', '/chat-poza', parametriFisierChat(ids[0], { tip, context }), blob);
+    if (!r || !r.ok) return esec();
+    anunt.urcat = true;
+  }
   const prenumeClient = id => ((DB.clienti || []).find(x => x.id === id)?.nume || '').trim().split(/\s+/)[0];
   const text = tip === 'voce' ? '🎤' : descriere || '📷';
-  const { error } = await supabaseClient.from('mesaje').insert(ids.map(id => ({ user_id: utilizatorCurent.id, client_id: id, autor: 'antrenor',
-    tip, context, text: text.replace(/\{prenume\}/g, prenumeClient(id)) })));
-  if (error) return showToast(tr('Mesajul nu s-a trimis. Verifică internetul și reîncearcă.', 'The message was not sent. Check your internet and try again.'), 'error');
+  const { error } = await supabaseClient.from('mesaje').upsert(ids.map(id => ({ user_id: utilizatorCurent.id, client_id: id, autor: 'antrenor', cheie,
+    tip, context, text: text.replace(/\{prenume\}/g, prenumeClient(id)) })), { onConflict: 'client_id,cheie', ignoreDuplicates: true });
+  if (error) return esec();
   if (camp && tip === 'poza') { camp.value = ''; camp.style.height = ''; }
   showToast(ids.length === 1 ? tr('✓ Mesaj trimis', '✓ Message sent') : tr(`✓ Trimis la ${ids.length} clienți`, `✓ Sent to ${ids.length} clients`));
   selectieMesaj = null;
@@ -27678,6 +27823,7 @@ async function trimiteFisierAnunt(tip, blob, extra) {
   await incarcaConversatii();
 }
 
+let anuntNereusit = null; // { text, cheie }: reluat cu același text, anunțul nu ajunge de două ori la cine l-a primit deja
 async function trimiteMesajNou() {
   if (inregistrare && inregistrare.anunt) return opresteVocal(true); // Trimite, în timpul înregistrării: vocalul pleacă
   const text = document.getElementById('mesajNouText').value.trim();
@@ -27688,8 +27834,11 @@ async function trimiteMesajNou() {
   btn.disabled = true;
   // {prenume} (din răspunsurile rapide) se completează pentru fiecare client
   const prenumeClient = id => ((DB.clienti || []).find(x => x.id === id)?.nume || '').trim().split(/\s+/)[0];
-  const { error } = await supabaseClient.from('mesaje').insert(ids.map(id => ({ user_id: utilizatorCurent.id, client_id: id, autor: 'antrenor', text: text.replace(/\{prenume\}/g, prenumeClient(id)) })));
+  if (!anuntNereusit || anuntNereusit.text !== text) anuntNereusit = { text, cheie: crypto.randomUUID() };
+  const { error } = await supabaseClient.from('mesaje').upsert(ids.map(id => ({ user_id: utilizatorCurent.id, client_id: id, autor: 'antrenor', cheie: anuntNereusit.cheie, text: text.replace(/\{prenume\}/g, prenumeClient(id)) })),
+    { onConflict: 'client_id,cheie', ignoreDuplicates: true });
   btn.disabled = false;
+  if (!error) anuntNereusit = null;
   if (error) return showToast(tr('Mesajul nu s-a trimis. Verifică internetul și reîncearcă.', 'The message was not sent. Check your internet and try again.'), 'error');
   showToast(ids.length === 1 ? tr('✓ Mesaj trimis', '✓ Message sent') : tr(`✓ Trimis la ${ids.length} clienți`, `✓ Sent to ${ids.length} clients`));
   selectieMesaj = null;
@@ -27723,8 +27872,10 @@ function comutaFiltruConversatii(doarNecitite) {
 function randeazaConversatii() {
   if (selectieMesaj) return; // cât se scrie un mesaj nou, lista nu se redesenează peste el
   const corp = document.getElementById('conversatiiContinut');
-  const cuMesaje = conversatiiDate.filter(x => x.ultim)
-    .sort((a, b) => (b.necitite > 0) - (a.necitite > 0) || b.ultim.created_at.localeCompare(a.ultim.created_at));
+  // Mesajul rămas netrimis e ultimul din conversația lui
+  const ultimul = x => mesajeNetrimise.filter(m => m.client_id === x.client.id).pop() || x.ultim;
+  const cuMesaje = conversatiiDate.filter(ultimul)
+    .sort((a, b) => (b.necitite > 0) - (a.necitite > 0) || ultimul(b).created_at.localeCompare(ultimul(a).created_at));
   const totalNecitite = cuMesaje.filter(x => x.necitite).length;
   const lista = conversatiiDoarNecitite ? cuMesaje.filter(x => x.necitite) : cuMesaje;
   const cand = iso => {
@@ -27734,11 +27885,15 @@ function randeazaConversatii() {
       : formatZiLuna(d);
   };
   // Rândul: poza clientului, numele, ultimul mesaj (îngroșat cât e necitit), ora și câte sunt necitite
-  const rand = x => `<button type="button" class="conversatie-rand${x.necitite ? ' necitita' : ''}" data-nume="${escAttr(cheieNume(x.client.nume))}" onclick="deschideConversatieDinLista(${conversatiiDate.indexOf(x)})">
+  const rand = x => {
+    const u = ultimul(x);
+    const deLa = u._stare === 'eroare' ? `<i class="conversatie-netrimis">${tr('Netrimis', 'Not sent')}</i> · ` : u.autor === 'antrenor' ? tr('Tu: ', 'You: ') : '';
+    return `<button type="button" class="conversatie-rand${x.necitite ? ' necitita' : ''}" data-nume="${escAttr(cheieNume(x.client.nume))}" onclick="deschideConversatieDinLista(${conversatiiDate.indexOf(x)})">
       <span class="slot-num">${avatarSlotHtml(x.client)}</span>
-      <span class="conversatie-text"><b>${escAttr(x.client.nume)}</b><small>${x.ultim ? escAttr((x.ultim.autor === 'antrenor' ? tr('Tu: ', 'You: ') : '') + textScurtMesaj(x.ultim)) : tr('Scrie primul mesaj', 'Write the first message')}</small></span>
-      ${x.ultim ? `<span class="conversatie-meta"><small>${cand(x.ultim.created_at)}</small>${x.necitite ? `<span class="mesaje-bulina">${x.necitite}</span>` : ''}</span>` : ''}
+      <span class="conversatie-text"><b>${escAttr(x.client.nume)}</b><small>${deLa}${escAttr(textScurtMesaj(u))}</small></span>
+      <span class="conversatie-meta"><small>${cand(u.created_at)}</small>${x.necitite ? `<span class="mesaje-bulina">${x.necitite}</span>` : ''}</span>
     </button>`;
+  };
   // Ca Notificările: titlul mare (cel mic apare în antet la derulare), deasupra câte sunt necitite
   let html = `<div class="orar-titlu-mare"><div class="orar-titlu-text">
       <span>${totalNecitite ? tr(`${totalNecitite} ${totalNecitite === 1 ? 'conversație necitită' : 'conversații necitite'}`, `${totalNecitite} unread`) : tr('Totul citit', 'All read')}</span>
@@ -28393,7 +28548,7 @@ function htmlControaleProgres(ob, greutati) {
       <div class="progres-control">
         <label for="inputGreutateSala">${tr('Cântărire la sală (azi)', 'Weigh-in at the gym (today)')}</label>
         <div class="progres-control-rand">
-          <input type="number" inputmode="decimal" step="0.1" min="30" max="300" id="inputGreutateSala" class="form-control" placeholder="kg">
+          <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="inputGreutateSala" class="form-control" placeholder="kg">
           <button type="button" class="btn" onclick="adaugaGreutateSala()">${tr('Adaugă', 'Add')}</button>
         </div>
         ${lista ? `<div class="greutati-sala">${lista}</div>` : ''}
@@ -28401,7 +28556,7 @@ function htmlControaleProgres(ob, greutati) {
       <div class="progres-control">
         <label for="inputObiectivKg">${tr('Obiectiv: greutate și termen', 'Goal: weight and deadline')}</label>
         <div class="progres-control-rand">
-          <input type="number" inputmode="decimal" step="0.1" min="30" max="300" id="inputObiectivKg" class="form-control obiectiv-kg" placeholder="kg" value="${ob ? ob.kg : ''}">
+          <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="inputObiectivKg" class="form-control obiectiv-kg" placeholder="kg" value="${ob ? ob.kg : ''}">
           ${htmlPastilaData('inputObiectivData', ob && ob.data ? ob.data : '', tr('Termen', 'Deadline'))}
           <button type="button" class="btn" onclick="salveazaObiectiv()">${tr('Salvează', 'Save')}</button>
         </div>
@@ -30376,8 +30531,12 @@ function autoSelecteazaSuma(pastreazaSumaScrisa = false) {
 
   const pret = regulaAbonament(tip).pret;
   if (pret !== null && pret !== undefined) {
-    seteazaValoareSelect(selPreset, String(pret));
+    seteazaValoareSelect(selPreset, textSuma(pret));
     inchideSumaScrisa(!pastreazaSumaScrisa);
+  } else {
+    // Abonament încă fără preț în Setări: suma se scrie de mână
+    selPreset.value = 'custom';
+    document.getElementById('incasareSumaCustom').style.display = 'block';
   }
   actualizeazaStilSelect(selPreset);
   actualizeazaSumaIncasare();
@@ -30400,6 +30559,7 @@ function actualizeazaSumaIncasare() {
   text.classList.toggle('gol', !sel.value);
   text.textContent = sel.value ? `${sel.value} ${setariStudio.moneda}` : tr('Alege abonamentul', 'Pick a membership');
   document.getElementById('btnIncAltaSuma').classList.toggle('activ', custom);
+  arataSumaInteleasa(document.getElementById('incasareSumaCustom'));
   actualizeazaButonIncasare();
 }
 
@@ -30468,7 +30628,7 @@ function getSumaSelectata() {
   if (!selPreset) return "";
   if (selPreset.value === 'custom') {
     let cInp = document.getElementById('incasareSumaCustom');
-    return cInp ? cInp.value.trim() : "";
+    return cInp ? sumaScrisa(cInp.value) : "";
   }
   return selPreset.value;
 }
@@ -30490,8 +30650,44 @@ function schimbaLunaIncasari(pas) {
   filtreazaIstoricIncasariInstant();
 }
 
-// Suma ca număr („1.250,50 RON” → 1250.5), cu aceeași citire ca totalul de până acum
-const valoareSuma = suma => { const v = parseFloat(sumaFaraMoneda(suma).replace(/\./g, '').replace(/,/g, '.')); return isNaN(v) ? 0 : v; };
+// Suma ca număr: „1.250,50 RON” → 1250.5, „70.50” (scrisă în câmpul de sumă) → 70.5. „1,250.50” → 1250.5. Punctul sau virgula sunt de mii doar înaintea a exact 3 cifre
+const valoareSuma = suma => { const v = parseFloat(sumaFaraMoneda(suma).replace(/[.,](?=\d{3}(?!\d))/g, '').replace(/,/g, '.')); return isNaN(v) ? 0 : v; };
+
+// Prețul sau suma ca text: 450 → „450”, 470.5 → „470.50”
+function textSuma(n) { return Number.isInteger(n) ? String(n) : n.toFixed(2); }
+
+// Suma scrisă de mână, așa cum se salvează: „70,50” → „70.50”, „1.250” și „1 250” → „1250”, „1.250,5” → „1250.50”.
+// Goală, negativă, cu peste 2 zecimale sau neclară → ''. Câmpurile sunt text: cel numeric din Chrome sare virgula („70,50” → 7050)
+function sumaScrisa(text) {
+  const s = String(text || '').replace(/[\s'’]/g, '').replace(/^[^\d.,-]+|[^\d.,-]+$/g, '').replace(/(\d)[.,]$/, '$1');
+  const bune = /^[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*((?!\1)[.,]\d{1,2})?$/.test(s) || /^\d+([.,]\d{1,2})?$/.test(s);
+  const n = bune ? valoareSuma(s) : NaN;
+  return n < 1e8 ? textSuma(n) : '';
+}
+
+// Sub câmp: suma înțeleasă, când separatorii sau multe cifre pot încurca, ori că nu e clară
+function arataSumaInteleasa(camp) {
+  const rand = camp.closest('.incasare-suma').nextElementSibling, suma = sumaScrisa(camp.value), scris = camp.value.trim();
+  const ascuns = camp.style.display === 'none' || !scris || (suma === scris && suma.length < 4);
+  rand.textContent = ascuns ? '' : suma === '' ? tr('Sumă neclară. Scrie, de exemplu, 70,50', 'Unclear amount. Enter, for example, 70.50')
+    : `= ${Number(suma).toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { minimumFractionDigits: 2, useGrouping: 'always' })} ${setariStudio.moneda}`;
+  rand.classList.toggle('neclara', !ascuns && suma === '');
+}
+
+// De peste 3 ori mai mult sau mai puțin decât prețul abonamentului (fără preț: ultima lui plată) ori 0 la ceva plătit:
+// întreabă o dată, iar `salveaza` continuă. Întoarce true dacă a întrebat
+function intreabaSumaNeobisnuita(suma, tip, row, salveaza) {
+  const n = Number(suma), plati = (DB.incasari || []).filter(i => String(i.row) !== String(row) && cheieAbonament(i.tip) === cheieAbonament(tip) && valoareSuma(i.suma) > 0);
+  const reper = regulaAbonament(tip).pret ?? (plati.length ? valoareSuma(plati.reduce((a, b) => Number(b.row) > Number(a.row) ? b : a).suma) : null);
+  if (reper === null ? n > 0 : reper === 0 ? n === 0 : n <= reper * 3 && n * 3 >= reper) return false;
+  document.activeElement?.blur(); // tastatura și × de golire nu rămân peste întrebare
+  const nume = numeAbonamentAfisat(tip);
+  customConfirm(tr('Verifică suma', 'Check the amount'), reper === null
+    ? tr(`Ai scris 0 ${setariStudio.moneda} pentru „${nume}”. E corect?`, `You entered 0 ${setariStudio.moneda} for “${nume}”. Is that right?`)
+    : tr(`Pentru „${nume}” suma obișnuită e ${textSuma(reper)} ${setariStudio.moneda}, ai scris ${suma} ${setariStudio.moneda}. E corect?`, `The usual amount for “${nume}” is ${textSuma(reper)} ${setariStudio.moneda}, you entered ${suma} ${setariStudio.moneda}. Is that right?`), salveaza);
+  document.getElementById('modalBtnConfirm').innerText = tr('Da, salvează', 'Yes, save');
+  return true;
+}
 
 function filtreazaIstoricIncasariInstant() {
   const lista = document.getElementById('incasariLista');
@@ -30672,7 +30868,7 @@ function construiestePastileIncasare(fereastra = '#cardInregistrareIncasare') {
     cont.innerHTML = [...sel.options].filter(o => o.value && o.value !== '-').map(o => {
       const pret = cuPret ? regulaAbonament(o.value).pret : null;
       return `<button type="button" class="istoric-toate${o.value === sel.value ? ' activ' : ''}" data-valoare="${escAttr(o.value)}">${cuPret
-        ? `<b>${escAttr(o.textContent)}</b>${pret !== null ? `<small>${escAttr(String(pret))} ${escAttr(setariStudio.moneda)}</small>` : ''}`
+        ? `<b>${escAttr(o.textContent)}</b>${pret !== null ? `<small>${textSuma(pret)} ${escAttr(setariStudio.moneda)}</small>` : ''}`
         : escAttr(o.textContent)}</button>`;
     }).join('');
     // Pastila aleasă, apăsată din nou, se deselectează (lista revine la gol, ca înainte de alegere; suma se golește odată cu tipul)
@@ -30691,7 +30887,7 @@ let esteIncasareInCurs = false;
 
 // `mod` (opțional), după întrebarea despre abonamentul activ: 'inlocuieste' sau 'doar_plata'
 // `dupaRow`: reluarea unei plăți nesalvate; ultima încasare știută înainte de ea, ca să nu se scrie de două ori
-function salveazaIncasare(mod, dupaRow) {
+function salveazaIncasare(mod, dupaRow, sumaConfirmata) {
   if (esteIncasareInCurs) return;
 
   let inp = document.getElementById('incasareNume');
@@ -30733,6 +30929,9 @@ function salveazaIncasare(mod, dupaRow) {
     document.getElementById('incasareDataPlata').focus();
     return;
   }
+
+  // Reluările (cu `mod`) au trecut deja de întrebare
+  if (!mod && !sumaConfirmata && intreabaSumaNeobisnuita(suma, tip, null, () => salveazaIncasare('', undefined, true))) return;
 
   esteIncasareInCurs = true;
   let btnSubmit = document.getElementById('submitAbonamentBtn');
@@ -30825,6 +31024,7 @@ function deschideModalEditareIncasare(itemEncoded) {
 
   let sCurata = sumaFaraMoneda(item.suma);
   document.getElementById('editIncSuma').value = sCurata;
+  arataSumaInteleasa(document.getElementById('editIncSuma'));
 
   populeazaMetodeEditare((item.metoda && item.metoda !== "-") ? item.metoda : "-");
 
@@ -30888,11 +31088,11 @@ trageInJosCaSaInchizi(document.getElementById('cardSetari'), inchideFoaieSetari,
 trageInJosCaSaInchizi(document.getElementById('cardTrimitePlan'), inchideTrimitePlan, '.fisa-scurta-maner, .incasare-foaie-titlu');
 trageInJosCaSaInchizi(document.getElementById('cardInlocuieste'), inchideInlocuiesteExercitiu, '.fisa-scurta-maner, .incasare-foaie-titlu');
 
-function salveazaModificareIncasare() {
+function salveazaModificareIncasare(sumaConfirmata) {
   let row = document.getElementById('editIncRow').value;
   let clienta = document.getElementById('editIncClienta').value.trim();
   let dataStr = document.getElementById('editIncData').value.trim();
-  let suma = document.getElementById('editIncSuma').value.trim();
+  let suma = sumaScrisa(document.getElementById('editIncSuma').value);
   let metoda = document.getElementById('editIncMetoda').value;
   let tip = document.getElementById('editIncTip').value;
 
@@ -30922,6 +31122,11 @@ function salveazaModificareIncasare() {
     document.getElementById('editIncTip').focus();
     return;
   }
+
+  // Doar la suma sau abonamentul schimbat: o plată neobișnuită, dar confirmată, se poate corecta în rest fără întrebare
+  const inainte = (DB.incasari || []).find(i => String(i.row) === String(row));
+  const schimbata = !inainte || valoareSuma(inainte.suma) !== Number(suma) || cheieAbonament(inainte.tip) !== cheieAbonament(tip);
+  if (!sumaConfirmata && schimbata && intreabaSumaNeobisnuita(suma, tip, row, () => salveazaModificareIncasare(true))) return;
 
   callBackend("actualizeazaIncasare", {
     row: Number(row), clienta: clienta, data: dataStr, suma: suma, metoda: metoda, tip: tip
@@ -33881,12 +34086,13 @@ function htmlIntrebareInscriere(q) {
       camp += `<textarea class="form-control" rows="2" style="margin-top:6px;" placeholder="${escAttr(tr('Spune-mi câteva detalii', 'Tell me a few details'))}" oninput="seteazaRaspunsInscriere('${q.id}Detalii', this.value)">${escAttr(det)}</textarea>`;
     }
   } else {
-    const tipuri = { numar: 'number', tel: 'tel', email: 'email', data: 'date', text: 'text' };
+    // Cifrele: câmp text, fiindcă cel numeric din Chrome sare virgula („70,5” → 705)
+    const tipuri = { numar: 'text', tel: 'tel', email: 'email', data: 'date', text: 'text' };
     // Câmpul stă direct în card (fără chenar): exemplul arată unde se scrie
     const exemplu = q.tip === 'numar' ? `${q.min}–${q.max}` : q.tip === 'tel' ? '07xx xxx xxx' : q.tip === 'email' ? tr('nume@exemplu.ro', 'name@example.com') : tr('Scrie aici', 'Type here');
-    const extra = (q.tip === 'numar' ? ` inputmode="decimal" min="${q.min}" max="${q.max}" step="any"` : q.id === 'nume' ? ' autocomplete="name"' : q.tip === 'tel' ? ' autocomplete="tel"' : q.tip === 'email' ? ' autocomplete="email"' : '')
+    const extra = (q.tip === 'numar' ? ' inputmode="decimal" autocomplete="off" maxlength="6"' : q.id === 'nume' ? ' autocomplete="name"' : q.tip === 'tel' ? ' autocomplete="tel"' : q.tip === 'email' ? ' autocomplete="email"' : '')
       + (q.tip === 'data' ? '' : ` placeholder="${escAttr(exemplu)}"`);
-    camp = `<input id="insc_${q.id}" type="${tipuri[q.tip]}" class="form-control"${extra} value="${escAttr(v || '')}" oninput="seteazaRaspunsInscriere('${q.id}', this.value)">`;
+    camp = `<input id="insc_${q.id}" type="${tipuri[q.tip]}" class="form-control"${extra} value="${escAttr(v || '')}" oninput="seteazaRaspunsInscriere('${q.id}', this.value${q.tip === 'numar' ? ".replace(',', '.')" : ''})">`;
     // Data: o pastilă cu calendar, ca „Altă dată” din Încasare nouă („4 noiembrie 2026” / „Alege data”); câmpul de dată
     // e invizibil peste ea și deschide calendarul telefonului (fără șablonul browserului „04-Nov-2026”)
     if (q.tip === 'data') camp = `<div class="pastile-alegere"><span class="pastila-data">
@@ -34332,7 +34538,7 @@ function seteazaSetariStudio(modificari, dinCont = false) {
     .filter(a => a && typeof a.nume === 'string' && a.nume.trim())
     .map(a => {
       const fel = FELURI_ABONAMENT.includes(a.fel) ? a.fel : 'abonament';
-      const ab = { nume: a.nume.trim(), pret: nr(a.pret, 0, 1000000, 0), sedinte: fel === 'abonament' ? nr(a.sedinte, 1, 200, 8) : 1, zile: nr(a.zile, 1, 730, 30), fel };
+      const ab = { nume: a.nume.trim(), pret: a.pret === null ? null : nr(a.pret * 100, 0, 1e8, 0) / 100, sedinte: fel === 'abonament' ? nr(a.sedinte, 1, 200, 8) : 1, zile: nr(a.zile, 1, 730, 30), fel };
       if (a.oData && fel !== 'gratuita') ab.oData = true;
       if (Array.isArray(a.alias) && a.alias.length) ab.alias = a.alias.filter(x => typeof x === 'string').slice(-10);
       if (a.sters) ab.sters = true;
@@ -34381,7 +34587,7 @@ function aplicaSetariPlatiUI() {
   const inpCustom = document.getElementById('incasareSumaCustom');
   if (inpCustom) inpCustom.placeholder = eticheta;
   document.querySelectorAll('#selectSumaPreset option').forEach(o => {
-    if (/^\d+$/.test(o.value)) o.textContent = `${o.value} ${moneda}`;
+    if (/^\d/.test(o.value)) o.textContent = `${o.value} ${moneda}`;
   });
 
   const selNou = document.getElementById('incasareMetoda');
@@ -34429,8 +34635,8 @@ function aplicaAbonamenteUI() {
   if (selSuma) {
     const val = selSuma.value;
     const custom = selSuma.querySelector('option[value="custom"]');
-    [...selSuma.options].forEach(o => { if (/^\d+$/.test(o.value)) o.remove(); });
-    [...new Set(vizibile.map(a => String(a.pret)))].forEach(pret => selSuma.add(new Option(`${pret} ${setariStudio.moneda}`, pret), custom));
+    [...selSuma.options].forEach(o => { if (/^\d/.test(o.value)) o.remove(); });
+    [...new Set(vizibile.filter(a => a.pret !== null).map(a => textSuma(a.pret)))].forEach(pret => selSuma.add(new Option(`${pret} ${setariStudio.moneda}`, pret), custom));
     if (val) seteazaValoareSelect(selSuma, val);
   }
 }
@@ -34545,7 +34751,7 @@ function stergeElementSetari() {
 
 // ---- Setări › Abonamente: lista, iar la atingere formularul (nume, fel, preț, ședințe, zile, o dată per client) ----
 function rezumatAbonament(a) {
-  const pret = `${a.pret} ${setariStudio.moneda}`;
+  const pret = a.pret === null ? tr('fără preț', 'no price') : `${textSuma(a.pret)} ${setariStudio.moneda}`;
   const oData = a.oData ? ` · ${tr('o dată per client', 'once per client')}` : '';
   if (a.fel === 'gratuita') return tr('Gratuită · o dată per client', 'Free · once per client');
   if (a.fel === 'unica') return `${pret} · ${tr('valabilă în ziua plății', 'valid on the payment day')}${oData}`;
@@ -34576,7 +34782,7 @@ function deschideFormAbonament(idx) {
       <div class="setari-lista-nota" id="formAbFelNota"></div></div>
     <div class="setari-abonament-campuri">
       <div class="form-group" id="formAbPretGrup"><label>${tr('Preț', 'Price')} (${setariStudio.moneda})</label>
-        <input type="number" id="formAbPret" class="form-control" min="0" inputmode="numeric" value="${escAttr(a.pret)}"></div>
+        <input type="text" id="formAbPret" class="form-control" inputmode="decimal" autocomplete="off" value="${a.pret === null || a.pret === '' ? '' : textSuma(a.pret)}"></div>
       <div class="form-group" id="formAbSedinteGrup"><label>${tr('Ședințe', 'Sessions')}</label>
         <input type="number" id="formAbSedinte" class="form-control" min="1" max="200" inputmode="numeric" value="${escAttr(a.sedinte)}"></div>
       <div class="form-group" id="formAbZileGrup"><label>${tr('Valabil (zile)', 'Valid (days)')}</label>
@@ -34623,7 +34829,7 @@ function salveazaFormAbonament() {
   if (vechi && nume === numeAbonamentAfisat(vechi.nume)) nume = vechi.nume;
   if (!nume) { showToast(tr('Completează numele!', 'Enter the name!'), 'error'); return; }
   const fel = felFormAbonament;
-  const campPret = document.getElementById('formAbPret').value;
+  const campPret = sumaScrisa(document.getElementById('formAbPret').value);
   const pret = fel === 'gratuita' ? 0 : Number(campPret);
   const sedinte = fel === 'abonament' ? Number(document.getElementById('formAbSedinte').value) : 1;
   const zile = fel === 'abonament' ? Number(document.getElementById('formAbZile').value) : (vechi ? vechi.zile : 30);

@@ -1,0 +1,33 @@
+# La fiecare publicare și pull request: aplicația pornește, ecranele se deschid, plățile și mesajele merg (teste/, cu o bază de probă).
+# La o greșeală, rularea eșuează și GitHub trimite email. Nu oprește publicarea: testele se rulează și local, înainte de push.
+name: Teste
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        motor: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node teste/fisiere.js
+      - run: npm install --no-save --no-package-lock playwright@1.49.1 && npx playwright install --with-deps ${{ matrix.motor }}
+      - run: node teste/ecrane.js ${{ matrix.motor }}
+      - run: node teste/plati.js ${{ matrix.motor }}
+      - run: node teste/sume.js ${{ matrix.motor }}
+      - run: node teste/cantitati.js ${{ matrix.motor }}
+      - run: node teste/mesaje.js ${{ matrix.motor }}

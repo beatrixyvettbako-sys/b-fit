@@ -7892,6 +7892,25 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
   font-weight: 600;
 }
 
+/* Suma înțeleasă din ce s-a scris (gol: nu ocupă loc) */
+.incasare-suma-citita {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--m-muted);
+}
+
+.incasare-suma-citita:empty {
+  display: none;
+}
+
+.incasare-suma-citita.neclara {
+  color: #b91c1c;
+}
+
+[data-theme="dark"] .incasare-suma-citita.neclara {
+  color: #f87171;
+}
+
 .incasare-suma .istoric-toate {
   height: 34px;
   margin-left: auto;
@@ -12040,7 +12059,7 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
   border-top-right-radius: 6px;
 }
 
-/* Netrimis: cât pleacă, estompat; dacă n-a plecat, roșu, iar atingerea îl retrimite */
+/* Netrimis: cât pleacă, estompat; dacă n-a plecat, roșu (și în lista conversațiilor), iar atingerea îl retrimite */
 .mesaj.mesaj-trimite {
   opacity: 0.7;
 }
@@ -12052,11 +12071,13 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
   box-shadow: none;
 }
 
-.mesaj.mesaj-eroare .mesaj-stare {
+.mesaj.mesaj-eroare .mesaj-stare,
+.conversatie-netrimis {
   color: #b91c1c;
+  font-style: normal;
 }
 
-[data-theme="dark"] .mesaj.mesaj-eroare .mesaj-stare {
+[data-theme="dark"] :is(.mesaj.mesaj-eroare .mesaj-stare, .conversatie-netrimis) {
   color: #f87171;
 }
 
@@ -12446,6 +12467,12 @@ html:not([data-theme="dark"]) .mesaj:not(.al-meu) {
 .mesaj.mesaj-cu-vocal > small {
   margin: 0;
   align-self: flex-end;
+}
+
+/* „Netrimis · …” e mai lung decât ora: stă pe rândul lui, sub undă */
+.mesaj.mesaj-cu-vocal > .mesaj-stare {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 
 .mesaj-vocal {
