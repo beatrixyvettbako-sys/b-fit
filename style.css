@@ -19910,14 +19910,14 @@ body:has(#calendarExpandableCard.is-expanded) #mainAppHeader #headerIconOrarBtn 
 
 /* ===================== Lumina și aceleași efecte de sticlă pe tema deschisă ===================== */
 /* Fundalul deschis: aceleași trei lumini, la fel de tari, în culoarea temei, pe toate paletele */
-body.stil-nou,
+body.stil-nou::before,
 .stil-nou-ecran {
   background-image: var(--fundal, radial-gradient(circle at 8% 4%, rgba(var(--accent-rgb), calc(0.28 * var(--intens, 1))) 0%, transparent 40%),
                     radial-gradient(circle at 100% 38%, rgba(var(--accent-rgb), calc(0.14 * var(--intens, 1))) 0%, transparent 38%),
                     radial-gradient(circle at 10% 85%, rgba(var(--accent-rgb), calc(0.16 * var(--intens, 1))) 0%, transparent 40%));
 }
 
-[data-theme="dark"] body.stil-nou,
+[data-theme="dark"] body.stil-nou::before,
 [data-theme="dark"] .stil-nou-ecran {
   background-image: var(--fundal);
 }
@@ -20082,6 +20082,12 @@ html:not([data-theme="dark"]) body {
    (care pe telefon redesenează toată pagina la fiecare pas de scroll) */
 body.stil-nou {
   background-attachment: scroll;
+  background-image: none; /* altfel degradeurile se redesenau pe toată pagina la fiecare schimbare de înălțime (secțiunile din fișă sacadau) */
+}
+
+/* Cât se deschide sau se închide o secțiune din fișă, cele de sub ea doar se mută, nu se redesenează */
+.fisa-sectiune[data-animatie] ~ * {
+  will-change: transform;
 }
 
 body.stil-nou::before {
@@ -20091,7 +20097,6 @@ body.stil-nou::before {
   z-index: -1;
   pointer-events: none;
   background-color: var(--bg);
-  background-image: inherit;
 }
 
 /* Pozele de profil în lista de clienți, în fișă și în alte liste: peste inițiale */
@@ -20867,6 +20872,25 @@ html:has(#customModalBackdrop.deschis) {
 html:has(.fisa-scurta-fundal) body,
 html:has(#customModalBackdrop.deschis) body {
   overflow: visible;
+}
+
+/* Ferestrele de jos: blocarea redesenează toată pagina, deci pornește după ce fereastra a urcat (fisaIntra, 0.42s), nu în timp ce
+   urcă (sacada pe Android). Pe iPhone rămâne imediată: versiunile vechi de Safari nu animă overflow */
+@supports not (-webkit-touch-callout: none) {
+  html:has(.fisa-scurta-fundal):not(:has(#customModalBackdrop.deschis)) {
+    animation: blocheazaPagina 0.45s step-end backwards;
+  }
+  html:has(.fisa-scurta-fundal):not(:has(#customModalBackdrop.deschis)) body {
+    animation: blocheazaCorpul 0.45s step-end backwards;
+  }
+}
+
+@keyframes blocheazaPagina {
+  from { overflow: visible; }
+}
+
+@keyframes blocheazaCorpul {
+  from { overflow: hidden visible; }
 }
 
 .fisa-scurta,

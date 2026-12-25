@@ -4102,6 +4102,9 @@ function animaInaltime(det, de, la, laFinal) {
   };
 }
 
+// Datele venite cât se mișcă o secțiune sau o fereastră își așteaptă finalul: ecranul refăcut la mijloc sacada
+const dupaAnimatii = (...elemente) => Promise.allSettled(elemente.flatMap(el => el.getAnimations().map(a => a.finished)));
+
 // Conținutul care vine după deschidere (Progres, Fișa de obiective se încarcă din bază): secțiunea crește lin până
 // la noua înălțime, nu dintr-odată. Doar în primele secunde și nu cât se mișcă o secțiune din interiorul ei.
 const observatorSectiuni = new ResizeObserver(intrari => intrari.forEach(({ target: det }) => {
@@ -30437,6 +30440,7 @@ async function incarcaProgresFisa(forta) {
   const activ = () => det.open || progresDeschis || forta;
   if (!client) {
     corp.innerHTML = '';
+    delete corp.dataset.client;
     return;
   }
   // Alt client: plăcile lui de data trecută (din această sesiune) apar pe loc, apoi se actualizează din bază
@@ -30462,6 +30466,7 @@ async function incarcaProgresFisa(forta) {
     supabaseClient.from('mesaje').select('id, context').eq('client_id', client.id).eq('autor', 'antrenor').eq('tip', 'nota').eq('text', '👏').not('context->>sedinta', 'is', null),
     supabaseClient.from('greutate_zilnica').select('data, kg').eq('client_id', client.id)
   ]);
+  await dupaAnimatii(det, document.getElementById('foaieProgres'));
   if (clientaFisaCurenta() !== client || !activ()) return;
   obiceiuriFisa = obiceiuri;
   const checkinuri = error ? [] : (data || []);
@@ -30585,6 +30590,7 @@ async function incarcaZileNotate(luni) {
   stare.notate.set(luni, null); // în curs
   const { data, error } = await supabaseClient.from('jurnal_alimente').select('data').eq('client_id', id).gte('data', luni).lte('data', ziPlus(luni, 6));
   if (error) return;
+  await dupaAnimatii(document.getElementById('foaieProgres'));
   stare.notate.set(luni, new Set(data.map(x => x.data)));
   if (checkinFisa === stare && stare.saptamana === luni && progresDeschis === 'checkin' && progresParti?.id === id) randeazaCheckinFisa();
 }
@@ -30907,6 +30913,7 @@ function randeazaPlaciProgres(client) {
     placi.push(placa('ciclu', c && `<span class="progres-placa-desen bara"><i style="--p:${Math.min(100, Math.round(c.zi / c.durata * 100))}%"></i></span>`, f ? tr(f[0], f[1]) : '–', c ? textEstimareCiclu(c) : tr('Nicio menstruație notată', 'No period logged')));
   }
   const html = `<div class="progres-placi">${placi.join('')}</div>`;
+  if (placiProgresSesiune.get(client.id) === html) return; // aceleași plăci sunt deja pe ecran
   placiProgresSesiune.set(client.id, html);
   document.getElementById('progresFisaContinut').innerHTML = html;
 }
