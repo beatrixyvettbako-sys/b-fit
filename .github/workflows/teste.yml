@@ -33,6 +33,7 @@ jobs:
       - run: node teste/sume.js ${{ matrix.motor }}
       - run: node teste/monede.js ${{ matrix.motor }}
       - run: node teste/raport.js ${{ matrix.motor }}
+      - run: node teste/greutate.js ${{ matrix.motor }}
       - run: node teste/cantitati.js ${{ matrix.motor }}
       - run: node teste/sedinte.js ${{ matrix.motor }}
       - run: node teste/mesaje.js ${{ matrix.motor }}

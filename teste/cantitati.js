@@ -19,8 +19,8 @@ ruleaza('cantități', async ({ b, ok, adresa }) => {
   // html: ce desenează câmpul; camp: selectorul; rezultat: ce s-ar salva
   const CAMPURI = [
     ['greutatea de azi', () => htmlAdaptiv({ greutati: [] }, {}, 168, false), '#greutateAzi', () => { salveazaGreutateAzi(document.createElement('button')); return scrise.pop()?.kg; }],
-    ['cântărirea la sală', () => htmlControaleProgres(null, []), '#inputGreutateSala', () => { adaugaGreutateSala(); return scrise.pop()?.greutate; }],
-    ['greutatea țintă', () => htmlControaleProgres(null, []), '#inputObiectivKg', () => { salveazaObiectiv(); return scrise.pop()?.obiectiv?.kg; }],
+    ['cântărirea la sală', () => { deschideCantarire(); const z = document.getElementById('obiectivFoaieContinut'), h = z.innerHTML; z.innerHTML = ''; return h; }, '#inputGreutateSala', () => { adaugaGreutateSala(); return scrise.pop()?.greutate; }],
+    ['greutatea țintă', () => { progresParti = { tinta: null, cantariri: { puncte: [] } }; deschideTintaGreutate(); const z = document.getElementById('obiectivFoaieContinut'), h = z.innerHTML; z.innerHTML = ''; return h; }, '#inputObiectivKg', () => { salveazaObiectiv(); return scrise.pop()?.obiectiv?.kg; }],
     ['check-in', () => { checkinFormular = {}; return htmlCheckinClienta(); }, '#checkinQ_greutate input', () => lipsaCheckin([0])?.id === 'greutate' ? undefined : parseFloat(String(checkinFormular.greutate).replace(',', '.'))],
     ['fișa de înscriere', () => { stareInscriere.r = {}; return htmlIntrebareInscriere({ id: 'greutate', tip: 'numar', min: 30, max: 250, ro: 'x', en: 'x' }); }, '#insc_greutate', () => numarInInterval({ min: 30, max: 250 }, stareInscriere.r.greutate || '') ? Number(stareInscriere.r.greutate) : undefined],
     ['profilul planului', () => { planAlim.gen = { profil: {} }; return htmlProfilCampuri({}, 'schimbaProfilGen'); }, '.antr-pers-campuri label:nth-child(3) input', () => { const x = problemeProfilPlan(planAlim.gen.profil).some(y => y && y[0] === 'greutate'); return x ? undefined : parseFloat(String(planAlim.gen.profil.greutate).replace(',', '.')); }]

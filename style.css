@@ -5601,7 +5601,7 @@ select.form-control {
   color: var(--m-text);
 }
 
-:is(#detaliiFisa :is(.fisa-sectiune, .fisa-cont), :is(#foaieProgresCorp, .client-sticla)) :is(.form-control, .plan-ex-input, .plan-ex-textarea, .greutate-sala, .btn) {
+:is(#detaliiFisa :is(.fisa-sectiune, .fisa-cont), :is(#foaieProgresCorp, .client-sticla)) :is(.form-control, .plan-ex-input, .plan-ex-textarea, .btn) {
   background: var(--m-btn);
   border: 1px solid var(--m-border);
   border-radius: 12px;
@@ -8286,23 +8286,6 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
 .incasare-suma .istoric-toate {
   height: 34px;
   margin-left: auto;
-}
-.progress-wrapper {
-  background: var(--border);
-  border-radius: 10px;
-  height: 14px;
-  width: 100%;
-  overflow: hidden;
-  margin: 6px 0 4px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-
-.progress-fill {
-  background: linear-gradient(90deg, var(--brand), var(--accent-purple), #27ae60);
-  height: 100%;
-  width: 0%;
-  border-radius: 10px;
-  transition: width 0.4s ease;
 }
 
 .metric-grid {
@@ -13601,100 +13584,318 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
   stroke-linejoin: round;
 }
 
-/* Progres: obiectivul cu bară, cântăririle de la sală și controalele antrenorului */
-.obiectiv-progres {
-  margin: 10px 0 4px;
+/* Fereastra „Greutate” din fișa clientului */
+.greutate-card,
+.greutate-saptamani {
+  padding: 14px;
 }
 
-.obiectiv-sus {
+.greutate-card {
+  margin-bottom: 10px;
+}
+
+
+.greutate-cap,
+.greutate-aleasa {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 0.85rem;
+  gap: 10px;
+  color: var(--m-text);
 }
 
-.obiectiv-sus > b {
-  color: var(--primary);
+.greutate-cap > div:last-child:not(:first-child) {
+  text-align: right;
 }
 
-.obiectiv-detalii {
-  margin-top: 4px;
-  font-size: 0.78rem;
-  color: var(--text-muted);
+:is(.greutate-cap, .greutate-aleasa, .greutate-sapt) small {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--m-muted);
 }
 
-.obiectiv-progres.atins .obiectiv-detalii {
+.greutate-acum {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+
+.greutate-acum small {
+  display: inline;
+  font-size: 0.9rem;
+}
+
+:is(.greutate-cap, .greutate-sapt) b.spre {
   color: #15803d;
+}
+
+[data-theme="dark"] :is(.greutate-cap, .greutate-sapt) b.spre {
+  color: #4ade80;
+}
+
+.greutate-grafic {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.greutate-grafic text {
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--m-muted);
+}
+
+.greutate-grafic .grila {
+  stroke: var(--m-divider);
+}
+
+.greutate-grafic path {
+  fill: none;
+  stroke: var(--accent-purple);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.greutate-grafic .umbra {
+  fill: url(#greutateUmbra);
+  stroke: none;
+}
+
+#greutateUmbra stop {
+  stop-color: var(--accent-purple);
+}
+
+.greutate-grafic :is(.viitor, .cerut) {
+  stroke-width: 2.2;
+  stroke-dasharray: 1 6;
+}
+
+.greutate-grafic .cerut {
+  stroke: #22a55a;
+}
+
+.greutate-grafic .tinta {
+  stroke: #22a55a;
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+.greutate-grafic :is(.tinta-kg, .bula-kg) {
+  fill: var(--m-text);
+}
+
+.greutate-grafic .azi,
+#greutateSemn line {
+  stroke: var(--m-muted);
+  opacity: 0.4;
+}
+
+.greutate-grafic :is(.cantarire, .halou) {
+  fill: var(--accent-purple);
+  opacity: 0.32;
+}
+
+.greutate-grafic .halou {
+  opacity: 0.2;
+}
+
+.greutate-grafic .acum {
+  fill: var(--accent-purple);
+  stroke: var(--jz-card);
+  stroke-width: 2.5;
+}
+
+#greutateSemn rect {
+  fill: var(--jz-card);
+  stroke: var(--m-border);
+}
+
+.greutate-grafic .bula-kg {
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.greutate-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--m-muted);
+}
+
+.greutate-legenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.greutate-legenda i {
+  width: 14px;
+  border-top: 2px solid #22a55a;
+}
+
+.greutate-legenda :is(.viitor, .cerut) {
+  border-top: 3px dotted #22a55a;
+}
+
+.greutate-legenda .viitor {
+  border-color: var(--accent-purple);
+}
+
+/* Înălțime fixă: butonul de șters apare doar la cântăririle antrenorului */
+.greutate-aleasa:empty {
+  height: 12px;
+}
+
+.greutate-aleasa:not(:empty) {
+  min-height: 44px;
+  margin: 10px 0;
+  padding: 8px 0;
+  border-block: 1px solid var(--m-divider);
+  font-size: 0.88rem;
   font-weight: 700;
 }
 
-.progres-controale {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-
-.progres-control label {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.progres-control-rand {
-  display: flex;
-  gap: 6px;
-}
-
-.progres-control-rand .form-control {
+.greutate-aleasa > span {
   flex: 1;
-  min-width: 0;
-  font-family: inherit;
 }
 
-.progres-control-rand .obiectiv-kg {
-  flex: 0 0 72px;
+.greutate-aleasa > b {
+  font-size: 1.05rem;
 }
 
-.progres-control-rand .btn {
-  width: auto;
-  flex-shrink: 0;
-  padding: 8px 12px;
+.greutate-actiuni {
+  margin: 0 0 12px;
+}
+
+.greutate-sapt {
+  display: grid;
+  grid-template-columns: minmax(138px, 1fr) minmax(0, 104px) 58px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--m-text);
+}
+
+.greutate-saptamani > * + * {
+  border-top: 1px solid var(--m-divider);
+}
+
+.greutate-saptamani > :first-child {
+  padding-top: 0;
+}
+
+.greutate-saptamani > :last-child {
+  padding-bottom: 0;
+}
+
+.greutate-saptamani .nutritie-concluzie-rand {
+  padding-bottom: 12px;
+}
+
+.greutate-sapt > :is(span, b) {
   white-space: nowrap;
 }
 
-.greutati-sala {
+.greutate-sapt > b {
+  text-align: right;
+  font-size: 0.95rem;
+}
+
+.greutate-pauza {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.greutate-sala {
-  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 4px 2px 9px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  gap: 7px;
+  padding: 10px 0;
   font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--m-muted);
 }
 
-.greutate-sala button {
-  width: 22px;
+.greutate-bara {
+  position: relative;
+  height: 28px;
+}
+
+.greutate-bara::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 var(--zero);
+  border-left: 1.5px solid var(--m-muted);
+  opacity: 0.45;
+}
+
+.greutate-bara i {
+  position: absolute;
+  top: 8px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--m-muted);
+  opacity: 0.55;
+}
+
+.greutate-bara :is(.spre, .fara-tinta) {
+  background: #22a55a;
+  opacity: 1;
+}
+
+.greutate-bara .fara-tinta {
+  background: var(--accent-purple);
+}
+
+.greutate-bara .neincheiata {
+  opacity: 0.5;
+}
+
+/* Ritmul cerut de termen */
+:is(.greutate-bara, .greutate-pauza) u {
+  height: 14px;
+  border-left: 2px dotted var(--m-text);
+}
+
+.greutate-bara u {
+  position: absolute;
+  top: 3px;
   height: 22px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: #b91c1c;
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
+  margin-left: -1px;
+}
+
+/* Greutatea scrisă: pastilă la fel de mare ca data de sub ea */
+.produs-nou-rand:has(#inputObiectivData) .pastila-data {
+  margin-left: auto;
+}
+
+.produs-nou-rand:has(#inputObiectivData) button,
+.produs-nou-rand :is(#inputObiectivKg, #inputGreutateSala) {
+  width: 136px;
+  height: 40px;
+  justify-content: center;
+}
+
+.produs-nou-rand :is(#inputObiectivKg, #inputGreutateSala) {
+  flex: none;
+  margin: 0 0 0 auto;
+  border-radius: 14px;
+  background: var(--m-btn);
+  border: 1px solid var(--m-border);
+  box-shadow: var(--m-float-sm);
+  font-weight: 700;
+  text-align: center;
+}
+
+.greutate-ritm-tinta {
+  min-height: 2.8em;
+  margin: 12px 0;
 }
 
 /* Insignele clientului (Istoric) */

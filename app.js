@@ -11751,9 +11751,8 @@ function htmlNutritieAntrenor() {
         ${htmlIstoricTinte(s)}${htmlAdaptiv(n.adaptiv, s, (n.client.fisaInscriere || {}).inaltime, true)}
       </div>
     </div>`;
-  const randuriMasuri = htmlRanduriMasuri(n.masuratori, s), masuri = randuriMasuri ? `<div class="lista-titlu">${tr('Măsurători', 'Measurements')}</div><div class="lista-sticla nutritie-masuri">${randuriMasuri}</div>${textGrasimeEstimata(grasimeEstimata(n.masuratori, n.client.fisaInscriere))}` : '';
-  if (ascuns) return randTinte + masuri + `<div class="progres-gol">${tr('Clientul a ascuns jurnalul alimentar.', 'The client has hidden their food log.')}</div>`;
-  if (raport.jurnal === null) return randTinte + masuri + `<div class="progres-gol">${tr('Jurnalul nu e disponibil acum. Verifică internetul.', 'The log is not available right now. Check your internet.')}</div>`;
+  if (ascuns) return randTinte + `<div class="progres-gol">${tr('Clientul a ascuns jurnalul alimentar.', 'The client has hidden their food log.')}</div>`;
+  if (raport.jurnal === null) return randTinte + `<div class="progres-gol">${tr('Jurnalul nu e disponibil acum. Verifică internetul.', 'The log is not available right now. Check your internet.')}</div>`;
 
   // Perioada (7 / 30 de zile): mediile folosesc doar zilele încheiate și notate (azi e încă în curs)
   const zile = zileRaport(raport.zile);
@@ -11814,7 +11813,7 @@ function htmlNutritieAntrenor() {
       ${ziua.notat ? htmlBareMacroZi(ziua.t, sz) + (nutrienti ? `<div class="jz-detalii jz-nutrienti">${nutrienti}</div>` : '') : ''}
     </div>${zi ? htmlMeseZiFisa(n, zi) : ''}`;
   if (zi && !n.poze[zi.data]) incarcaPozeMeseAntrenor(n, zi.data);
-  return perioade + htmlConcluzieNutritie(n, { zile, complete, medie, tinta, tintaKcal: tinta('kcal'), kcalMedie }) + rezumat + ziCard + randTinte + masuri;
+  return perioade + htmlConcluzieNutritie(n, { zile, complete, medie, tinta, tintaKcal: tinta('kcal'), kcalMedie }) + rezumat + ziCard + randTinte;
 }
 
 // Mesele zilei: poza (sau inelul), alimentele pe scurt și planul; atingerea deschide alimentele și butoanele Apreciază / Scrie.
@@ -19693,7 +19692,7 @@ function afiseazaFisaMeaClienta(cuAnimatii) {
   html += htmlCumMergi();
   html += titlu(tr('Obiectivele mele', 'My goals'), 'progresObiective') + `<div id="obiectiveContinut" class="la-vedere">${htmlObiective()}</div>`;
   html += titlu(tr('Forță', 'Strength'), 'progresForta') + htmlMuschiProgres() + htmlProgresExercitii(obiectiveUI.sursa, 3);
-  html += titlu(tr('Corp', 'Body'), 'progresCorp') + `<div class="card la-vedere">${htmlProgres(r, checkinuriClienta, { greutati: dateClienta.greutati || [], obiectiv: dateClienta.fisa.obiectiv })}</div>${htmlPozeProgres(checkinuriClienta)}`;
+  html += titlu(tr('Corp', 'Body'), 'progresCorp') + `<div class="card la-vedere">${htmlProgres(r, checkinuriClienta, dateClienta.greutati || [])}</div>${htmlPozeProgres(checkinuriClienta)}`;
   html += titlu(tr('Jurnalul tău', 'Your journal')) + `<div class="lista-sticla">
       ${checkinuriClienta.length ? htmlRandSticla('deschideCheckinuriClient()', '<rect x="4" y="5" width="16" height="17" rx="3"/><path d="M9 3h6v4H9z"/><path d="m9 14 2 2 4-4"/>', tr('Check-in-uri', 'Check-ins'),
         facut ? tr('✓ Trimis săptămâna asta', '✓ Sent this week') : checkinuriClienta.length === 1 ? tr('1 trimis până acum', '1 sent so far') : tr(`${checkinuriClienta.length} trimise până acum`, `${checkinuriClienta.length} sent so far`)) : ''}
@@ -21594,6 +21593,12 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 324, data: '2026-12-25', client: [], antrenor: [
+    ['Fișa clientului › Progres › Greutate are un grafic nou: tendința, ținta și ritmul de acum. Plimbi degetul pe el și vezi fiecare cântărire.', 'Client file › Progress › Weight has a new chart: the trend, the target and the current pace. Slide your finger on it to see each weigh-in.'],
+    ['Afli când ajunge clientul la țintă, dacă e în ritm cu termenul și cât s-a schimbat în fiecare săptămână.', 'See when the client will reach the target, whether they are on pace for the deadline and how much changed each week.'],
+    ['O cântărire care pare greșită e semnalată și nu intră în tendință până nu o confirmi.', 'A weigh-in that looks wrong is flagged and stays out of the trend until you confirm it.'],
+    ['Mușchii lucrați se calculează corect și pentru săptămânile de plan deja încheiate.', 'Muscles worked are now counted correctly for finished plan weeks too.']
+  ] },
   { v: 323, data: '2026-12-25', client: [], antrenor: [
     ['Raport de încasări: în Încasări, apasă „Raport” și alege luna, trimestrul, anul sau un interval. Primești un Excel pentru contabil și un PDF cu totalurile.', 'Payments report: in Payments, tap “Report” and choose a month, quarter, year or range. You get an Excel file for your accountant and a PDF with the totals.'],
     ['Documentul plății: poți trece chitanța sau factura la fiecare plată, iar aplicația propune numărul următor.', 'Payment document: you can add the receipt or invoice to each payment, and the app suggests the next number.'],
@@ -28711,19 +28716,19 @@ function htmlRaspunsuriInscriere(r) {
 function puncteGreutate(fisaInscriere, checkinuri, greutati = []) {
   const puncte = [];
   if (fisaInscriere && parseFloat(fisaInscriere.greutate) && fisaInscriere.trimisLa) {
-    puncte.push({ d: new Date(fisaInscriere.trimisLa), kg: parseFloat(fisaInscriere.greutate) });
+    puncte.push({ d: new Date(fisaInscriere.trimisLa), kg: parseFloat(fisaInscriere.greutate), sursa: 'inscriere' });
   }
   // Data reală a salvării (updated_at), nu lunea săptămânii: altfel un check-in din săptămâna formularului ar ieși înaintea startului
-  (checkinuri || []).forEach(c => { if (c.greutate != null) puncte.push({ d: new Date(c.updated_at || (c.saptamana + 'T12:00:00')), kg: Number(c.greutate) }); });
-  // Cântăririle de la sală (tabelul greutati), adăugate de antrenor
-  greutati.forEach(g => puncte.push({ d: new Date(g.data + 'T12:00:00'), kg: Number(g.greutate) }));
+  (checkinuri || []).forEach(c => { if (c.greutate != null) puncte.push({ d: new Date(c.updated_at || (c.saptamana + 'T12:00:00')), kg: Number(c.greutate), sursa: 'checkin' }); });
+  // Cântăririle de la sală (tabelul greutati, cu id) și cele notate de client acasă
+  greutati.forEach(g => puncte.push({ d: new Date(g.data + 'T12:00:00'), kg: Number(g.greutate), sursa: g.id ? 'sala' : 'acasa', id: g.id }));
   return puncte.sort((a, b) => a.d - b.d);
 }
 
-// Ritmul greutății (kg pe săptămână) din ultimele 8 săptămâni; 0 cât nu sunt cel puțin 3 cântăriri pe 2 săptămâni
-function ritmGreutate(puncte) {
-  const p = puncte.filter(x => x.d > Date.now() - 56 * 864e5);
-  if (p.length < 3 || p[p.length - 1].d - p[0].d < 14 * 864e5) return 0;
+// Ritmul greutății (kg pe săptămână) din ultimele 8 săptămâni; null cât nu sunt cel puțin 3 cântăriri pe 2 săptămâni
+function ritmGreutate(puncte, zile = 56) {
+  const p = puncte.filter(x => x.d > Date.now() - zile * 864e5);
+  if (p.length < 3 || p[p.length - 1].d - p[0].d < 14 * 864e5) return null;
   return pantaPuncte(p.map(x => (x.d - p[0].d) / (7 * 864e5)), p.map(x => x.kg));
 }
 
@@ -28740,61 +28745,252 @@ function obiectivClient(obiectiv, fisaInscriere) {
   return { kg, data: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
 }
 
-// Bara obiectivului: cât din drumul de la prima greutate până la țintă s-a parcurs
-function htmlObiectiv(ob, puncte) {
-  if (!ob) return '';
-  const termen = ob.data ? ` ${tr('până la', 'by')} ${formatZiLuna(new Date(ob.data + 'T12:00:00'))}` : '';
-  let procent = 0, detalii = '';
-  if (puncte.length) {
-    const start = puncte[0].kg, acum = puncte[puncte.length - 1].kg;
-    const atins = start >= ob.kg ? acum <= ob.kg : acum >= ob.kg;
-    if (atins) {
-      procent = 100;
-      detalii = '✓ ' + tr('Obiectiv atins!', 'Goal reached!');
-    } else {
-      procent = Math.max(0, Math.min(100, Math.round((start - acum) / (start - ob.kg) * 100)));
-      detalii = `${tr('Mai ai', 'To go')} ${formatKg(Math.abs(acum - ob.kg))} kg`;
-      if (ob.data) {
-        const zile = Math.ceil((new Date(ob.data + 'T12:00:00') - new Date()) / 864e5);
-        detalii += ' · ' + (zile <= 0 ? tr('termenul a trecut', 'deadline passed')
-          : zile >= 14 ? `${Math.round(zile / 7)} ${tr('săptămâni', 'weeks')}`
-          : `${zile} ${zile === 1 ? tr('zi', 'day') : tr('zile', 'days')}`);
-      }
-    }
+// ---- Fereastra „Greutate” din fișa clientului ----
+let greutateFisa = null; // { luni: perioada (0 = tot), aleasa: indexul cântăririi atinse, toate: toate săptămânile, desen: punctele de pe grafic }
+const ziLunaIntreaga = iso => dataDinIso(iso).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long' });
+const cuSemn = v => `${v > 0 ? '+' : '−'}${formatKg(Math.abs(v))}`;
+const SURSE_GREUTATE = { acasa: ['notată de client, acasă', 'logged by the client, at home'], sala: ['notată de antrenor', 'logged by the trainer'],
+  checkin: ['din check-in', 'from the check-in'], inscriere: ['din fișa de înscriere', 'from the signup form'] };
+
+// Cântăririle confirmate ca bune, deși păreau greșite (doar pe telefonul ăsta)
+const CHEIE_GREUTATI_OK = 'beatrix_greutati_ok';
+const greutatiConfirmate = () => { try { return JSON.parse(localStorage.getItem(CHEIE_GREUTATI_OK)) || []; } catch (e) { return []; } };
+const cheieGreutate = p => `${progresParti.id}|${p.iso}|${p.kg}`;
+
+// Toate cântăririle clientului, cu tendința fiecăreia. Cele departe de vecinele lor (peste 10%, plus 1% de săptămână de pauză)
+//   nu intră în tendință până nu sunt confirmate
+function cantaririClient(idClient, fisaInscriere, checkinuri, greutati) {
+  const vazute = new Set(), confirmate = greutatiConfirmate(), suspecte = [];
+  const toate = puncteGreutate(fisaInscriere, checkinuri, greutati).map(p => ({ ...p, iso: isoDinData(p.d) }))
+    .filter(p => { const k = `${p.iso}|${p.kg}`; return !vazute.has(k) && vazute.add(k); }); // check-in-ul repetă des cântărirea din aceeași zi
+  const bune = toate.filter((p, i) => {
+    if (confirmate.includes(`${idClient}|${p.iso}|${p.kg}`)) return true;
+    const vecine = toate.slice(Math.max(0, i - 5), i + 6).filter(x => x !== p).sort((a, b) => Math.abs(a.d - p.d) - Math.abs(b.d - p.d)).slice(0, 5);
+    if (vecine.length < 3) return true;
+    const mijloc = vecine.map(x => x.kg).sort((a, b) => a - b)[Math.floor(vecine.length / 2)];
+    if (Math.abs(p.kg - mijloc) <= mijloc * (0.1 + Math.abs(vecine[0].d - p.d) / (700 * ZI_MS))) return true;
+    suspecte.push({ ...p, dif: p.kg - mijloc });
+    return false;
+  });
+  // Tendința merge pe zile: mai multe cântăriri în aceeași zi contează ca una, media lor
+  const zile = new Map();
+  bune.forEach(p => zile.set(p.iso, [...(zile.get(p.iso) || []), p.kg]));
+  const tendinta = bune.length > 3 && new Map(cuTendinta([...zile].map(([data, kg]) => ({ data, kg: kg.reduce((a, b) => a + b, 0) / kg.length }))).map(z => [z.data, z.trend]));
+  return { puncte: bune.map(p => ({ ...p, trend: tendinta ? tendinta.get(p.iso) : p.kg })), suspecte };
+}
+
+// Concluzia: [culoarea punctului, textul]
+function concluzieGreutate(puncte, ob) {
+  const u = puncte[puncte.length - 1], acum = u.trend, zile = zileIntre(u.iso, aziIsoAntrPers()), ritm = ritmGreutate(puncte);
+  const sens = ob ? Math.sign(ob.kg - puncte[0].kg) || Math.sign(ob.kg - acum) : 0;
+  if (zile > 14) return ['portocaliu', tr(`Ultima cântărire e din ${ziLunaIntreaga(u.iso)}. Ritmul apare după cântăriri noi.`, `The last weigh-in is from ${ziLunaIntreaga(u.iso)}. The pace needs new weigh-ins.`)];
+  if (ob && (ob.kg - acum) * sens <= 0) return ['verde', tr(`Ținta de ${formatKg(ob.kg)} kg e atinsă.`, `The ${formatKg(ob.kg)} kg target is reached.`)];
+  if (ritm === null) return ['accent', tr('Ritmul apare după 3 cântăriri pe cel puțin 2 săptămâni.', 'The pace appears after 3 weigh-ins over at least 2 weeks.')];
+  const r4 = ritmGreutate(puncte, 28);
+  if (r4 !== null && Math.abs(r4) < 0.1) {
+    // Pe loc la cântar, dar talia scade: față de măsurarea de acum 3 săptămâni sau mai mult
+    const talie = puncteMasura(nutritieFisa?.masuratori, 'talie'), t = talie[talie.length - 1];
+    const inainte = t && zileIntre(t.data, aziIsoAntrPers()) < 28 && talie.filter(x => zileIntre(x.data, t.data) >= 21 && zileIntre(x.data, t.data) <= 70).pop(), cm = inainte ? rotunjeste1(inainte.v - t.v) : 0;
+    if (cm >= 1 && sens <= 0) return ['verde', tr(`Greutatea stă pe loc de 4 săptămâni, dar talia a scăzut cu ${formatKg(cm)} cm din ${ziLunaIntreaga(inainte.data)}. E progres, chiar dacă nu se vede pe cântar.`,
+      `Weight has been flat for 4 weeks, but the waist is down ${formatKg(cm)} cm since ${ziLunaIntreaga(inainte.data)}. That is progress, even if the scale does not show it.`)];
+    return [ob ? 'portocaliu' : 'accent', tr('Greutatea stă pe loc de 4 săptămâni.', 'Weight has been flat for 4 weeks.')];
   }
-  return `<div class="obiectiv-progres${procent === 100 ? ' atins' : ''}">
-      <div class="obiectiv-sus"><span>${tr('Obiectiv', 'Goal')}: <b>${formatKg(ob.kg)} kg</b>${termen}</span><b>${procent}%</b></div>
-      <div class="progress-wrapper"><div class="progress-fill" style="width:${procent}%"></div></div>
-      ${detalii ? `<div class="obiectiv-detalii">${detalii}</div>` : ''}
-    </div>`;
+  const peSapt = `${cuSemn(ritm)} kg ${tr('pe săptămână', 'a week')}`;
+  if (!ob) return ['accent', tr(`Merge cu ${peSapt}. Pune o țintă ca să vezi când ajunge la ea.`, `Moving at ${peSapt}. Set a target to see when it gets there.`)];
+  if (ritm * sens <= 0) return ['portocaliu', tr(`Merge invers față de țintă: ${peSapt}.`, `Moving away from the target: ${peSapt}.`)];
+  const sapt = (ob.kg - acum) / ritm;
+  if (sapt > 52) return ['portocaliu', tr(`La ${peSapt} ajunge la ${formatKg(ob.kg)} kg în mai mult de un an.`, `At ${peSapt} it takes more than a year to reach ${formatKg(ob.kg)} kg.`)];
+  const sosire = isoDinData(new Date(Date.now() + sapt * 7 * ZI_MS)), cand = tr(`${peSapt} ajunge la ${formatKg(ob.kg)} kg pe la ${ziLunaIntreaga(sosire)}`, `${peSapt} it reaches ${formatKg(ob.kg)} kg around ${ziLunaIntreaga(sosire)}`);
+  if (!ob.data) return ['verde', tr(`La ${cand}.`, `At ${cand}.`)];
+  return sosire <= ob.data ? ['verde', tr(`În ritm: la ${cand}, înainte de termen.`, `On pace: at ${cand}, ahead of the deadline.`)]
+    : ['portocaliu', tr(`La ${cand}, după termenul din ${ziLunaIntreaga(ob.data)}.`, `At ${cand}, after the ${ziLunaIntreaga(ob.data)} deadline.`)];
 }
 
-// Doar la antrenor: cântărirea de la sală și obiectivul (kg + termen)
-function htmlControaleProgres(ob, greutati) {
-  const lista = greutati.slice().sort((a, b) => b.data.localeCompare(a.data)).slice(0, 5).map(g => `
-    <span class="greutate-sala">${formatZiLuna(new Date(g.data + 'T12:00:00'))}: <b>${formatKg(Number(g.greutate))} kg</b>
-      <button type="button" onclick="stergeGreutateSala(${Number(g.id)})" aria-label="${tr('Șterge', 'Delete')}">×</button></span>`).join('');
-  return `<div class="progres-controale">
-      <div class="progres-control">
-        <label for="inputGreutateSala">${tr('Cântărire la sală (azi)', 'Weigh-in at the gym (today)')}</label>
-        <div class="progres-control-rand">
-          <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="inputGreutateSala" class="form-control" placeholder="kg">
-          <button type="button" class="btn" onclick="adaugaGreutateSala()">${tr('Adaugă', 'Add')}</button>
-        </div>
-        ${lista ? `<div class="greutati-sala">${lista}</div>` : ''}
-      </div>
-      <div class="progres-control">
-        <label for="inputObiectivKg">${tr('Obiectiv: greutate și termen', 'Goal: weight and deadline')}</label>
-        <div class="progres-control-rand">
-          <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" id="inputObiectivKg" class="form-control obiectiv-kg" placeholder="kg" value="${ob ? ob.kg : ''}">
-          ${htmlPastilaData('inputObiectivData', ob && ob.data ? ob.data : '', tr('Termen', 'Deadline'))}
-          <button type="button" class="btn" onclick="salveazaObiectiv()">${tr('Salvează', 'Save')}</button>
-        </div>
-      </div>
-    </div>`;
+function htmlGreutateFisa() {
+  greutateFisa = greutateFisa || { luni: 3, aleasa: null, toate: false };
+  const { cantariri: { puncte, suspecte }, tinta: ob } = progresParti, g = greutateFisa, azi = aziIsoAntrPers(), client = clientaFisaCurenta();
+  const actiuni = `<div class="nutritie-masa-actiuni greutate-actiuni"><button type="button" class="istoric-toate" onclick="deschideCantarire()">${tr('Adaugă cântărire', 'Add weigh-in')}</button>
+    <button type="button" class="istoric-toate" onclick="deschideTintaGreutate()">${ob ? tr('Schimbă ținta', 'Change target') : tr('Pune o țintă', 'Set a target')}</button></div>`;
+  const deVerificat = suspecte.map((p, i) => `<div class="lista-sticla nutritie-concluzie">
+      <div class="nutritie-concluzie-rand"><i class="fisa-acum-punct portocaliu"></i><span>${tr(`${formatKg(p.kg)} kg pe ${ziLunaIntreaga(p.iso)} pare o greșeală: e cu ${formatKg(Math.abs(p.dif))} kg ${p.dif < 0 ? 'sub' : 'peste'} celelalte. Nu intră în tendință până nu o verifici.`,
+        `${formatKg(p.kg)} kg on ${ziLunaIntreaga(p.iso)} looks like a mistake: ${formatKg(Math.abs(p.dif))} kg ${p.dif < 0 ? 'below' : 'above'} the others. It stays out of the trend until you check it.`)}</span></div>
+      <div class="nutritie-masa-actiuni"><button type="button" class="istoric-toate" onclick="confirmaGreutate(${i})">${tr('E corectă', 'It is correct')}</button>
+        ${p.id ? `<button type="button" class="istoric-toate" onclick="stergeGreutateSala(${Number(p.id)})">${tr('Șterge', 'Delete')}</button>`
+        : client.contConectat ? `<button type="button" class="istoric-toate" onclick="intreabaDespreGreutate(${i})">${tr('Întreabă clientul', 'Ask the client')}</button>` : ''}</div></div>`).join('');
+  const masuri = nutritieFisa ? htmlRanduriMasuri(nutritieFisa.masuratori, nutritieFisa.setari) : '';
+  const jos = masuri ? `<div class="lista-titlu">${tr('Măsurători', 'Measurements')}</div><div class="lista-sticla nutritie-masuri">${masuri}</div>${textGrasimeEstimata(grasimeEstimata(nutritieFisa.masuratori, client.fisaInscriere))}` : '';
+  if (!puncte.length) return `<div class="progres-gol">${tr('Nicio cântărire încă.', 'No weigh-ins yet.')}</div>${deVerificat}${actiuni}${jos}`;
+
+  const de = g.luni ? ziPlus(azi, g.luni === 1 ? -30 : -91) : '', vizibile = puncte.filter(p => p.iso >= de), u = puncte[puncte.length - 1];
+  const sens = ob ? Math.sign(ob.kg - puncte[0].kg) : 0, spre = v => v * sens > 0 ? ' class="spre"' : '';
+  const dif = vizibile.length > 1 ? rotunjeste1(u.trend - vizibile[0].trend) : 0, [culoare, concluzie] = concluzieGreutate(puncte, ob);
+  const cap = `<div class="greutate-cap"><div><b class="greutate-acum">${formatKg(rotunjeste1(u.trend))}<small> kg</small></b><small>${puncte.length < 4 ? tr('cântărirea din', 'weigh-in on') : u.iso === azi ? '' : tr('tendința la', 'trend on')} ${puncte.length > 3 && u.iso === azi ? tr('tendința de azi', 'today’s trend') : ziLunaIntreaga(u.iso)}</small></div>
+    ${vizibile.length > 1 ? `<div><b${spre(dif)}>${dif ? `${cuSemn(dif)} kg` : tr('la fel', 'same')}</b><small>${tr('din', 'since')} ${ziLunaIntreaga(vizibile[0].iso)}</small></div>` : ''}</div>`;
+
+  return `<div class="pastile-egale comunitate-perioade">${[[1, tr('1 lună', '1 month')], [3, tr('3 luni', '3 months')], [0, tr('Tot', 'All')]].map(([l, et]) =>
+      `<button type="button"${g.luni === l ? ' class="active"' : ''} onclick="alegeInGreutate('luni', ${l})">${et}</button>`).join('')}</div>
+    <div class="lista-sticla greutate-card">${cap}${htmlGraficGreutateFisa(puncte, vizibile, ob)}
+      <div class="nutritie-concluzie-rand"><i class="fisa-acum-punct ${culoare}"></i><span>${concluzie}</span></div></div>
+    ${deVerificat}${actiuni}
+    ${htmlSaptamaniGreutate(puncte, ob, sens)}${jos}`;
 }
 
-let greutatiFisa = []; // cântăririle de la sală ale clientului deschis în fișă
+// Ritmul (kg pe săptămână) cerut de termenul țintei; null fără termen, cu ținta atinsă sau fără cântăriri noi
+function ritmCerut(puncte, ob) {
+  const u = puncte[puncte.length - 1], azi = aziIsoAntrPers();
+  if (!ob || !ob.data || zileIntre(u.iso, azi) > 14 || zileIntre(azi, ob.data) < 7 || (ob.kg - u.trend) * (Math.sign(ob.kg - puncte[0].kg) || Math.sign(ob.kg - u.trend)) <= 0) return null;
+  return (ob.kg - u.trend) / (zileIntre(u.iso, ob.data) / 7);
+}
+
+// Cât s-a schimbat media în fiecare săptămână, față de săptămâna cu cântăriri dinainte: bare la aceeași scară, cu ritmul cerut de termen pe ele
+function htmlSaptamaniGreutate(puncte, ob, sens) {
+  const sapt = new Map(), acum = luniaZilei(aziIsoAntrPers()), toate = greutateFisa.toate, cerut = ritmCerut(puncte, ob), PE_SCURT = 5;
+  puncte.forEach(p => { const l = luniaZilei(p.iso); sapt.set(l, [...(sapt.get(l) || []), p.kg]); });
+  const medii = [...sapt].map(([luni, kg]) => ({ luni, n: kg.length, kg: rotunjeste1(kg.reduce((a, b) => a + b, 0) / kg.length) })).sort((a, b) => b.luni.localeCompare(a.luni));
+  medii.forEach((m, i) => {
+    const inainte = medii[i + 1];
+    if (!inainte) return;
+    m.dif = rotunjeste1(m.kg - inainte.kg);
+    m.peste = Math.round(zileIntre(inainte.luni, m.luni) / 7); // 1 = săptămâni la rând
+    m.cerut = cerut === null ? 0 : rotunjeste1(cerut * m.peste);
+    m.bara = m.peste <= 4; // după o pauză lungă, diferența ar strivi celelalte bare
+  });
+  const vazute = toate ? medii : medii.slice(0, PE_SCURT), valori = vazute.filter(m => m.bara).flatMap(m => [m.dif, m.cerut]);
+  const minus = Math.max(0, ...valori.map(v => -v)), plus = Math.max(0, ...valori), scara = 92 / Math.max(minus + plus, 0.4), zero = 50 + (minus - plus) * scara / 2;
+  const pauza = n => n === 1 ? tr('O săptămână fără cântăriri', 'One week without weigh-ins') : tr(`${n} săptămâni fără cântăriri`, `${n} weeks without weigh-ins`);
+  const randuri = vazute.map((m, i) => {
+    const sf = ziPlus(m.luni, 6), interval = m.luni === acum ? tr('Săptămâna asta', 'This week') : m.luni === ziPlus(acum, -7) ? tr('Săptămâna trecută', 'Last week')
+      : m.luni.slice(0, 7) === sf.slice(0, 7) ? `${dataDinIso(m.luni).getDate()}–${ziLunaIntreaga(sf)}` : intervalSaptamana(m.luni);
+    const spre = m.dif * sens > 0, lipsa = i ? 0 : Math.round(zileIntre(m.luni, acum) / 7) - 1;
+    return `${lipsa > 0 ? `<div class="greutate-pauza">${pauza(lipsa)}</div>` : ''}<div class="greutate-sapt"><span>${interval}<small>${m.n} ${m.n === 1 ? tr('cântărire', 'weigh-in') : tr('cântăriri', 'weigh-ins')}${m.luni === acum ? ` ${tr('până acum', 'so far')}` : ''}</small></span>
+      <div${m.bara ? ` class="greutate-bara" style="--zero:${zero.toFixed(1)}%"` : ''}>${m.bara && m.dif ? `<i class="${sens ? spre ? 'spre' : '' : 'fara-tinta'}${m.luni === acum ? ' neincheiata' : ''}" style="left:${(zero + Math.min(0, m.dif) * scara).toFixed(1)}%;width:${(Math.abs(m.dif) * scara).toFixed(1)}%"></i>` : ''}${m.bara && m.cerut ? `<u style="left:${(zero + m.cerut * scara).toFixed(1)}%"></u>` : ''}</div>
+      <b${spre ? ' class="spre"' : ''}>${m.dif === undefined ? '' : m.dif ? cuSemn(m.dif) : tr('la fel', 'same')}<small>${formatKg(m.kg)} kg</small></b></div>${m.peste > 1 ? `<div class="greutate-pauza">${pauza(m.peste - 1)}</div>` : ''}`;
+  }).join('');
+  // Concluzia: doar cu țintă neatinsă, cântăriri la zi și cel puțin 3 săptămâni de comparat
+  const comparate = medii.slice(0, PE_SCURT).filter(m => m.bara), u = puncte[puncte.length - 1];
+  let concluzie = '';
+  if (comparate.length > 2 && (ob?.kg - u.trend) * sens > 0 && zileIntre(u.iso, aziIsoAntrPers()) <= 14) {
+    const spre = comparate.filter(m => m.dif * sens > 0).length, inRitm = comparate.filter(m => m.dif * sens > 0 && (m.dif - m.cerut) * sens >= 0).length, n = comparate.length, cu = comparate.some(m => m.peste > 1) ? tr(' cu cântăriri', ' with weigh-ins') : '';
+    concluzie = `<div class="nutritie-concluzie-rand"><i class="fisa-acum-punct ${cerut === null ? spre ? 'accent' : 'portocaliu' : inRitm * 2 > n ? 'verde' : 'portocaliu'}"></i><span>${spre ? tr(`${spre} din ultimele ${n} săptămâni${cu} spre țintă`, `${spre} of the last ${n} weeks${cu} toward the target`) : tr(`Nicio săptămână din ultimele ${n}${cu} spre țintă`, `None of the last ${n} weeks${cu} toward the target`)}${spre && cerut !== null ? tr(`, ${inRitm || 'niciuna'} în ritmul cerut`, `, ${inRitm || 'none'} at the needed pace`) : ''}.</span></div>`;
+  }
+  return `<div class="lista-titlu">${tr('Schimbarea pe săptămâni', 'Change by week')}</div><div class="lista-sticla greutate-saptamani">${concluzie}${randuri}${rotunjeste1(cerut) && vazute.some(m => m.bara && m.cerut) ? `<div class="greutate-pauza"><u></u>${tr('ritmul cerut de termen', 'pace the deadline needs')}, ${cuSemn(rotunjeste1(cerut))} kg ${tr('pe săptămână', 'a week')}</div>` : ''}</div>
+    ${medii.length > PE_SCURT ? `<button type="button" class="cauta-mai-multe" onclick="alegeInGreutate('toate', ${!toate})">${toate ? tr('Mai puține', 'Show less') : tr('Toate săptămânile', 'All weeks')}</button>` : ''}`;
+}
+
+function alegeInGreutate(ce, valoare) {
+  greutateFisa[ce] = valoare;
+  if (ce === 'luni') greutateFisa.aleasa = null;
+  deseneazaFoaieProgres();
+}
+
+// Graficul: cântăririle ca puncte, tendința ca linie. Cu țintă, de la ultima cântărire pleacă ritmul de acum și, cu termen, ritmul cerut de el.
+// Degetul plimbat pe grafic arată cântărirea de acolo
+function htmlGraficGreutateFisa(puncte, vizibile, ob) {
+  greutateFisa.desen = [];
+  const zile = vizibile.filter((p, i) => !i || p.iso !== vizibile[i - 1].iso);
+  if (zile.length < 2) return `<div class="progres-gol">${puncte.length < 2 ? tr('Graficul apare de la a doua cântărire.', 'The chart appears from the second weigh-in.') : tr('Prea puține cântăriri în perioada asta.', 'Too few weigh-ins in this period.')}</div>`;
+  const L = 330, H = 220, st = 30, dr = 14, sus = 42, jos = 24, SAPT = 7 * ZI_MS, timp = p => dataDinIso(p.iso).getTime(), azi = aziIsoAntrPers(), u = puncte[puncte.length - 1];
+  // Fără cântăriri de peste două săptămâni, graficul se oprește la ultima, nu lasă gol până azi
+  const proaspat = zileIntre(u.iso, azi) <= 14, t0 = timp(zile[0]), tU = timp(u), tAzi = proaspat ? Math.max(tU, dataDinIso(azi).getTime()) : tU;
+  const ritm = ritmGreutate(puncte), sens = ob ? Math.sign(ob.kg - puncte[0].kg) || Math.sign(ob.kg - u.trend) : 0, deParcurs = proaspat && ob && (ob.kg - u.trend) * sens > 0;
+  const cerut = ritmCerut(puncte, ob), tTermen = cerut === null ? 0 : dataDinIso(ob.data).getTime();
+  const tSosire = deParcurs && Math.abs(ritm) >= 0.1 && ritm * sens > 0 ? tU + (ob.kg - u.trend) / ritm * SAPT : 0;
+  const t1 = tTermen ? Math.min(tTermen, tAzi + (tAzi - t0) * 1.1) : Math.max(tAzi, Math.min(tSosire, tAzi + (tAzi - t0) / 3));
+  // [clasa, ziua, kg] la capătul fiecărei linii punctate; ritmul de acum se oprește la țintă
+  const capete = [], tRitm = tSosire ? Math.min(t1, tSosire) : t1;
+  if (tTermen) capete.push(['cerut', t1, u.trend + (ob.kg - u.trend) * (t1 - tU) / (tTermen - tU)]);
+  if (tTermen ? ritm !== null : tSosire) capete.push(['viitor', tRitm, u.trend + ritm * (tRitm - tU) / SAPT]);
+  const kg = vizibile.flatMap(p => [p.kg, p.trend]).concat(capete.map(c => c[2]));
+  let min = Math.min(...kg), max = Math.max(...kg);
+  const cuTinta = ob && ob.kg > min - 8 && ob.kg < max + 8;
+  if (cuTinta) { min = Math.min(min, ob.kg); max = Math.max(max, ob.kg); }
+  if (max - min < 2) { const plus = (2 - max + min) / 2; min -= plus; max += plus; }
+  const x = t => (st + (t - t0) / (t1 - t0) * (L - st - dr)).toFixed(1), y = v => (sus + (max - v) / (max - min) * (H - sus - jos)).toFixed(1), baza = H - jos;
+  const pas = [0.5, 1, 2, 5, 10, 20, 50].find(p => (max - min) / p <= 4.5) || 100, gradatii = [];
+  for (let v = Math.ceil(min / pas) * pas; v <= max; v += pas) if (!cuTinta || Math.abs(y(v) - y(ob.kg)) > 11) gradatii.push(v);
+  const repere = Math.min(4, Math.round((t1 - t0) / ZI_MS) + 1), date = Array.from({ length: repere }, (_, i) => t0 + (t1 - t0) * i / (repere - 1));
+  greutateFisa.desen = vizibile.map(p => ({ i: puncte.indexOf(p), x: Number(x(timp(p))), y: Number(y(p.kg)) }));
+  const linie = zile.map((p, i) => `${i ? 'L' : 'M'}${x(timp(p))},${y(p.trend)}`).join(' '), xU = x(tU), yU = y(u.trend), xAzi = x(tAzi);
+  const peSapt = v => rotunjeste1(v) ? `${cuSemn(rotunjeste1(v))} kg ${tr('pe săptămână', 'a week')}` : tr('pe loc', 'flat');
+  const legenda = [...capete.map(([fel]) => fel === 'cerut' ? ['cerut', `${tr('ritmul cerut de termen', 'pace the deadline needs')}, ${peSapt(cerut)}`] : ['viitor', `${tr('ritmul de acum', 'current pace')}, ${peSapt(ritm)}`]).reverse(),
+    ...(ob && !cuTinta ? [['', `${tr('ținta', 'target')} ${formatKg(ob.kg)} kg`]] : [])];
+  return `<svg class="greutate-grafic" viewBox="0 0 ${L} ${H}" role="img" aria-label="${tr('Greutatea în timp', 'Weight over time')}" onpointerdown="atingeGreutate(event)" onpointermove="atingeGreutate(event)">
+      <defs><linearGradient id="greutateUmbra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0.28"/><stop offset="1" stop-opacity="0"/></linearGradient></defs>
+      ${gradatii.map(v => `<line class="grila" x1="${st}" x2="${L - dr}" y1="${y(v)}" y2="${y(v)}"/><text x="${st - 6}" y="${y(v)}" dy="3" text-anchor="end">${formatKg(v)}</text>`).join('')}
+      ${date.map((t, i) => `<text x="${x(t)}" y="${H - 5}" text-anchor="${!i ? 'start' : i === repere - 1 ? 'end' : 'middle'}">${i && t === tAzi && proaspat ? tr('azi', 'today') : formatZiLuna(new Date(t))}</text>`).join('')}
+      <path class="umbra" d="${linie} L${xU},${baza} L${st},${baza} Z"/>
+      ${cuTinta ? `<line class="tinta" x1="${st}" x2="${L - dr}" y1="${y(ob.kg)}" y2="${y(ob.kg)}"/><text class="tinta-kg" x="${st - 6}" y="${y(ob.kg)}" dy="3" text-anchor="end">${formatKg(ob.kg)}</text><text class="tinta-kg" x="${st + 2}" y="${y(ob.kg)}" dy="-6">${tr('ținta', 'target')}</text>` : ''}
+      ${capete.length ? `<line class="azi" x1="${xAzi}" x2="${xAzi}" y1="${sus - 8}" y2="${baza}"/><text x="${xAzi}" y="${sus - 14}" text-anchor="middle">${tr('azi', 'today')}</text>` : ''}
+      ${capete.map(([fel, t, v]) => `<path class="${fel}" d="M${xU},${yU} L${x(t)},${y(v)}"/>`).join('')}
+      ${greutateFisa.desen.map(p => `<circle class="cantarire" cx="${p.x}" cy="${p.y}" r="3"/>`).join('')}
+      <path class="tendinta" d="${linie}"/><circle class="halou" cx="${xU}" cy="${yU}" r="10"/><circle class="acum" cx="${xU}" cy="${yU}" r="5.5"/><g id="greutateSemn">${htmlSemnGreutate()}</g></svg>
+    ${legenda.length ? `<div class="greutate-legenda">${legenda.map(([fel, text]) => `<span><i class="${fel}"></i>${text}</span>`).join('')}</div>` : ''}
+    <div class="greutate-aleasa" id="greutateAleasa">${htmlGreutateAleasa()}</div>`;
+}
+
+// Cântărirea atinsă: bula de deasupra graficului
+function htmlSemnGreutate() {
+  const p = greutateFisa.desen.find(q => q.i === greutateFisa.aleasa);
+  if (!p) return '';
+  const c = progresParti.cantariri.puncte[p.i], xBula = Math.max(30, Math.min(224, p.x - 46));
+  return `<line x1="${p.x}" x2="${p.x}" y1="34" y2="196"/><circle class="acum" cx="${p.x}" cy="${p.y}" r="5"/><rect x="${xBula}" y="1" width="92" height="33" rx="11"/>
+    <text class="bula-kg" x="${xBula + 46}" y="15" text-anchor="middle">${formatKg(c.kg)} kg</text><text x="${xBula + 46}" y="27" text-anchor="middle">${ziLunaIntreaga(c.iso)}</text>`;
+}
+
+function htmlGreutateAleasa() {
+  const p = greutateFisa.desen.some(q => q.i === greutateFisa.aleasa) && progresParti.cantariri.puncte[greutateFisa.aleasa];
+  if (!p) return '';
+  return `<span>${ziIntreaga(p.iso)}<small>${tr(...SURSE_GREUTATE[p.sursa])}</small></span><b>${formatKg(p.kg)} kg</b>
+    ${p.id ? `<button type="button" class="jz-ic" onclick="stergeGreutateSala(${Number(p.id)})" aria-label="${tr('Șterge cântărirea', 'Delete the weigh-in')}"><svg viewBox="0 0 24 24">${IC_NUTRITIE.gunoi}</svg></button>` : ''}`;
+}
+
+function atingeGreutate(e) {
+  const g = greutateFisa, svg = e.currentTarget, r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 330, y = (e.clientY - r.top) / r.height * 220;
+  // Întâi ziua, apoi înălțimea (mai multe cântăriri în aceeași zi)
+  const p = g.desen.reduce((a, b) => Math.abs(b.x - x) * 4 + Math.abs(b.y - y) / 9 < Math.abs(a.x - x) * 4 + Math.abs(a.y - y) / 9 ? b : a);
+  if (g.aleasa === p.i) return;
+  g.aleasa = p.i;
+  document.getElementById('greutateSemn').innerHTML = htmlSemnGreutate();
+  document.getElementById('greutateAleasa').innerHTML = htmlGreutateAleasa();
+}
+
+function confirmaGreutate(i) {
+  try { localStorage.setItem(CHEIE_GREUTATI_OK, JSON.stringify([...greutatiConfirmate(), cheieGreutate(progresParti.cantariri.suspecte[i])])); } catch (e) {}
+  incarcaProgresFisa();
+}
+
+function intreabaDespreGreutate(i) {
+  const c = clientaFisaCurenta(), p = progresParti.cantariri.suspecte[i], camp = document.getElementById('mesajText');
+  deschideMesaje(c.id, utilizatorCurent.id, c.nume);
+  camp.value = tr(`Greutatea de ${formatKg(p.kg)} kg din ${ziLunaIntreaga(p.iso)} e corectă?`, `Is the ${formatKg(p.kg)} kg weight from ${ziLunaIntreaga(p.iso)} correct?`);
+  camp.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function deschideCantarire() {
+  foaieNutritie(tr('Cântărire azi', 'Weigh-in today'), `<div class="lista-sticla">${htmlCampRand('inputGreutateSala', tr('Greutatea (kg)', 'Weight (kg)'), '')}</div>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="adaugaGreutateSala()">${tr('Adaugă', 'Add')}</button>`);
+}
+
+function deschideTintaGreutate() {
+  const ob = progresParti.tinta;
+  foaieNutritie(tr('Ținta de greutate', 'Weight target'), `<div class="lista-sticla">${htmlCampRand('inputObiectivKg', tr('Greutatea țintă (kg)', 'Target weight (kg)'), ob ? formatKg(ob.kg) : '')}
+      <div class="produs-nou-rand"><span>${tr('Termen', 'Deadline')}</span>${htmlPastilaData('inputObiectivData', ob?.data || '', tr('Alege data', 'Pick a date'), `min="${aziIsoAntrPers()}"`, 'actualizeazaPastilaData(this); arataRitmTinta()')}</div></div>
+    <div class="nutritie-concluzie-rand greutate-ritm-tinta" id="ritmTinta"></div>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="salveazaObiectiv()">${tr('Salvează', 'Save')}</button>`);
+  document.getElementById('inputObiectivKg').addEventListener('input', arataRitmTinta);
+  arataRitmTinta();
+}
+
+// Ce ritm cere ținta scrisă, față de cel de acum
+function arataRitmTinta() {
+  const { puncte } = progresParti.cantariri, u = puncte[puncte.length - 1], data = document.getElementById('inputObiectivData').value;
+  const kg = numarKg(document.getElementById('inputObiectivKg').value), sapt = data ? zileIntre(aziIsoAntrPers(), data) / 7 : 0, rand = document.getElementById('ritmTinta');
+  if (!u || !(kg >= 30 && kg <= 300) || sapt < 1) { rand.innerHTML = ''; return; }
+  const cere = rotunjeste1((kg - u.trend) / sapt), ritm = ritmGreutate(puncte), are = ritm !== null && rotunjeste1(ritm);
+  const ajunge = are !== false && (cere <= 0 ? are <= cere : are >= cere);
+  rand.innerHTML = `<i class="fisa-acum-punct ${are === false ? 'accent' : ajunge ? 'verde' : 'portocaliu'}"></i><span>${cere ? tr(`Înseamnă ${cuSemn(cere)} kg pe săptămână.`, `That means ${cuSemn(cere)} kg a week.`) : tr('Înseamnă să rămână la greutatea de acum.', 'That means staying at the current weight.')}
+    ${are === false ? '' : are ? tr(`Acum merge cu ${cuSemn(are)}.`, `Now it is moving at ${cuSemn(are)}.`) : tr('Acum stă pe loc.', 'Now it is flat.')}</span>`;
+}
 
 async function adaugaGreutateSala() {
   const client = clientaFisaCurenta();
@@ -28803,6 +28999,7 @@ async function adaugaGreutateSala() {
   if (!(kg >= 30 && kg <= 300)) return showToast(tr('Scrie greutatea, între 30 și 300 kg.', 'Enter the weight, between 30 and 300 kg.'), 'error');
   const { error } = await supabaseClient.from('greutati').insert([{ client_id: client.id, greutate: Math.round(kg * 10) / 10 }]);
   if (error) return showToast(tr('Nu s-a putut salva. Verifică internetul și reîncearcă.', 'Could not save. Check your internet and try again.'), 'error');
+  inchideFoaieObiectiv();
   showToast(tr('✓ Greutate adăugată', '✓ Weight added'));
   incarcaProgresFisa();
 }
@@ -28811,6 +29008,7 @@ function stergeGreutateSala(id) {
   customConfirm(tr('Ștergi cântărirea?', 'Delete the weigh-in?'), tr('Dispare din graficul clientului.', 'It disappears from the client’s chart.'), async () => {
     const { error } = await supabaseClient.from('greutati').delete().eq('id', id);
     if (error) return showToast(tr('Nu s-a putut șterge. Reîncearcă.', 'Could not delete. Try again.'), 'error');
+    if (greutateFisa) greutateFisa.aleasa = null;
     incarcaProgresFisa();
   });
 }
@@ -28827,7 +29025,8 @@ async function salveazaObiectiv() {
   if (error) return showToast(tr('Nu s-a putut salva. Verifică internetul și reîncearcă.', 'Could not save. Check your internet and try again.'), 'error');
   client.obiectiv = obiectiv;
   try { localStorage.setItem('BFIT_DB_LOCAL', JSON.stringify(DB)); } catch (e) {}
-  showToast(obiectiv ? tr('✓ Obiectiv salvat', '✓ Goal saved') : tr('✓ Obiectiv șters', '✓ Goal removed'));
+  inchideFoaieObiectiv();
+  showToast(obiectiv ? tr('✓ Țintă salvată', '✓ Target saved') : tr('✓ Țintă ștearsă', '✓ Target removed'));
   incarcaProgresFisa();
 }
 
@@ -28893,12 +29092,9 @@ function arataPunctGrafic(el) {
 }
 
 // Greutatea curentă + diferența față de început și graficul (check-in-urile și pozele: htmlCheckinFisa)
-// extra: { greutati (cântăriri la sală), obiectiv (cliente.obiectiv), antrenor (arată controalele de editare) };
-// la client ținta stă deja în Obiective, deci fără bara ei
-function htmlProgres(fisaInscriere, checkinuri, extra = {}) {
-  const greutati = extra.greutati || [];
+// Doar la client (ținta lui stă în Obiective); antrenorul are htmlGreutateFisa
+function htmlProgres(fisaInscriere, checkinuri, greutati) {
   const puncte = puncteGreutate(fisaInscriere, checkinuri, greutati);
-  const ob = obiectivClient(extra.obiectiv, fisaInscriere);
   let html = '';
   if (puncte.length) {
     const ultim = puncte[puncte.length - 1].kg, dif = ultim - puncte[0].kg;
@@ -28906,9 +29102,7 @@ function htmlProgres(fisaInscriere, checkinuri, extra = {}) {
       : `${dif > 0 ? '+' : '−'}${formatKg(Math.abs(dif))} kg ${tr('de la început', 'since the start')}`;
     html += `<div class="progres-erou"><span class="progres-erou-val">${formatKg(ultim)}<small> kg</small></span><span class="progres-erou-dif">${textDif}</span></div>`;
   }
-  if (extra.antrenor) html += htmlObiectiv(ob, puncte);
   html += htmlGraficGreutate(puncte, { tendinta: true });
-  if (extra.antrenor) html += htmlControaleProgres(ob, greutati);
   return html;
 }
 
@@ -29909,7 +30103,7 @@ function trimiteMementoCheckin(i) {
 // Check-in-urile se citesc din Supabase doar când secțiunea „Progres” e deschisă (nu intră în cache-ul DB)
 // Progresul din fișă: aceleași date ca înainte, arătate ca plăci; fiecare placă deschide fereastra ei (deschideFoaieProgres).
 // progresParti: pentru fiecare fereastră, funcția care îi desenează conținutul (la deschidere, deci mereu la zi)
-let progresParti = null; // { id: clientul, checkinuri, puncteKg, tintaKg, sedinte: { lista, ramase }, zileAntr: Set de zile ISO, aprecieri: Map ședință → mesaj, medalii, desen: { greutate: () => html, ... } }
+let progresParti = null; // { id: clientul, checkinuri, cantariri: { puncte, suspecte }, tinta, tintaKg, sedinte: { lista, ramase }, zileAntr: Set de zile ISO, aprecieri: Map ședință → mesaj, medalii, desen: { greutate: () => html, ... } }
 let progresDeschis = null; // fereastra de progres deschisă acum (cheia din progresParti.desen)
 
 // `forta`: încarcă și cu secțiunea închisă (la deschiderea fișei sau a unei ferestre din notificări)
@@ -29931,7 +30125,7 @@ async function incarcaProgresFisa(forta) {
   if (!activ()) return;
   // Fără „Se încarcă”: plăci goale de aceeași mărime cât vin datele (prima deschidere a clientului în sesiune)
   if (!corp.innerHTML) corp.innerHTML = `<div class="progres-placi">${'<div class="lista-sticla progres-placa schelet"></div>'.repeat(8)}</div>`;
-  const [{ data, error }, resGreutati, , resAntrPers, resObiective, resMedalii, , , obiceiuri, resAprecieri] = await Promise.all([
+  const [{ data, error }, resGreutati, , resAntrPers, resObiective, resMedalii, , , obiceiuri, resAprecieri, resZilnic] = await Promise.all([
     supabaseClient.from('checkin_saptamanal').select('*').eq('client_id', client.id),
     supabaseClient.from('greutati').select('*').eq('client_id', client.id),
     incarcaListaPoze(client.id),
@@ -29942,14 +30136,15 @@ async function incarcaProgresFisa(forta) {
     incarcaNutritieAntrenor(client),
     incarcaCicluAntrenor(client),
     incarcaObiceiuri(client.id, 70),
-    supabaseClient.from('mesaje').select('id, context').eq('client_id', client.id).eq('autor', 'antrenor').eq('tip', 'nota').eq('text', '👏').not('context->>sedinta', 'is', null)
+    supabaseClient.from('mesaje').select('id, context').eq('client_id', client.id).eq('autor', 'antrenor').eq('tip', 'nota').eq('text', '👏').not('context->>sedinta', 'is', null),
+    supabaseClient.from('greutate_zilnica').select('data, kg').eq('client_id', client.id)
   ]);
   if (clientaFisaCurenta() !== client || !activ()) return;
   obiceiuriFisa = obiceiuri;
   const checkinuri = error ? [] : (data || []);
   // Fără tabelul greutati (scriptul SQL nerulat) graficul merge doar cu check-in-urile
-  greutatiFisa = resGreutati.error ? [] : (resGreutati.data || []);
-  const puncteKg = puncteGreutate(client.fisaInscriere, checkinuri, greutatiFisa);
+  const greutati = (resGreutati.data || []).concat((resZilnic.data || []).map(x => ({ data: x.data, greutate: x.kg })));
+  const cantariri = cantaririClient(client.id, client.fisaInscriere, checkinuri, greutati), tinta = obiectivClient(client.obiectiv, client.fisaInscriere);
   const planuriClient = (DB.planuri || []).filter(p => randulClientei(p, client, p.clienta));
   const antrenamenteClient = resAntrPers && !resAntrPers.error ? resAntrPers.data : [];
   // Zilele de antrenament ale clientului, pentru țintele de pauză din rapoartele de nutriție
@@ -29958,17 +30153,16 @@ async function incarcaProgresFisa(forta) {
   // Obiectivele clientului: antrenorul le vede, le adaugă și le modifică (fără tabel, placa nu apare)
   obiectiveUI = resObiective && !resObiective.error ? { rol: 'antrenor', clientId: client.id, userId: utilizatorCurent.id, lista: resObiective.data || [],
     sursa: { planuri: planuriClient, antrenamente: antrenamenteClient }, zileSapt: zileActiveSaptamanaAntrenor(client, planuriClient, antrenamenteClient), editare: null,
-    corp: { ob: obiectivClient(client.obiectiv, client.fisaInscriere), puncte: puncteKg } } : null;
+    corp: { ob: tinta, puncte: cantariri.puncte } } : null;
   const sursaEx = { planuri: planuriClient, antrenamente: antrenamenteClient };
   const faraCheckin = `<div class="progres-gol">${client.contConectat
     ? tr('Clientul nu a făcut încă niciun check-in. Îl face din tab-ul „Fișa mea”.', 'No check-ins yet. The client does it from the “My profile” tab.')
     : tr('Check-in-ul săptămânal apare după ce clientul își face cont.', 'Weekly check-ins appear once the client creates an account.')}</div>`;
-  const extra = { greutati: greutatiFisa, obiectiv: client.obiectiv, antrenor: true };
   const sedinte = sedinteleClientului(client, planuriClient, antrenamenteClient);
   // medalii: null = fără tabel sau eroare la citire, placa nu apare
-  progresParti = { id: client.id, checkinuri, puncteKg, tintaKg: obiectivClient(client.obiectiv, client.fisaInscriere)?.kg, sedinte, zileAntr: new Set(sedinte.lista.map(x => x.data)),
+  progresParti = { id: client.id, checkinuri, cantariri, tinta, tintaKg: tinta?.kg, sedinte, zileAntr: new Set(sedinte.lista.map(x => x.data)),
     aprecieri: new Map((resAprecieri.data || []).map(x => [x.context.sedinta, x.id])), medalii: resMedalii.error ? null : resMedalii.data || [], desen: {
-    greutate: () => htmlProgres(client.fisaInscriere, checkinuri, extra),
+    greutate: () => htmlGreutateFisa(),
     checkin: () => checkinuri.length ? htmlCheckinFisa() : faraCheckin,
     antrenamente: () => htmlAntrenamenteFisa(sursaEx),
     obiceiuri: () => htmlObiceiuriFisa(),
@@ -30266,15 +30460,24 @@ function scrieDespreSedinta(i) {
 // Mușchii lucrați în ultimele 14 zile, pe corp și ca bare. Seriile se numără la mușchiul principal (ca la volumul planului);
 // cei doar ajutători sunt mai deschiși pe corp și nu apar la „Nelucrați”
 function htmlMuschiSedinte(lista) {
-  const de = ziPlus(aziIsoAntrPers(), -13), serii = new Map(), ajutatori = new Set(), cunoscute = exercitiiCunoscuteAntrPers(), client = clientaFisaCurenta();
+  const de = ziPlus(aziIsoAntrPers(), -13), serii = new Map(), ajutatori = new Set(), sabloane = exercitiiCunoscuteAntrPers(), client = clientaFisaCurenta();
+  // Săptămânile încheiate ale planului nu păstrează mușchii: se iau din planurile salvate (întâi ale clientului), apoi din șabloane
+  const cheie = e => (e.exercitiu || '').trim().toLowerCase(), dinPlanuri = new Map(), alClientului = p => randulClientei(p, client, p.clienta);
+  const planuri = DB.planuri || [];
+  planuri.filter(alClientului).concat(planuri).forEach(p => (p.continut_json?.sesiuni || []).forEach(s => (s.exercitii || []).forEach(e => {
+    if (e.muschi && !dinPlanuri.has(cheie(e))) dinPlanuri.set(cheie(e), e.muschi);
+  })));
+  let necunoscute = false;
   lista.filter(x => x.data >= de).forEach(x => x.ex.forEach(e => {
     const n = (e.serii || []).filter(serieLucru).length;
-    const zone = n ? muschiHarta(e.muschi || (cunoscute.get(e.exercitiu.trim().toLowerCase()) || {}).muschi || '') : [];
+    const zone = n ? muschiHarta(e.muschi || dinPlanuri.get(cheie(e)) || sabloane.get(cheie(e))?.muschi || '') : [];
+    if (n && !zone.length) necunoscute = true;
     zone.forEach((z, i) => i ? ajutatori.add(z.s) : serii.set(z.s, (serii.get(z.s) || 0) + n));
   }));
   if (!serii.size || typeof HARTA_CORP === 'undefined') return '';
   const ordine = [...serii].sort((a, b) => b[1] - a[1]), max = ordine[0][1];
-  const lipsa = Object.keys(NUME_ZONE_MUSCHI).slice(0, 8).filter(z => !serii.has(z) && !ajutatori.has(z)).map(z => tr(...NUME_ZONE_MUSCHI[z]).toLowerCase());
+  // Cu exerciții fără mușchi știuți nu se poate spune ce a rămas nelucrat
+  const lipsa = necunoscute ? [] : Object.keys(NUME_ZONE_MUSCHI).slice(0, 8).filter(z => !serii.has(z) && !ajutatori.has(z)).map(z => tr(...NUME_ZONE_MUSCHI[z]).toLowerCase());
   return `<div class="lista-titlu">${tr('Mușchii lucrați în ultimele 14 zile', 'Muscles worked in the last 14 days')}</div>
     <div class="lista-sticla sedinte-muschi">${htmlHartaZone(z => serii.has(z) ? 'corp-principal' : ajutatori.has(z) ? 'corp-secundar' : 'corp-muschi', { sex: sexClientHarta(client.fisaInscriere, client.id) })}
       <div>${ordine.slice(0, 6).map(([z, n]) => `<div class="plan-volum-rand"><span>${tr(...NUME_ZONE_MUSCHI[z])}</span><span class="plan-volum-bara"><span style="width:${Math.round(n / max * 100)}%"></span></span><b>${n}</b></div>`).join('')}<small>${tr('serii notate', 'logged sets')}</small></div>
@@ -30355,11 +30558,14 @@ function randeazaPlaciProgres(client) {
       !n ? tr('Adaugă primul obicei', 'Add the first habit') : n === 1 ? escAttr(d.lista[0].titlu) : tr(`${n} obiceiuri`, `${n} habits`)));
   }
 
-  // Greutate: acum și cât s-a schimbat în ultimele 4 săptămâni (de la cântărirea cea mai apropiată de atunci)
-  const kg = p.puncteKg, ultimaKg = kg[kg.length - 1];
-  const inceput = kg.length > 1 && (kg.filter(x => ultimaKg.d - x.d >= 28 * ZI_MS).pop() || kg[0]), dif = inceput ? Math.round((ultimaKg.kg - inceput.kg) * 10) / 10 : 0;
-  placi.push(placa('greutate', kg.length > 1 && sparklineEx(kg.map(x => x.kg)), ultimaKg ? cu(formatKg(ultimaKg.kg), 'kg') : '–',
-    !ultimaKg ? tr('Adaugă prima cântărire', 'Add the first weigh-in') : inceput ? `${dif ? `${dif > 0 ? '+' : '−'}${formatKg(Math.abs(dif))} kg` : tr('la fel', 'same')} ${tr('din', 'since')} ${formatZiLuna(inceput.d)}` : formatZiLuna(ultimaKg.d)));
+  // Greutate: tendința și ritmul pe săptămână; fără ritm încă, schimbarea față de cântărirea de acum 4 săptămâni
+  const kg = p.cantariri.puncte, ultimaKg = kg[kg.length - 1], ritm = ultimaKg && zileIntre(ultimaKg.iso, azi) <= 14 ? ritmGreutate(kg) : null;
+  const inceput = kg.length > 1 && (kg.filter(x => ultimaKg.d - x.d >= 28 * ZI_MS).pop() || kg[0]), dif = rotunjeste1(ritm ?? (inceput ? ultimaKg.trend - inceput.trend : 0));
+  const textDif = dif ? `${cuSemn(dif)} kg` : tr('la fel', 'same');
+  placi.push(placa('greutate', kg.length > 1 && sparklineEx(kg.map(x => x.trend)), ultimaKg ? cu(formatKg(rotunjeste1(ultimaKg.trend)), 'kg') : '–',
+    p.cantariri.suspecte.length ? tr('O cântărire de verificat', 'A weigh-in to check') : !ultimaKg ? tr('Adaugă prima cântărire', 'Add the first weigh-in')
+      : ritm !== null ? !dif ? tr('Stă pe loc', 'Flat') : dif * ((p.tintaKg || 0) - kg[0].kg) > 0 && p.tintaKg ? `<em>${textDif} ${tr('pe săptămână', 'a week')}</em>` : `${textDif} ${tr('pe săptămână', 'a week')}`
+      : inceput ? `${textDif} ${tr('din', 'since')} ${formatZiLuna(inceput.d)}` : formatZiLuna(ultimaKg.d)));
 
   // Obiective: cel mai apropiat la un exercițiu, altfel cel al săptămânii
   if (obiectiveUI) {
@@ -30390,7 +30596,7 @@ async function deschideFoaieProgres(k) {
   if (!client) return;
   deschideFoaieFisa('foaieProgres');
   progresDeschis = k;
-  checkinFisa = antrFisa = null; // Check-in și Antrenamente încep mereu de la cele mai noi
+  checkinFisa = antrFisa = greutateFisa = null; // Check-in, Antrenamente și Greutate încep mereu de la cele mai noi
   document.getElementById('foaieProgresTitlu').textContent = tr(PLACI_PROGRES[k][0], PLACI_PROGRES[k][1]);
   if (!progresParti || progresParti.id !== client.id) {
     document.getElementById('foaieProgresCorp').innerHTML = `<div class="loader">${tr('Se încarcă...', 'Loading...')}</div>`;
