@@ -17,6 +17,7 @@ const CAZURI = {
   ozi: { zilnic: [{ data: zi(0), kg: 70 }], sala: [{ id: 9, data: zi(0), greutate: 70.6 }], are: ['Prea puține cântăriri'], placa: '' },
   vechi: { zilnic: acasa(20, 70, -0.5).map((x, i) => ({ ...x, data: zi(-60 + i * 2) })), sapt: { cerut: 0 }, are: ['Ultima cântărire e din', 'Pune o țintă', 'săptămâni fără cântăriri'], placa: 'din', linii: [], azi: false },
   engleza: { limba: 'en', zilnic: acasa(56, 74, -0.5), sala: [{ id: 8, data: zi(-9), greutate: 45 }], talie: TALIE, tinta: { kg: 68, data: zi(60) }, are: ['On pace: at −0,'.replace(',', '.'), 'looks like a mistake', 'Measurements', 'today’s trend', 'current pace, −0.', 'pace the deadline needs', 'This week', 'of the last 5 weeks toward the target'], sapt: { randuri: 5, cerut: 5 }, placa: 'A weigh-in to check', spre: true, linii: ['cerut', 'viitor'], azi: true },
+  lung: { zilnic: acasa(400, 90, -0.3), are: ['tendința'], placa: 'pe săptămână' },
   una: { zilnic: [{ data: zi(0), kg: 70 }], are: ['Graficul apare de la a doua cântărire', 'cântărirea din'], placa: '' },
   gol: { zilnic: [], are: ['Nicio cântărire încă', 'Adaugă cântărire'], placa: 'Adaugă prima cântărire' }
 };
@@ -59,6 +60,19 @@ ruleaza('greutate', async ({ b, ok, adresa }) => {
       const rau = await p.evaluate(() => { const c = document.getElementById('foaieProgresCorp'); return [[...c.querySelectorAll('.greutate-sapt > span')].some(x => x.offsetHeight > 42 || x.scrollWidth > x.clientWidth + 1) && 'rând rupt', new Set([...c.querySelectorAll('.greutate-bara')].map(x => { const b = x.getBoundingClientRect(); return `${b.left.toFixed(1)} ${b.width.toFixed(1)}`; })).size > 1 && 'bare decalate', c.scrollWidth > c.clientWidth && 'lat', ...[...c.querySelectorAll('button')].filter(x => x.scrollWidth > x.clientWidth + 1 || (x.classList.contains('istoric-toate') && x.offsetHeight > 50)).map(x => x.innerText)].filter(Boolean); });
       ok(`${nume} · ${width}`, !rau.length, rau);
       if (process.env.POZE && (width === 390 || nume === 'scade' || nume === 'engleza')) await p.screenshot({ path: `${process.env.POZE}/greu_${nume}_${width}.png` });
+    }
+    if (nume === 'lung') {
+      // Puncte doar la 1 lună; pe perioade lungi rămâne linia, iar atingerea arată cântărirea cea mai apropiată
+      await p.setViewportSize({ width: 390, height: 900 });
+      for (const luni of [1, 3, 0]) {
+        await p.evaluate(l => alegeInGreutate('luni', l), luni);
+        const buline = await p.locator('.greutate-grafic .cantarire').count();
+        ok(`${nume} · ${luni || 'tot'} · punctele`, luni === 1 ? buline >= 15 : !buline, buline);
+        const cutie = await p.locator('.greutate-grafic').boundingBox();
+        await p.mouse.click(cutie.x + cutie.width * 0.5, cutie.y + 100);
+        ok(`${nume} · ${luni || 'tot'} · atingerea`, await p.locator('#greutateSemn circle').count() === 1 && /\d kg/.test(await p.locator('#greutateAleasa').innerText()));
+        if (process.env.POZE) await p.screenshot({ path: `${process.env.POZE}/greu_lung_${luni}.png` });
+      }
     }
     if (nume === 'scade') {
       await p.setViewportSize({ width: 390, height: 1500 });

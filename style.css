@@ -13768,7 +13768,7 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
 
 .greutate-grafic :is(.cantarire, .halou) {
   fill: var(--accent-purple);
-  opacity: 0.32;
+  opacity: 0.55;
 }
 
 .greutate-grafic .halou {

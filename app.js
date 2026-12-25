@@ -29136,7 +29136,7 @@ function alegeInGreutate(ce, valoare) {
   deseneazaFoaieProgres();
 }
 
-// Graficul: cântăririle ca puncte, tendința ca linie. Cu țintă, de la ultima cântărire pleacă ritmul de acum și, cu termen, ritmul cerut de el.
+// Graficul: tendința ca linie; cântăririle ca puncte doar la 1 lună (pe perioade lungi s-ar călca unul pe altul). Cu țintă, de la ultima cântărire pleacă ritmul de acum și, cu termen, ritmul cerut de el.
 // Degetul plimbat pe grafic arată cântărirea de acolo
 function htmlGraficGreutateFisa(puncte, vizibile, ob) {
   greutateFisa.desen = [];
@@ -29175,7 +29175,7 @@ function htmlGraficGreutateFisa(puncte, vizibile, ob) {
       ${cuTinta ? `<line class="tinta" x1="${st}" x2="${L - dr}" y1="${y(ob.kg)}" y2="${y(ob.kg)}"/><text class="tinta-kg" x="${st - 6}" y="${y(ob.kg)}" dy="3" text-anchor="end">${formatKg(ob.kg)}</text><text class="tinta-kg" x="${st + 2}" y="${y(ob.kg)}" dy="-6">${tr('ținta', 'target')}</text>` : ''}
       ${capete.length ? `<line class="azi" x1="${xAzi}" x2="${xAzi}" y1="${sus - 8}" y2="${baza}"/><text x="${xAzi}" y="${sus - 14}" text-anchor="middle">${tr('azi', 'today')}</text>` : ''}
       ${capete.map(([fel, t, v]) => `<path class="${fel}" d="M${xU},${yU} L${x(t)},${y(v)}"/>`).join('')}
-      ${greutateFisa.desen.map(p => `<circle class="cantarire" cx="${p.x}" cy="${p.y}" r="3"/>`).join('')}
+      ${greutateFisa.luni !== 1 ? '' : greutateFisa.desen.map(p => `<circle class="cantarire" cx="${p.x}" cy="${p.y}" r="3"/>`).join('')}
       <path class="tendinta" d="${linie}"/><circle class="halou" cx="${xU}" cy="${yU}" r="10"/><circle class="acum" cx="${xU}" cy="${yU}" r="5.5"/><g id="greutateSemn">${htmlSemnGreutate()}</g></svg>
     ${legenda.length ? `<div class="greutate-legenda">${legenda.map(([fel, text]) => `<span><i class="${fel}"></i>${text}</span>`).join('')}</div>` : ''}
     <div class="greutate-aleasa" id="greutateAleasa">${htmlGreutateAleasa()}</div>`;
