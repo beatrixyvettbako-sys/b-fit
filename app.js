@@ -9441,10 +9441,10 @@ function linieMasura(p) {
 }
 
 // Câte un rând pe măsura notată: ultima valoare, schimbarea de la început și cât mai e până la obiectiv. La client se deschide; antrenorul doar citește
-function htmlRanduriMasuri(lista, s, apasa) {
+function htmlRanduriMasuri(lista, s) {
   return toateMasuratorile(s).map(([k, ro, en, u]) => {
     const p = puncteMasura(lista, k), ultim = p[p.length - 1], dif = p.length > 1 ? rotunjeste1(ultim.v - p[0].v) : 0, ob = Number((jurnalSetat(s).tinteMasuri || {})[k]) || 0, rest = ob && ultim ? rotunjeste1(Math.abs(ultim.v - ob)) : 0;
-    return p.length ? `<div class="jz-rand jz-masura"${apasa ? ` role="button" tabindex="0" onclick="deschideMasura('${k}')"` : ''}><div><div class="jz-nume">${escAttr(tr(ro, en))}</div><div class="jz-detalii">${escAttr(formatZiLuna(dataDinIso(ultim.data)))}${dif ? `<br>${dif > 0 ? '+' : '−'}${formatKg(Math.abs(dif))} ${u} ${tr('din', 'since')} ${escAttr(formatZiLuna(dataDinIso(p[0].data)))}` : ''}${ob ? `<br>${rest ? tr(`încă ${formatKg(rest)} ${u} până la ${formatKg(ob)}`, `${formatKg(rest)} ${u} to go until ${formatKg(ob)}`) : tr('obiectiv atins', 'goal reached')}` : ''}</div></div>${p.length > 1 ? linieMasura(p) : ''}<b>${formatKg(ultim.v)} ${u}</b></div>` : '';
+    return p.length ? `<div class="jz-rand jz-masura" role="button" tabindex="0" onclick="deschideMasura('${k}')"><div><div class="jz-nume">${escAttr(tr(ro, en))}</div><div class="jz-detalii">${escAttr(formatZiLuna(dataDinIso(ultim.data)))}${dif ? `<br>${dif > 0 ? '+' : '−'}${formatKg(Math.abs(dif))} ${u} ${tr('din', 'since')} ${escAttr(formatZiLuna(dataDinIso(p[0].data)))}` : ''}${ob ? `<br>${rest ? tr(`încă ${formatKg(rest)} ${u} până la ${formatKg(ob)}`, `${formatKg(rest)} ${u} to go until ${formatKg(ob)}`) : tr('obiectiv atins', 'goal reached')}` : ''}</div></div>${p.length > 1 ? linieMasura(p) : ''}<b>${formatKg(ultim.v)} ${u}</b></div>` : '';
   }).join('');
 }
 
@@ -9462,7 +9462,7 @@ function randeazaMasuratori() {
   const r = nutritie.masuratori, zona = document.getElementById('clientaContinut');
   if (!r) { zona.innerHTML = `<div class="progres-gol">${tr('Măsurătorile nu sunt disponibile acum. Verifică internetul.', 'Measurements are not available right now. Check your internet.')}</div>`; return; }
   const azi = (r.find(x => x.data === aziIsoAntrPers()) || {}).valori || {}, kg = ((nutritie.adaptiv || {}).greutati || []).slice(-1)[0], pot = setariJurnalSePot(), cifra = v => areValoare(v) ? formatKg(Number(v)) : undefined;
-  zona.innerHTML = `<div class="card jz-card"><div class="jz-rand jz-masura" role="button" tabindex="0" onclick="deschideObiectiveNutritie()"><div><div class="jz-nume">${tr('Greutate', 'Weight')}</div><div class="jz-detalii">${kg ? escAttr(formatZiLuna(dataDinIso(kg.data))) : tr('O notezi din Obiective', 'Log it in Goals')}</div></div><b>${kg ? `${formatKg(kg.kg)} kg` : '–'}</b></div>${htmlRanduriMasuri(r, nutritie.setari, true)}</div>
+  zona.innerHTML = `<div class="card jz-card"><div class="jz-rand jz-masura" role="button" tabindex="0" onclick="deschideObiectiveNutritie()"><div><div class="jz-nume">${tr('Greutate', 'Weight')}</div><div class="jz-detalii">${kg ? escAttr(formatZiLuna(dataDinIso(kg.data))) : tr('O notezi din Obiective', 'Log it in Goals')}</div></div><b>${kg ? `${formatKg(kg.kg)} kg` : '–'}</b></div>${htmlRanduriMasuri(r, nutritie.setari)}</div>
     ${textGrasimeEstimata(grasimeEstimata(r, (dateClienta.fisa || {}).fisa_inscriere))}
     <div class="lista-titlu">${tr('Notează azi', 'Log today')}</div>
     <div class="lista-sticla">${toateMasuratorile(nutritie.setari).map(([k, ro, en, u]) => htmlCampRand('masura_' + k, `${escAttr(tr(ro, en))} (${u})`, cifra(azi[k]), false, cifra((puncteMasura(r, k).slice(-1)[0] || {}).v))).join('')}</div>
@@ -9525,15 +9525,33 @@ async function stergeMasuraMea(k) {
   if (antrPers.ecran === 'nutritie-masuratori') randeazaMasuratori();
 }
 
-async function salveazaMasuratori(btn) {
-  const c = dateClienta.fisa, azi = aziIsoAntrPers(), valori = Object.assign({}, (nutritie.masuratori.find(x => x.data === azi) || {}).valori);
-  for (const [k, ro, en, u] of toateMasuratorile(nutritie.setari)) {
-    const text = document.getElementById('masura_' + k).value.replace(',', '.').trim(), v = parseFloat(text);
-    if (!text) { delete valori[k]; continue; }
-    const [min, max] = u === '%' ? [2, 70] : [10, 250];
-    if (!(v >= min && v <= max)) return showToast(tr(`${ro}: între ${min} și ${max} ${u}.`, `${en}: between ${min} and ${max} ${u}.`), 'error');
-    valori[k] = rotunjeste1(v);
+// Măsurătorile acceptă doar cifre: cel mult trei și o zecimală. La captură, ca diferența afișată la antrenor să vadă textul curățat
+document.addEventListener('input', e => {
+  const camp = e.target;
+  if (!camp.matches('[id^="masura_"], #tintaMasura')) return;
+  const curat = t => t.replace(/[^\d.,]/g, '').match(/^\d{0,3}([.,]\d?)?/)[0], bun = curat(camp.value);
+  if (bun === camp.value) return;
+  const cursor = curat(camp.value.slice(0, camp.selectionStart)).length;
+  camp.value = bun;
+  camp.setSelectionRange(cursor, cursor);
+}, true);
+
+// Câmpurile de măsurători (client și antrenor): { cod: cifra, sau null dacă e gol }; o cifră imposibilă dă mesajul și nimic
+function citesteMasuri(s) {
+  const valori = {};
+  for (const [k, ro, en, u] of toateMasuratorile(s)) {
+    const text = document.getElementById('masura_' + k).value.replace(',', '.').trim(), v = parseFloat(text), [min, max] = u === '%' ? [2, 70] : [10, 250];
+    if (text && !(v >= min && v <= max)) { showToast(tr(`${ro}: între ${min} și ${max} ${u}.`, `${en}: between ${min} and ${max} ${u}.`), 'error'); return null; }
+    valori[k] = text ? rotunjeste1(v) : null;
   }
+  return valori;
+}
+
+async function salveazaMasuratori(btn) {
+  const c = dateClienta.fisa, azi = aziIsoAntrPers(), noi = citesteMasuri(nutritie.setari);
+  if (!noi) return;
+  const valori = Object.assign({}, (nutritie.masuratori.find(x => x.data === azi) || {}).valori, noi);
+  Object.keys(valori).forEach(k => { if (valori[k] === null) delete valori[k]; });
   if (!Object.keys(valori).length) return showToast(tr('Completează cel puțin o măsură.', 'Fill in at least one measurement.'), 'error');
   btn.disabled = true;
   const { error } = await supabaseClient.from('masuratori').upsert({ client_id: c.id, user_id: c.user_id, data: azi, valori, updated_at: new Date().toISOString() });
@@ -21689,6 +21707,9 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 330, data: '2026-12-26', client: [], antrenor: [
+    ['Notezi măsurătorile clientului direct din fișa lui, la Greutate.', 'Log a client’s measurements right from their profile, under Weight.']
+  ] },
   { v: 326, data: '2026-12-26', client: [
     ['Poți raporta un mesaj primit: ține apăsat pe el. Conversația se blochează din ⋯, sus.', 'You can report a message you received: press and hold it. Block the conversation from ⋯ at the top.'],
     ['În comunitate poți raporta sau bloca un membru, din profilul lui.', 'In the community you can report or block a member from their profile.'],
@@ -29071,8 +29092,7 @@ function htmlGreutateFisa() {
       <div class="nutritie-masa-actiuni"><button type="button" class="istoric-toate" onclick="confirmaGreutate(${i})">${tr('E corectă', 'It is correct')}</button>
         ${p.id ? `<button type="button" class="istoric-toate" onclick="stergeGreutateSala(${Number(p.id)})">${tr('Șterge', 'Delete')}</button>`
         : client.contConectat ? `<button type="button" class="istoric-toate" onclick="intreabaDespreGreutate(${i})">${tr('Întreabă clientul', 'Ask the client')}</button>` : ''}</div></div>`).join('');
-  const masuri = nutritieFisa ? htmlRanduriMasuri(nutritieFisa.masuratori, nutritieFisa.setari) : '';
-  const jos = masuri ? `<div class="lista-titlu">${tr('Măsurători', 'Measurements')}</div><div class="lista-sticla nutritie-masuri">${masuri}</div>${textGrasimeEstimata(grasimeEstimata(nutritieFisa.masuratori, client.fisaInscriere))}` : '';
+  const jos = nutritieFisa ? `${htmlMasuriFisa(nutritieFisa)}${textGrasimeEstimata(grasimeEstimata(nutritieFisa.masuratori, client.fisaInscriere))}` : '';
   if (!puncte.length) return `<div class="progres-gol">${tr('Nicio cântărire încă.', 'No weigh-ins yet.')}</div>${deVerificat}${actiuni}${jos}`;
 
   const de = g.luni ? ziPlus(azi, g.luni === 1 ? -30 : -91) : '', vizibile = puncte.filter(p => p.iso >= de), u = puncte[puncte.length - 1];
@@ -29218,6 +29238,52 @@ function intreabaDespreGreutate(i) {
   deschideMesaje(c.id, utilizatorCurent.id, c.nume);
   camp.value = tr(`Greutatea de ${formatKg(p.kg)} kg din ${ziLunaIntreaga(p.iso)} e corectă?`, `Is the ${formatKg(p.kg)} kg weight from ${ziLunaIntreaga(p.iso)} correct?`);
   camp.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+const numeMasura = ([, ro, en, u]) => escAttr(tr(ro, en)) + (u === '%' ? ', %' : '');
+
+// Măsurătorile din fișă, pe coloane: schimbarea de la prima și cifra de acum. Sus, ultima zi; la o măsură mai veche, ziua ei lângă nume
+function htmlMasuriFisa(n) {
+  const randuri = toateMasuratorile(n.setari).map(m => [m, puncteMasura(n.masuratori, m[0])]).filter(([, p]) => p.length), ultima = randuri.map(([, p]) => p[p.length - 1].data).sort().pop();
+  return `<div class="lista-titlu">${tr('Măsurători', 'Measurements')}</div>
+    ${ultima ? `<div class="lista-sticla masuri-fisa"><div class="masuri-cap"><span>${ziLunaIntreaga(ultima)}</span><span>${tr('Schimbare', 'Change')}</span><span>cm</span></div>
+      ${randuri.map(([m, p]) => { const u = p[p.length - 1], dif = rotunjeste1(u.v - p[0].v);
+        return `<div><span>${numeMasura(m)}${u.data === ultima ? '' : ` <small>${formatZiLuna(dataDinIso(u.data))}</small>`}</span><span>${p.length < 2 ? '–' : dif ? cuSemn(dif) : tr('la fel', 'same')}</span><b>${formatKg(u.v)}</b></div>`; }).join('')}</div>`
+    : `<div class="progres-gol">${tr('Nicio măsurătoare încă.', 'No measurements yet.')}</div>`}
+    <button type="button" class="istoric-toate masuri-adauga" onclick="deschideMasuriFisa()">${tr('Adaugă măsurători', 'Add measurements')}</button>`;
+}
+
+function deschideMasuriFisa() {
+  const { masuratori, setari } = nutritieFisa, azi = aziIsoAntrPers(), deAzi = (masuratori.find(x => x.data === azi) || {}).valori || {};
+  foaieNutritie(tr('Măsurători azi', 'Measurements today'), `<div class="lista-sticla masuri-fisa"><div class="masuri-cap"><span></span><span>${tr('Anterior', 'Previous')}</span><span>${tr('Azi, cm', 'Today, cm')}</span></div>
+      ${toateMasuratorile(setari).map(m => { const k = m[0], inainte = puncteMasura(masuratori, k).filter(x => x.data < azi).pop();
+        return `<label><span>${numeMasura(m)}</span><span${inainte ? ` data-inainte="${inainte.v}"` : ''}>${inainte ? formatKg(inainte.v) : '–'}</span><input type="text" inputmode="decimal" maxlength="6" id="masura_${k}" value="${areValoare(deAzi[k]) ? formatKg(Number(deAzi[k])) : ''}" placeholder="–" autocomplete="off" oninput="arataSchimbareMasura(this)"></label>`; }).join('')}</div>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala jz-lat" onclick="salveazaMasuriFisa(this)">${tr('Salvează', 'Save')}</button>`);
+}
+
+// Cât scrii, cifra anterioară devine diferența față de ea
+function arataSchimbareMasura(camp) {
+  const el = camp.previousElementSibling, inainte = Number(el.dataset.inainte), v = parseFloat(camp.value.replace(',', '.'));
+  if (!inainte) return;
+  const scrisa = v >= 10, dif = rotunjeste1(v - inainte);
+  el.classList.toggle('schimbare', scrisa);
+  el.textContent = !scrisa ? formatKg(inainte) : dif ? cuSemn(dif) : tr('la fel', 'same');
+}
+
+// Prin funcție SQL (sql/2026-12-26_masuratori_antrenor.sql): baza pune cifrele peste cele notate azi de client, nu în locul lor
+async function salveazaMasuriFisa(btn) {
+  const n = nutritieFisa, azi = aziIsoAntrPers(), deAzi = (n.masuratori.find(x => x.data === azi) || {}).valori || {}, noi = citesteMasuri(n.setari);
+  if (!noi) return;
+  // Doar ce s-a schimbat; null șterge o cifră de azi golită
+  const valori = Object.fromEntries(Object.entries(noi).filter(([k, v]) => v === null ? areValoare(deAzi[k]) : v !== Number(deAzi[k])));
+  if (!Object.keys(valori).length) return showToast(tr('Completează cel puțin o măsură.', 'Fill in at least one measurement.'), 'error');
+  btn.disabled = true;
+  const { error } = await supabaseClient.rpc('noteaza_masuratori', { p_client_id: n.client.id, p_data: azi, p_valori: valori });
+  btn.disabled = false;
+  if (error) return showToast(tr('Nu s-a putut salva. Verifică internetul și reîncearcă.', 'Could not save. Check your internet and try again.'), 'error');
+  inchideFoaieObiectiv();
+  showToast(tr('✓ Măsurători salvate', '✓ Measurements saved'));
+  incarcaProgresFisa();
 }
 
 function deschideCantarire() {

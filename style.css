@@ -7925,9 +7925,7 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
 }
 
 .fisa-scurta.derulata > :is(.fisa-scurta-maner, .incasare-foaie-titlu) {
-  background: var(--card-bg);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: inherit;
 }
 
 /* Fereastra derulează: câmpurile își păstrează înălțimea, nu se strâng ca să încapă */
@@ -8556,8 +8554,7 @@ details[open] > summary .summary-sageata {
   font-weight: 700;
 }
 
-/* Editarea plății: fundalul ferestrei de jos (ca .fisa-scurta-fundal); fereastra e .fisa-scurta, lipită jos.
-   Fără animație de opacitate aici: ar opri blurul ferestrei (prin ea s-ar vedea pagina) */
+/* Editarea plății: fundalul ferestrei de jos (ca .fisa-scurta-fundal); fereastra e .fisa-scurta, lipită jos */
 #modalEditareIncasareBackdrop,
 #modalFisaObiectiveBackdrop,
 #modalQrBackdrop,
@@ -16520,8 +16517,18 @@ button.jz-rand { width: 100%; padding: 9px 0; }
 .jz-masura-grafic svg { display: block; width: 100%; height: 110px; fill: none; stroke: var(--m-accent-text); stroke-width: 2.5; }
 .jz-masura-grafic svg polyline { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .masura-valori .nutritie-eticheta-rand { align-items: center; padding: 4px 8px 4px 16px; }
-.masura-valori .nutritie-eticheta-rand > span, .nutritie-masuri .jz-rand > div { flex: 1; }
-.nutritie-masuri { padding: 4px 16px; }
+.masura-valori .nutritie-eticheta-rand > span { flex: 1; }
+/* Măsurătorile la antrenor (fereastra Greutate și notarea): toate rândurile la fel, cifrele pe coloane */
+.masuri-fisa { padding: 4px 16px; }
+.masuri-fisa > :is(div, label:not(.profil-rand)) { display: grid; grid-template-columns: minmax(0, 1fr) 76px 64px; align-items: center; gap: 10px; height: 46px; font-size: 0.92rem; font-weight: 600; color: var(--m-text); }
+.masuri-fisa > * + * { border-top: 1px solid var(--m-divider); }
+.masuri-fisa > .masuri-cap:first-child { height: 32px; font-size: 0.74rem; }
+.masuri-fisa > * > :nth-child(n + 2) { text-align: right; }
+.masuri-fisa span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.masuri-fisa :is(span:nth-child(2), small), .masuri-cap > span { color: var(--m-muted); }
+.masuri-fisa span.schimbare:nth-child(2) { color: var(--m-accent-text); }
+.masuri-fisa input { width: 100%; height: 32px; padding: 0 10px; box-sizing: border-box; border: 0; border-radius: 10px; background: var(--m-divider); color: var(--m-text); font: inherit; font-size: 16px; }
+.masuri-adauga { width: 100%; color: var(--m-accent-text); justify-content: center; margin-top: 10px; }
 .note-istoric .biblioteca-rand small { display: block; margin-bottom: 2px; color: var(--m-muted); font-weight: 500; }
 .note-istoric .biblioteca-rand span { white-space: pre-line; overflow-wrap: anywhere; }
 /* Rând cu explicația dedesubt (indicii corpului, istoricul obiectivelor) */
@@ -18301,9 +18308,8 @@ body.zile-lipite #tabOrar > #orarCifre::before {
   flex-direction: column;
   gap: 12px;
   border-radius: 30px 30px 0 0;
-  background: var(--card-bg);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  /* Plin, fără blur (recalculat la fiecare cadru, sacada pe telefon): sticla peste culoarea paginii umbrită de fundal */
+  background: linear-gradient(var(--card-bg), var(--card-bg)), linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)) var(--bg);
   border: 1px solid var(--glass-border);
   border-bottom: 0;
   box-shadow: 0 -12px 40px -12px rgba(0, 0, 0, 0.4);
