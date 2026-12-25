@@ -59,7 +59,7 @@
   <link rel="preconnect" href="https://challenges.cloudflare.com">
   <link rel="preconnect" href="https://images.openfoodfacts.org" crossorigin>
   <link rel="preconnect" href="https://world.openfoodfacts.org" crossorigin>
-  <link rel="stylesheet" href="style.css?v=fitFinal322">
+  <link rel="stylesheet" href="style.css?v=fitFinal323">
 </head>
 <body>
   <!-- Medaliile (htmlMedalie3d din app.js): metalele sunt fixe, panglica ia tonurile paletei. Desenate o dată, folosite cu <use> -->
@@ -623,6 +623,11 @@
         <div class="pastile-alegere" data-select="editIncMetoda"></div>
       </div>
 
+      <div class="form-group">
+        <label for="editIncDocument" data-en="Document (optional)">Document (opțional)</label>
+        <input type="text" id="editIncDocument" class="form-control" maxlength="60" autocomplete="off" placeholder="Ex.: Chitanța 125" data-en-placeholder="E.g. Receipt 125">
+      </div>
+
       <div class="form-group incasare-date" onclick="alegeDataIncasare(event)">
         <label data-en="Payment Date">Data Plată</label>
         <!-- La editare, doar ziua plății (cu calendar), fără „Azi”: se corectează o dată deja încasată -->
@@ -1175,7 +1180,7 @@
         </div>
 
         <div class="lista-titlu" data-en="Currency">Monedă</div>
-        <div class="pastile-egale" id="setariMonede"></div>
+        <div class="pastile-alegere" id="setariMonede"></div>
         <div class="profil-nota" data-en="Used for prices and new payments. Saved payments keep their currency.">Se folosește la prețuri și la plățile noi. Plățile deja salvate își păstrează moneda.</div>
       </div>
     </div>
@@ -2082,6 +2087,7 @@
       <!-- Ca pe Orar: titlul mare (+ pentru o încasare nouă e în antet, în stânga); luna cu ‹ ›, cifrele lunii, cine are de reînnoit, încasările pe zile -->
       <div class="orar-titlu-mare">
         <div class="orar-titlu-text"><h1 id="incTitluText">Încasări</h1></div>
+        <button type="button" class="istoric-toate plan-pdf-btn" onclick="deschideRaportIncasari()" data-en="Report">Raport</button>
       </div>
       <div id="incReinnoire"></div>
 
@@ -2160,6 +2166,13 @@
             <option value="" id="optMetodaPlaceholder">Metoda Plata</option>
           </select>
           <div class="pastile-alegere" id="incMetodaPastile" data-select="incasareMetoda"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="incasareDocument" data-en="Document (optional)">Document (opțional)</label>
+          <input type="text" id="incasareDocument" class="form-control" maxlength="60" autocomplete="off" placeholder="Ex.: Chitanța 125" data-en-placeholder="E.g. Receipt 125">
+          <!-- Numărul următor, după ultima plată cu document (arataDocumentUrmator) -->
+          <div class="pastile-alegere" id="incDocumentUrmator"></div>
         </div>
 
         <!-- Datele: pastile rapide (plata azi și startul la prima ședință sunt alese din start, ca înainte);
@@ -2265,8 +2278,8 @@
   </nav>
 
   <script src="vendor/supabase-2.118.0.js"></script>
-  <script src="corp.js?v=fitFinal322"></script>
-  <script src="sabloane.js?v=fitFinal322"></script>
-  <script src="app.js?v=fitFinal322"></script>
+  <script src="corp.js?v=fitFinal323"></script>
+  <script src="sabloane.js?v=fitFinal323"></script>
+  <script src="app.js?v=fitFinal323"></script>
 </body>
 </html>

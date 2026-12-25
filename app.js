@@ -1082,9 +1082,9 @@ function actualizeazaDateProfilUI(user) {
     seteazaSetariStudio(meta.setari_studio, true);
   } else if (!meta.setari_studio && !salvareSetariStudioInCurs) {
     // Fără setări în cont: lista de pornire potrivită contului, doar în locul celeilalte liste de pornire (una modificată nu se atinge)
-    const liste = [ABONAMENTE_IMPLICITE, abonamenteContNou()];
-    if ((user.created_at || '') >= ABONAMENTE_GENERICE_DE_LA) liste.reverse();
-    if (JSON.stringify(setariStudio.abonamente) === JSON.stringify(liste[1])) seteazaSetariStudio({ abonamente: liste[0] }, true);
+    const liste = [ABONAMENTE_IMPLICITE, abonamenteContNou()], contNou = (user.created_at || '') >= ABONAMENTE_GENERICE_DE_LA, moneda = contNou ? monedaContNou() : 'RON';
+    if (contNou) liste.reverse();
+    if (JSON.stringify(setariStudio.abonamente) === JSON.stringify(liste[1])) seteazaSetariStudio({ abonamente: liste[0], moneda, metodePlata: metodeContNou(moneda) }, true);
   }
 
   // Numele și poza apar în cardul de profil din meniu și, mici, în antetul meniului la derulare
@@ -1877,7 +1877,7 @@ async function exportaDateleMele() {
         ['*', 60, 80, '*']);
       sectiune(tr('Încasări', 'Payments'), DB.incasari.length);
       tabel([tr('Data', 'Date'), tr('Client', 'Client'), tr('Sumă', 'Amount'), tr('Metodă', 'Method'), tr('Tip', 'Type'), tr('Luna', 'Month')],
-        DB.incasari.map(i => [data(i.data),i.clienta, formateazaSuma(i.suma, i.moneda), i.metoda, i.tip, i.luna]), [60, '*', 65, 65, '*', 60]);
+        DB.incasari.map(i => [data(i.data),i.clienta, formateazaSuma(i.suma, i.moneda), [i.metoda, i.document].filter(Boolean).join(', '), i.tip, i.luna]), [60, '*', 65, 65, '*', 60]);
       sectiune(tr('Prezențe', 'Attendance'), DB.prezente.length);
       tabel([tr('Data', 'Date'), tr('Ziua', 'Day'), tr('Ora', 'Time'), tr('Client', 'Client'), tr('Antrenament', 'Workout')],
         DB.prezente.map(p => [data(p.data),p.zi, p.ora, p.clienta, traduceValoare(p.antrenament)]), [60, 60, 40, '*', '*']);
@@ -2675,7 +2675,16 @@ const ANTRENAMENTE_IMPLICITE = [
 // Ordinea e cea din fereastra de culori (5 pe rând, pe nuanțe); clasele sunt în style.css (.slot-input.ant-*)
 const CULORI_ANTRENAMENT = ['ant-red', 'ant-burgundy', 'ant-pink', 'ant-fuchsia', 'ant-purple', 'ant-darkblue', 'ant-blue', 'ant-lightblue', 'ant-turquoise', 'ant-lightgreen', 'ant-lime', 'ant-yellow', 'ant-orange', 'ant-brown', 'ant-slate'];
 const METODE_PLATA_IMPLICITE = ['Cash', 'Card', 'Revolut', 'ING', 'Transfer bancar'];
-const MONEDE = ['RON', 'EUR', 'USD', 'GBP', 'HUF', 'CHF'];
+const MONEDE = ['RON', 'EUR', 'USD', 'GBP', 'HUF', 'CHF', 'PLN', 'CZK', 'SEK', 'NOK', 'DKK', 'MDL', 'TRY', 'CAD', 'AUD', 'NZD', 'AED', 'ZAR', 'INR', 'SGD', 'BRL', 'MXN'];
+
+// Moneda unui cont nou, după fusul orar al telefonului (limba nu spune țara: multe telefoane din România sunt în engleză). Se schimbă din Setări
+function monedaContNou() {
+  const fus = Intl.DateTimeFormat().resolvedOptions().timeZone || '', tara = (navigator.language || '').split('-').pop().toUpperCase();
+  const dupaOras = { Bucharest: 'RON', London: 'GBP', Budapest: 'HUF', Zurich: 'CHF', Warsaw: 'PLN', Prague: 'CZK', Stockholm: 'SEK', Oslo: 'NOK', Copenhagen: 'DKK', Chisinau: 'MDL', Istanbul: 'TRY', Dubai: 'AED', Johannesburg: 'ZAR', Kolkata: 'INR', Calcutta: 'INR', Singapore: 'SGD', Auckland: 'NZD', Toronto: 'CAD', Vancouver: 'CAD', Sao_Paulo: 'BRL', Mexico_City: 'MXN' };
+  return dupaOras[fus.split('/').pop()] || (fus.startsWith('Europe/') ? 'EUR' : fus.startsWith('Australia/') ? 'AUD' : { CA: 'CAD', BR: 'BRL', MX: 'MXN' }[tara] || 'USD');
+}
+// Metodele de pornire: în afara României, fără băncile de aici
+const metodeContNou = moneda => moneda === 'RON' ? METODE_PLATA_IMPLICITE.slice() : ['Cash', 'Card', 'Transfer bancar'];
 
 // Tipuri de antrenament, metode de plată și moneda: în contul Supabase (user_metadata.setari_studio), cu o copie locală,
 // ca setariOrar. În bază rămâne textul ales atunci, așa că un tip șters sau redenumit apare în continuare la rândurile vechi.
@@ -3052,6 +3061,7 @@ async function executaActiuneSupabase(actionName, payload) {
         clienta: cl,
         suma: sumaFaraMoneda(sVal) || "-",
         moneda: i.moneda || "",
+        document: i.document || "",
         metoda: i.metoda || "-",
         tip: i.tip || "-",
         luna: i.luna || "-",
@@ -3347,6 +3357,7 @@ async function executaActiuneSupabase(actionName, payload) {
       suma: (payload.suma || "").toString(),
       moneda: setariStudio.moneda,
       metoda: payload.metoda || "",
+      document: payload.document || undefined,
       tip: payload.tip || "",
       luna: lunaNume,
       client_id: idCli
@@ -3383,6 +3394,7 @@ async function executaActiuneSupabase(actionName, payload) {
       suma: sumaCurata,
       moneda: payload.moneda || undefined, // necunoscută (date vechi din telefon): baza o păstrează pe a ei
       metoda: payload.metoda || "",
+      document: payload.document === ((inainte && inainte.document) || '') ? undefined : payload.document,
       tip: payload.tip || "",
       luna: lunaNume,
       client_id: idCli
@@ -9347,13 +9359,14 @@ function fisierZip(fisiere) {
   return parti.concat(cuprins, octeti([0x06054b50, 4], [0, 2], [0, 2], [cate, 2], [cate, 2], [lung, 4], [poz, 4], [0, 2]));
 }
 
-// foi: [{ nume, latimi, randuri: [antet, ...] }]; celula: text, număr sau { zi: 'AAAA-LL-ZZ' } (dată reală în Excel)
+// foi: [{ nume, latimi, randuri: [antet, ...] }]; celula: text, număr, { zi: 'AAAA-LL-ZZ' } (dată reală în Excel) sau { suma: 1250.5 } (1.250,50)
 function fisierExcel(foi) {
   const x = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const celula = (v, c, r) => {
     const ref = `r="${String.fromCharCode(65 + c)}${r}"`; // cel mult 26 de coloane
     if (v === null || v === undefined || v === '') return '';
     if (v.zi) return `<c ${ref} s="2"><v>${Math.round(Date.parse(v.zi + 'T00:00:00Z') / 86400000) + 25569}</v></c>`;
+    if (v.suma !== undefined) return `<c ${ref} s="3"><v>${v.suma}</v></c>`;
     return typeof v === 'number' ? `<c ${ref}><v>${v}</v></c>` : `<c ${ref} t="inlineStr"${r === 1 ? ' s="1"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
   };
   const cap = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ns = 'http://schemas.openxmlformats.org/', f = {};
@@ -9361,7 +9374,7 @@ function fisierExcel(foi) {
   f['_rels/.rels'] = `${cap}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
   f['xl/workbook.xml'] = `${cap}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets>${foi.map((s, i) => `<sheet name="${x(s.nume)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`;
   f['xl/_rels/workbook.xml.rels'] = `${cap}<Relationships xmlns="${ns}package/2006/relationships">${foi.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${foi.length + 1}" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
-  f['xl/styles.xml'] = `${cap}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
+  f['xl/styles.xml'] = `${cap}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
   foi.forEach((s, i) => {
     f[`xl/worksheets/sheet${i + 1}.xml`] = `${cap}<worksheet xmlns="${ns}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${s.latimi.map((l, k) => `<col min="${k + 1}" max="${k + 1}" width="${l}" customWidth="1"/>`).join('')}</cols><sheetData>${s.randuri.map((r, k) => `<row r="${k + 1}">${r.map((v, c) => celula(v, c, k + 1)).join('')}</row>`).join('')}</sheetData></worksheet>`;
   });
@@ -21581,6 +21594,11 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 323, data: '2026-12-25', client: [], antrenor: [
+    ['Raport de încasări: în Încasări, apasă „Raport” și alege luna, trimestrul, anul sau un interval. Primești un Excel pentru contabil și un PDF cu totalurile.', 'Payments report: in Payments, tap “Report” and choose a month, quarter, year or range. You get an Excel file for your accountant and a PDF with the totals.'],
+    ['Documentul plății: poți trece chitanța sau factura la fiecare plată, iar aplicația propune numărul următor.', 'Payment document: you can add the receipt or invoice to each payment, and the app suggests the next number.'],
+    ['Mai multe monede: alege din 22 de monede în Setări › Plăți.', 'More currencies: choose from 22 currencies in Settings › Payments.']
+  ] },
   { v: 322, data: '2026-12-25', client: [], antrenor: [
     ['Fiecare plată își păstrează moneda, iar totalurile se fac separat pe monedă.', 'Each payment keeps its currency, and totals are shown per currency.']
   ] },
@@ -31157,6 +31175,206 @@ function filtreazaIstoricIncasariInstant() {
   }).join('');
 }
 
+// ---- Raportul de încasări, pentru contabil: perioada, totalurile pe metodă și monedă, plățile de verificat, Excel și PDF ----
+let raportInc = null; // { fel: 'luna' | 'trimestru' | 'an' | 'interval', de, pana (AAAA-LL-ZZ), toate: lista „De verificat” întreagă }
+
+function deschideRaportIncasari() {
+  deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${tr('Raport de încasări', 'Payments report')}</h3><div id="raportIncCorp"></div>`, 'comunitate-foaie');
+  schimbaRaportInc('luna', isoDinData(new Date(incLuna.an, incLuna.luna, 1)));
+}
+
+// Perioada întreagă (lună, trimestru, an) în care cade ziua `de`; la interval, exact zilele alese
+function schimbaRaportInc(fel, de, pana) {
+  const luni = { luna: 1, trimestru: 3, an: 12 }[fel];
+  if (luni) {
+    const d = dataDinIso(de), prima = Math.floor(d.getMonth() / luni) * luni;
+    de = isoDinData(new Date(d.getFullYear(), prima, 1));
+    pana = isoDinData(new Date(d.getFullYear(), prima + luni, 0));
+  }
+  raportInc = { fel, de, pana };
+  const corp = document.getElementById('raportIncCorp');
+  if (corp) corp.innerHTML = htmlRaportInc();
+}
+
+function etichetaRaportInc() {
+  const { fel, de, pana } = raportInc, d = dataDinIso(de), an = d.getFullYear();
+  if (fel === 'an') return String(an);
+  if (fel === 'trimestru') return tr(`Trimestrul ${d.getMonth() / 3 + 1}, ${an}`, `Q${d.getMonth() / 3 + 1} ${an}`);
+  if (fel === 'interval') return `${textDataInscriere(de, true)} – ${textDataInscriere(pana, true)}`;
+  return lunaRaportInc(de);
+}
+const lunaRaportInc = iso => { const x = dataDinIso(iso).toLocaleDateString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { month: 'long', year: 'numeric' }); return x.charAt(0).toUpperCase() + x.slice(1); };
+const sumaRaportInc = n => n.toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
+const nrPlati = n => n === 1 ? tr('1 plată', '1 payment') : tr(`${n}${n % 100 > 19 || (n > 0 && n % 100 === 0) ? ' de' : ''} plăți`, `${n} payments`);
+
+// Cash (și cuvântul lui în alte limbi, la metodele scrise de antrenor) = numerar, orice altă metodă (card, Revolut, transfer) = bancă
+const numeFelMetoda = f => f === 'numerar' ? tr('Numerar', 'Cash') : f ? tr('Bancă', 'Bank') : '';
+const felMetoda = m => !m ? '' : /cash|numerar|\bbar\b|bargeld|efectivo|contanti|esp[eè]ces|gotówk|készpénz|nakit|dinheiro/i.test(m) ? 'numerar' : 'banca';
+
+// Plățile perioadei, în ordinea zilelor: { i, zi, suma, moneda, metoda, deVerificat: [motive] }; `faraData` = cele cu data lipsă sau greșită
+function dateRaportInc() {
+  const { de, pana } = raportInc, azi = aziIsoAntrPers(), plati = [], faraData = [], vazute = new Set();
+  (DB.incasari || []).forEach(i => {
+    const d = new Date(parseazaDataOraRo(i.data, null)), zi = d.getFullYear() < 2000 ? '' : isoDinData(d);
+    if (zi && (zi < de || zi > pana)) return;
+    const areSuma = /\d/.test(i.suma), suma = valoareSuma(i.suma), moneda = i.moneda || setariStudio.moneda, metoda = String(i.metoda || '').trim().replace(/^-$/, '');
+    const regula = regulaAbonament(i.tip), deVerificat = [];
+    if (!zi) deVerificat.push(tr('fără dată', 'no date'));
+    if (zi > azi) deVerificat.push(tr('data e în viitor', 'date in the future'));
+    if (!areSuma) deVerificat.push(tr('fără sumă', 'no amount'));
+    else if (!suma && regula.fel !== 'gratuita' && regula.pret !== 0) deVerificat.push(tr('suma e 0', 'amount is 0'));
+    if (!metoda && (suma || !areSuma)) deVerificat.push(tr('fără metodă de plată', 'no payment method'));
+    (zi ? plati : faraData).push({ i, zi, suma, moneda, metoda, deVerificat });
+  });
+  plati.sort((a, b) => a.zi.localeCompare(b.zi) || Number(a.i.row) - Number(b.i.row));
+  // Același client, aceeași zi, sumă, monedă și abonament: a doua poate fi trecută din greșeală
+  plati.forEach(p => {
+    const cheie = [p.i.client_id || p.i.clienta.toLowerCase(), p.zi, p.suma, p.moneda, cheieAbonament(p.i.tip)].join('|');
+    if (p.suma && vazute.has(cheie)) p.deVerificat.push(tr('posibil trecută de două ori', 'possible duplicate'));
+    vazute.add(cheie);
+  });
+  // Documentul: cerut abia după prima plată cu document (altfel ar fi marcate toate cele dinainte). Același număr de două ori: normal doar la o factură plătită în rate
+  const documente = new Set();
+  let cuDocument = false;
+  plati.forEach(p => {
+    const doc = cheieAbonament(p.i.document);
+    if (doc) cuDocument = true;
+    if (cuDocument && !doc && p.suma) p.deVerificat.push(tr('fără document', 'no document'));
+    if (doc && !/^(fact|inv)/.test(doc)) {
+      if (documente.has(doc)) p.deVerificat.push(tr('document cu număr repetat', 'document number used twice'));
+      documente.add(doc);
+    }
+  });
+  return { plati, faraData };
+}
+
+// [{ cheie, n, total }] după cheia dată, în ordinea apariției sau, la metode, de la cel mai mare total
+function grupeRaportInc(plati, cheie) {
+  const g = new Map();
+  plati.forEach(p => { const k = cheie(p), x = g.get(k) || { cheie: k, n: 0, total: 0 }; x.n++; x.total = Math.round((x.total + p.suma) * 100) / 100; g.set(k, x); });
+  return [...g.values()];
+}
+// Întâi moneda din Setări; în fiecare, metodele. Monedele nu se adună între ele
+function totaluriRaportInc(plati) {
+  return grupeRaportInc(plati, p => p.moneda).sort((a, b) => (b.cheie === setariStudio.moneda) - (a.cheie === setariStudio.moneda) || a.cheie.localeCompare(b.cheie))
+    .map(m => ({ moneda: m.cheie, n: m.n, total: m.total, metode: grupeRaportInc(plati.filter(p => p.moneda === m.cheie), p => p.metoda).sort((a, b) => b.total - a.total) }));
+}
+const metodaRaportInc = m => m ? traduceValoare(m) : tr('Fără metodă', 'No method');
+
+function htmlRaportInc() {
+  const { fel, de, pana } = raportInc, azi = aziIsoAntrPers(), { plati, faraData } = dateRaportInc(), totaluri = totaluriRaportInc(plati), verifica = faraData.concat(plati.filter(p => p.deVerificat.length));
+  const ziua = de <= azi && azi <= pana ? azi : de; // schimbarea felului rămâne pe luna curentă, dacă e în perioadă
+  const sare = (zi, cale, text) => `<button type="button" class="drawer-nav-btn" onclick="schimbaRaportInc('${fel}', '${zi}')" aria-label="${text}"><svg viewBox="0 0 24 24"><path d="${cale}"/></svg></button>`;
+  const rand = (titlu, sub, suma) => `<span class="prog-info"><span class="prog-name">${escAttr(titlu)}</span><span class="prog-sub">${escAttr(sub)}</span></span><b class="inc-suma">${escAttr(suma)}</b>`;
+  return `<div class="pastile-egale jz-perioade">${[['luna', 'Lună', 'Month'], ['trimestru', 'Trimestru', 'Quarter'], ['an', 'An', 'Year'], ['interval', 'Interval', 'Range']].map(([k, ro, en]) =>
+    `<button type="button"${k === fel ? ' class="active"' : ''} onclick="schimbaRaportInc('${k}', '${k === 'interval' ? `${de}', '${pana}` : ziua}')">${tr(ro, en)}</button>`).join('')}</div>
+    ${fel === 'interval' ? `<div class="jz-interval">${htmlPastilaData('raportIncDe', de, tr('De la', 'From'), `max="${pana}" aria-label="${tr('De la', 'From')}"`, "if (this.value && this.value <= raportInc.pana) schimbaRaportInc('interval', this.value, raportInc.pana)")}<span>–</span>
+      ${htmlPastilaData('raportIncPana', pana, tr('Până la', 'To'), `min="${de}" aria-label="${tr('Până la', 'To')}"`, "if (this.value && this.value >= raportInc.de) schimbaRaportInc('interval', raportInc.de, this.value)")}</div>`
+    : `<div class="istoric-luna jz-raport-nav">${sare(ziPlus(de, -1), 'M15 6l-6 6 6 6', tr('Înapoi în timp', 'Earlier'))}<b>${escAttr(etichetaRaportInc())}</b>${sare(ziPlus(pana, 1), 'M9 6l6 6-6 6', tr('Înainte', 'Later'))}</div>`}
+    ${totaluri.map(m => `<div class="lista-titlu">${escAttr(`${sumaRaportInc(m.total)} ${m.moneda}`)}</div>
+      <div class="lista-sticla">${m.metode.map(x => `<div class="prog-row">${rand(metodaRaportInc(x.cheie), nrPlati(x.n), sumaRaportInc(x.total))}</div>`).join('')}</div>`).join('')
+    || `<div class="lista-sticla"><div class="notificari-gol">${tr('Nicio plată în perioada asta.', 'No payments in this period.')}</div></div>`}
+    ${verifica.length ? `<div class="lista-titlu">${tr('De verificat', 'To check')} (${verifica.length})</div>
+      <div class="lista-sticla">${verifica.slice(0, raportInc.toate ? undefined : 5).map(p => `<div class="prog-row prog-row-client" onclick="inchideFisaScurta(); deschideModalEditareIncasare('${encodeURIComponent(JSON.stringify(p.i)).replace(/'/g, '%27')}')">${rand(p.i.clienta, [p.zi && textDataInscriere(p.zi, true), ...p.deVerificat].filter(Boolean).join(' · '), /\d/.test(p.i.suma) ? `${sumaRaportInc(p.suma)} ${p.moneda}` : '–')}</div>`).join('')}
+      ${verifica.length > 5 && !raportInc.toate ? `<div class="prog-row prog-row-client" onclick="raportInc.toate = true; document.getElementById('raportIncCorp').innerHTML = htmlRaportInc()"><span class="prog-sub">${tr(`Arată toate (${verifica.length})`, `Show all (${verifica.length})`)}</span></div>` : ''}</div>` : ''}
+    ${plati.length ? `<div class="raport-inc-actiuni"><button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="exportaRaportInc(this, excelRaportInc)">Excel</button>
+      <button type="button" class="fisa-scurta-actiune" onclick="exportaRaportInc(this, pdfRaportInc)">PDF</button></div>
+      <p class="obiectiv-nota">${tr('Excelul are fiecare plată și totalurile pentru contabil, PDF-ul doar totalurile. Cheltuielile nu sunt incluse. Raportul nu ține loc de factură sau bon fiscal.', 'The Excel file lists every payment and the totals for your accountant, the PDF only the totals. Expenses are not included. The report does not replace invoices or receipts.')}</p>` : ''}`;
+}
+
+async function exportaRaportInc(btn, faFisier) {
+  btn.disabled = true;
+  showToast(tr('Se pregătește fișierul...', 'Preparing the file...'));
+  try {
+    const [blob, ext] = await faFisier(), { de, pana } = raportInc;
+    await trimiteSauDescarcaFisier(blob, `B-Fit ${tr('incasari', 'payments')} ${de} ${pana}.${ext}`, `${tr('Raport de încasări', 'Payments report')} · ${etichetaRaportInc()}`);
+  } catch (e) {
+    showToast(tr('Nu s-a putut face fișierul. Verifică internetul.', 'Could not create the file. Check your internet.'), 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Totalurile lunare, pe monedă, când perioada are mai multe luni: [[luna, moneda, n, total]]
+const luniRaportInc = plati => new Set(plati.map(p => p.zi.slice(0, 7))).size < 2 ? [] : totaluriRaportInc(plati).flatMap(m =>
+  grupeRaportInc(plati.filter(p => p.moneda === m.moneda), p => p.zi.slice(0, 7)).map(l => [lunaRaportInc(l.cheie + '-01'), m.moneda, l.n, l.total]));
+
+// Registrul de casă și bancă, bun în orice țară: data, documentul, explicații, numerar / bancă, totalul fiecărei luni, în moneda din Setări.
+// Sumele în altă monedă le convertește contabilul. La studiourile în lei, exact coloanele modelului românesc 14-1-1/b (OMFP 170/2015):
+// cu cele de plăți, goale (cheltuielile nu sunt în aplicație)
+function randuriRegistru(plati) {
+  const randuri = [], bani = n => ({ suma: n }), rot = n => Math.round(n * 100) / 100;
+  const baza = setariStudio.moneda, curs = baza === 'RON' ? tr(' la cursul BNR', ' at the BNR rate') : '';
+  let nr = 0, luna = '', t = null;
+  const inchideLuna = () => { if (t) randuri.push(['', '', '', `Total ${lunaRaportInc(luna + '-01')}`, bani(t.numerar), bani(t.banca)]); };
+  plati.filter(p => p.suma).forEach(p => {
+    if (p.zi.slice(0, 7) !== luna) { inchideLuna(); luna = p.zi.slice(0, 7); t = { numerar: 0, banca: 0 }; }
+    const inBaza = p.moneda === baza, fel = felMetoda(p.metoda);
+    if (inBaza && fel) t[fel] = rot(t[fel] + p.suma);
+    const explicatii = [p.i.clienta, numeAbonamentClienta(p.i.tip).replace(/^-$/, ''), !inBaza && tr(`${sumaRaportInc(p.suma)} ${p.moneda}, de convertit în ${baza}${curs}`, `${sumaRaportInc(p.suma)} ${p.moneda}, to convert to ${baza}${curs}`),
+      !fel && tr(`${sumaRaportInc(p.suma)} ${p.moneda}, fără metodă de plată`, `${sumaRaportInc(p.suma)} ${p.moneda}, no payment method`)].filter(Boolean).join(' · ');
+    randuri.push([++nr, { zi: p.zi }, p.i.document, explicatii, inBaza && fel === 'numerar' ? bani(p.suma) : '', inBaza && fel === 'banca' ? bani(p.suma) : '']);
+  });
+  inchideLuna();
+  return randuri;
+}
+
+// Ce s-a corectat la plățile din raport, notat de bază la fiecare modificare: [[când, client, data plății, „Sumă: 450 → 500”]]
+async function corecturiRaportInc(plati) {
+  const dupaRow = new Map(plati.map(p => [Number(p.i.row), p])), camp = { data: tr('Data', 'Date'), suma: tr('Sumă', 'Amount'), moneda: tr('Monedă', 'Currency'), metoda: tr('Metodă', 'Method'), tip: tr('Abonament', 'Subscription'), document: 'Document' };
+  const { data, error } = await toateRandurile(supabaseClient.from('incasari_corecturi').select('incasare_row, la, vechi, nou').eq('user_id', utilizatorCurent.id).order('id')).catch(e => ({ data: [], error: e }));
+  if (error) return [[tr('Corecturile nu s-au putut citi acum. Fă din nou raportul cu internet.', 'Corrections could not be read right now. Create the report again when online.')]];
+  return data.filter(c => dupaRow.has(c.incasare_row)).map(c => {
+    const p = dupaRow.get(c.incasare_row), val = (k, x) => k === 'metoda' || k === 'tip' ? traduceValoare(x || '–') : x || '–';
+    return [{ zi: isoDinData(new Date(c.la)) }, p.i.clienta, { zi: p.zi }, Object.keys(c.nou).map(k => `${camp[k]}: ${val(k, c.vechi[k])} → ${val(k, c.nou[k])}`).join(', ')];
+  });
+}
+
+async function excelRaportInc() {
+  const { plati } = dateRaportInc(), corecturi = await corecturiRaportInc(plati), luni = luniRaportInc(plati), bani = n => ({ suma: n });
+  const metoda = tr('Metodă', 'Method'), moneda = tr('Monedă', 'Currency'), nr = tr('Plăți', 'Payments'), total = tr('Total', 'Total');
+  return [fisierExcel([
+    { nume: tr('Plăți', 'Payments'), latimi: [6, 12, 18, 28, 24, 18, 11, 13, 9, 34], randuri: [[tr('Nr.', 'No.'), tr('Data', 'Date'), 'Document', 'Client', tr('Abonament', 'Subscription'), metoda, tr('Fel', 'Type'), tr('Sumă', 'Amount'), moneda, tr('De verificat', 'To check')],
+      ...plati.map((p, k) => [k + 1, { zi: p.zi }, p.i.document, p.i.clienta, numeAbonamentClienta(p.i.tip).replace(/^-$/, ''), traduceValoare(p.metoda), numeFelMetoda(felMetoda(p.metoda)), /\d/.test(p.i.suma) ? bani(p.suma) : '', p.moneda, p.deVerificat.join(', ')])] },
+    { nume: tr('Registru', 'Cash book'), latimi: [8, 12, 18, 46, 17, 17, 15, 15], randuri: [[tr('Nr. crt.', 'No.'), tr('Data', 'Date'), tr('Documentul (fel, număr)', 'Document (type, no.)'), tr('Explicații', 'Details'),
+      tr('Încasări numerar', 'Income, cash'), tr('Încasări bancă', 'Income, bank'), ...(setariStudio.moneda === 'RON' ? [tr('Plăți numerar', 'Paid, cash'), tr('Plăți bancă', 'Paid, bank')] : [])], ...randuriRegistru(plati)] },
+    { nume: tr('Totaluri', 'Totals'), latimi: [9, 22, 10, 14], randuri: [[moneda, metoda, nr, total],
+      ...totaluriRaportInc(plati).flatMap(m => [...m.metode.map(x => [m.moneda, metodaRaportInc(x.cheie), x.n, bani(x.total)]), [m.moneda, total, m.n, bani(m.total)]])] },
+    ...(luni.length ? [{ nume: tr('Pe luni', 'By month'), latimi: [20, 9, 10, 14], randuri: [[tr('Luna', 'Month'), moneda, nr, total], ...luni.map(l => [...l.slice(0, 3), bani(l[3])])] }] : []),
+    ...(corecturi.length ? [{ nume: tr('Corecturi', 'Corrections'), latimi: [14, 28, 14, 60], randuri: [[tr('Corectată la', 'Corrected on'), 'Client', tr('Data plății', 'Payment date'), tr('Ce s-a schimbat', 'What changed')], ...corecturi] }] : [])
+  ]), 'xlsx'];
+}
+
+async function pdfRaportInc() {
+  await incarcaPdfMake();
+  const paleta = PALETE_ACCENT.includes(localStorage.getItem('beatrix_accent')) ? localStorage.getItem('beatrix_accent') : 'blue', culoare = CULORI_PDF[paleta], gri = '#64748b';
+  const logo = await imagineDataUrl(`icon-${paleta}.png`).catch(() => null);
+  const { plati } = dateRaportInc(), luni = luniRaportInc(plati), verifica = plati.filter(p => p.deVerificat.length).length;
+  const dreapta = x => ({ text: x, alignment: 'right' }), gros = r => r.map(c => ({ ...(typeof c === 'object' ? c : { text: c }), bold: true }));
+  const tabel = (antet, randuri) => ({
+    table: { headerRows: 1, dontBreakRows: true, widths: ['*', 70, 110], body: [antet.map((c, k) => ({ text: c, bold: true, color: '#ffffff', alignment: k ? 'right' : 'left' })), ...randuri] },
+    layout: { fillColor: i => i === 0 ? culoare : (i % 2 === 0 ? '#f1f5f9' : null), hLineColor: () => '#cbd5e1', vLineColor: () => '#cbd5e1', hLineWidth: () => 0.5, vLineWidth: () => 0.5, paddingLeft: () => 6, paddingRight: () => 6, paddingTop: () => 4, paddingBottom: () => 4 }
+  });
+  const nr = tr('Plăți', 'Payments'), nume = String(utilizatorCurent?.user_metadata?.full_name || '').trim();
+  const doc = {
+    pageSize: 'A4', pageMargins: [40, 36, 40, 44], info: { title: tr('Raport de încasări', 'Payments report'), author: 'B-Fit' },
+    content: [
+      { columns: [logo ? { image: logo, width: 34 } : { text: '', width: 0 },
+        { stack: [{ text: tr('Raport de încasări', 'Payments report'), bold: true, color: culoare, fontSize: 18 }, { text: [nume, etichetaRaportInc()].filter(Boolean).join(' · '), color: gri, fontSize: 9.5 }], margin: [8, 0, 0, 0] }], margin: [0, 0, 0, 6] },
+      { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1.2, lineColor: culoare }] },
+      ...totaluriRaportInc(plati).flatMap(m => [{ text: `${sumaRaportInc(m.total)} ${m.moneda}`, style: 'h2' },
+        { text: grupeRaportInc(plati.filter(p => p.moneda === m.moneda && p.metoda), p => felMetoda(p.metoda)).sort((a, b) => b.cheie.localeCompare(a.cheie)).map(x => `${numeFelMetoda(x.cheie)}: ${sumaRaportInc(x.total)}`).join(' · '), color: gri, margin: [0, -4, 0, 6] },
+        tabel([tr('Metodă', 'Method'), nr, m.moneda], [...m.metode.map(x => [metodaRaportInc(x.cheie), dreapta(String(x.n)), dreapta(sumaRaportInc(x.total))]), gros([tr('Total', 'Total'), dreapta(String(m.n)), dreapta(sumaRaportInc(m.total))])])]),
+      ...(luni.length ? [{ text: tr('Pe luni', 'By month'), style: 'h2' }, tabel([tr('Luna', 'Month'), nr, tr('Total', 'Total')], luni.map(l => [l[0], dreapta(String(l[2])), dreapta(`${sumaRaportInc(l[3])} ${l[1]}`)]))] : []),
+      { text: [verifica ? tr(`De verificat: ${nrPlati(verifica)}, marcate în Excel. `, `To check: ${nrPlati(verifica)}, marked in the Excel file. `) : '', tr('Evidență din aplicație, nu ține loc de factură sau bon fiscal.', 'A record from the app, it does not replace invoices or receipts.')], color: gri, fontSize: 8.5, margin: [0, 14, 0, 0] }
+    ],
+    footer: (pagina, total) => ({ text: tr(`Pagina ${pagina} / ${total}`, `Page ${pagina} / ${total}`), color: gri, fontSize: 7.5, alignment: 'right', margin: [40, 14, 40, 0] }),
+    styles: { h2: { fontSize: 14, bold: true, color: culoare, margin: [0, 14, 0, 6] } },
+    defaultStyle: { font: 'Roboto', fontSize: 10, color: '#1e293b', lineHeight: 1.2 }
+  };
+  return [await new Promise(resolve => pdfMake.createPdf(doc).getBlob(resolve)), 'pdf'];
+}
+
 // „De reînnoit”: abonamentul expiră în 7 zile, mai are cel mult 2 ședințe sau a expirat de curând (30 de zile);
 // „Încasează” deschide plata deja completată cu clientul și abonamentul lui
 function randeazaReinnoiri() {
@@ -31190,6 +31408,13 @@ function incaseazaReinnoire(i) {
 }
 
 // Fereastra „Încasare nouă”: formularul de dinainte (aceleași câmpuri și aceeași salvare), cu abonamentul și metoda alese din pastile
+// „Chitanța 125” pe ultima plată cu document → pastila „Chitanța 126” (zerourile din față rămân: 0099 → 0100)
+function arataDocumentUrmator() {
+  const ultima = (DB.incasari || []).filter(i => /\d/.test(i.document)).reduce((a, b) => a && Number(a.row) > Number(b.row) ? a : b, null);
+  const urmator = ultima && ultima.document.replace(/\d+(?=\D*$)/, n => String(Number(n) + 1).padStart(n.length, '0'));
+  document.getElementById('incDocumentUrmator').innerHTML = urmator ? `<button type="button" class="istoric-toate" onclick="document.getElementById('incasareDocument').value = this.textContent">${escAttr(urmator)}</button>` : '';
+}
+
 function deschideIncasareNoua(pre) {
   const foaie = document.getElementById('cardInregistrareIncasare');
   if (!foaie) return;
@@ -31204,6 +31429,7 @@ function deschideIncasareNoua(pre) {
   construiestePastileIncasare();
   arataClientIncasare();
   actualizeazaSumaIncasare();
+  arataDocumentUrmator();
   actualizeazaPastileDateIncasare();
   opresteCoborarea(foaie);
   // Deschisă din chat (fișa pe scurt › Încasează): deasupra conversației, care rămâne deschisă dedesubt
@@ -31355,7 +31581,7 @@ function salveazaIncasare(mod, dupaRow, sumaConfirmata) {
   const ultimaPlata = dupaRow !== undefined ? dupaRow : (DB.incasari || []).reduce((m, i) => Math.max(m, Number(i.row) || 0), 0);
 
   callBackend("inregistreazaAbonament", {
-    nume: nume, tip: tip, suma: suma, metoda: metoda, dataPlata: dataPlata, dataStart: dataStart, mod: mod || '', dupaRow: dupaRow
+    nume: nume, tip: tip, suma: suma, metoda: metoda, dataPlata: dataPlata, dataStart: dataStart, mod: mod || '', dupaRow: dupaRow, document: document.getElementById('incasareDocument').value.trim()
   }, function(res) {
     if (res && res.refuz) {
       deblocheaza();
@@ -31386,6 +31612,7 @@ function salveazaIncasare(mod, dupaRow, sumaConfirmata) {
     showToast(t('toastSubSaved'));
     inchideIncasareNoua();
     if (inp) inp.value = '';
+    document.getElementById('incasareDocument').value = '';
     
     let selPreset = document.getElementById('selectSumaPreset');
     if (selPreset) {
@@ -31436,6 +31663,7 @@ function deschideModalEditareIncasare(itemEncoded) {
 
   let sCurata = sumaFaraMoneda(item.suma);
   document.getElementById('editIncSuma').value = sCurata;
+  document.getElementById('editIncDocument').value = item.document || '';
   const campMoneda = document.getElementById('editIncMoneda');
   campMoneda.value = campMoneda.dataset.initiala = /^[A-Z]{3}$/.test(item.moneda) ? item.moneda : '';
   arataMonedaPlatii();
@@ -31544,7 +31772,7 @@ function salveazaModificareIncasare(sumaConfirmata) {
   if (!sumaConfirmata && schimbata && intreabaSumaNeobisnuita(suma, tip, row, moneda, () => salveazaModificareIncasare(true))) return;
 
   callBackend("actualizeazaIncasare", {
-    row: Number(row), clienta: clienta, data: dataStr, suma: suma, moneda: document.getElementById('editIncMoneda').value, metoda: metoda, tip: tip
+    row: Number(row), clienta: clienta, data: dataStr, suma: suma, moneda: document.getElementById('editIncMoneda').value, metoda: metoda, tip: tip, document: document.getElementById('editIncDocument').value.trim()
   }, function() {
     showToast(t('toastPaymentUpdated'));
     inchideModalEditareIncasare();
@@ -35075,7 +35303,7 @@ function randeazaSetariStudio() {
     </button>`).join('');
   const elMon = document.getElementById('setariMonede');
   if (elMon) elMon.innerHTML = MONEDE.map(m =>
-    `<button type="button"${m === setariStudio.moneda ? ' class="active"' : ''} onclick="seteazaSetariStudio({ moneda: '${m}' })">${m}</button>`).join('');
+    `<button type="button" class="istoric-toate${m === setariStudio.moneda ? ' activ' : ''}" onclick="seteazaSetariStudio({ moneda: '${m}' })">${m}</button>`).join('');
 }
 
 const textElementSetari = (lista, el) => lista === 'antrenamente' ? el.text : el;

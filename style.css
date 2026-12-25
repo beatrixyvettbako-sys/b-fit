@@ -7922,6 +7922,18 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
   display: contents;
 }
 
+/* Raportul de încasări: Excel și PDF alăturate */
+.raport-inc-actiuni {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+
+.raport-inc-actiuni .fisa-scurta-actiune {
+  flex: 1;
+  justify-content: center;
+}
+
 .incasare-foaie-titlu {
   margin: 0 0 6px;
   font-size: 1.15rem;

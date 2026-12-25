@@ -69,4 +69,5 @@ Comunică cu utilizatoarea în română, concis și tehnic, fără introduceri s
 - `supabase-date`: tabele, funcții SQL, linkuri publice și reguli de business pentru date.
 - `cod-curat`: la orice modificare de cod: modifici în loc să adaugi, ștergi ce rămâne fără efect, fără duplicate, performanță pe telefon, verificare fără regresii.
 - `stil-nou`: rețeta vizuală (sticla din Orar), piesele comune și lista pieselor vechi interzise.
+- `lansare`: la orice funcție nouă și la bani, date, unități, cont, comunitate, sănătate, permisiuni: să meargă în orice țară și să respecte regulile Google Play și App Store.
 - `comparatie-nisa`: înainte de funcții noi sau schimbări de flux: cum fac aplicațiile de top, ce reproșează utilizatorii, propunere mai bună.
