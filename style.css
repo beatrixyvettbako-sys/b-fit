@@ -13820,13 +13820,13 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
   border-color: var(--accent-purple);
 }
 
-/* Înălțime fixă: rândul are una sau două linii și butoane diferite, graficul nu sare cât plimbi degetul */
+/* Înălțime fixă: butonul de șters apare doar la cântăririle antrenorului */
 .greutate-aleasa:empty {
   height: 12px;
 }
 
 .greutate-aleasa:not(:empty) {
-  min-height: 66px;
+  min-height: 44px;
   margin: 10px 0;
   padding: 8px 0;
   border-block: 1px solid var(--m-divider);
@@ -13836,10 +13836,9 @@ html:not([data-theme="dark"]) .mesaj-bife.citit {
 
 .greutate-aleasa > span {
   flex: 1;
-  min-width: 0;
 }
 
-.greutate-aleasa b {
+.greutate-aleasa > b {
   font-size: 1.05rem;
 }
 
