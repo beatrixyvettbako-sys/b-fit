@@ -1877,7 +1877,7 @@ async function exportaDateleMele() {
         ['*', 60, 80, '*']);
       sectiune(tr('Încasări', 'Payments'), DB.incasari.length);
       tabel([tr('Data', 'Date'), tr('Client', 'Client'), tr('Sumă', 'Amount'), tr('Metodă', 'Method'), tr('Tip', 'Type'), tr('Luna', 'Month')],
-        DB.incasari.map(i => [data(i.data),i.clienta, formateazaSuma(i.suma), i.metoda, i.tip, i.luna]), [60, '*', 65, 65, '*', 60]);
+        DB.incasari.map(i => [data(i.data),i.clienta, formateazaSuma(i.suma, i.moneda), i.metoda, i.tip, i.luna]), [60, '*', 65, 65, '*', 60]);
       sectiune(tr('Prezențe', 'Attendance'), DB.prezente.length);
       tabel([tr('Data', 'Date'), tr('Ziua', 'Day'), tr('Ora', 'Time'), tr('Client', 'Client'), tr('Antrenament', 'Workout')],
         DB.prezente.map(p => [data(p.data),p.zi, p.ora, p.clienta, traduceValoare(p.antrenament)]), [60, 60, 40, '*', '*']);
@@ -2693,13 +2693,13 @@ function culoareAntrenament(text) {
   return cfg ? cfg.cls : '';
 }
 
-// Suma fără monedă („400 RON” din rândurile vechi → „400”) și cu moneda din setări
+// Suma fără monedă („400 RON” din rândurile vechi → „400”) și cu moneda plății (fără ea, cea din setări)
 function sumaFaraMoneda(s) {
   return String(s || '').replace(/[^\d.,\-]/g, '').trim();
 }
-function formateazaSuma(s) {
+function formateazaSuma(s, moneda) {
   const n = sumaFaraMoneda(s);
-  return n ? `${n} ${setariStudio.moneda}` : '-';
+  return n ? `${n} ${moneda || setariStudio.moneda}` : '-';
 }
 
 const preturiAbonament = {
@@ -3051,6 +3051,7 @@ async function executaActiuneSupabase(actionName, payload) {
         data: i.data || "-",
         clienta: cl,
         suma: sumaFaraMoneda(sVal) || "-",
+        moneda: i.moneda || "",
         metoda: i.metoda || "-",
         tip: i.tip || "-",
         luna: i.luna || "-",
@@ -3344,6 +3345,7 @@ async function executaActiuneSupabase(actionName, payload) {
       data: dataPlataRo,
       clienta: payload.nume.trim(),
       suma: (payload.suma || "").toString(),
+      moneda: setariStudio.moneda,
       metoda: payload.metoda || "",
       tip: payload.tip || "",
       luna: lunaNume,
@@ -3379,6 +3381,7 @@ async function executaActiuneSupabase(actionName, payload) {
       data: dataRo,
       clienta: payload.clienta || "",
       suma: sumaCurata,
+      moneda: payload.moneda || undefined, // necunoscută (date vechi din telefon): baza o păstrează pe a ei
       metoda: payload.metoda || "",
       tip: payload.tip || "",
       luna: lunaNume,
@@ -21578,6 +21581,9 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 322, data: '2026-12-25', client: [], antrenor: [
+    ['Fiecare plată își păstrează moneda, iar totalurile se fac separat pe monedă.', 'Each payment keeps its currency, and totals are shown per currency.']
+  ] },
   { v: 321, data: '2026-12-25', client: [
     ['Antrenorul îți poate aprecia antrenamentele și îți poate scrie despre ele. În conversație vezi despre ce antrenament e vorba.', 'Your trainer can applaud your workouts and comment on them. The conversation shows which workout it’s about.'],
     ['Dacă internetul cade când te conectezi, aplicația reîncearcă singură și intră când revine.', 'If the internet drops while you sign in, the app tries again on its own and opens once you’re back online.']
@@ -23728,7 +23734,7 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
     const plata = incasarileClientului(c).filter(i => i.data)
       .sort((a, b) => cheieData(b.data).localeCompare(cheieData(a.data)))[0];
     grila = abonament + ramase + valabil
-      + cifra(plata ? formateazaSuma(plata.suma) : '–', plata && parseazaDataOraRo(plata.data) ? `${tr('Ultima plată', 'Last payment')}, ${formatZiLuna(new Date(parseazaDataOraRo(plata.data)))}` : tr('Ultima plată', 'Last payment'));
+      + cifra(plata ? formateazaSuma(plata.suma, plata.moneda) : '–', plata && parseazaDataOraRo(plata.data) ? `${tr('Ultima plată', 'Last payment')}, ${formatZiLuna(new Date(parseazaDataOraRo(plata.data)))}` : tr('Ultima plată', 'Last payment'));
   } else grila = ramase + abonament + ultimaPrezenta + valabil;
   const buton = (id, svg, text, principal) => `<button type="button" class="fisa-scurta-actiune${principal ? ' fisa-scurta-actiune-principala' : ''}" id="${id}">${svg}${text}</button>`;
   const actiuni = pagina === 'pauza' || pagina === 'chat' ? ''
@@ -25622,15 +25628,16 @@ const htmlCifra = (nr, text, culoare, scurt) =>
   `<div class="orar-cifra${culoare ? ' orar-cifra-' + culoare : ''}"><b>${nr}</b><span${scurt ? ` data-scurt="${scurt}"` : ''}>${text}</span></div>`;
 
 // „+12% față de Octombrie”: `acum` față de `inainte` (aceleași zile din luna trecută); verde în creștere, roșu în scădere, „–” fără date
-function cifraFataDeLunaTrecuta(acum, inainte, an, luna) {
+// `moneda` („RON ”): a cui e comparația, când luna are plăți în mai multe
+function cifraFataDeLunaTrecuta(acum, inainte, an, luna, moneda = '') {
   const loc = currentLang === 'en' ? 'en-GB' : 'ro-RO';
   const prec = new Date(an, luna - 1, 1);
   const cuMajuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
   const lunaLunga = cuMajuscula(prec.toLocaleDateString(loc, { month: 'long' }));
   const lunaScurt = cuMajuscula(prec.toLocaleDateString(loc, { month: 'short' }).replace(/\.?$/, '.'));
   const dif = inainte ? Math.round((acum - inainte) / inainte * 100) : null;
-  return htmlCifra(dif === null ? '–' : `${dif > 0 ? '+' : ''}${dif}%`, `${tr('față de', 'vs')} ${lunaLunga}`,
-    dif === null ? '' : dif >= 0 ? 'verde' : 'rosu', `${tr('față de', 'vs')} ${lunaScurt}`);
+  return htmlCifra(dif === null ? '–' : `${dif > 0 ? '+' : ''}${dif}%`, `${moneda}${tr('față de', 'vs')} ${lunaLunga}`,
+    dif === null ? '' : dif >= 0 ? 'verde' : 'rosu', `${moneda}${tr('față de', 'vs')} ${lunaScurt}`);
 }
 
 // Etichetele care nu încap trec la forma scurtă (abia după desenare cifrele au lățime)
@@ -30552,7 +30559,7 @@ function filtreazaIstoricFisaInstant() {
   const plati = randuri.filter(x => x.i);
   const cifre = document.getElementById('istoricFisaCifre');
   cifre.innerHTML = htmlCifra(randuri.length - plati.length, tr('prezențe', 'sessions'), 'accent')
-    + htmlCifra(Math.round(plati.reduce((s, x) => s + valoareSuma(x.i.suma), 0)).toLocaleString(loc), `${setariStudio.moneda} ${tr('încasat', 'paid')}`, 'verde');
+    + totaluriPeMoneda(plati).map(([moneda, total]) => htmlCifra(Math.round(total).toLocaleString(loc), `${moneda} ${tr('încasat', 'paid')}`, 'verde')).join('');
   scurteazaEticheteCifre(cifre);
   if (!randuri.length) {
     istoricDiv.innerHTML = `<div class="lista-sticla"><div class="notificari-gol">${t('noPresenceYet')}</div></div>`;
@@ -30574,7 +30581,7 @@ function filtreazaIstoricFisaInstant() {
         // encodeURIComponent lasă apostroful necodificat, iar el ar închide argumentul din onclick
         return `<div class="prog-row prog-row-client fisa-istoric-rand" onclick="deschideModalEditareIncasare('${encodeURIComponent(JSON.stringify(i)).replace(/'/g, '%27')}')"><span class="fisa-istoric-icon plata">${ICON_ISTORIC_PLATA}</span>
           <div class="prog-info"><span class="prog-name">${escAttr(tip || tr('Plată', 'Payment'))}</span><span class="prog-sub">${escAttr(metoda || '–')}</span></div>
-          <b class="inc-suma${sumaFaraMoneda(i.suma) ? '' : ' gol'}">${escAttr(formateazaSuma(i.suma))}</b></div>`;
+          <b class="inc-suma${sumaFaraMoneda(i.suma) ? '' : ' gol'}">${escAttr(formateazaSuma(i.suma, i.moneda))}</b></div>`;
       }).join('')}</div>`).join('');
 }
 
@@ -31040,6 +31047,14 @@ function schimbaLunaIncasari(pas) {
 // Suma ca număr: „1.250,50 RON” → 1250.5, „70.50” (scrisă în câmpul de sumă) → 70.5. „1,250.50” → 1250.5. Punctul sau virgula sunt de mii doar înaintea a exact 3 cifre
 const valoareSuma = suma => { const v = parseFloat(sumaFaraMoneda(suma).replace(/[.,](?=\d{3}(?!\d))/g, '').replace(/,/g, '.')); return isNaN(v) ? 0 : v; };
 
+// Totalul fiecărei monede, [[moneda, total], …]: întâi cea din setări. Monedele nu se adună între ele; fără plăți, 0 în cea din setări
+function totaluriPeMoneda(plati) {
+  const t = {};
+  plati.forEach(({ i }) => { const m = i.moneda || setariStudio.moneda; t[m] = (t[m] || 0) + valoareSuma(i.suma); });
+  const lista = Object.entries(t).filter(x => x[1]).sort(([a], [b]) => (b === setariStudio.moneda) - (a === setariStudio.moneda) || a.localeCompare(b));
+  return lista.length ? lista : [[setariStudio.moneda, 0]];
+}
+
 // Prețul sau suma ca text: 450 → „450”, 470.5 → „470.50”
 function textSuma(n) { return Number.isInteger(n) ? String(n) : n.toFixed(2); }
 
@@ -31057,21 +31072,21 @@ function arataSumaInteleasa(camp) {
   const rand = camp.closest('.incasare-suma').nextElementSibling, suma = sumaScrisa(camp.value), scris = camp.value.trim();
   const ascuns = camp.style.display === 'none' || !scris || (suma === scris && suma.length < 4);
   rand.textContent = ascuns ? '' : suma === '' ? tr('Sumă neclară. Scrie, de exemplu, 70,50', 'Unclear amount. Enter, for example, 70.50')
-    : `= ${Number(suma).toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { minimumFractionDigits: 2, useGrouping: 'always' })} ${setariStudio.moneda}`;
+    : `= ${Number(suma).toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { minimumFractionDigits: 2, useGrouping: 'always' })} ${camp.id === 'editIncSuma' ? monedaPlatiiEditate() : setariStudio.moneda}`;
   rand.classList.toggle('neclara', !ascuns && suma === '');
 }
 
-// De peste 3 ori mai mult sau mai puțin decât prețul abonamentului (fără preț: ultima lui plată) ori 0 la ceva plătit:
+// De peste 3 ori mai mult sau mai puțin decât prețul abonamentului (fără preț sau în altă monedă: ultima lui plată în `moneda`) ori 0 la ceva plătit:
 // întreabă o dată, iar `salveaza` continuă. Întoarce true dacă a întrebat
-function intreabaSumaNeobisnuita(suma, tip, row, salveaza) {
-  const n = Number(suma), plati = (DB.incasari || []).filter(i => String(i.row) !== String(row) && cheieAbonament(i.tip) === cheieAbonament(tip) && valoareSuma(i.suma) > 0);
-  const reper = regulaAbonament(tip).pret ?? (plati.length ? valoareSuma(plati.reduce((a, b) => Number(b.row) > Number(a.row) ? b : a).suma) : null);
+function intreabaSumaNeobisnuita(suma, tip, row, moneda, salveaza) {
+  const n = Number(suma), plati = (DB.incasari || []).filter(i => String(i.row) !== String(row) && (i.moneda || setariStudio.moneda) === moneda && cheieAbonament(i.tip) === cheieAbonament(tip) && valoareSuma(i.suma) > 0);
+  const reper = (moneda === setariStudio.moneda ? regulaAbonament(tip).pret : null) ?? (plati.length ? valoareSuma(plati.reduce((a, b) => Number(b.row) > Number(a.row) ? b : a).suma) : null);
   if (reper === null ? n > 0 : reper === 0 ? n === 0 : n <= reper * 3 && n * 3 >= reper) return false;
   document.activeElement?.blur(); // tastatura și × de golire nu rămân peste întrebare
   const nume = numeAbonamentAfisat(tip);
   customConfirm(tr('Verifică suma', 'Check the amount'), reper === null
-    ? tr(`Ai scris 0 ${setariStudio.moneda} pentru „${nume}”. E corect?`, `You entered 0 ${setariStudio.moneda} for “${nume}”. Is that right?`)
-    : tr(`Pentru „${nume}” suma obișnuită e ${textSuma(reper)} ${setariStudio.moneda}, ai scris ${suma} ${setariStudio.moneda}. E corect?`, `The usual amount for “${nume}” is ${textSuma(reper)} ${setariStudio.moneda}, you entered ${suma} ${setariStudio.moneda}. Is that right?`), salveaza);
+    ? tr(`Ai scris 0 ${moneda} pentru „${nume}”. E corect?`, `You entered 0 ${moneda} for “${nume}”. Is that right?`)
+    : tr(`Pentru „${nume}” suma obișnuită e ${textSuma(reper)} ${moneda}, ai scris ${suma} ${moneda}. E corect?`, `The usual amount for “${nume}” is ${textSuma(reper)} ${moneda}, you entered ${suma} ${moneda}. Is that right?`), salveaza);
   document.getElementById('modalBtnConfirm').innerText = tr('Da, salvează', 'Yes, save');
   return true;
 }
@@ -31083,7 +31098,6 @@ function filtreazaIstoricIncasariInstant() {
   const cauta = camp.value.toLowerCase().trim();
   camp.placeholder = tr('Caută client', 'Find client');
   const loc = currentLang === 'en' ? 'en-GB' : 'ro-RO';
-  const moneda = setariStudio.moneda;
   const numeLuna = new Date(incLuna.an, incLuna.luna, 1).toLocaleDateString(loc, { month: 'long', year: 'numeric' });
   document.getElementById('incLunaText').textContent = numeLuna.charAt(0).toUpperCase() + numeLuna.slice(1);
   document.getElementById('incTitluText').textContent = tr('Încasări', 'Payments');
@@ -31098,14 +31112,15 @@ function filtreazaIstoricIncasariInstant() {
   const azi = new Date();
   const esteLunaCurenta = incLuna.an === azi.getFullYear() && incLuna.luna === azi.getMonth();
   const zilePerioada = esteLunaCurenta ? azi.getDate() : new Date(incLuna.an, incLuna.luna + 1, 0).getDate();
-  const total = filtrate.reduce((s, x) => s + valoareSuma(x.i.suma), 0);
+  const totaluri = totaluriPeMoneda(filtrate), [moneda, total] = totaluri[0];
   const prec = new Date(incLuna.an, incLuna.luna - 1, 1);
-  const totalPrec = toate.filter(x => alClientului(x) && inLuna(x, prec.getFullYear(), prec.getMonth()) && new Date(x.t).getDate() <= zilePerioada)
-    .reduce((s, x) => s + valoareSuma(x.i.suma), 0);
+  const totalPrec = (totaluriPeMoneda(toate.filter(x => alClientului(x) && inLuna(x, prec.getFullYear(), prec.getMonth()) && new Date(x.t).getDate() <= zilePerioada))
+    .find(x => x[0] === moneda) || [])[1] || 0;
   const cifre = document.getElementById('incCifre');
-  cifre.innerHTML = htmlCifra(Math.round(total).toLocaleString(loc), moneda, 'verde')
+  cifre.classList.toggle('doua', totaluri.length === 2); // două monede: 2 × 2 în loc de 3 + 1
+  cifre.innerHTML = totaluri.map(([m, suma]) => htmlCifra(Math.round(suma).toLocaleString(loc), m, 'verde')).join('')
     + htmlCifra(filtrate.length, filtrate.length === 1 ? tr('plată', 'payment') : tr('plăți', 'payments'), 'accent')
-    + cifraFataDeLunaTrecuta(total, totalPrec, incLuna.an, incLuna.luna);
+    + cifraFataDeLunaTrecuta(total, totalPrec, incLuna.an, incLuna.luna, totaluri.length > 1 ? moneda + ' ' : '');
   scurteazaEticheteCifre(cifre);
 
   randeazaReinnoiri();
@@ -31136,7 +31151,7 @@ function filtreazaIstoricIncasariInstant() {
             <span class="prog-name">${escAttr(item.clienta)}</span>
             <span class="prog-sub">${escAttr([tip, metoda].filter(Boolean).join(' · ') || '–')}</span>
           </div>
-          <b class="inc-suma${sumaFaraMoneda(item.suma) ? '' : ' gol'}">${escAttr(formateazaSuma(item.suma))}</b>
+          <b class="inc-suma${sumaFaraMoneda(item.suma) ? '' : ' gol'}">${escAttr(formateazaSuma(item.suma, item.moneda))}</b>
         </div>`;
       }).join('')}</div>`;
   }).join('');
@@ -31318,7 +31333,7 @@ function salveazaIncasare(mod, dupaRow, sumaConfirmata) {
   }
 
   // Reluările (cu `mod`) au trecut deja de întrebare
-  if (!mod && !sumaConfirmata && intreabaSumaNeobisnuita(suma, tip, null, () => salveazaIncasare('', undefined, true))) return;
+  if (!mod && !sumaConfirmata && intreabaSumaNeobisnuita(suma, tip, null, setariStudio.moneda, () => salveazaIncasare('', undefined, true))) return;
 
   esteIncasareInCurs = true;
   let btnSubmit = document.getElementById('submitAbonamentBtn');
@@ -31398,6 +31413,16 @@ function salveazaIncasare(mod, dupaRow, sumaConfirmata) {
   }, deblocheaza);
 }
 
+// Moneda plății editate; se poate corecta doar când diferă de cea din setări (ex. moneda schimbată după primele plăți)
+const monedaPlatiiEditate = () => document.getElementById('editIncMoneda').value || setariStudio.moneda;
+function arataMonedaPlatii() {
+  const camp = document.getElementById('editIncMoneda'), aleasa = monedaPlatiiEditate(), variante = [...new Set([camp.dataset.initiala || aleasa, setariStudio.moneda])];
+  document.getElementById('labelEditIncSuma').innerText = `${t('sumLabel')} (${aleasa})`;
+  document.getElementById('editIncMonede').innerHTML = variante.length < 2 ? '' : variante.map(m =>
+    `<button type="button"${m === aleasa ? ' class="active"' : ''} onclick="document.getElementById('editIncMoneda').value = '${m}'; arataMonedaPlatii()">${m}</button>`).join('');
+  arataSumaInteleasa(document.getElementById('editIncSuma'));
+}
+
 function deschideModalEditareIncasare(itemEncoded) {
   let item = JSON.parse(decodeURIComponent(itemEncoded));
   if (!item || !item.row) return;
@@ -31411,7 +31436,9 @@ function deschideModalEditareIncasare(itemEncoded) {
 
   let sCurata = sumaFaraMoneda(item.suma);
   document.getElementById('editIncSuma').value = sCurata;
-  arataSumaInteleasa(document.getElementById('editIncSuma'));
+  const campMoneda = document.getElementById('editIncMoneda');
+  campMoneda.value = campMoneda.dataset.initiala = /^[A-Z]{3}$/.test(item.moneda) ? item.moneda : '';
+  arataMonedaPlatii();
 
   populeazaMetodeEditare((item.metoda && item.metoda !== "-") ? item.metoda : "-");
 
@@ -31482,6 +31509,7 @@ function salveazaModificareIncasare(sumaConfirmata) {
   let suma = sumaScrisa(document.getElementById('editIncSuma').value);
   let metoda = document.getElementById('editIncMetoda').value;
   let tip = document.getElementById('editIncTip').value;
+  const moneda = monedaPlatiiEditate();
 
   if (!row) return;
   if (!clienta) {
@@ -31510,13 +31538,13 @@ function salveazaModificareIncasare(sumaConfirmata) {
     return;
   }
 
-  // Doar la suma sau abonamentul schimbat: o plată neobișnuită, dar confirmată, se poate corecta în rest fără întrebare
+  // Doar la suma, moneda sau abonamentul schimbat: o plată neobișnuită, dar confirmată, se poate corecta în rest fără întrebare
   const inainte = (DB.incasari || []).find(i => String(i.row) === String(row));
-  const schimbata = !inainte || valoareSuma(inainte.suma) !== Number(suma) || cheieAbonament(inainte.tip) !== cheieAbonament(tip);
-  if (!sumaConfirmata && schimbata && intreabaSumaNeobisnuita(suma, tip, row, () => salveazaModificareIncasare(true))) return;
+  const schimbata = !inainte || valoareSuma(inainte.suma) !== Number(suma) || (inainte.moneda || moneda) !== moneda || cheieAbonament(inainte.tip) !== cheieAbonament(tip);
+  if (!sumaConfirmata && schimbata && intreabaSumaNeobisnuita(suma, tip, row, moneda, () => salveazaModificareIncasare(true))) return;
 
   callBackend("actualizeazaIncasare", {
-    row: Number(row), clienta: clienta, data: dataStr, suma: suma, metoda: metoda, tip: tip
+    row: Number(row), clienta: clienta, data: dataStr, suma: suma, moneda: document.getElementById('editIncMoneda').value, metoda: metoda, tip: tip
   }, function() {
     showToast(t('toastPaymentUpdated'));
     inchideModalEditareIncasare();
@@ -34966,11 +34994,11 @@ function populeazaMetodeEditare(valoare) {
   if (valoare) seteazaValoareSelect(sel, valoare);
 }
 
-// Moneda în etichete și sumele propuse; metodele de plată în cele două liste (Încasări și editarea unei plăți)
+// Moneda în eticheta plății noi și sumele propuse; metodele de plată în cele două liste (Încasări și editarea unei plăți)
 function aplicaSetariPlatiUI() {
   const moneda = setariStudio.moneda;
   const eticheta = `${t('sumLabel')} (${moneda})`;
-  ['labelIncSuma', 'labelEditIncSuma'].forEach(id => { const el = document.getElementById(id); if (el) el.innerText = eticheta; });
+  document.getElementById('labelIncSuma').innerText = eticheta;
   const inpCustom = document.getElementById('incasareSumaCustom');
   if (inpCustom) inpCustom.placeholder = eticheta;
   document.querySelectorAll('#selectSumaPreset option').forEach(o => {

@@ -8258,7 +8258,8 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
   color: var(--m-muted);
 }
 
-.incasare-suma-citita:empty {
+.incasare-suma-citita:empty,
+#editIncMonede:empty {
   display: none;
 }
 
@@ -12002,9 +12003,11 @@ select.plan-ex-input {
   text-align: center;
 }
 
-/* Două cifre (prezențe, încasat), pe jumătate de rând fiecare */
+/* Prezențele și totalul fiecărei monede, egale pe un rând */
 #detailsIstoricFisa .orar-cifre {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   margin: 4px 0 6px;
 }
 
