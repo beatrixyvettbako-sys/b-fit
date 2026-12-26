@@ -33,11 +33,14 @@ jobs:
       - run: node teste/sume.js ${{ matrix.motor }}
       - run: node teste/monede.js ${{ matrix.motor }}
       - run: node teste/raport.js ${{ matrix.motor }}
+      - run: node teste/plata-noua.js ${{ matrix.motor }}
       - run: node teste/rambursari.js ${{ matrix.motor }}
       - run: node teste/greutate.js ${{ matrix.motor }}
       - run: node teste/masuratori.js ${{ matrix.motor }}
       - run: node teste/ferestre.js ${{ matrix.motor }}
       - run: node teste/cantitati.js ${{ matrix.motor }}
       - run: node teste/sedinte.js ${{ matrix.motor }}
+      - run: node teste/erori.js ${{ matrix.motor }}
       - run: node teste/mesaje.js ${{ matrix.motor }}
       - run: node teste/siguranta.js ${{ matrix.motor }}
+      - run: node teste/termeni.js ${{ matrix.motor }}

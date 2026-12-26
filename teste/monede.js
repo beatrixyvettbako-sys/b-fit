@@ -6,6 +6,7 @@ ruleaza('monede', async ({ b, ok, adresa }) => {
   let plati = [plata(5, '16.12.2026', '450', 'RON'), plata(4, '15.12.2026', '70.50', 'RON'), plata(3, '14.12.2026', '90', 'EUR'), plata(2, '10.11.2026', '260', 'RON'), plata(1, '09.11.2026', '1000', 'EUR')];
   baza.raspunde = async r => {
     const q = r.request(), u = new URL(q.url()), ce = u.pathname.split('/').pop();
+    if (ce === 'inregistreaza_abonament' && q.method() === 'POST') trimise.push(q.postDataJSON().p_plata);
     if (!['incasari', 'cliente'].includes(ce) || q.method() === 'OPTIONS') return restul(r);
     if (ce === 'incasari' && q.method() !== 'GET') trimise.push([].concat(q.postDataJSON())[0]);
     const client = { row: 1, id: 'c1', user_id: 'u1', nume: 'Ana Exemplu', tipAbonament: '8 sedinte', incluse: 8, efectuate: 2, ramase: 6, status: 'Activ' };

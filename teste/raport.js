@@ -6,6 +6,7 @@ ruleaza('raport', async ({ b, ok, adresa }) => {
   let corecturi = [];
   baza.raspunde = async r => {
     const q = r.request(), ce = new URL(q.url()).pathname.split('/').pop();
+    if (ce === 'inregistreaza_abonament' && q.method() === 'POST') trimise.push(q.postDataJSON().p_plata);
     if (!['incasari', 'incasari_corecturi'].includes(ce) || q.method() === 'OPTIONS') return restul(r);
     if (q.method() !== 'GET') trimise.push([].concat(q.postDataJSON())[0]);
     if (corecturi === null) return r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"message":"x"}' });

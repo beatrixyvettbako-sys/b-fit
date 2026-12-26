@@ -55,14 +55,13 @@ ruleaza('sume', async ({ b, ok, adresa }) => {
     ok(`${limba}: suma de 10 ori mai mare întreabă`, /4500 RON/.test(intrebare) && /450 RON/.test(intrebare) && !(await trimise()).length, intrebare);
     await p.click('#modalBtnCancel'); await pauza();
     ok(`${limba}: Renunță nu salvează și păstrează suma`, !(await trimise()).length && await p.evaluate(() => document.getElementById('incasareSumaCustom').value === '4500'));
-    // Confirmată, apoi abonament activ, apoi plata picată: întrebarea despre sumă nu se repetă, suma rămâne aceeași
-    await p.evaluate(() => raspunsuri.push({ refuz: 'confirma_abonament_activ' }, { refuz: 'plata_nesalvata' }));
+    // Confirmată, apoi abonament activ: întrebarea despre sumă nu se repetă, suma rămâne aceeași
+    await p.evaluate(() => raspunsuri.push({ refuz: 'confirma_abonament_activ' }));
     await salveaza();
     await p.click('#modalBtnConfirm'); await pauza();
     await p.click('#modalBtnAlt'); await pauza();
-    await p.click('#modalBtnConfirm'); await pauza();
     t = await trimise();
-    ok(`${limba}: confirmarea trece prin toate reluările`, t.length === 3 && t.every(x => x[1].suma === '4500') && t[1][1].mod === 'doar_plata' && t[2][1].mod === 'doar_plata' && !(await deschis()), t);
+    ok(`${limba}: confirmarea trece prin toate reluările`, t.length === 2 && t.every(x => x[1].suma === '4500') && t[1][1].mod === 'doar_plata' && !(await deschis()), t);
 
     await plataNoua('8 sedinte', '0');
     await salveaza();

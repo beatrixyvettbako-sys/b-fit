@@ -22,6 +22,8 @@ ruleaza('rambursări', async ({ b, ok, adresa }) => {
     return json(r, 201, []);
   };
   const cx = await contextNou(b, baza);
+  // Limbă scrisă neobișnuit, cum o dă Chrome pe calculatoarele GitHub: exportul nu se oprește din cauza ei
+  await cx.addInitScript(() => Object.defineProperty(navigator, 'language', { get: () => 'en-US@posix' }));
   await cx.clock.setFixedTime(new Date(2026, 11, 20, 12, 0));
   const p = await deschide(cx, adresa, {}, erori);
   const e = (ce, primit, asteptat) => ok(ce, JSON.stringify(primit) === JSON.stringify(asteptat), { primit, asteptat });
