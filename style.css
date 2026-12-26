@@ -5654,42 +5654,42 @@ select.form-control {
   height: 0;
 }
 
-:is(#foaieProgresCorp, .client-sticla) .grafic-greutate,
+:is(#foaieProgresCorp, .client-sticla, .obiectiv-grafic) .grafic-greutate,
 .grafic-degrade {
   color: var(--m-accent-text);
 }
 
-:is(#foaieProgresCorp, .client-sticla) .grafic-arie {
+:is(#foaieProgresCorp, .client-sticla, .obiectiv-grafic) .grafic-arie {
   fill: url(#graficArie);
 }
 
-:is(#foaieProgresCorp, .client-sticla) .grafic-linie {
+:is(#foaieProgresCorp, .client-sticla, .obiectiv-grafic) .grafic-linie {
   stroke: currentColor;
   stroke-width: 2.5;
 }
 
-:is(#foaieProgresCorp, .client-sticla) .grafic-grila {
+:is(#foaieProgresCorp, .client-sticla, .obiectiv-grafic) .grafic-grila {
   stroke: var(--m-divider);
   stroke-dasharray: 3 4;
 }
 
-:is(#foaieProgresCorp, .client-sticla) .grafic-axa {
+:is(#foaieProgresCorp, .client-sticla, .obiectiv-grafic) .grafic-axa {
   fill: var(--m-muted);
 }
 
-:is(#foaieProgresCorp, .client-sticla) .grafic-valoare {
+:is(#foaieProgresCorp, .client-sticla, .obiectiv-grafic) .grafic-valoare {
   fill: var(--m-text);
 }
 
 /* Punctele mici; ultimul (valoarea de acum) mai mare */
-:is(#foaieProgresCorp, .client-sticla) .grafic-marca {
+:is(#foaieProgresCorp, .client-sticla, .obiectiv-grafic) .grafic-marca {
   r: 3;
   fill: currentColor;
   stroke: none;
 }
 
-:is(#foaieProgresCorp, .client-sticla) .grafic-punct:last-of-type .grafic-marca,
-:is(#foaieProgresCorp, .client-sticla) .grafic-punct.activ .grafic-marca {
+:is(#foaieProgresCorp, .client-sticla, .obiectiv-grafic) .grafic-punct:last-of-type .grafic-marca,
+:is(#foaieProgresCorp, .client-sticla, .obiectiv-grafic) .grafic-punct.activ .grafic-marca {
   r: 5.5;
 }
 
@@ -5819,6 +5819,15 @@ select.form-control {
 
 :is(.progres-placa-desen.puncte, .checkin-fapta) .partial {
   background: rgba(21, 128, 61, 0.4);
+}
+
+.progres-placa-desen.puncte.obiective {
+  justify-content: flex-start;
+  gap: 7px;
+}
+
+.progres-placa-desen.puncte .sub {
+  background: #f5b041;
 }
 
 .progres-placa-desen.bara i {
@@ -14765,109 +14774,155 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   border-color: rgba(21, 128, 61, 0.35);
 }
 
-/* Obiectivele (stilul nou): rânduri de sticlă cu inelul de progres, titlul, cât mai e și „în ritmul ăsta” */
-.obiectiv-rand,
-.obiectiv-atins {
+/* Obiectivele: câte un card la fel de înalt. Sus numele (un rând) și ținta, apoi drumul făcut, jos unde e și cât mai are */
+.obiective-lista {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 14px;
-  border: 0;
-  background: none;
-  color: var(--m-text);
-  font: inherit;
-  text-align: left;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.obiectiv-rand {
+.obiective-lista .fisa-scurta-actiune {
+  order: 0;
+  margin: 0;
+}
+
+.obiectiv-card {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  font: inherit;
+  text-align: left;
+  color: var(--m-text);
   cursor: pointer;
 }
 
-.obiectiv-rand:active {
-  background: var(--m-btn);
-}
-
-:is(.obiectiv-rand, .obiectiv-atins) + :is(.obiectiv-rand, .obiectiv-atins) {
-  border-top: 1px solid var(--m-divider);
-}
-
-.obiectiv-rand .inel-progres {
-  width: 50px;
-  height: 50px;
-}
-
-.obiectiv-rand .inel-fundal {
-  stroke: var(--m-divider);
-}
-
-.obiectiv-rand .inel-progres:not(.atins) .inel-valoare {
-  stroke: rgb(var(--accent-rgb));
-}
-
-.obiectiv-rand .inel-progres:not(.atins) .inel-text {
-  fill: var(--m-text);
-}
-
-.obiectiv-text {
-  flex: 1;
-  min-width: 0;
+.obiectiv-cap,
+.obiectiv-stare {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.obiectiv-text b {
+.obiectiv-cap b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.92rem;
-  font-weight: 800;
-  overflow-wrap: anywhere;
+  font-weight: 700;
 }
 
-.obiectiv-text small {
-  font-size: 0.76rem;
+.obiectiv-cap strong {
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.obiectiv-cap > *,
+.obiectiv-stare small {
+  white-space: nowrap;
+}
+
+.obiectiv-stare small {
+  font-size: 0.78rem;
   color: var(--m-muted);
 }
 
-.obiectiv-text small.obiectiv-jos {
+.obiectiv-stare .atentie {
   font-weight: 700;
-  color: var(--m-accent-text);
+  color: #b45309;
 }
 
-/* „+ Obiectiv”: rândul de adăugare, cu plusul în bulă cât inelul */
-.obiectiv-plus {
-  flex-shrink: 0;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: rgba(var(--accent-rgb), 0.14);
+.obiectiv-stare .atins {
+  font-weight: 700;
+  color: #15803d;
+}
+
+[data-theme="dark"] .obiectiv-stare .atentie {
+  color: #f5b041;
+}
+
+[data-theme="dark"] .obiectiv-stare .atins {
+  color: #4ade80;
+}
+
+.obiectiv-drum {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--m-accent-text);
+  gap: 4px;
+  height: 8px;
+  margin: 11px 0 8px;
+  border-radius: 99px;
+  background: var(--m-divider);
+  overflow: hidden;
 }
 
-.obiectiv-plus .ic-adauga {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  vertical-align: 0;
+.obiectiv-drum i {
+  border-radius: 99px;
+  background: var(--accent-purple);
+  transform-origin: left;
 }
 
-.obiectiv-nou .obiectiv-text b {
-  color: var(--m-accent-text);
+.obiectiv-drum.sapt {
+  background: none;
 }
 
-/* Atinse: trofeul, obiectivul, data; la cel mai nou, „Următorul” */
-.obiectiv-atins > span:first-child {
-  flex-shrink: 0;
-  width: 50px;
-  text-align: center;
-  font-size: 1.5rem;
+.obiectiv-drum.sapt i {
+  flex: 1;
+  background: var(--m-divider);
 }
 
-.obiectiv-urmator {
-  align-self: flex-start;
-  margin-top: 6px;
+.obiectiv-drum.sapt .acum {
+  background: linear-gradient(90deg, var(--accent-purple) var(--p), var(--m-divider) var(--p));
+}
+
+.obiectiv-drum.sapt .atins,
+.obiectiv-drum.atins i {
+  background: #15803d;
+}
+
+.obiective-atinse > div {
+  padding: 12px 16px;
+}
+
+.obiective-atinse > div + div {
+  border-top: 1px solid var(--m-divider);
+}
+
+.obiective-atinse .obiectiv-stare {
+  margin-top: 4px;
+}
+
+/* Fereastra unui obiectiv: cine l-a pus, graficul cu linia țintei */
+.obiectiv-nota.obiectiv-cine {
+  margin-top: -10px;
+}
+
+.obiectiv-form .lista-titlu {
+  margin: 4px 4px 0;
+}
+
+.obiectiv-grafic {
+  padding: 14px 12px 12px;
+}
+
+.grafic-obiectiv {
+  stroke: #15803d;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.grafic-obiectiv-text {
+  font-size: 10px;
+  font-weight: 700;
+  fill: #15803d;
+}
+
+[data-theme="dark"] .grafic-obiectiv {
+  stroke: #4ade80;
+}
+
+[data-theme="dark"] .grafic-obiectiv-text {
+  fill: #4ade80;
 }
 
 /* Poza de profil, fereastra din Setări, codul QR al link-ului de înscriere și foile rețetelor (la antrenor) se deschid din meniu: deasupra lui */
@@ -14879,7 +14934,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   z-index: 10002;
 }
 
-/* Fereastra unui obiectiv: câmpurile, recordul de acum cu țintele gata, pastilele 1–7, avertismentul de ritm */
+/* Fereastra de adăugat sau modificat un obiectiv: pastilele gata și câmpurile */
 .obiectiv-foaie {
   max-height: 88dvh;
   overflow-y: auto;
@@ -14901,25 +14956,13 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   color: var(--m-muted);
 }
 
-.obiectiv-record {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.82rem;
-  color: var(--m-text);
-}
-
-.obiectiv-record:empty {
-  display: none;
-}
-
 .obiectiv-pastile {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-/* Zilele obiceiului: toate 7 pe un rând, egale, și pe ecranele înguste */
+/* Zilele obiceiului și antrenamentele pe săptămână: toate 7 pe un rând, egale, și pe ecranele înguste */
 .obiectiv-pastile.obicei-zile-noi {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -14938,18 +14981,12 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
   cursor: pointer;
 }
 
-.obiectiv-aviz {
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: rgba(245, 176, 65, 0.16);
-  color: #b45309;
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-[data-theme="dark"] .obiectiv-aviz {
-  color: #fcd38d;
+/* Exercițiile au nume lungi: pe un rând, tăiate */
+#obiectivExercitii button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .obiectiv-nota {
@@ -16046,7 +16083,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 .obiectiv-sapt-istoric { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; padding: 12px 10px 10px; border-radius: 18px; background: var(--m-btn); border: 1px solid var(--m-border); }
 .obiectiv-sapt-bare { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; height: 110px; }
 .obiectiv-sapt-bare::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(15px + (110px - 29px) * var(--tinta)); border-top: 1.5px dashed rgba(var(--accent-rgb), 0.5); pointer-events: none; }
-.obiectiv-sapt-bare button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; padding: 0; border: none; background: none; color: var(--m-muted); font-family: inherit; cursor: pointer; }
+.obiectiv-sapt-bare > * { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; padding: 0; border: none; background: none; color: var(--m-muted); font-family: inherit; cursor: pointer; }
 .obiectiv-sapt-bare b { font-size: 0.7rem; font-weight: 800; line-height: 1; color: var(--m-text); }
 .obiectiv-sapt-bare i { width: 70%; max-width: 26px; border-radius: 6px 6px 3px 3px; background: rgba(var(--accent-rgb), 0.28); }
 .obiectiv-sapt-bare .atins i { background: var(--accent-purple); }
@@ -16359,7 +16396,7 @@ html[data-theme="dark"] #captchaCutie.in-formular .captcha-widget {
 @media (prefers-reduced-motion: no-preference) {
   .cu-animatii .cum-mergi-bara i { animation: punctTendinta 0.9s 0.25s cubic-bezier(0.3, 1.2, 0.5, 1) both; }
   .cu-animatii .cum-mergi-bara u { animation: baraUmple 0.6s 0.25s ease-out both; }
-  .cu-animatii .obiectiv-rand .inel-valoare { animation: inelUmple 0.9s 0.1s ease-out both; }
+  .cu-animatii .obiectiv-drum:not(.sapt) i { animation: baraUmple 0.8s 0.1s ease-out both; }
   .cu-animatii .grafic-neteda { stroke-dasharray: 1; animation: linieDeseneaza 1.1s 0.1s ease-out both; }
   .cu-animatii .la-vedere:not(.vazut) * { animation-play-state: paused; }
 }
