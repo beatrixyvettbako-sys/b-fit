@@ -1,4 +1,4 @@
-// Raportul de încasări: perioade, totaluri, plățile de verificat, fișierele Excel (cu registrul de încasări și corecturile) și PDF,
+// Raportul de încasări: perioade, totaluri, plățile de verificat, fișierele Excel (cu registrul de încasări și corecturile), CSV și PDF,
 // documentul plății: salvat, corectat, numărul următor
 const { bazaDeProba, deschide, ruleaza, contextNou } = require('./comun');
 ruleaza('raport', async ({ b, ok, adresa }) => {
@@ -30,13 +30,13 @@ ruleaza('raport', async ({ b, ok, adresa }) => {
       plata('10.12.2026', '-', 'RON', 'Card'), plata('-', '50', 'RON', 'Cash')      // fără sumă; fără dată
     ];
     incLuna = { an: 2026, luna: 11 };
-    trimiteSauDescarcaFisier = async (blob, nume) => { window.fisier = { nume, text: await blob.text() }; };
+    trimiteSauDescarcaFisier = async (blob, nume, titlu, descarca) => { window.fisier = { nume, descarca: !!descarca, text: new TextDecoder('utf-8', { ignoreBOM: true }).decode(await blob.arrayBuffer()) }; };
     imagineDataUrl = async () => null;
     pdfMake = { vfs: {}, createPdf: d => ({ getBlob: gata => { window.docPdf = d; gata(new Blob(['x'])); } }) };
     document.getElementById('navBtnIncasari').click();
   });
-  await p.click('#tabIncasari .plan-pdf-btn');
-  const vede = () => p.evaluate(() => [...document.querySelectorAll('#raportIncCorp .lista-titlu, #raportIncCorp .prog-row')].map(x => x.classList.contains('lista-titlu') ? x.textContent.trim() : [...x.querySelectorAll('.prog-name, .prog-sub, b')].map(y => y.textContent).join(' | ')));
+  await p.click('#tabIncasari .inc-raport-rand');
+  const vede = () => p.evaluate(() => [...document.querySelectorAll('#raportIncCorp .lista-titlu, #raportIncCorp .prog-row')].filter(x => x.textContent !== 'Format').map(x => x.classList.contains('lista-titlu') ? x.textContent.trim() : [...x.querySelectorAll('.prog-name, .prog-sub, b')].map(y => y.textContent).join(' | ')));
   const alege = i => p.evaluate(i => document.querySelectorAll('#raportIncCorp .jz-perioade button')[i].click(), i);
   const perioada = () => p.evaluate(() => [raportInc.de, raportInc.pana, etichetaRaportInc()]);
   e('se deschide pe luna din istoric', await perioada(), ['2026-12-01', '2026-12-31', 'Decembrie 2026']);
@@ -55,35 +55,50 @@ ruleaza('raport', async ({ b, ok, adresa }) => {
   e('anul întreg, fără anul trecut', [await perioada(), (await vede())[0]], [['2026-01-01', '2026-12-31', '2026'], '2.070,80 RON']);
 
   // Excel: fișierul e un zip fără compresie, deci textul se citește direct
-  const apasa = i => p.evaluate(async i => { window.fisier = null; document.querySelectorAll('.raport-inc-actiuni button')[i].click(); for (let k = 0; k < 40 && !window.fisier; k++) await new Promise(r => setTimeout(r, 50)); return window.fisier; }, i);
+  const apasa = i => p.evaluate(async i => { window.fisier = null; document.querySelectorAll('#raportIncFormat .pastile-egale button')[i].click(); document.querySelector('.raport-inc-actiuni button').click(); for (let k = 0; k < 40 && !window.fisier; k++) await new Promise(r => setTimeout(r, 50)); return window.fisier; }, i);
   corecturi = [{ incasare_row: 4, la: '2026-12-10T09:00:00Z', vechi: { suma: '400', document: null }, nou: { suma: '450', document: 'Chitanța 7' } }, { incasare_row: 1, la: '2026-12-10T09:00:00Z', vechi: { suma: '1' }, nou: { suma: '2' } }];
   const citesteFoi = x => x.text.split('<worksheet').slice(1).map(f => [...f.matchAll(/<row [^>]*>(.*?)<\/row>/g)].map(r => [...r[1].matchAll(/<c r="([A-Z])\d+"[^>]*>(?:<v>|<is><t[^>]*>)([^<]*)/g)].map(c => c[1] + ':' + c[2]).join(' ')));
   const xls = await apasa(0), foi = citesteFoi(xls);
   e('numele fișierului', xls.nume, 'B-Fit incasari 2026-01-01 2026-12-31.xlsx');
-  e('foile Excel', [...xls.text.matchAll(/<sheet name="([^"]+)"/g)].map(x => x[1]), ['Plăți', 'Registru', 'Totaluri', 'Pe luni', 'Corecturi']);
-  e('câte un rând pe plată, cu data și suma ca numere', [foi[0].length, foi[0][1], foi[0][5]], [13, "A:1 B:46023 D:Ana O'Exemplu E:8 ședințe F:Cash G:Numerar H:100 I:RON", "A:5 B:46361 D:Ana O'Exemplu E:8 ședințe F:Card G:Bancă H:1250.5 I:RON"]);
-  e('totalurile din Excel', foi[2].slice(1), ['A:RON B:Card C:3 D:1450.5', 'A:RON B:Cash C:5 D:550.3', 'A:RON B:Fără metodă C:2 D:70', 'A:RON B:Total C:10 D:2070.8', 'A:EUR B:Card C:2 D:180', 'A:EUR B:Total C:2 D:180']);
-  e('totalurile pe luni', foi[3].slice(1), ['A:Ianuarie 2026 B:RON C:1 D:100', 'A:Septembrie 2026 B:RON C:1 D:200', 'A:Decembrie 2026 B:RON C:8 D:1770.8', 'A:Decembrie 2026 B:EUR C:2 D:180']);
-  e('registrul: coloanele modelului oficial', foi[1][0], 'A:Nr. crt. B:Data C:Documentul (fel, număr) D:Explicații E:Încasări numerar F:Încasări bancă G:Plăți numerar H:Plăți bancă');
-  e('registrul: numerar și bancă separat, valuta doar la explicații, total pe lună', foi[1].slice(1), [
+  e('foile Excel', [...xls.text.matchAll(/<sheet name="([^"]+)"/g)].map(x => x[1]), ['Rezumat', 'Plăți', 'Registru', 'Corecturi']);
+  ok('se descarcă, fără meniul de distribuire', xls.descarca, xls.descarca);
+  e('câte un rând pe plată, cu data și suma ca numere', [foi[1].length, foi[1][1], foi[1][5]], [13, "A:1 B:46023 D:Ana O'Exemplu E:8 ședințe F:Cash G:Numerar H:100 I:RON", "A:5 B:46361 D:Ana O'Exemplu E:8 ședințe F:Card G:Bancă H:1250.5 I:RON"]);
+  ok('plata de verificat e marcată în Excel', foi[1][6].endsWith('H:90 I:EUR') && foi[1][7].endsWith('J:posibil trecută de două ori') && /<c r="J8"[^>]* s="10"/.test(xls.text), foi[1].slice(6, 8));
+  e('rezumatul: pe metode, numerar și bancă, abonamente și luni, în fiecare monedă', foi[0], ['A:Raport de încasări', 'A:Proba · 2026', 'A:Făcut pe 20 dec. 2026',
+    '', 'A:Metodă B:Plăți C:RON', 'A:Card B:3 C:1450.5', 'A:Cash B:5 C:550.3', 'A:Fără metodă B:2 C:70', 'A:Total B:10 C:2070.8',
+    '', 'A:Numerar și bancă B:Plăți C:RON', 'A:Bancă B:3 C:1450.5', 'A:Numerar B:5 C:550.3', 'A:Fără metodă B:2 C:70', 'A:Total B:10 C:2070.8',
+    '', 'A:Abonament B:Plăți C:RON', 'A:8 ședințe B:9 C:2070.8', 'A:Ședință gratuită B:1 C:0', 'A:Total B:10 C:2070.8',
+    '', 'A:Luna B:Plăți C:RON', 'A:Ianuarie 2026 B:1 C:100', 'A:Septembrie 2026 B:1 C:200', 'A:Decembrie 2026 B:8 C:1770.8', 'A:Total B:10 C:2070.8',
+    '', 'A:Metodă B:Plăți C:EUR', 'A:Card B:2 C:180', 'A:Total B:2 C:180', '', 'A:Numerar și bancă B:Plăți C:EUR', 'A:Bancă B:2 C:180', 'A:Total B:2 C:180', '', 'A:Abonament B:Plăți C:EUR', 'A:8 ședințe B:2 C:180', 'A:Total B:2 C:180', '', 'A:Luna B:Plăți C:EUR', 'A:Decembrie 2026 B:2 C:180', 'A:Total B:2 C:180',
+    '', 'A:De verificat: 5 plăți, marcate în listă.', 'A:Fără dată, neincluse în raport: 1 plată.', 'A:Evidență din aplicație, nu ține loc de factură sau bon fiscal. Cheltuielile nu sunt incluse.']);
+  e('registrul: coloanele modelului oficial', foi[2][0], 'A:Nr. crt. B:Data C:Documentul (fel, număr) D:Explicații E:Încasări numerar F:Încasări bancă G:Plăți numerar H:Plăți bancă');
+  e('registrul: numerar și bancă separat, valuta doar la explicații, total pe lună', foi[2].slice(1), [
     "A:1 B:46023 D:Ana O'Exemplu · 8 ședințe E:100", 'D:Total Ianuarie 2026 E:100 F:0', "A:2 B:46295 D:Ana O'Exemplu · 8 ședințe F:200", 'D:Total Septembrie 2026 E:0 F:200',
     "A:3 B:46357 D:Ana O'Exemplu · 8 ședințe E:450", "A:4 B:46361 D:Ana O'Exemplu · 8 ședințe E:0.2", "A:5 B:46361 D:Ana O'Exemplu · 8 ședințe F:1250.5",
     "A:6 B:46362 D:Ana O'Exemplu · 8 ședințe · 90,00 EUR, de convertit în RON la cursul BNR", "A:7 B:46362 D:Ana O'Exemplu · 8 ședințe · 90,00 EUR, de convertit în RON la cursul BNR",
     "A:8 B:46365 D:Ana O'Exemplu · 8 ședințe · 70,00 RON, fără metodă de plată", "A:9 B:46387 D:Ana O'Exemplu · 8 ședințe E:0.1", 'D:Total Decembrie 2026 E:450.3 F:1250.5']);
-  e('corecturile plăților din perioadă', foi[4].slice(1), ["A:46366 B:Ana O'Exemplu C:46357 D:Sumă: 400 → 450, Document: – → Chitanța 7"]);
+  e('corecturile plăților din perioadă', foi[3].slice(1), ["A:46366 B:Ana O'Exemplu C:46357 D:Sumă: 400 → 450, Document: – → Chitanța 7"]);
   corecturi = null;
   const faraCorecturi = citesteFoi(await apasa(0));
-  ok('corecturile necitite se spun în fișier', faraCorecturi[4][1].includes('nu s-au putut citi'), faraCorecturi[4]);
+  ok('corecturile necitite se spun în fișier', faraCorecturi[3][1].includes('nu s-au putut citi'), faraCorecturi[3]);
   corecturi = [];
-  e('fără corecturi, fără foaia lor', citesteFoi(await apasa(0)).length, 4);
+  e('fără corecturi, fără foaia lor', citesteFoi(await apasa(0)).length, 3);
   await p.evaluate(() => seteazaSetariStudio({ moneda: 'EUR' }, true));
-  const eur = citesteFoi(await apasa(0))[1];
+  const eur = citesteFoi(await apasa(0))[2];
   e('alt studio decât în lei: registrul în moneda lui, fără coloanele românești de plăți', [eur[0], eur[5], eur[6], eur[eur.length - 1]], ['A:Nr. crt. B:Data C:Documentul (fel, număr) D:Explicații E:Încasări numerar F:Încasări bancă',
     "A:3 B:46357 D:Ana O'Exemplu · 8 ședințe · 450,00 RON, de convertit în EUR", "A:4 B:46361 D:Ana O'Exemplu · 8 ședințe · 0,20 RON, de convertit în EUR", 'D:Total Decembrie 2026 E:0 F:180']);
   e('numerarul, și în alte limbi', await p.evaluate(() => ['Cash', 'Numerar', 'Bar', 'Efectivo', 'Card', 'Barclays', 'PayPal', ''].map(felMetoda)), ['numerar', 'numerar', 'numerar', 'numerar', 'banca', 'banca', 'banca', '']);
   await p.evaluate(() => seteazaSetariStudio({ moneda: 'RON' }, true));
-  const pdf = await apasa(1), textPdf = await p.evaluate(() => JSON.stringify(docPdf.content));
-  ok('PDF-ul are perioada, totalurile și lunile', pdf.nume.endsWith('.pdf') && ['Proba', '2.070,80 RON', '180,00 EUR', 'Septembrie 2026', 'De verificat: 5 plăți', 'Numerar: 550,30 · Bancă: 1.450,50'].every(x => textPdf.includes(x)), textPdf.slice(0, 600));
+  // CSV: separatorul și zecimalele după telefon, diacriticele cu BOM, un nume ca o formulă nu rulează în Excel
+  await p.evaluate(() => { window.vechi = DB.incasari; DB.incasari = [...vechi, { row: 99, data: '02.12.2026', clienta: '=1+1; "x"', suma: '5', moneda: 'RON', metoda: 'Cash', tip: '8 sedinte' }]; schimbaRaportInc('luna', '2026-12-01'); });
+  const csv = await p.evaluate(async () => { const o = {}; for (const l of ['ro-RO', 'en-US']) { Object.defineProperty(navigator, 'language', { value: l, configurable: true }); o[l] = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await csvRaportInc().arrayBuffer()).split('\r\n'); } return o; });
+  e('CSV în română', [csv['ro-RO'].length, csv['ro-RO'].slice(0, 3), csv['ro-RO'][4]], [13, ['\ufeffData;Document;Client;Abonament;Metodă;Fel;Sumă;Monedă;De verificat', "2026-12-01;;Ana O'Exemplu;8 ședințe;Cash;Numerar;450,00;RON;", `2026-12-02;;"'=1+1; ""x""";8 ședințe;Cash;Numerar;5,00;RON;`], "2026-12-05;;Ana O'Exemplu;8 ședințe;Card;Bancă;1250,50;RON;"]);
+  e('CSV cu punct zecimal', csv['en-US'][4], "2026-12-05,,Ana O'Exemplu,8 ședințe,Card,Bancă,1250.50,RON,");
+  await p.evaluate(() => { DB.incasari = vechi; schimbaRaportInc('an', '2026-12-01'); });
+  e('formatul ales se ține minte și dă numele butonului', [(await apasa(1)).nume, await p.evaluate(() => { deschideRaportIncasari(); schimbaRaportInc('an', '2026-12-01'); return [document.querySelector('#raportIncFormat .active').textContent, document.querySelector('.raport-inc-actiuni button').textContent]; })], ['B-Fit incasari 2026-01-01 2026-12-31.csv', ['CSV', 'Descarcă CSV']]);
+  e('„Trimite” doar unde formatul poate fi trimis', await p.evaluate(() => ['xlsx', 'pdf'].map(f => { navigator.canShare = x => x.files[0].type === 'application/pdf'; alegeFormatRaportInc(f); return [...document.querySelectorAll('.raport-inc-actiuni button')].map(b => b.textContent).join(); })), ['Descarcă Excel', 'Descarcă PDF,Trimite']);
+  const pdf = await apasa(2), textPdf = await p.evaluate(() => JSON.stringify(docPdf.content));
+  ok('PDF-ul are perioada, totalurile și lunile', pdf.nume.endsWith('.pdf') && ['Proba', '2.070,80 RON', '180,00 EUR', 'Septembrie 2026', 'De verificat: 5 plăți', 'Fără dată, neincluse în raport: 1 plată', 'Bancă: 1.450,50 · Numerar: 550,30', 'Lista plăților', '1 ian. 2026', 'posibil trecută de două ori'].every(x => textPdf.includes(x)), textPdf.slice(0, 600));
 
   await alege(3);
   await p.evaluate(() => { const c = document.getElementById('raportIncDe'); c.value = '2026-12-06'; c.dispatchEvent(new Event('change')); });

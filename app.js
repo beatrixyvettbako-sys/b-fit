@@ -1879,7 +1879,7 @@ async function exportaDateleMele() {
         ['*', 60, 80, '*']);
       sectiune(tr('Încasări', 'Payments'), DB.incasari.length);
       tabel([tr('Data', 'Date'), tr('Client', 'Client'), tr('Sumă', 'Amount'), tr('Metodă', 'Method'), tr('Tip', 'Type'), tr('Luna', 'Month')],
-        DB.incasari.map(i => [data(i.data),i.clienta, formateazaSuma(i.suma, i.moneda), [i.metoda, i.document].filter(Boolean).join(', '), i.tip, i.luna]), [60, '*', 65, 65, '*', 60]);
+        DB.incasari.map(i => [data(i.data),i.clienta, formateazaSuma(i.suma, i.moneda), [felIncasare(i), i.metoda, i.document].filter(Boolean).join(', '), i.tip, i.luna]), [60, '*', 65, 65, '*', 60]);
       sectiune(tr('Prezențe', 'Attendance'), DB.prezente.length);
       tabel([tr('Data', 'Date'), tr('Ziua', 'Day'), tr('Ora', 'Time'), tr('Client', 'Client'), tr('Antrenament', 'Workout')],
         DB.prezente.map(p => [data(p.data),p.zi, p.ora, p.clienta, traduceValoare(p.antrenament)]), [60, 60, 40, '*', '*']);
@@ -2013,6 +2013,9 @@ const textNumeOcupat = nume => {
 function randulClientei(rand, client, numeRand) {
   return !!client && (!!client.id && rand.client_id === client.id || cheieNume(numeRand) === cheieNume(client.nume));
 }
+// Plata anulată rămâne în listă, dar nu se adună. Rambursarea e un rând cu sumă negativă, legat de plata lui (sql/2026-12-26_incasari_anulare_rambursare.sql)
+const esteIncasare = i => !i.anulata && !i.rambursare_la;
+const rambursariPlata = row => (DB.incasari || []).filter(i => !i.anulata && Number(i.rambursare_la) === Number(row));
 const incasarileClientului = c => (DB.incasari || []).filter(i => i && (i.client_id ? i.client_id === c.id : randulClientei(i, c, i.clienta)));
 
 function gasesteClientaValida(numeIntrodus) {
@@ -2709,7 +2712,7 @@ function sumaFaraMoneda(s) {
   return String(s || '').replace(/[^\d.,\-]/g, '').trim();
 }
 function formateazaSuma(s, moneda) {
-  const n = sumaFaraMoneda(s);
+  const n = sumaFaraMoneda(s).replace(/^-(?=\d)/, '−');
   return n ? `${n} ${moneda || setariStudio.moneda}` : '-';
 }
 
@@ -3067,7 +3070,9 @@ async function executaActiuneSupabase(actionName, payload) {
         metoda: i.metoda || "-",
         tip: i.tip || "-",
         luna: i.luna || "-",
-        client_id: i.client_id || ""
+        client_id: i.client_id || "",
+        anulata: i.anulata_la || "",
+        rambursare_la: i.rambursare_la || 0
       };
     }).filter(i => i.clienta !== "");
 
@@ -3284,11 +3289,11 @@ async function executaActiuneSupabase(actionName, payload) {
     // Plățile clientului, după legătura client_id (prinde și încasările de sub un nume vechi); clientul nou nu are plăți
     const platiClientului = async () => {
       if (!cl) return [];
-      let q = sb.from('incasari').select('tip').eq('client_id', cl.id || ("cli_" + cl.row));
+      let q = sb.from('incasari').select('*').eq('client_id', cl.id || ("cli_" + cl.row));
       if (uid) q = q.eq('user_id', uid);
       const { data, error } = await q;
       if (error) throw error;
-      return data;
+      return data.filter(i => !i.anulata_la && !i.rambursare_la);
     };
 
     const abonamentActiv = !!(exCli && exCli.length > 0 && areAbonamentActiv(exCli[0]));
@@ -3390,7 +3395,7 @@ async function executaActiuneSupabase(actionName, payload) {
     const inainte = (DB.incasari || []).find(i => i.row === payload.row);
     const idCli = (inainte && cheieNume(inainte.clienta) === cheieNume(payload.clienta) && inainte.client_id) || await gasesteIdDupaNume(payload.clienta);
 
-    await sb.from('incasari').update({
+    const { error } = await sb.from('incasari').update({
       data: dataRo,
       clienta: payload.clienta || "",
       suma: sumaCurata,
@@ -3400,7 +3405,34 @@ async function executaActiuneSupabase(actionName, payload) {
       tip: payload.tip || "",
       luna: lunaNume,
       client_id: idCli
-    }).eq('row', payload.row).throwOnError();
+    }).eq('row', payload.row);
+    if (error) { const refuz = refuzIncasare(error); if (refuz) return { success: false, refuz }; throw error; }
+    return { success: true };
+  }
+
+  if (actionName === "anuleazaIncasare") {
+    const { error } = await sb.from('incasari').update({ anulata_la: payload.anulata ? new Date().toISOString() : null }).eq('row', payload.row);
+    if (error) { const refuz = refuzIncasare(error); if (refuz) return { success: false, refuz }; throw error; }
+    // Plata abonamentului de acum, fără alta valabilă pentru el de atunci încoace: ecranul întreabă dacă abonamentul a rămas neplătit
+    if (!payload.anulata || !payload.client_id) return { success: true };
+    const { data: cl } = await sb.from('cliente').select('row, tipAbonament, platit').eq('id', payload.client_id).maybeSingle();
+    const alta = (DB.incasari || []).some(i => i.row !== payload.row && esteIncasare(i) && i.client_id === payload.client_id && cheieAbonament(i.tip) === cheieAbonament(payload.tip) && parseazaDataOraRo(i.data, null) >= parseazaDataOraRo(payload.data, null));
+    return { success: true, abonament: !!cl && cl.platit !== false && !alta && cheieAbonament(cl.tipAbonament) === cheieAbonament(payload.tip) ? cl.row : null };
+  }
+
+  if (actionName === "abonamentNeplatit") {
+    await sb.from('cliente').update({ platit: false }).eq('row', payload.row).throwOnError();
+    return { success: true };
+  }
+
+  if (actionName === "rambursareIncasare") {
+    const zi = dataDinIso(payload.data);
+    const rand = { data: formateazaDataRoLocal(zi), clienta: payload.clienta, suma: '-' + payload.suma, moneda: payload.moneda, metoda: payload.metoda, document: payload.document || undefined, tip: payload.tip,
+      luna: zi.toLocaleDateString('ro-RO', { month: 'long' }).replace(/^./, l => l.toUpperCase()), client_id: payload.client_id || null, rambursare_la: payload.row, cheie: payload.cheie };
+    if (uid) rand.user_id = uid;
+    const { error } = await sb.from('incasari').insert([rand]);
+    // Aceeași cheie a ajuns deja: s-a pierdut doar răspunsul, rambursarea e salvată
+    if (error && error.code !== '23505') { const refuz = refuzIncasare(error); if (refuz) return { success: false, refuz }; throw error; }
     return { success: true };
   }
 
@@ -3617,7 +3649,7 @@ async function executaActiuneSupabase(actionName, payload) {
 
 // Acțiunile care pot crea o fișă de client: a doua apăsare cât prima e în lucru (dublu-click, internet lent) se ignoră,
 // altfel ambele cereri văd că clientul nu există și creează două fișe
-const ACTIUNI_FARA_DUBLURI = ['adaugaClientaDirect', 'inregistreazaAbonament', 'acceptaCerereInscriere'];
+const ACTIUNI_FARA_DUBLURI = ['adaugaClientaDirect', 'inregistreazaAbonament', 'acceptaCerereInscriere', 'rambursareIncasare', 'anuleazaIncasare'];
 const actiuniInLucru = new Set();
 
 function callBackend(actionName, payload, callback, peEroare) {
@@ -9364,24 +9396,32 @@ function fisierZip(fisiere) {
   return parti.concat(cuprins, octeti([0x06054b50, 4], [0, 2], [0, 2], [cate, 2], [cate, 2], [lung, 4], [poz, 4], [0, 2]));
 }
 
-// foi: [{ nume, latimi, randuri: [antet, ...] }]; celula: text, număr, { zi: 'AAAA-LL-ZZ' } (dată reală în Excel) sau { suma: 1250.5 } (1.250,50)
-function fisierExcel(foi) {
+// foi: [{ nume, latimi, randuri: [antet, ...], fel }]; celula: text, număr, { zi: 'AAAA-LL-ZZ' } (dată reală în Excel) sau { suma: 1250.5 } (1.250,50).
+// Foile cu `fel` sunt gata de tipărit: 'tabel' (antet colorat, filtre), 'pagina' (fără antet). `stil`, pe orice celulă: vezi STIL_XLS
+const zonaXls = (s, d = '') => `${d}A${d}1:${d}${String.fromCharCode(64 + s.latimi.length)}${d}${s.randuri.length}`;
+const STIL_XLS = { subtitlu: 1, antet: 4, antetDreapta: 5, titlu: 6, gri: 7, gros: 8, sumaGros: 9, atentie: 10, nrGros: 11 };
+function fisierExcel(foi, culoare = '#335c8f') {
   const x = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const celula = (v, c, r) => {
     const ref = `r="${String.fromCharCode(65 + c)}${r}"`; // cel mult 26 de coloane
     if (v === null || v === undefined || v === '') return '';
+    if (v.text !== undefined) return `<c ${ref} t="inlineStr" s="${STIL_XLS[v.stil]}"><is><t xml:space="preserve">${x(v.text)}</t></is></c>`;
     if (v.zi) return `<c ${ref} s="2"><v>${Math.round(Date.parse(v.zi + 'T00:00:00Z') / 86400000) + 25569}</v></c>`;
-    if (v.suma !== undefined) return `<c ${ref} s="3"><v>${v.suma}</v></c>`;
+    if (v.suma !== undefined) return `<c ${ref} s="${v.stil ? STIL_XLS[v.stil] : 3}"><v>${v.suma}</v></c>`;
     return typeof v === 'number' ? `<c ${ref}><v>${v}</v></c>` : `<c ${ref} t="inlineStr"${r === 1 ? ' s="1"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
   };
   const cap = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ns = 'http://schemas.openxmlformats.org/', f = {};
   f['[Content_Types].xml'] = `${cap}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${foi.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
   f['_rels/.rels'] = `${cap}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-  f['xl/workbook.xml'] = `${cap}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets>${foi.map((s, i) => `<sheet name="${x(s.nume)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`;
+  f['xl/workbook.xml'] = `${cap}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets>${foi.map((s, i) => `<sheet name="${x(s.nume)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${foi.some(s => s.fel === 'tabel') ? `<definedNames>${foi.map((s, i) => s.fel === 'tabel' ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${x(s.nume)}'!${zonaXls(s, '$')}</definedName>` : '').join('')}${foi.map((s, i) => s.fel === 'tabel' ? `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${x(s.nume)}'!$1:$1</definedName>` : '').join('')}</definedNames>` : ''}</workbook>`;
   f['xl/_rels/workbook.xml.rels'] = `${cap}<Relationships xmlns="${ns}package/2006/relationships">${foi.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${foi.length + 1}" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
-  f['xl/styles.xml'] = `${cap}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
+  // Fonturi: normal, gros, gros alb, titlu, gri. Fundaluri: 2 antet, 3 „de verificat”. Celule: 0 normal, 1 antet simplu, 2 dată, 3 sumă, apoi STIL_XLS
+  const rgb = 'FF' + culoare.slice(1).toUpperCase(), font = (sz, cul, gros) => `<font>${gros ? '<b/>' : ''}<sz val="${sz}"/>${cul ? `<color rgb="${cul}"/>` : ''}<name val="Calibri"/></font>`, plin = c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`;
+  const xf = (fmt, fontId, fundal = 0, linie = 0, dreapta) => `<xf numFmtId="${fmt}" fontId="${fontId}" fillId="${fundal}" borderId="${linie}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${dreapta ? ' applyAlignment="1"><alignment horizontal="right"/></xf>' : '/>'}`;
+  f['xl/styles.xml'] = `${cap}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="5">${font(11)}${font(11, '', true)}${font(11, 'FFFFFFFF', true)}${font(16, rgb, true)}${font(10, 'FF64748B')}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${plin(rgb)}${plin('FFFDE9C8')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF94A3B8"/></top><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">${xf(0, 0)}${xf(0, 1)}${xf(14, 0)}${xf(4, 0)}${xf(0, 2, 2)}${xf(0, 2, 2, 0, true)}${xf(0, 3)}${xf(0, 4)}${xf(0, 1, 0, 1)}${xf(4, 1, 0, 1)}${xf(0, 0, 3)}${xf(0, 1, 0, 1)}</cellXfs></styleSheet>`;
   foi.forEach((s, i) => {
-    f[`xl/worksheets/sheet${i + 1}.xml`] = `${cap}<worksheet xmlns="${ns}spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${s.latimi.map((l, k) => `<col min="${k + 1}" max="${k + 1}" width="${l}" customWidth="1"/>`).join('')}</cols><sheetData>${s.randuri.map((r, k) => `<row r="${k + 1}">${r.map((v, c) => celula(v, c, k + 1)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+    const tabel = s.fel === 'tabel', randuri = tabel ? [s.randuri[0].map(c => ({ text: c, stil: 'antet' })), ...s.randuri.slice(1)] : s.randuri;
+    f[`xl/worksheets/sheet${i + 1}.xml`] = `${cap}<worksheet xmlns="${ns}spreadsheetml/2006/main">${s.fel ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}<sheetViews><sheetView${s.fel === 'pagina' ? ' showGridLines="0"' : ''} workbookViewId="0">${s.fel === 'pagina' ? '' : '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'}</sheetView></sheetViews><cols>${s.latimi.map((l, k) => `<col min="${k + 1}" max="${k + 1}" width="${l}" customWidth="1"/>`).join('')}</cols><sheetData>${randuri.map((r, k) => `<row r="${k + 1}">${r.map((v, c) => celula(v, c, k + 1)).join('')}</row>`).join('')}</sheetData>${tabel ? `<autoFilter ref="${zonaXls(s)}"/>` : ''}${s.fel ? `<pageSetup paperSize="9" orientation="${tabel ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>` : ''}</worksheet>`;
   });
   return new Blob(fisierZip(f), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
@@ -21710,6 +21750,10 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 333, data: '2026-12-26', client: [], antrenor: [
+    ['Raportul de încasări: alegi Excel, CSV sau PDF și îl descarci direct. Excelul începe cu un rezumat, iar PDF-ul are și lista plăților.', 'Payments report: choose Excel, CSV or PDF and download it directly. The Excel file starts with a summary, and the PDF includes the list of payments.'],
+    ['Ai trecut o plată din greșeală sau ai dat banii înapoi? Apasă pe ea în Istoric Încasări: o anulezi sau notezi rambursarea, iar totalurile se corectează singure.', 'Recorded a payment by mistake or gave the money back? Tap it in Payment history: cancel it or record the refund, and the totals update on their own.']
+  ] },
   { v: 330, data: '2026-12-26', client: [], antrenor: [
     ['Notezi măsurătorile clientului direct din fișa lui, la Greutate.', 'Log a client’s measurements right from their profile, under Weight.']
   ] },
@@ -23883,7 +23927,7 @@ function arataFisaScurta(idClient, zi, ora, slotIdx, pagina) {
     grila = cifra(prezenteLui.filter(p => cheieData(p.data).startsWith(lunaAsta)).length, tr('Prezențe luna asta', 'Attended this month'))
       + cifra(String(peSapt).replace('.', currentLang === 'en' ? '.' : ','), tr('Pe săpt. (4 săpt.)', 'Per week (4 wks)')) + ultimaPrezenta + ramase;
   } else if (pagina === 'incasari') {
-    const plata = incasarileClientului(c).filter(i => i.data)
+    const plata = incasarileClientului(c).filter(i => i.data && esteIncasare(i))
       .sort((a, b) => cheieData(b.data).localeCompare(cheieData(a.data)))[0];
     grila = abonament + ramase + valabil
       + cifra(plata ? formateazaSuma(plata.suma, plata.moneda) : '–', plata && parseazaDataOraRo(plata.data) ? `${tr('Ultima plată', 'Last payment')}, ${formatZiLuna(new Date(parseazaDataOraRo(plata.data)))}` : tr('Ultima plată', 'Last payment'));
@@ -31138,9 +31182,9 @@ function filtreazaIstoricFisaInstant() {
         const tip = i.tip && i.tip.trim() !== '-' ? numeAbonamentClienta(i.tip) : '';
         const metoda = i.metoda && i.metoda.trim() !== '-' ? i.metoda : '';
         // encodeURIComponent lasă apostroful necodificat, iar el ar închide argumentul din onclick
-        return `<div class="prog-row prog-row-client fisa-istoric-rand" onclick="deschideModalEditareIncasare('${encodeURIComponent(JSON.stringify(i)).replace(/'/g, '%27')}')"><span class="fisa-istoric-icon plata">${ICON_ISTORIC_PLATA}</span>
-          <div class="prog-info"><span class="prog-name">${escAttr(tip || tr('Plată', 'Payment'))}</span><span class="prog-sub">${escAttr(metoda || '–')}</span></div>
-          <b class="inc-suma${sumaFaraMoneda(i.suma) ? '' : ' gol'}">${escAttr(formateazaSuma(i.suma, i.moneda))}</b></div>`;
+        return `<div class="prog-row prog-row-client fisa-istoric-rand${i.anulata ? ' plata-anulata' : ''}" onclick="deschideModalEditareIncasare('${encodeURIComponent(JSON.stringify(i)).replace(/'/g, '%27')}')"><span class="fisa-istoric-icon plata">${ICON_ISTORIC_PLATA}</span>
+          <div class="prog-info"><span class="prog-name">${escAttr(tip || tr('Plată', 'Payment'))}</span><span class="prog-sub">${escAttr([felIncasare(i), metoda].filter(Boolean).join(' · ') || '–')}</span></div>
+          <b class="inc-suma${i.rambursare_la ? ' minus' : sumaFaraMoneda(i.suma) ? '' : ' gol'}">${escAttr(formateazaSuma(i.suma, i.moneda))}</b></div>`;
       }).join('')}</div>`).join('');
 }
 
@@ -31606,10 +31650,10 @@ function schimbaLunaIncasari(pas) {
 // Suma ca număr: „1.250,50 RON” → 1250.5, „70.50” (scrisă în câmpul de sumă) → 70.5. „1,250.50” → 1250.5. Punctul sau virgula sunt de mii doar înaintea a exact 3 cifre
 const valoareSuma = suma => { const v = parseFloat(sumaFaraMoneda(suma).replace(/[.,](?=\d{3}(?!\d))/g, '').replace(/,/g, '.')); return isNaN(v) ? 0 : v; };
 
-// Totalul fiecărei monede, [[moneda, total], …]: întâi cea din setări. Monedele nu se adună între ele; fără plăți, 0 în cea din setări
+// Totalul fiecărei monede, fără plățile anulate, [[moneda, total], …]: întâi cea din setări. Monedele nu se adună între ele; fără plăți, 0 în cea din setări
 function totaluriPeMoneda(plati) {
   const t = {};
-  plati.forEach(({ i }) => { const m = i.moneda || setariStudio.moneda; t[m] = (t[m] || 0) + valoareSuma(i.suma); });
+  plati.forEach(({ i }) => { if (i.anulata) return; const m = i.moneda || setariStudio.moneda; t[m] = (t[m] || 0) + valoareSuma(i.suma); });
   const lista = Object.entries(t).filter(x => x[1]).sort(([a], [b]) => (b === setariStudio.moneda) - (a === setariStudio.moneda) || a.localeCompare(b));
   return lista.length ? lista : [[setariStudio.moneda, 0]];
 }
@@ -31631,14 +31675,14 @@ function arataSumaInteleasa(camp) {
   const rand = camp.closest('.incasare-suma').nextElementSibling, suma = sumaScrisa(camp.value), scris = camp.value.trim();
   const ascuns = camp.style.display === 'none' || !scris || (suma === scris && suma.length < 4);
   rand.textContent = ascuns ? '' : suma === '' ? tr('Sumă neclară. Scrie, de exemplu, 70,50', 'Unclear amount. Enter, for example, 70.50')
-    : `= ${Number(suma).toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { minimumFractionDigits: 2, useGrouping: 'always' })} ${camp.id === 'editIncSuma' ? monedaPlatiiEditate() : setariStudio.moneda}`;
+    : `= ${Number(suma).toLocaleString(currentLang === 'en' ? 'en-GB' : 'ro-RO', { minimumFractionDigits: 2, useGrouping: 'always' })} ${camp.dataset.moneda || (camp.id === 'editIncSuma' ? monedaPlatiiEditate() : setariStudio.moneda)}`;
   rand.classList.toggle('neclara', !ascuns && suma === '');
 }
 
 // De peste 3 ori mai mult sau mai puțin decât prețul abonamentului (fără preț sau în altă monedă: ultima lui plată în `moneda`) ori 0 la ceva plătit:
 // întreabă o dată, iar `salveaza` continuă. Întoarce true dacă a întrebat
 function intreabaSumaNeobisnuita(suma, tip, row, moneda, salveaza) {
-  const n = Number(suma), plati = (DB.incasari || []).filter(i => String(i.row) !== String(row) && (i.moneda || setariStudio.moneda) === moneda && cheieAbonament(i.tip) === cheieAbonament(tip) && valoareSuma(i.suma) > 0);
+  const n = Number(suma), plati = (DB.incasari || []).filter(i => esteIncasare(i) && String(i.row) !== String(row) && (i.moneda || setariStudio.moneda) === moneda && cheieAbonament(i.tip) === cheieAbonament(tip) && valoareSuma(i.suma) > 0);
   const reper = (moneda === setariStudio.moneda ? regulaAbonament(tip).pret : null) ?? (plati.length ? valoareSuma(plati.reduce((a, b) => Number(b.row) > Number(a.row) ? b : a).suma) : null);
   if (reper === null ? n > 0 : reper === 0 ? n === 0 : n <= reper * 3 && n * 3 >= reper) return false;
   document.activeElement?.blur(); // tastatura și × de golire nu rămân peste întrebare
@@ -31671,14 +31715,14 @@ function filtreazaIstoricIncasariInstant() {
   const azi = new Date();
   const esteLunaCurenta = incLuna.an === azi.getFullYear() && incLuna.luna === azi.getMonth();
   const zilePerioada = esteLunaCurenta ? azi.getDate() : new Date(incLuna.an, incLuna.luna + 1, 0).getDate();
-  const totaluri = totaluriPeMoneda(filtrate), [moneda, total] = totaluri[0];
+  const totaluri = totaluriPeMoneda(filtrate), [moneda, total] = totaluri[0], nrValabile = filtrate.filter(x => esteIncasare(x.i)).length;
   const prec = new Date(incLuna.an, incLuna.luna - 1, 1);
   const totalPrec = (totaluriPeMoneda(toate.filter(x => alClientului(x) && inLuna(x, prec.getFullYear(), prec.getMonth()) && new Date(x.t).getDate() <= zilePerioada))
     .find(x => x[0] === moneda) || [])[1] || 0;
   const cifre = document.getElementById('incCifre');
   cifre.classList.toggle('doua', totaluri.length === 2); // două monede: 2 × 2 în loc de 3 + 1
   cifre.innerHTML = totaluri.map(([m, suma]) => htmlCifra(Math.round(suma).toLocaleString(loc), m, 'verde')).join('')
-    + htmlCifra(filtrate.length, filtrate.length === 1 ? tr('plată', 'payment') : tr('plăți', 'payments'), 'accent')
+    + htmlCifra(nrValabile, nrValabile === 1 ? tr('plată', 'payment') : tr('plăți', 'payments'), 'accent')
     + cifraFataDeLunaTrecuta(total, totalPrec, incLuna.an, incLuna.luna, totaluri.length > 1 ? moneda + ' ' : '');
   scurteazaEticheteCifre(cifre);
 
@@ -31704,23 +31748,23 @@ function filtreazaIstoricIncasariInstant() {
         const metoda = item.metoda && item.metoda.trim() !== '-' ? item.metoda : '';
         // encodeURIComponent lasă apostroful necodificat, iar el ar închide argumentul din onclick
         const itemJson = encodeURIComponent(JSON.stringify(item)).replace(/'/g, '%27');
-        return `<div class="prog-row prog-row-client" onclick="deschideModalEditareIncasare('${itemJson}')">
+        return `<div class="prog-row prog-row-client${item.anulata ? ' plata-anulata' : ''}" onclick="deschideModalEditareIncasare('${itemJson}')">
           <div class="slot-num">${c ? avatarSlotHtml(c) : ''}</div>
           <div class="prog-info">
             <span class="prog-name">${escAttr(item.clienta)}</span>
-            <span class="prog-sub">${escAttr([tip, metoda].filter(Boolean).join(' · ') || '–')}</span>
+            <span class="prog-sub">${escAttr([felIncasare(item), tip, metoda].filter(Boolean).join(' · ') || '–')}</span>
           </div>
-          <b class="inc-suma${sumaFaraMoneda(item.suma) ? '' : ' gol'}">${escAttr(formateazaSuma(item.suma, item.moneda))}</b>
+          <b class="inc-suma${item.rambursare_la ? ' minus' : sumaFaraMoneda(item.suma) ? '' : ' gol'}">${escAttr(formateazaSuma(item.suma, item.moneda))}</b>
         </div>`;
       }).join('')}</div>`;
   }).join('');
 }
 
-// ---- Raportul de încasări, pentru contabil: perioada, totalurile pe metodă și monedă, plățile de verificat, Excel și PDF ----
+// ---- Raportul de încasări, pentru contabil: perioada, totalurile pe metodă și monedă, plățile de verificat, Excel, CSV și PDF ----
 let raportInc = null; // { fel: 'luna' | 'trimestru' | 'an' | 'interval', de, pana (AAAA-LL-ZZ), toate: lista „De verificat” întreagă }
 
 function deschideRaportIncasari() {
-  deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${tr('Raport de încasări', 'Payments report')}</h3><div id="raportIncCorp"></div>`, 'comunitate-foaie');
+  deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${tr('Raport Încasări', 'Payments report')}</h3><div id="raportIncCorp"></div>`, 'comunitate-foaie');
   schimbaRaportInc('luna', isoDinData(new Date(incLuna.an, incLuna.luna, 1)));
 }
 
@@ -31754,7 +31798,7 @@ const felMetoda = m => !m ? '' : /cash|numerar|\bbar\b|bargeld|efectivo|contanti
 
 // Plățile perioadei, în ordinea zilelor: { i, zi, suma, moneda, metoda, deVerificat: [motive] }; `faraData` = cele cu data lipsă sau greșită
 function dateRaportInc() {
-  const { de, pana } = raportInc, azi = aziIsoAntrPers(), plati = [], faraData = [], vazute = new Set();
+  const { de, pana } = raportInc, azi = aziIsoAntrPers(), plati = [], faraData = [], anulate = [], vazute = new Set();
   (DB.incasari || []).forEach(i => {
     const d = new Date(parseazaDataOraRo(i.data, null)), zi = d.getFullYear() < 2000 ? '' : isoDinData(d);
     if (zi && (zi < de || zi > pana)) return;
@@ -31765,19 +31809,20 @@ function dateRaportInc() {
     if (!areSuma) deVerificat.push(tr('fără sumă', 'no amount'));
     else if (!suma && regula.fel !== 'gratuita' && regula.pret !== 0) deVerificat.push(tr('suma e 0', 'amount is 0'));
     if (!metoda && (suma || !areSuma)) deVerificat.push(tr('fără metodă de plată', 'no payment method'));
+    if (i.anulata) return zi && anulate.push({ i, zi, suma, moneda, metoda, deVerificat: [] });
     (zi ? plati : faraData).push({ i, zi, suma, moneda, metoda, deVerificat });
   });
   plati.sort((a, b) => a.zi.localeCompare(b.zi) || Number(a.i.row) - Number(b.i.row));
   // Același client, aceeași zi, sumă, monedă și abonament: a doua poate fi trecută din greșeală
   plati.forEach(p => {
     const cheie = [p.i.client_id || p.i.clienta.toLowerCase(), p.zi, p.suma, p.moneda, cheieAbonament(p.i.tip)].join('|');
-    if (p.suma && vazute.has(cheie)) p.deVerificat.push(tr('posibil trecută de două ori', 'possible duplicate'));
+    if (p.suma > 0 && vazute.has(cheie)) p.deVerificat.push(tr('posibil trecută de două ori', 'possible duplicate'));
     vazute.add(cheie);
   });
   // Documentul: cerut abia după prima plată cu document (altfel ar fi marcate toate cele dinainte). Același număr de două ori: normal doar la o factură plătită în rate
   const documente = new Set();
   let cuDocument = false;
-  plati.forEach(p => {
+  plati.filter(p => !p.i.rambursare_la).forEach(p => {
     const doc = cheieAbonament(p.i.document);
     if (doc) cuDocument = true;
     if (cuDocument && !doc && p.suma) p.deVerificat.push(tr('fără document', 'no document'));
@@ -31786,13 +31831,13 @@ function dateRaportInc() {
       documente.add(doc);
     }
   });
-  return { plati, faraData };
+  return { plati, faraData, anulate: anulate.sort((a, b) => a.zi.localeCompare(b.zi)) };
 }
 
-// [{ cheie, n, total }] după cheia dată, în ordinea apariției sau, la metode, de la cel mai mare total
+// [{ cheie, n, total }] (rambursările se scad din total, dar nu sunt plăți) după cheia dată, în ordinea apariției sau, la metode, de la cel mai mare total
 function grupeRaportInc(plati, cheie) {
   const g = new Map();
-  plati.forEach(p => { const k = cheie(p), x = g.get(k) || { cheie: k, n: 0, total: 0 }; x.n++; x.total = Math.round((x.total + p.suma) * 100) / 100; g.set(k, x); });
+  plati.forEach(p => { const k = cheie(p), x = g.get(k) || { cheie: k, n: 0, total: 0 }; if (!p.i.rambursare_la) x.n++; x.total = Math.round((x.total + p.suma) * 100) / 100; g.set(k, x); });
   return [...g.values()];
 }
 // Întâi moneda din Setări; în fiecare, metodele. Monedele nu se adună între ele
@@ -31803,7 +31848,7 @@ function totaluriRaportInc(plati) {
 const metodaRaportInc = m => m ? traduceValoare(m) : tr('Fără metodă', 'No method');
 
 function htmlRaportInc() {
-  const { fel, de, pana } = raportInc, azi = aziIsoAntrPers(), { plati, faraData } = dateRaportInc(), totaluri = totaluriRaportInc(plati), verifica = faraData.concat(plati.filter(p => p.deVerificat.length));
+  const { fel, de, pana } = raportInc, azi = aziIsoAntrPers(), { plati, faraData, anulate } = dateRaportInc(), totaluri = totaluriRaportInc(plati), verifica = faraData.concat(plati.filter(p => p.deVerificat.length));
   const ziua = de <= azi && azi <= pana ? azi : de; // schimbarea felului rămâne pe luna curentă, dacă e în perioadă
   const sare = (zi, cale, text) => `<button type="button" class="drawer-nav-btn" onclick="schimbaRaportInc('${fel}', '${zi}')" aria-label="${text}"><svg viewBox="0 0 24 24"><path d="${cale}"/></svg></button>`;
   const rand = (titlu, sub, suma) => `<span class="prog-info"><span class="prog-name">${escAttr(titlu)}</span><span class="prog-sub">${escAttr(sub)}</span></span><b class="inc-suma">${escAttr(suma)}</b>`;
@@ -31815,20 +31860,45 @@ function htmlRaportInc() {
     ${totaluri.map(m => `<div class="lista-titlu">${escAttr(`${sumaRaportInc(m.total)} ${m.moneda}`)}</div>
       <div class="lista-sticla">${m.metode.map(x => `<div class="prog-row">${rand(metodaRaportInc(x.cheie), nrPlati(x.n), sumaRaportInc(x.total))}</div>`).join('')}</div>`).join('')
     || `<div class="lista-sticla"><div class="notificari-gol">${tr('Nicio plată în perioada asta.', 'No payments in this period.')}</div></div>`}
+    ${infoRaportInc(plati, anulate).map(x => `<p class="obiectiv-nota">${escAttr(x)}</p>`).join('')}
     ${verifica.length ? `<div class="lista-titlu">${tr('De verificat', 'To check')} (${verifica.length})</div>
       <div class="lista-sticla">${verifica.slice(0, raportInc.toate ? undefined : 5).map(p => `<div class="prog-row prog-row-client" onclick="inchideFisaScurta(); deschideModalEditareIncasare('${encodeURIComponent(JSON.stringify(p.i)).replace(/'/g, '%27')}')">${rand(p.i.clienta, [p.zi && textDataInscriere(p.zi, true), ...p.deVerificat].filter(Boolean).join(' · '), /\d/.test(p.i.suma) ? `${sumaRaportInc(p.suma)} ${p.moneda}` : '–')}</div>`).join('')}
       ${verifica.length > 5 && !raportInc.toate ? `<div class="prog-row prog-row-client" onclick="raportInc.toate = true; document.getElementById('raportIncCorp').innerHTML = htmlRaportInc()"><span class="prog-sub">${tr(`Arată toate (${verifica.length})`, `Show all (${verifica.length})`)}</span></div>` : ''}</div>` : ''}
-    ${plati.length ? `<div class="raport-inc-actiuni"><button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="exportaRaportInc(this, excelRaportInc)">Excel</button>
-      <button type="button" class="fisa-scurta-actiune" onclick="exportaRaportInc(this, pdfRaportInc)">PDF</button></div>
-      <p class="obiectiv-nota">${tr('Excelul are fiecare plată și totalurile pentru contabil, PDF-ul doar totalurile. Cheltuielile nu sunt incluse. Raportul nu ține loc de factură sau bon fiscal.', 'The Excel file lists every payment and the totals for your accountant, the PDF only the totals. Expenses are not included. The report does not replace invoices or receipts.')}</p>` : ''}`;
+    ${plati.length ? `<div class="lista-titlu">${tr('Format', 'Format')}</div><div id="raportIncFormat">${htmlFormatRaportInc()}</div>` : ''}`;
 }
 
-async function exportaRaportInc(btn, faFisier) {
+// Formatele: [cod, nume, ce conține, funcția care îl face]. Cel ales se ține minte pe telefon
+const FORMATE_RAPORT = [
+  ['xlsx', 'Excel', 'Pentru contabil: rezumatul, fiecare plată, registrul și corecturile.', 'For your accountant: summary, every payment, cash book and corrections.', () => excelRaportInc()],
+  ['csv', 'CSV', 'Doar lista plăților, pentru import în alt program.', 'Only the list of payments, to import into another program.', () => csvRaportInc()],
+  ['pdf', 'PDF', 'De citit sau tipărit: totalurile, apoi lista plăților.', 'To read or print: the totals, then the list of payments.', () => pdfRaportInc()]
+];
+const formatRaportInc = () => FORMATE_RAPORT.find(f => f[0] === localStorage.getItem('beatrix_raport_format')) || FORMATE_RAPORT[0];
+const TIP_FISIER = { xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv', pdf: 'application/pdf' };
+
+function alegeFormatRaportInc(cod) {
+  localStorage.setItem('beatrix_raport_format', cod);
+  document.getElementById('raportIncFormat').innerHTML = htmlFormatRaportInc();
+}
+
+// „Trimite” apare doar dacă telefonul poate trimite formatul ales (Chrome nu trimite Excel)
+function htmlFormatRaportInc() {
+  const [cod, nume, ro, en] = formatRaportInc();
+  const trimite = navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.' + cod, { type: TIP_FISIER[cod] })] });
+  return `<div class="pastile-egale jz-perioade">${FORMATE_RAPORT.map(f => `<button type="button"${f[0] === cod ? ' class="active"' : ''} aria-pressed="${f[0] === cod}" onclick="alegeFormatRaportInc('${f[0]}')">${f[1]}</button>`).join('')}</div>
+    <p class="obiectiv-nota">${tr(ro, en)}</p>
+    <div class="raport-inc-actiuni"><button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="exportaRaportInc(this, true)">${tr('Descarcă', 'Download')} ${nume}</button>
+      ${trimite ? `<button type="button" class="fisa-scurta-actiune" onclick="exportaRaportInc(this)">${tr('Trimite', 'Send')}</button>` : ''}</div>
+    <p class="obiectiv-nota">${tr('Cheltuielile nu sunt incluse. Raportul nu ține loc de factură sau bon fiscal.', 'Expenses are not included. The report does not replace invoices or receipts.')}</p>`;
+}
+
+async function exportaRaportInc(btn, descarca) {
+  const [cod, , , , faFisier] = formatRaportInc(), { de, pana } = raportInc, eticheta = etichetaRaportInc();
   btn.disabled = true;
   showToast(tr('Se pregătește fișierul...', 'Preparing the file...'));
   try {
-    const [blob, ext] = await faFisier(), { de, pana } = raportInc;
-    await trimiteSauDescarcaFisier(blob, `B-Fit ${tr('incasari', 'payments')} ${de} ${pana}.${ext}`, `${tr('Raport de încasări', 'Payments report')} · ${etichetaRaportInc()}`);
+    await trimiteSauDescarcaFisier(await faFisier(), `B-Fit ${tr('incasari', 'payments')} ${de} ${pana}.${cod}`, `${tr('Raport de încasări', 'Payments report')} · ${eticheta}`, descarca);
+    if (descarca) showToast(tr('✓ Raport descărcat', '✓ Report downloaded'));
   } catch (e) {
     showToast(tr('Nu s-a putut face fișierul. Verifică internetul.', 'Could not create the file. Check your internet.'), 'error');
   } finally {
@@ -31836,9 +31906,35 @@ async function exportaRaportInc(btn, faFisier) {
   }
 }
 
-// Totalurile lunare, pe monedă, când perioada are mai multe luni: [[luna, moneda, n, total]]
-const luniRaportInc = plati => new Set(plati.map(p => p.zi.slice(0, 7))).size < 2 ? [] : totaluriRaportInc(plati).flatMap(m =>
-  grupeRaportInc(plati.filter(p => p.moneda === m.moneda), p => p.zi.slice(0, 7)).map(l => [lunaRaportInc(l.cheie + '-01'), m.moneda, l.n, l.total]));
+// Rezumatul din Excel și PDF: în fiecare monedă, [[titlu, [{ cheie, n, total }]]] pe metode, numerar / bancă, abonamente și, dacă sunt mai multe, luni
+function rezumatRaportInc(plati) {
+  const maiMulteLuni = new Set(plati.map(p => p.zi.slice(0, 7))).size > 1, dupaTotal = g => g.sort((a, b) => b.total - a.total);
+  return totaluriRaportInc(plati).map(m => {
+    const ale = plati.filter(p => p.moneda === m.moneda);
+    return { ...m, sectiuni: [
+      [tr('Metodă', 'Method'), m.metode.map(x => ({ ...x, cheie: metodaRaportInc(x.cheie) }))],
+      [tr('Numerar și bancă', 'Cash and bank'), dupaTotal(grupeRaportInc(ale, p => numeFelMetoda(felMetoda(p.metoda)) || metodaRaportInc('')))],
+      [tr('Abonament', 'Subscription'), dupaTotal(grupeRaportInc(ale, abonamentRaportInc))],
+      ...(maiMulteLuni ? [[tr('Luna', 'Month'), grupeRaportInc(ale, p => lunaRaportInc(p.zi.slice(0, 7) + '-01'))]] : [])] };
+  });
+}
+const abonamentRaportInc = p => numeAbonamentClienta(p.i.tip).replace(/^-$/, '') || tr('Fără abonament', 'No subscription');
+// Abonamentul de pe rând în fișiere; la rambursări, spus întâi
+const tipRaportInc = p => [felIncasare(p.i), numeAbonamentClienta(p.i.tip).replace(/^-$/, '')].filter(Boolean).join(' · ');
+// Rambursările (pe monede) și plățile anulate: ce s-a scăzut și ce nu s-a adunat
+function infoRaportInc(plati, anulate) {
+  const inapoi = plati.filter(p => p.i.rambursare_la);
+  return [inapoi.length && tr(`Rambursat: ${totaluriRaportInc(inapoi).map(m => `${sumaRaportInc(-m.total)} ${m.moneda}`).join(', ')}, scăzut din totaluri.`, `Refunded: ${totaluriRaportInc(inapoi).map(m => `${sumaRaportInc(-m.total)} ${m.moneda}`).join(', ')}, deducted from the totals.`),
+    anulate.length && tr(`Anulate, neincluse în totaluri: ${nrPlati(anulate.length)}.`, `Cancelled, not included in the totals: ${nrPlati(anulate.length)}.`)].filter(Boolean);
+}
+const numeAntrenorRaport = () => String(utilizatorCurent?.user_metadata?.full_name || '').trim();
+// Ce nu e în regulă în raport: spus și în fișiere, nu doar pe ecran
+function atentionariRaportInc(plati, faraData) {
+  const verifica = plati.filter(p => p.deVerificat.length).length;
+  return [verifica && tr(`De verificat: ${nrPlati(verifica)}, marcate în listă.`, `To check: ${nrPlati(verifica)}, marked in the list.`),
+    faraData.length && tr(`Fără dată, neincluse în raport: ${nrPlati(faraData.length)}.`, `No date, not included in the report: ${nrPlati(faraData.length)}.`)].filter(Boolean);
+}
+const notaRaportInc = () => tr('Evidență din aplicație, nu ține loc de factură sau bon fiscal. Cheltuielile nu sunt incluse.', 'A record from the app, it does not replace invoices or receipts. Expenses are not included.');
 
 // Registrul de casă și bancă, bun în orice țară: data, documentul, explicații, numerar / bancă, totalul fiecărei luni, în moneda din Setări.
 // Sumele în altă monedă le convertește contabilul. La studiourile în lei, exact coloanele modelului românesc 14-1-1/b (OMFP 170/2015):
@@ -31852,7 +31948,7 @@ function randuriRegistru(plati) {
     if (p.zi.slice(0, 7) !== luna) { inchideLuna(); luna = p.zi.slice(0, 7); t = { numerar: 0, banca: 0 }; }
     const inBaza = p.moneda === baza, fel = felMetoda(p.metoda);
     if (inBaza && fel) t[fel] = rot(t[fel] + p.suma);
-    const explicatii = [p.i.clienta, numeAbonamentClienta(p.i.tip).replace(/^-$/, ''), !inBaza && tr(`${sumaRaportInc(p.suma)} ${p.moneda}, de convertit în ${baza}${curs}`, `${sumaRaportInc(p.suma)} ${p.moneda}, to convert to ${baza}${curs}`),
+    const explicatii = [p.i.clienta, tipRaportInc(p), !inBaza && tr(`${sumaRaportInc(p.suma)} ${p.moneda}, de convertit în ${baza}${curs}`, `${sumaRaportInc(p.suma)} ${p.moneda}, to convert to ${baza}${curs}`),
       !fel && tr(`${sumaRaportInc(p.suma)} ${p.moneda}, fără metodă de plată`, `${sumaRaportInc(p.suma)} ${p.moneda}, no payment method`)].filter(Boolean).join(' · ');
     randuri.push([++nr, { zi: p.zi }, p.i.document, explicatii, inBaza && fel === 'numerar' ? bani(p.suma) : '', inBaza && fel === 'banca' ? bani(p.suma) : '']);
   });
@@ -31862,58 +31958,82 @@ function randuriRegistru(plati) {
 
 // Ce s-a corectat la plățile din raport, notat de bază la fiecare modificare: [[când, client, data plății, „Sumă: 450 → 500”]]
 async function corecturiRaportInc(plati) {
-  const dupaRow = new Map(plati.map(p => [Number(p.i.row), p])), camp = { data: tr('Data', 'Date'), suma: tr('Sumă', 'Amount'), moneda: tr('Monedă', 'Currency'), metoda: tr('Metodă', 'Method'), tip: tr('Abonament', 'Subscription'), document: 'Document' };
+  const dupaRow = new Map(plati.map(p => [Number(p.i.row), p])), camp = { data: tr('Data', 'Date'), suma: tr('Sumă', 'Amount'), moneda: tr('Monedă', 'Currency'), metoda: tr('Metodă', 'Method'), tip: tr('Abonament', 'Subscription'), document: 'Document', anulata_la: tr('Anulată', 'Cancelled') };
   const { data, error } = await toateRandurile(supabaseClient.from('incasari_corecturi').select('incasare_row, la, vechi, nou').eq('user_id', utilizatorCurent.id).order('id')).catch(e => ({ data: [], error: e }));
   if (error) return [[tr('Corecturile nu s-au putut citi acum. Fă din nou raportul cu internet.', 'Corrections could not be read right now. Create the report again when online.')]];
   return data.filter(c => dupaRow.has(c.incasare_row)).map(c => {
-    const p = dupaRow.get(c.incasare_row), val = (k, x) => k === 'metoda' || k === 'tip' ? traduceValoare(x || '–') : x || '–';
+    const p = dupaRow.get(c.incasare_row), val = (k, x) => k === 'anulata_la' ? (x ? tr('da', 'yes') : tr('nu', 'no')) : k === 'metoda' || k === 'tip' ? traduceValoare(x || '–') : x || '–';
     return [{ zi: isoDinData(new Date(c.la)) }, p.i.clienta, { zi: p.zi }, Object.keys(c.nou).map(k => `${camp[k]}: ${val(k, c.vechi[k])} → ${val(k, c.nou[k])}`).join(', ')];
   });
 }
 
+const culoareRaport = () => CULORI_PDF[PALETE_ACCENT.includes(localStorage.getItem('beatrix_accent')) ? localStorage.getItem('beatrix_accent') : 'blue'];
+
 async function excelRaportInc() {
-  const { plati } = dateRaportInc(), corecturi = await corecturiRaportInc(plati), luni = luniRaportInc(plati), bani = n => ({ suma: n });
-  const metoda = tr('Metodă', 'Method'), moneda = tr('Monedă', 'Currency'), nr = tr('Plăți', 'Payments'), total = tr('Total', 'Total');
-  return [fisierExcel([
-    { nume: tr('Plăți', 'Payments'), latimi: [6, 12, 18, 28, 24, 18, 11, 13, 9, 34], randuri: [[tr('Nr.', 'No.'), tr('Data', 'Date'), 'Document', 'Client', tr('Abonament', 'Subscription'), metoda, tr('Fel', 'Type'), tr('Sumă', 'Amount'), moneda, tr('De verificat', 'To check')],
-      ...plati.map((p, k) => [k + 1, { zi: p.zi }, p.i.document, p.i.clienta, numeAbonamentClienta(p.i.tip).replace(/^-$/, ''), traduceValoare(p.metoda), numeFelMetoda(felMetoda(p.metoda)), /\d/.test(p.i.suma) ? bani(p.suma) : '', p.moneda, p.deVerificat.join(', ')])] },
-    { nume: tr('Registru', 'Cash book'), latimi: [8, 12, 18, 46, 17, 17, 15, 15], randuri: [[tr('Nr. crt.', 'No.'), tr('Data', 'Date'), tr('Documentul (fel, număr)', 'Document (type, no.)'), tr('Explicații', 'Details'),
+  const { plati, faraData, anulate } = dateRaportInc(), corecturi = await corecturiRaportInc(plati.concat(anulate)), bani = n => ({ suma: n }), gri = text => [{ text, stil: 'gri' }];
+  const total = tr('Total', 'Total'), nr = tr('Plăți', 'Payments');
+  const pagina = [[{ text: tr('Raport de încasări', 'Payments report'), stil: 'titlu' }], [{ text: [numeAntrenorRaport(), etichetaRaportInc()].filter(Boolean).join(' · '), stil: 'subtitlu' }], gri(tr(`Făcut pe ${textDataInscriere(aziIsoAntrPers(), true)}`, `Created on ${textDataInscriere(aziIsoAntrPers(), true)}`)),
+    ...rezumatRaportInc(plati).flatMap(m => m.sectiuni.flatMap(([titlu, randuri]) => [[], [{ text: titlu, stil: 'antet' }, { text: nr, stil: 'antetDreapta' }, { text: m.moneda, stil: 'antetDreapta' }],
+      ...randuri.map(x => [x.cheie, x.n, bani(x.total)]), [{ text: total, stil: 'gros' }, { suma: m.n, stil: 'nrGros' }, { suma: m.total, stil: 'sumaGros' }]])),
+    [], ...atentionariRaportInc(plati, faraData).map(text => [{ text, stil: 'atentie' }]), ...infoRaportInc(plati, anulate).map(gri), gri(notaRaportInc())];
+  return fisierExcel([
+    { nume: tr('Rezumat', 'Summary'), fel: 'pagina', latimi: [46, 12, 18], randuri: pagina },
+    { nume: nr, fel: 'tabel', latimi: [6, 12, 18, 28, 24, 18, 11, 13, 9, 34], randuri: [[tr('Nr.', 'No.'), tr('Data', 'Date'), 'Document', 'Client', tr('Abonament', 'Subscription'), tr('Metodă', 'Method'), tr('Fel', 'Type'), tr('Sumă', 'Amount'), tr('Monedă', 'Currency'), tr('De verificat', 'To check')],
+      ...plati.map((p, k) => [k + 1, { zi: p.zi }, p.i.document, p.i.clienta, tipRaportInc(p), traduceValoare(p.metoda), numeFelMetoda(felMetoda(p.metoda)), /\d/.test(p.i.suma) ? bani(p.suma) : '', p.moneda, p.deVerificat.length ? { text: p.deVerificat.join(', '), stil: 'atentie' } : ''])] },
+    { nume: tr('Registru', 'Cash book'), fel: 'tabel', latimi: [8, 12, 18, 46, 17, 17, 15, 15].slice(0, setariStudio.moneda === 'RON' ? 8 : 6), randuri: [[tr('Nr. crt.', 'No.'), tr('Data', 'Date'), tr('Documentul (fel, număr)', 'Document (type, no.)'), tr('Explicații', 'Details'),
       tr('Încasări numerar', 'Income, cash'), tr('Încasări bancă', 'Income, bank'), ...(setariStudio.moneda === 'RON' ? [tr('Plăți numerar', 'Paid, cash'), tr('Plăți bancă', 'Paid, bank')] : [])], ...randuriRegistru(plati)] },
-    { nume: tr('Totaluri', 'Totals'), latimi: [9, 22, 10, 14], randuri: [[moneda, metoda, nr, total],
-      ...totaluriRaportInc(plati).flatMap(m => [...m.metode.map(x => [m.moneda, metodaRaportInc(x.cheie), x.n, bani(x.total)]), [m.moneda, total, m.n, bani(m.total)]])] },
-    ...(luni.length ? [{ nume: tr('Pe luni', 'By month'), latimi: [20, 9, 10, 14], randuri: [[tr('Luna', 'Month'), moneda, nr, total], ...luni.map(l => [...l.slice(0, 3), bani(l[3])])] }] : []),
-    ...(corecturi.length ? [{ nume: tr('Corecturi', 'Corrections'), latimi: [14, 28, 14, 60], randuri: [[tr('Corectată la', 'Corrected on'), 'Client', tr('Data plății', 'Payment date'), tr('Ce s-a schimbat', 'What changed')], ...corecturi] }] : [])
-  ]), 'xlsx'];
+    ...(anulate.length ? [{ nume: tr('Anulate', 'Cancelled'), fel: 'tabel', latimi: [12, 18, 28, 24, 18, 13, 9, 14], randuri: [[tr('Data', 'Date'), 'Document', 'Client', tr('Abonament', 'Subscription'), tr('Metodă', 'Method'), tr('Sumă', 'Amount'), tr('Monedă', 'Currency'), tr('Anulată la', 'Cancelled on')],
+      ...anulate.map(p => [{ zi: p.zi }, p.i.document, p.i.clienta, numeAbonamentClienta(p.i.tip).replace(/^-$/, ''), traduceValoare(p.metoda), bani(p.suma), p.moneda, { zi: isoDinData(new Date(p.i.anulata)) }])] }] : []),
+    ...(corecturi.length ? [{ nume: tr('Corecturi', 'Corrections'), fel: 'tabel', latimi: [14, 28, 14, 60], randuri: [[tr('Corectată la', 'Corrected on'), 'Client', tr('Data plății', 'Payment date'), tr('Ce s-a schimbat', 'What changed')], ...corecturi] }] : [])
+  ], culoareRaport());
+}
+
+// CSV după obiceiul telefonului: unde zecimalele se scriu cu virgulă, coloanele se despart cu punct și virgulă, ca Excelul de acolo să le deschidă corect.
+// Un text care începe ca o formulă primește apostrof (numele poate fi scris de client la înscriere)
+function csvRaportInc() {
+  const virgula = new Intl.NumberFormat(navigator.language).format(1.5).includes(','), desparte = virgula ? ';' : ',';
+  const text = v => { const s = String(v || '').replace(/^(?=[=+\-@\t\r])/, "'"); return /[";,\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const randuri = dateRaportInc().plati.map(p => [p.zi, text(p.i.document), text(p.i.clienta), text(tipRaportInc(p)), text(traduceValoare(p.metoda)), numeFelMetoda(felMetoda(p.metoda)),
+    /\d/.test(p.i.suma) ? p.suma.toFixed(2).replace('.', virgula ? ',' : '.') : '', p.moneda, text(p.deVerificat.join(', '))]);
+  return new Blob(['\ufeff' + [[tr('Data', 'Date'), 'Document', 'Client', tr('Abonament', 'Subscription'), tr('Metodă', 'Method'), tr('Fel', 'Type'), tr('Sumă', 'Amount'), tr('Monedă', 'Currency'), tr('De verificat', 'To check')], ...randuri]
+    .map(r => r.join(desparte)).join('\r\n') + '\r\n'], { type: TIP_FISIER.csv });
 }
 
 async function pdfRaportInc() {
   await incarcaPdfMake();
-  const paleta = PALETE_ACCENT.includes(localStorage.getItem('beatrix_accent')) ? localStorage.getItem('beatrix_accent') : 'blue', culoare = CULORI_PDF[paleta], gri = '#64748b';
-  const logo = await imagineDataUrl(`icon-${paleta}.png`).catch(() => null);
-  const { plati } = dateRaportInc(), luni = luniRaportInc(plati), verifica = plati.filter(p => p.deVerificat.length).length;
-  const dreapta = x => ({ text: x, alignment: 'right' }), gros = r => r.map(c => ({ ...(typeof c === 'object' ? c : { text: c }), bold: true }));
-  const tabel = (antet, randuri) => ({
-    table: { headerRows: 1, dontBreakRows: true, widths: ['*', 70, 110], body: [antet.map((c, k) => ({ text: c, bold: true, color: '#ffffff', alignment: k ? 'right' : 'left' })), ...randuri] },
-    layout: { fillColor: i => i === 0 ? culoare : (i % 2 === 0 ? '#f1f5f9' : null), hLineColor: () => '#cbd5e1', vLineColor: () => '#cbd5e1', hLineWidth: () => 0.5, vLineWidth: () => 0.5, paddingLeft: () => 6, paddingRight: () => 6, paddingTop: () => 4, paddingBottom: () => 4 }
+  const culoare = culoareRaport(), gri = '#64748b', atentie = '#b45309';
+  const logo = await imagineDataUrl(`icon-${PALETE_ACCENT.includes(localStorage.getItem('beatrix_accent')) ? localStorage.getItem('beatrix_accent') : 'blue'}.png`).catch(() => null);
+  const { plati, faraData, anulate } = dateRaportInc(), cuDocument = plati.some(p => p.i.document), atentionari = atentionariRaportInc(plati, faraData);
+  const dreapta = (text, x) => ({ text, alignment: 'right', ...x }), gros = r => r.map(c => ({ ...(typeof c === 'object' ? c : { text: c }), bold: true }));
+  const tabel = (widths, antet, randuri, laDreapta) => ({
+    table: { headerRows: 1, dontBreakRows: true, widths, body: [antet.map((c, k) => ({ text: c, bold: true, color: '#ffffff', alignment: laDreapta(k) ? 'right' : 'left' })), ...randuri] },
+    layout: { fillColor: i => i === 0 ? culoare : (i % 2 === 0 ? '#f1f5f9' : null), hLineColor: () => '#cbd5e1', vLineWidth: () => 0, hLineWidth: () => 0.5, paddingLeft: () => 6, paddingRight: () => 6, paddingTop: () => 4, paddingBottom: () => 4 }
   });
-  const nr = tr('Plăți', 'Payments'), nume = String(utilizatorCurent?.user_metadata?.full_name || '').trim();
+  const nr = tr('Plăți', 'Payments');
   const doc = {
     pageSize: 'A4', pageMargins: [40, 36, 40, 44], info: { title: tr('Raport de încasări', 'Payments report'), author: 'B-Fit' },
     content: [
       { columns: [logo ? { image: logo, width: 34 } : { text: '', width: 0 },
-        { stack: [{ text: tr('Raport de încasări', 'Payments report'), bold: true, color: culoare, fontSize: 18 }, { text: [nume, etichetaRaportInc()].filter(Boolean).join(' · '), color: gri, fontSize: 9.5 }], margin: [8, 0, 0, 0] }], margin: [0, 0, 0, 6] },
+        { stack: [{ text: tr('Raport de încasări', 'Payments report'), bold: true, color: culoare, fontSize: 18 }, { text: [numeAntrenorRaport(), etichetaRaportInc()].filter(Boolean).join(' · '), color: gri, fontSize: 9.5 }], margin: [8, 0, 0, 0] },
+        dreapta(tr(`Făcut pe\n${textDataInscriere(aziIsoAntrPers(), true)}`, `Created on\n${textDataInscriere(aziIsoAntrPers(), true)}`), { color: gri, fontSize: 8.5, width: 90 })], margin: [0, 0, 0, 6] },
       { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1.2, lineColor: culoare }] },
-      ...totaluriRaportInc(plati).flatMap(m => [{ text: `${sumaRaportInc(m.total)} ${m.moneda}`, style: 'h2' },
-        { text: grupeRaportInc(plati.filter(p => p.moneda === m.moneda && p.metoda), p => felMetoda(p.metoda)).sort((a, b) => b.cheie.localeCompare(a.cheie)).map(x => `${numeFelMetoda(x.cheie)}: ${sumaRaportInc(x.total)}`).join(' · '), color: gri, margin: [0, -4, 0, 6] },
-        tabel([tr('Metodă', 'Method'), nr, m.moneda], [...m.metode.map(x => [metodaRaportInc(x.cheie), dreapta(String(x.n)), dreapta(sumaRaportInc(x.total))]), gros([tr('Total', 'Total'), dreapta(String(m.n)), dreapta(sumaRaportInc(m.total))])])]),
-      ...(luni.length ? [{ text: tr('Pe luni', 'By month'), style: 'h2' }, tabel([tr('Luna', 'Month'), nr, tr('Total', 'Total')], luni.map(l => [l[0], dreapta(String(l[2])), dreapta(`${sumaRaportInc(l[3])} ${l[1]}`)]))] : []),
-      { text: [verifica ? tr(`De verificat: ${nrPlati(verifica)}, marcate în Excel. `, `To check: ${nrPlati(verifica)}, marked in the Excel file. `) : '', tr('Evidență din aplicație, nu ține loc de factură sau bon fiscal.', 'A record from the app, it does not replace invoices or receipts.')], color: gri, fontSize: 8.5, margin: [0, 14, 0, 0] }
+      ...rezumatRaportInc(plati).flatMap(m => [{ text: `${sumaRaportInc(m.total)} ${m.moneda}`, style: 'suma' },
+        { text: [nrPlati(m.n), ...m.sectiuni[1][1].map(x => `${x.cheie}: ${sumaRaportInc(x.total)}`)].join(' · '), color: gri, margin: [0, 0, 0, 8] },
+        ...m.sectiuni.filter((_, k) => k !== 1).map(([titlu, randuri]) => ({ ...tabel(['*', 60, 100], [titlu, nr, m.moneda], [...randuri.map(x => [x.cheie, dreapta(String(x.n)), dreapta(sumaRaportInc(x.total))]),
+          ...(randuri.length > 1 ? [gros([tr('Total', 'Total'), dreapta(String(m.n)), dreapta(sumaRaportInc(m.total))])] : [])], k => k > 0), margin: [0, 0, 0, 10] })).map(x => ({ stack: [x], unbreakable: x.table.body.length < 20 }))]),
+      ...atentionari.map(text => ({ text, color: atentie, margin: [0, 2, 0, 0] })),
+      ...infoRaportInc(plati, anulate).map(text => ({ text, color: gri, margin: [0, 2, 0, 0] })),
+      { text: tr('Lista plăților', 'List of payments'), style: 'h2' },
+      { ...tabel([58, '*', cuDocument ? 82 : '*', 62, ...(cuDocument ? [70] : []), 70], [tr('Data', 'Date'), 'Client', tr('Abonament', 'Subscription'), tr('Metodă', 'Method'), ...(cuDocument ? ['Document'] : []), tr('Sumă', 'Amount')],
+        plati.map(p => [textDataInscriere(p.zi, true), { text: [p.i.clienta, p.deVerificat.length ? { text: `\n${p.deVerificat.join(', ')}`, color: atentie, fontSize: 7.5 } : ''] }, tipRaportInc(p) || '–', p.metoda ? traduceValoare(p.metoda) : '–', ...(cuDocument ? [p.i.document || '–'] : []),
+          dreapta(/\d/.test(p.i.suma) ? `${sumaRaportInc(p.suma)} ${p.moneda}` : '–')]), k => k === (cuDocument ? 5 : 4)), fontSize: 8.5 },
+      { text: notaRaportInc(), color: gri, fontSize: 8.5, margin: [0, 14, 0, 0] }
     ],
     footer: (pagina, total) => ({ text: tr(`Pagina ${pagina} / ${total}`, `Page ${pagina} / ${total}`), color: gri, fontSize: 7.5, alignment: 'right', margin: [40, 14, 40, 0] }),
-    styles: { h2: { fontSize: 14, bold: true, color: culoare, margin: [0, 14, 0, 6] } },
+    styles: { h2: { fontSize: 14, bold: true, color: culoare, margin: [0, 14, 0, 6] }, suma: { fontSize: 20, bold: true, color: culoare, margin: [0, 14, 0, 0] } },
     defaultStyle: { font: 'Roboto', fontSize: 10, color: '#1e293b', lineHeight: 1.2 }
   };
-  return [await new Promise(resolve => pdfMake.createPdf(doc).getBlob(resolve)), 'pdf'];
+  return new Promise(resolve => pdfMake.createPdf(doc).getBlob(resolve));
 }
 
 // „De reînnoit”: abonamentul expiră în 7 zile, mai are cel mult 2 ședințe sau a expirat de curând (30 de zile);
@@ -31931,8 +32051,7 @@ function randeazaReinnoiri() {
     })
     .sort((a, b) => (a.s.tip === 'expirat' ? 0 : 1) - (b.s.tip === 'expirat' ? 0 : 1) || a.c.nume.localeCompare(b.c.nume));
   if (!incReinnoireLista.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="lista-titlu">${tr('De reînnoit', 'Due for renewal')} (${incReinnoireLista.length})</div>
-    <div class="lista-sticla">${incReinnoireLista.map(({ c, s }, i) => `
+  el.innerHTML = `<div class="lista-sticla">${incReinnoireLista.map(({ c, s }, i) => `
       <div class="prog-row prog-row-client" onclick="arataFisaScurta('${escAttr(c.id)}', null, null, null, 'incasari')">
         <div class="slot-num">${avatarSlotHtml(c)}</div>
         <div class="prog-info">
@@ -31951,7 +32070,7 @@ function incaseazaReinnoire(i) {
 // Fereastra „Încasare nouă”: formularul de dinainte (aceleași câmpuri și aceeași salvare), cu abonamentul și metoda alese din pastile
 // „Chitanța 125” pe ultima plată cu document → pastila „Chitanța 126” (zerourile din față rămân: 0099 → 0100)
 function arataDocumentUrmator() {
-  const ultima = (DB.incasari || []).filter(i => /\d/.test(i.document)).reduce((a, b) => a && Number(a.row) > Number(b.row) ? a : b, null);
+  const ultima = (DB.incasari || []).filter(i => !i.rambursare_la && /\d/.test(i.document)).reduce((a, b) => a && Number(a.row) > Number(b.row) ? a : b, null);
   const urmator = ultima && ultima.document.replace(/\d+(?=\D*$)/, n => String(Number(n) + 1).padStart(n.length, '0'));
   document.getElementById('incDocumentUrmator').innerHTML = urmator ? `<button type="button" class="istoric-toate" onclick="document.getElementById('incasareDocument').value = this.textContent">${escAttr(urmator)}</button>` : '';
 }
@@ -32194,6 +32313,7 @@ function arataMonedaPlatii() {
 function deschideModalEditareIncasare(itemEncoded) {
   let item = JSON.parse(decodeURIComponent(itemEncoded));
   if (!item || !item.row) return;
+  if (!esteIncasare(item)) return deschideIncasareScoasa(item.row);
 
   document.getElementById('editIncRow').value = item.row;
   const campClient = document.getElementById('editIncClienta');
@@ -32217,9 +32337,107 @@ function deschideModalEditareIncasare(itemEncoded) {
   }
 
   construiestePastileIncasare('#cardEditareIncasare');
+  arataActiuniIncasare(item.row);
   arataClientIncasare(null, campClient);
   actualizeazaPastileDateIncasare();
   deschideFoaieCuFundal(document.getElementById('modalEditareIncasareBackdrop'), document.getElementById('cardEditareIncasare'));
+}
+
+// ---- Anularea unei plăți trecute greșit și rambursarea (regulile le ține baza: sql/2026-12-26_incasari_anulare_rambursare.sql) ----
+const felIncasare = i => i.anulata ? (i.rambursare_la ? tr('Rambursare anulată', 'Refund cancelled') : tr('Anulată', 'Cancelled')) : i.rambursare_la ? tr('Rambursare', 'Refund') : '';
+const incasareDupaRow = row => (DB.incasari || []).find(i => Number(i.row) === Number(row));
+// Cât se mai poate da înapoi din plată
+const restDeRambursat = i => Math.round((valoareSuma(i.suma) + rambursariPlata(i.row).reduce((s, r) => s + valoareSuma(r.suma), 0)) * 100) / 100;
+const refuzIncasare = error => (/are_rambursari|peste_plata|plata_anulata|plata_lipsa|rambursare_fixa|suma_invalida/.exec(error.message || '') || [])[0];
+const textRefuzIncasare = refuz => ({
+  are_rambursari: tr('Plata are o rambursare. Anulează întâi rambursarea.', 'This payment has a refund. Cancel the refund first.'),
+  peste_plata: tr('Suma e mai mare decât a rămas din plată.', 'The amount is more than what is left of the payment.'),
+  plata_anulata: tr('Plata e anulată. Pune-o întâi la loc.', 'The payment is cancelled. Restore it first.')
+}[refuz] || tr('Nu s-a putut salva. Reîncarcă aplicația și încearcă din nou.', 'Could not save. Reload the app and try again.'));
+
+// Sub câmpurile plății: ce s-a rambursat deja, „Rambursează” și „Anulează plata”
+function arataActiuniIncasare(row) {
+  const i = incasareDupaRow(row), rest = i ? restDeRambursat(i) : 0, inapoi = i ? rambursariPlata(row) : [], moneda = i && (i.moneda || setariStudio.moneda);
+  document.getElementById('editIncActiuni').innerHTML = !i ? '' : `${inapoi.length ? `<p class="obiectiv-nota">${tr(`Rambursat: ${sumaRaportInc(valoareSuma(i.suma) - rest)} din ${sumaRaportInc(valoareSuma(i.suma))} ${moneda}. Rambursările apar separat, în ziua lor.`, `Refunded: ${sumaRaportInc(valoareSuma(i.suma) - rest)} of ${sumaRaportInc(valoareSuma(i.suma))} ${moneda}. Refunds are listed separately, on their own day.`)}</p>` : ''}
+    <div class="raport-inc-actiuni">${rest > 0 ? `<button type="button" class="fisa-scurta-actiune" onclick="deschideRambursare(${Number(row)})">${tr('Rambursează', 'Refund')}</button>` : ''}
+      ${inapoi.length ? '' : `<button type="button" class="fisa-scurta-actiune obiectiv-sterge" onclick="anuleazaIncasare(${Number(row)})">${tr('Anulează plata', 'Cancel payment')}</button>`}</div>`;
+}
+
+function anuleazaIncasare(row) {
+  const i = incasareDupaRow(row);
+  if (!i) return;
+  customConfirm(i.rambursare_la ? tr('Anulezi rambursarea?', 'Cancel this refund?') : tr('Anulezi plata?', 'Cancel this payment?'),
+    `${i.clienta}, ${formateazaSuma(i.suma, i.moneda)}. ` + (i.rambursare_la ? tr('Suma se adună din nou la totaluri.', 'The amount is added back to the totals.')
+      : tr('Rămâne în istoric, tăiată, și nu se mai adună la totaluri. O poți pune la loc oricând. Dacă i-ai dat banii înapoi clientului, folosește „Rambursează”.', 'It stays in the history, crossed out, and no longer counts in the totals. You can restore it any time. If you gave the money back, use “Refund”.')),
+    () => comutaAnulareIncasare(row, true));
+  document.getElementById('modalBtnConfirm').innerText = i.rambursare_la ? tr('Anulează rambursarea', 'Cancel refund') : tr('Anulează plata', 'Cancel payment');
+}
+
+function comutaAnulareIncasare(row, anulata) {
+  const i = incasareDupaRow(row);
+  callBackend('anuleazaIncasare', { row: Number(row), anulata, client_id: i.rambursare_la ? '' : i.client_id, tip: i.tip, data: i.data }, res => {
+    if (res.refuz) return showToast(textRefuzIncasare(res.refuz), 'error');
+    inchideModalEditareIncasare();
+    inchideFisaScurta();
+    i.anulata = anulata ? new Date().toISOString() : ''; // pe ecran imediat, până vin datele din bază
+    filtreazaIstoricIncasariInstant();
+    incarcaBazaDateSilencios();
+    showToast(i.rambursare_la ? (anulata ? tr('Rambursare anulată', 'Refund cancelled') : tr('Rambursare pusă la loc', 'Refund restored')) : anulata ? tr('Plată anulată', 'Payment cancelled') : tr('Plată pusă la loc', 'Payment restored'),
+      'success', anulata && !res.abonament ? [{ text: tr('Pune la loc', 'Restore'), fn: () => comutaAnulareIncasare(row, false) }] : [], anulata && !res.abonament ? 6000 : undefined);
+    if (res.abonament) customAlegere(tr('Abonamentul clientului', 'The client’s subscription'), tr(`${i.clienta} are abonamentul „${numeAbonamentAfisat(i.tip)}”, iar plata lui a fost anulată. E plătit altfel sau a rămas neplătit?`, `${i.clienta} has the “${numeAbonamentAfisat(i.tip)}” subscription and its payment was cancelled. Was it paid another way, or is it unpaid?`),
+      [tr('E plătit', 'Paid'), () => {}], [tr('Neplătit', 'Unpaid'), () => callBackend('abonamentNeplatit', { row: res.abonament }, () => { showToast(tr('Abonament marcat neplătit', 'Subscription marked as unpaid')); incarcaBazaDateSilencios(); })]);
+  });
+}
+
+// O plată anulată sau o rambursare: nu se editează, se vede ce e și se poate pune la loc sau anula
+function deschideIncasareScoasa(row) {
+  const i = incasareDupaRow(row), plata = i && i.rambursare_la ? incasareDupaRow(i.rambursare_la) : null;
+  if (!i) return;
+  const zi = x => { const d = parseazaDataOraRo(x, null); return d ? textDataInscriere(isoDinData(new Date(d)), true) : '–'; };
+  const rand = (et, v) => v ? `<div class="prog-row"><span class="prog-info"><span class="prog-sub">${et}</span></span><b class="prog-name">${escAttr(v)}</b></div>` : '';
+  deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${felIncasare(i)}</h3>
+    <div class="lista-sticla">${rand('Client', i.clienta)}${rand(tr('Sumă', 'Amount'), formateazaSuma(i.suma, i.moneda))}${rand(tr('Data', 'Date'), zi(i.data))}${rand(tr('Metodă', 'Method'), i.metoda !== '-' && traduceValoare(i.metoda))}
+      ${rand('Document', i.document)}${plata ? rand(tr('Din plata', 'From the payment'), `${formateazaSuma(plata.suma, plata.moneda)}, ${zi(plata.data)}`) : ''}${i.anulata ? rand(tr('Anulată la', 'Cancelled on'), textDataInscriere(isoDinData(new Date(i.anulata)), true)) : ''}</div>
+    <div class="raport-inc-actiuni">${i.anulata ? `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="comutaAnulareIncasare(${Number(row)}, false)">${tr('Pune la loc', 'Restore')}</button>`
+      : `<button type="button" class="fisa-scurta-actiune obiectiv-sterge" onclick="anuleazaIncasare(${Number(row)})">${tr('Anulează rambursarea', 'Cancel refund')}</button>`}</div>`, 'comunitate-foaie');
+}
+
+let rambursare = null; // { row, metoda, cheie }: cheia rămâne aceeași la reluare, ca rambursarea să nu se scrie de două ori
+
+function deschideRambursare(row) {
+  const i = incasareDupaRow(row), rest = restDeRambursat(i), moneda = i.moneda || setariStudio.moneda;
+  const metode = [...new Set([i.metoda, ...setariStudio.metodePlata])].filter(m => m && m !== '-');
+  rambursare = { row, metoda: metode[0], cheie: crypto.randomUUID() };
+  inchideModalEditareIncasare();
+  deschideFoaieChat(`<h3 class="incasare-foaie-titlu">${tr('Rambursare', 'Refund')}</h3>
+    <p class="obiectiv-nota">${escAttr(`${i.clienta} · ${numeAbonamentAfisat(i.tip)} · ${tr('plătit', 'paid')} ${formateazaSuma(i.suma, moneda)}`)}</p>
+    <div class="form-group"><label for="rambSuma">${tr('Suma dată înapoi', 'Amount returned')} (${moneda})</label>
+      <div class="incasare-suma"><input type="text" inputmode="decimal" autocomplete="off" id="rambSuma" class="form-control" data-moneda="${moneda}" value="${textSuma(rest)}" oninput="arataSumaInteleasa(this)"></div><small class="incasare-suma-citita" aria-live="polite"></small></div>
+    <div class="form-group"><label>${tr('Cum i-ai dat banii', 'How you returned it')}</label><div class="pastile-alegere" id="rambMetode">${metode.map(m => `<button type="button" class="istoric-toate${m === rambursare.metoda ? ' activ' : ''}" data-metoda="${escAttr(m)}" onclick="alegeMetodaRambursare(this)">${escAttr(traduceValoare(m))}</button>`).join('')}</div></div>
+    <div class="form-group"><label>${tr('Data', 'Date')}</label><div class="pastile-alegere">${htmlPastilaData('rambData', aziIsoAntrPers(), tr('Alege data', 'Pick a date'), `max="${aziIsoAntrPers()}" aria-label="${tr('Data', 'Date')}"`)}</div></div>
+    <div class="form-group"><label for="rambDocument">${tr('Document (opțional)', 'Document (optional)')}</label><input type="text" id="rambDocument" class="form-control" maxlength="60" autocomplete="off"></div>
+    <p class="obiectiv-nota">${tr('Aplicația notează rambursarea, nu trimite bani. Abonamentul clientului nu se schimbă: îl închei din fișa lui.', 'The app records the refund, it does not send money. The client’s subscription does not change: you end it from their profile.')}</p>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala incasare-salveaza" onclick="salveazaRambursare(this)">${tr('Salvează rambursarea', 'Save refund')}</button>`, 'incasare-foaie');
+}
+
+function alegeMetodaRambursare(btn) {
+  rambursare.metoda = btn.dataset.metoda;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('activ', b === btn));
+}
+
+function salveazaRambursare(btn) {
+  const i = incasareDupaRow(rambursare.row), rest = restDeRambursat(i), suma = sumaScrisa(document.getElementById('rambSuma').value), data = document.getElementById('rambData').value;
+  if (!(Number(suma) > 0)) return showToast(tr('Scrie suma dată înapoi.', 'Enter the amount returned.'), 'error');
+  if (Number(suma) > rest) return showToast(tr(`Cel mult ${sumaRaportInc(rest)} ${i.moneda || setariStudio.moneda}, cât a rămas din plată.`, `At most ${sumaRaportInc(rest)} ${i.moneda || setariStudio.moneda}, what is left of the payment.`), 'error');
+  if (!data) return showToast(tr('Alege data.', 'Pick a date.'), 'error');
+  btn.disabled = true;
+  callBackend('rambursareIncasare', { ...rambursare, suma, data, document: document.getElementById('rambDocument').value.trim(), clienta: i.clienta, client_id: i.client_id, tip: i.tip, moneda: i.moneda || undefined }, res => {
+    btn.disabled = false;
+    if (res.refuz) return showToast(textRefuzIncasare(res.refuz), 'error');
+    inchideFisaScurta();
+    showToast(tr('✓ Rambursare salvată', '✓ Refund saved'));
+    incarcaBazaDateSilencios();
+  }, () => { btn.disabled = false; });
 }
 
 // Închiderea înseamnă renunțare: la următoarea deschidere câmpurile se completează iar din plată
@@ -32314,7 +32532,8 @@ function salveazaModificareIncasare(sumaConfirmata) {
 
   callBackend("actualizeazaIncasare", {
     row: Number(row), clienta: clienta, data: dataStr, suma: suma, moneda: document.getElementById('editIncMoneda').value, metoda: metoda, tip: tip, document: document.getElementById('editIncDocument').value.trim()
-  }, function() {
+  }, function(res) {
+    if (res && res.refuz) return showToast(textRefuzIncasare(res.refuz), 'error');
     showToast(t('toastPaymentUpdated'));
     inchideModalEditareIncasare();
     incarcaBazaDateSilencios();

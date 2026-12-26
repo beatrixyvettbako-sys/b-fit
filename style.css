@@ -7835,6 +7835,32 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
 }
 
 /* ===== Încasări în stilul nou: cifrele lunii, „De reînnoit”, încasările pe zile, fereastra „Încasare nouă” ===== */
+/* Raportul: aceleași măsuri ca bara „Istoric Încasări” de sub el */
+.inc-raport-rand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 22px;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: inherit;
+  text-align: left;
+  color: var(--m-muted);
+  cursor: pointer;
+}
+
+.inc-raport-rand > [data-en] {
+  flex: 1;
+}
+
+.inc-raport-rand .fisa-istoric-icon {
+  background: rgba(var(--accent-rgb), 0.16);
+  color: var(--m-accent-text);
+}
+
 .inc-suma {
   flex-shrink: 0;
   font-size: 0.95rem;
@@ -7854,6 +7880,20 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
 
 .inc-suma.gol {
   color: var(--text-muted);
+}
+
+.inc-suma.minus {
+  color: #b91c1c;
+}
+
+[data-theme="dark"] .inc-suma.minus {
+  color: #f87171;
+}
+
+/* Plata anulată rămâne în listă, tăiată */
+.plata-anulata :is(.prog-name, .inc-suma) {
+  color: var(--m-muted);
+  text-decoration: line-through;
 }
 
 .inc-stare-expirat {
@@ -7928,11 +7968,15 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
   display: contents;
 }
 
-/* Raportul de încasări: Excel și PDF alăturate */
+/* Raportul de încasări: „Descarcă” și „Trimite” alăturate */
 .raport-inc-actiuni {
   display: flex;
   gap: 8px;
   margin: 14px 0 10px;
+}
+
+#raportIncFormat .pastile-egale {
+  margin-bottom: 8px;
 }
 
 .raport-inc-actiuni .fisa-scurta-actiune {
