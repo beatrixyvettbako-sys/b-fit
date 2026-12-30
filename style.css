@@ -8042,14 +8042,22 @@ html:not([data-theme="dark"]) .prog-hold:not([open])::before {
   top: 0;
   z-index: 6;
   align-self: stretch;
-  margin-inline: -16px;
   touch-action: none;
+}
+
+/* Acoperă și marginile ferestrei. Nu cu margine negativă pe element: Safari ar socoti fereastra mai lată și ar lăsa-o trasă lateral */
+.fisa-scurta > :is(.fisa-scurta-maner, .incasare-foaie-titlu)::before {
+  content: '';
+  position: absolute;
+  inset: 0 -16px;
+  z-index: -1;
+  background: inherit;
 }
 
 .fisa-scurta > .incasare-foaie-titlu {
   top: 17px; /* sub mâner */
   margin-block: -12px 0; /* acoperă și golul dintre ele */
-  padding: 12px 16px 6px;
+  padding: 12px 0 6px;
 }
 
 .fisa-scurta.derulata > :is(.fisa-scurta-maner, .incasare-foaie-titlu) {

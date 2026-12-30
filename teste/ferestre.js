@@ -32,8 +32,8 @@ ruleaza('ferestre', async ({ b, ok, adresa }) => {
     await p.mouse.move(width / 2, 500);
     await p.mouse.wheel(60, 0);
     await p.waitForTimeout(200);
-    const lateral = await p.evaluate(() => document.getElementById('foaieProgres').scrollLeft);
-    ok(`${width} · fără derulare laterală`, !lateral, lateral);
+    const lateral = await p.evaluate(() => { const f = document.getElementById('foaieProgres'); return { mutata: f.scrollLeft, inPlus: f.scrollWidth - f.clientWidth }; });
+    ok(`${width} · fără derulare laterală`, !lateral.mutata && !lateral.inPlus, lateral);
     await p.evaluate(() => trage(document.querySelector('#foaieProgresCorp > :last-child'), 200));
     ok(`${width} · din conținut, derulată, nu se închide`, !await inchisa());
     await p.evaluate(() => trage(document.getElementById('foaieProgresTitlu'), 200));
