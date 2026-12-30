@@ -70,9 +70,6 @@ ruleaza('ședințe', async ({ b, ok, adresa }) => {
   await p.evaluate(() => { document.getElementById('navBtnOrar').click(); incarcaBazaDateSilencios(); });
   await linistit();
 
-  // Fără internet, biblioteca Supabase mai încearcă singură citirile câteva secunde, abia apoi aplicația spune că nu s-a salvat
-  const pana = async (loc, stare) => { for (let i = 0; i < 100 && !(await ecran(loc, 0)).startsWith(stare); i++) await p.waitForTimeout(200); await linistit(); };
-
   const c = i => { const x = baza.cliente[i]; return [x.efectuate, x.ramase, x.status].join('/'); };
   const s = i => [baza.orar[i].clienta, baza.orar[i].bifat].join('/');
   const prezente = i => baza.prezente.filter(x => x.client_id === baza.cliente[i].id && x.data === AZI).length;
@@ -127,23 +124,64 @@ ruleaza('ședințe', async ({ b, ok, adresa }) => {
   for (const loc of ['0900_0', '0900_1']) { await apasa(loc); await raspunde(true); await linistit(); }
   e('și înapoi, pe rând', [c(0), c(1), baza.prezente.length], ['2/6/Activ', '2/6/Activ', 1]);
 
-  // Rețeaua
+  // Rețeaua: prezența rămâne pe telefon și pleacă singură, numărată o dată
+  const asteapta = () => p.evaluate(() => toatePrezentele().map(x => [x.actiune, x.payload.clienta, !!x.refuz].join('/')));
+  const punct = loc => p.evaluate(loc => document.getElementById('btn_save_' + loc).classList.contains('bifa-netrimisa'), loc);
+  const trimite = async () => { await p.evaluate(() => trimitePrezenteNetrimise()); await linistit(); };
+  const panaLa = async da => { for (let i = 0; i < 100 && !(await da()); i++) await p.waitForTimeout(200); await linistit(); };
   baza.mod = 'picat';
-  await apasa('0900_0'); await pana('0900_0', 'gol');
-  const cazut = await ecran('0900_0', 0);
+  await apasa('0900_0'); await panaLa(() => punct('0900_0'));
+  e('fără internet: bifa rămâne, cu punct, reținută pe telefon', [(await ecran('0900_0', 0)).split('/')[0], await punct('0900_0'), await asteapta(), c(0), prezente(0)], ['verde', true, ['bifeazaPrezenta/Ana Exemplu/false'], '2/6/Activ', 0]);
+  await p.evaluate(() => deconectareUtilizator());
+  ok('ieșirea din cont avertizează', /prezențe netrimise/.test(await p.locator('#modalText').innerText()));
+  await raspunde(false);
+  // Retrimiterea automată (la 30 s) așteaptă până la „pornesc”
+  await p.evaluate(async () => { await trimiterePrezente; trimiterePrezente = new Promise(g => { window.pornesc = g; }); });
   baza.mod = 'ok';
-  await reincarca();
-  e('fără internet: bifa dispare, nimic scăzut', [cazut, c(0), prezente(0)], ['gol/Ana Exemplu/6', '2/6/Activ', 0]);
-  await apasa('0900_0'); await linistit();
-  e('reluată cu internet, se numără o dată', [c(0), prezente(0)], ['3/5/Activ', 1]);
+  await p.evaluate(() => { DB.orarSloturi.find(s => s.row === 1).bifat = false; incarcaBazaDateSilencios(); }); await linistit();
+  e('datele reîncărcate nu șterg bifa reținută', [(await ecran('0900_0', 0)).split('/')[0], c(0)], ['verde', '2/6/Activ']);
+  await p.evaluate(() => pornesc()); await trimite(); await trimite();
+  e('la revenirea internetului ajunge în bază o singură dată', [c(0), prezente(0), await asteapta(), await punct('0900_0'), await ecran('0900_0', 0)], ['3/5/Activ', 1, [], false, 'verde/Ana Exemplu/5']);
   baza.mod = 'raspunsPierdut';
   await apasa('0900_1'); await linistit();
-  e('răspuns pierdut după salvare: bifa rămâne, o singură ședință', [c(1), prezente(1), await ecran('0900_1', 1)], ['3/5/Activ', 1, 'verde/Dan Exemplu/5']);
+  e('răspuns pierdut: bifa rămâne și se retrimite', [(await ecran('0900_1', 1)).split('/')[0], (await asteapta()).length], ['verde', 1]);
+  await trimite();
+  e('retrimisă, tot o singură ședință', [c(1), prezente(1), await asteapta(), await ecran('0900_1', 1)], ['3/5/Activ', 1, [], 'verde/Dan Exemplu/5']);
   baza.mod = 'picat';
-  await apasa('0900_1'); await raspunde(true); await pana('0900_1', 'gol'); await pana('0900_1', 'verde');
-  e('anulare fără internet: bifa revine, ședința nu se întoarce', [c(1), prezente(1), (await ecran('0900_1', 1)).split('/')[0]], ['3/5/Activ', 1, 'verde']);
+  await apasa('0900_1'); await raspunde(true); await panaLa(() => punct('0900_1'));
+  e('anulare fără internet: reținută și ea', [c(1), (await ecran('0900_1', 1)).split('/')[0], await asteapta()], ['3/5/Activ', 'gol', ['anuleazaSlot/Dan Exemplu/false']]);
+  await apasa('0900_1'); await linistit();
+  e('bifat din nou înainte să plece: în ordine', await asteapta(), ['anuleazaSlot/Dan Exemplu/false', 'bifeazaPrezenta/Dan Exemplu/false']);
+  baza.mod = 'ok'; await trimite();
+  e('ajung amândouă, în ordine', [c(1), s(1), prezente(1), await asteapta()], ['3/5/Activ', 'Dan Exemplu/true', 1, []]);
+
+  // Între timp locul a fost dat altui client: rezervarea lui nu se șterge
+  await apasa('0900_1'); await raspunde(true); await linistit();
+  baza.mod = 'picat';
+  await apasa('0900_1'); await panaLa(() => punct('0900_1'));
+  Object.assign(baza.orar[1], { clienta: 'Mara Ultima', client_id: 'cli_3' });
+  baza.mod = 'ok'; await trimite();
+  e('locul dat între timp altui client rămâne al lui', [s(1), c(1), c(2), await asteapta(), await p.locator('#modalText').innerText()], ['Mara Ultima/false', '2/6/Activ', '7/1/Activ', [], `Dan Exemplu, ${AZI}, 09:00. Locul e acum al altui client: Mara Ultima. Verifică în Orar.`]);
+  await raspunde(true); await linistit();
+  baza.mod = 'picat';
+  await apasa('0900_1'); await panaLa(() => punct('0900_1'));
   baza.mod = 'ok';
-  await reincarca();
+  await apasa('0900_1', 'clear'); await raspunde(true); await linistit();
+  e('locul golit cu internet: ce aștepta pleacă întâi, apoi se golește', [s(1), c(2), await asteapta()], ['/false', '7/1/Activ', []]);
+
+  // O încărcare pornită mai devreme și sosită mai târziu nu acoperă datele mai noi
+  const vechi = await p.evaluate(async () => {
+    const bun = executaActiuneSupabase, gata = [];
+    executaActiuneSupabase = (a, d) => a === 'getTotBazaDeDate' ? new Promise(g => gata.push(g)) : bun(a, d);
+    const cu = ramase => ({ ...structuredClone(DB), clienti: DB.clienti.map((c, i) => i ? c : { ...c, ramase }) });
+    const veche = cu(99), noua = cu(5);
+    incarcaBazaDateSilencios(); incarcaBazaDateSilencios();
+    await new Promise(r => setTimeout(r, 50));
+    gata[1](noua); await new Promise(r => setTimeout(r, 50)); gata[0](veche); await new Promise(r => setTimeout(r, 50));
+    executaActiuneSupabase = bun;
+    return DB.clienti[0].ramase;
+  });
+  e('datele vechi sosite târziu nu le acoperă pe cele noi', vechi, 5);
 
   await p.evaluate(() => schimbaZiInstant('Joi'));
   const cereri = baza.cereri;

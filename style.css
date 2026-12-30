@@ -17596,6 +17596,23 @@ button.jz-rand { width: 100%; padding: 9px 0; }
   cursor: pointer !important;
 }
 
+/* Prezența așteaptă internetul: punct portocaliu pe ✓ */
+#tabOrar .btn-save-check.bifa-netrimisa {
+  position: relative;
+  overflow: visible;
+}
+
+#tabOrar .btn-save-check.bifa-netrimisa::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #f5b041;
+}
+
 /* Săritura apare doar în clipa bifării, nu la fiecare redesenare a orarului */
 #tabOrar .btn-save-check.bifa-acum {
   animation: bifaPop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);

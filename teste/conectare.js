@@ -6,11 +6,14 @@ const user = { id: 'u9', aud: 'authenticated', email: 'proba@example.com', creat
 
 // `profil`: rolul din tabel; `legat`: contul tocmai s-a legat de o fișă; `pica`: câte cereri de rol eșuează (pe adresa `unde`)
 function baza({ profil = null, legat = false, pica = 0, unde = 'profiles' }) {
-  const b = { pica, cereri: 0 };
+  const b = { pica, cereri: 0, reinnoiri: 0 };
   const json = (r, corp) => r.fulfill({ status: 200, headers: antete, contentType: 'application/json', body: JSON.stringify(corp) });
   b.raspunde = r => {
     const q = r.request(), cale = new URL(q.url()).pathname;
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: antete });
+    if (cale.endsWith('/token')) b.reinnoiri++;
+    if (b.picat) return r.abort('internetdisconnected');
+    if (cale.endsWith('/token') && b.respins) return r.fulfill({ status: 400, headers: antete, contentType: 'application/json', body: '{"code":"refresh_token_not_found","error_code":"refresh_token_not_found","msg":"x"}' });
     if (cale.endsWith('/token')) return json(r, { access_token: 'x.e30.x', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
     if (cale.endsWith('/user')) return json(r, user);
     if (cale.endsWith(unde)) { b.cereri++; if (b.pica-- > 0) return r.abort('internetdisconnected'); }
@@ -88,6 +91,29 @@ ruleaza('conectare', async ({ b, ok, adresa, motor }) => {
       await p.reload();
       const s = await asteapta(p, 'client');
       ok('rol salvat, fără internet: se deschide direct', s.client && !s.mesaj, s);
+    },
+    // Redeschisă după mai mult de o oră: sesiunea de pe telefon a expirat și nu se poate reînnoi fără internet
+    async () => {
+      const { p, server, erori } = await deschide({ profil: 'antrenor' }, { salvat: 'antrenor' });
+      await intra(p);
+      await asteapta(p, 'antrenor');
+      const expira = () => p.evaluate(() => { const k = supabaseClient.auth.storageKey, x = JSON.parse(localStorage.getItem(k)); x.expires_at = Math.floor(Date.now() / 1000) - 7200; localStorage.setItem(k, JSON.stringify(x)); });
+      await expira();
+      server.picat = true;
+      await p.reload();
+      const s = await asteapta(p, 'antrenor');
+      await p.waitForTimeout(1500);
+      const ramas = await stare(p);
+      ok('sesiune expirată, fără internet: aplicația se deschide', s.antrenor && ramas.antrenor && !erori.length, { s, ramas, erori });
+      server.picat = false;
+      const inainte = server.reinnoiri;
+      const are = await p.evaluate(async () => { for (let i = 0; i < 60; i++) { if (await areSesiuneValida()) return true; await new Promise(r => setTimeout(r, 500)); } });
+      ok('revine internetul: sesiunea se reînnoiește singură', are && server.reinnoiri > inainte && (await stare(p)).antrenor, are);
+      await expira();
+      server.respins = true;
+      await p.reload();
+      const f = await asteapta(p, 'login');
+      ok('sesiune închisă de pe alt dispozitiv: cere conectarea', f.login && !f.antrenor, f);
     }
   ];
   await Promise.all(scenarii.map(f => f()));

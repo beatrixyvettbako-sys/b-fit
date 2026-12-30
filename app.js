@@ -20,7 +20,7 @@ const URL_POZE_ANTR = "https://bfit-poze.beatrixyvett-bako.workers.dev";
 // Citit înainte ca Supabase să curețe adresa: venim din emailul „Am uitat parola”
 const ESTE_LINK_RESETARE_PAROLA = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash + window.location.search);
 const supabaseClient = (typeof window !== 'undefined' && window.supabase)
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { timeout: 30000 } }) // o cerere agățată (semnal slab) nu ține ecranul pe loc
   : null;
 
 // Erorile JavaScript de pe telefoanele utilizatorilor se salvează în tabelul erori_aplicatie (citit doar din SQL editor).
@@ -1096,6 +1096,7 @@ async function deconectareUtilizator(peToate) {
   customConfirm(peToate ? tr('Deconectezi toate dispozitivele?', 'Log out all devices?') : t('authLogoutConfirmTitle'),
     (peToate ? tr('Contul se închide pe toate telefoanele și calculatoarele unde ești conectat, inclusiv aici.', 'You will be logged out on every phone and computer where you are signed in, including this one.') : t('authLogoutConfirmText'))
     + (mesajeNetrimise.length ? ' ' + tr('Ai mesaje netrimise: dacă nu pleacă acum, se șterg.', 'You have unsent messages: if they can’t be sent now, they will be deleted.') : '')
+    + (prezenteNetrimise().length ? ' ' + tr('Ai prezențe netrimise: dacă nu pleacă acum, se șterg.', 'You have unsent attendance: if it can’t be sent now, it will be deleted.') : '')
     + (Object.keys(progresNetrimis()).length ? ' ' + tr('Ai antrenamente netrimise: dacă nu pleacă acum, se șterg.', 'You have unsent workouts: if they can’t be sent now, they will be deleted.') : ''), async function() {
     // Întâi celelalte dispozitive: dacă nu se pot închide, rămâi conectat aici și poți reîncerca
     if (peToate) {
@@ -1106,6 +1107,7 @@ async function deconectareUtilizator(peToate) {
     document.documentElement.classList.add('deconectare');
     if (supabaseClient) {
       // Bifele notate fără internet pleacă înainte de ieșire (după ieșire nu mai pot fi trimise)
+      if (prezenteNetrimise().length) await trimitePrezenteNetrimise();
       if (Object.keys(progresNetrimis()).length) await trimiteProgresNetrimis();
       if (mesajeNetrimise.length) await Promise.race([trimiteNetrimise(), new Promise(gata => setTimeout(gata, 8000))]);
       await dezaboneazaPush();
@@ -3032,6 +3034,7 @@ async function executaActiuneSupabase(actionName, payload) {
   };
 
   if (actionName === "getTotBazaDeDate") {
+    if (uid && !await areSesiuneValida()) return null;
     let qCli = sb.from('cliente').select('*');
     let qOrar = sb.from('orar').select('*').order('row', { ascending: true });
     let qProg = sb.from('confirmari').select('*').order('row', { ascending: true });
@@ -3667,10 +3670,14 @@ function callBackend(actionName, payload, callback, peEroare) {
       if (actiuniInLucru.has(actionName)) return;
       actiuniInLucru.add(actionName);
     }
-    executaActiuneSupabase(actionName, payload)
+    // Prezențele care așteaptă pe telefon pleacă înaintea altor schimbări în Orar, ca ordinea din bază să fie cea de pe ecran
+    const schimbaOrarul = ACTIUNI_CARE_SCHIMBA_ORARUL.includes(actionName);
+    (schimbaOrarul && prezenteNetrimise().length ? trimitePrezenteNetrimise() : Promise.resolve())
+      .then(() => executaActiuneSupabase(actionName, payload))
       .finally(() => { if (faraDubluri) actiuniInLucru.delete(actionName); })
       .then(res => {
-        if (ACTIUNI_CARE_SCHIMBA_ORARUL.includes(actionName)) anuntaSchimbareOrar();
+        if (schimbaOrarul) anuntaSchimbareOrar();
+        if (actionName === 'anuleazaSlot' || actionName === 'salveazaSlotAuto') uitaPrezenteLoc(payload);
         if (callback) callback(res);
       })
       .catch(err => {
@@ -4394,7 +4401,11 @@ function aplicaTraduceriInterfataStatic() {
 // Rolul doar alege ecranul; accesul la date îl hotărăsc politicile RLS din Supabase.
 // Fără rol citit și fără unul salvat nu se ghicește: un client ar rămâne pe ecranul gol al antrenorului.
 let rolInAsteptare = false; // cât se citește rolul la conectare, niciun alt semnal nu închide login-ul
+// Fără sesiune reînnoită (pornire fără internet), cererile ar pleca neconectate și ar primi liste goale
+const areSesiuneValida = async () => !!(await supabaseClient.auth.getSession()).data.session;
+
 async function citesteRolul(id) {
+  if (!await areSesiuneValida()) throw new Error('network');
   // Toate trei deodată (o singură așteptare): profilul, legarea fișei de client și cererea de înscriere.
   // Cont făcut din formularul de înscriere, cererea neacceptată (în așteptare sau refuzată): nu e antrenor
   const [profil, legat, cerere] = await Promise.all([
@@ -4470,6 +4481,7 @@ async function stabilesteRol() {
   }
   rolUtilizator = salvat;
   document.documentElement.setAttribute('data-rol', salvat);
+  actualizeazaEtichetaOffline();
   incarcaRolUtilizator().then(() => { if (rolUtilizator !== salvat) location.reload(); });
 }
 
@@ -19556,7 +19568,7 @@ async function salveazaProgresClienta() {
 
 // ---- Progresul netrimis (fără internet): ultima variantă a fiecărui plan, pe telefon, până se trimite ----
 function eroareDeRetea(error) {
-  return !navigator.onLine || !!(error && /fetch|network|load failed|timeout|connection/i.test(error.message || ''));
+  return !navigator.onLine || !!(error && /fetch|network|load failed|timeout|connection|abort/i.test(error.message || ''));
 }
 
 function cheieProgresNetrimis() {
@@ -19670,12 +19682,9 @@ function anuntaSchimbareOrar() {
 // La antrenor: nu re-randăm orarul cât scrie într-un câmp (ar pierde textul); reîncercăm peste câteva secunde
 function laSchimbareOrarAntrenor() {
   clearTimeout(timerReincarcareOrar);
-  let tag = document.activeElement ? document.activeElement.tagName : '';
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-    timerReincarcareOrar = setTimeout(laSchimbareOrarAntrenor, 3000);
-    return;
-  }
-  incarcaBazaDateSilencios();
+  const scrie = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+  // Mai multe schimbări deodată (ex. o oră întreagă bifată): o singură reîncărcare
+  timerReincarcareOrar = setTimeout(() => scrie() ? laSchimbareOrarAntrenor() : incarcaBazaDateSilencios(), scrie() ? 3000 : 300);
 }
 
 function laSchimbareOrarClienta() {
@@ -20916,7 +20925,9 @@ async function actualizeazaBulinaOrar() {
 }
 
 // faraIncarcare: actualizare în fundal (timp real), fără „Se încarcă...” peste lista existentă
+let nrOrarClienta = 0;
 async function randeazaOrarClienta(faraIncarcare = false) {
+  const nr = ++nrOrarClienta;
   document.getElementById('clientaTitlu').innerText = tr('Programări', 'Bookings');
   const corp = document.getElementById('clientaContinut');
   if (!faraIncarcare) corp.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">${tr('Se încarcă...', 'Loading...')}</div>`;
@@ -20925,7 +20936,7 @@ async function randeazaOrarClienta(faraIncarcare = false) {
     supabaseClient.from('orar').select('*').eq('client_id', dateClienta.fisa.id),
     supabaseClient.from('prezente').select('data, ora, antrenament').eq('client_id', dateClienta.fisa.id)
   ]);
-  if (clientaTabCurent !== 'orar' || antrPers.ecran) return;
+  if (nr !== nrOrarClienta || clientaTabCurent !== 'orar' || antrPers.ecran) return; // între timp a pornit o citire mai nouă
   (resRezervari.data || []).forEach(o => { o.antrenament = tipAles(o.antrenament); });
   if (resDeschise.error || resRezervari.error) {
     corp.innerText = tr('Nu am putut încărca orarul.', 'Could not load the schedule.');
@@ -21775,7 +21786,7 @@ function citesteCacheClienta() {
 
 // La ieșirea din cont rămân pe telefon doar preferințele, nu datele clientului
 async function stergeCacheClienti() {
-  try { Object.keys(localStorage).filter(k => k.startsWith('BFIT_CLIENT_') || k.startsWith('BFIT_PROGRES_NETRIMIS_')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { Object.keys(localStorage).filter(k => /^BFIT_(CLIENT|PROGRES_NETRIMIS|ORAR_NETRIMIS)_/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   mesajeNetrimise = [];
   await bazaNetrimise('readwrite', s => s.clear());
 }
@@ -21978,6 +21989,9 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 337, data: '2026-12-30', client: [], antrenor: [
+    ['Prezențele bifate fără internet rămân pe telefon și se trimit singure când revine conexiunea.', 'Attendance marked offline stays on your phone and is sent automatically when you’re back online.']
+  ] },
   { v: 335, data: '2026-12-27', client: [
     ['Obiceiuri, Medalii și Ciclu arată mai clar: cum merge fiecare obicei, ce medalie urmează și unde ești în ciclu.', 'Habits, Medals and Cycle are clearer: how each habit is going, which medal is next and where you are in your cycle.'],
     ['La Ciclu vezi și ce se repetă de la o lună la alta, din ce notezi zilnic.', 'Cycle also shows what repeats from month to month, based on your daily notes.'],
@@ -22976,7 +22990,10 @@ async function verificaSesiuneSupabase() {
   }
   eroareLink = (await confirmaLinkEmail()) || eroareLink;
 
-  const { data: { session } } = await supabaseClient.auth.getSession();
+  let { data: { session }, error } = await supabaseClient.auth.getSession();
+  // Fără internet, sesiunea mai veche de o oră nu se poate reînnoi, dar e tot pe telefon: aplicația pornește cu datele salvate
+  // și o reînnoiește când revine conexiunea
+  if (!session && error && eroareDeRetea(error)) try { session = JSON.parse(localStorage.getItem(supabaseClient.auth.storageKey)); } catch (e) {}
   if (session && session.user) {
     utilizatorCurent = session.user;
     actualizeazaDateProfilUI(session.user);
@@ -23351,10 +23368,16 @@ window.addEventListener('popstate', e => {
 // În faza de captură: unele butoane opresc propagarea (ex. sertarul calendarului din header)
 ['click', 'touchend'].forEach(ev => document.addEventListener(ev, () => setTimeout(sincronizeazaIstoricInapoi, 350), { capture: true, passive: true }));
 
+let nrIncarcareBaza = 0, incarcareAplicata = 0;
 function incarcaBazaDateSilencios(clientaSelectataDupaActualizare = null, aliniazaLaOraCurenta = false) {
+  const nr = ++nrIncarcareBaza;
   callBackend("getTotBazaDeDate", {}, function(data) {
     if (!data || !Array.isArray(data.orarSloturi)) return;
+    // O încărcare pornită mai devreme și sosită mai târziu nu acoperă datele mai noi (clientul cerut de ea se deschide totuși)
+    if (nr < incarcareAplicata) data = DB;
+    else incarcareAplicata = nr;
     if (!Array.isArray(data.planuri)) data.planuri = [];
+    aplicaPrezenteNetrimise(data);
 
     const jsonNou = JSON.stringify(data);
     const jsonVechi = localStorage.getItem("BFIT_DB_LOCAL");
@@ -24657,16 +24680,20 @@ function inchideFisaScurta() {
   coboaraFereastra(foaie, document.getElementById('fisaScurtaFundal'), () => foaie?.remove());
 }
 
-// Fără internet: etichetă sus, pentru că modificările din Orar nu se salvează fără conexiune
+// Fără internet: etichetă sus. La antrenor se rețin doar prezențele, restul modificărilor nu se salvează fără conexiune
 function actualizeazaEtichetaOffline() {
   let el = document.getElementById('etichetaOffline');
   if (navigator.onLine) { el?.remove(); return; }
-  if (el) return;
-  el = document.createElement('div');
-  el.id = 'etichetaOffline';
-  el.className = 'eticheta-offline';
-  el.innerHTML = `<i></i>${tr('Fără internet · modificările nu se salvează acum', 'Offline · changes are not saved right now')}`;
-  document.body.appendChild(el);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'etichetaOffline';
+    el.className = 'eticheta-offline';
+    document.body.appendChild(el);
+  }
+  const n = prezenteNetrimise().length;
+  el.innerHTML = `<i></i>${rolUtilizator === 'clienta' ? tr('Fără internet · modificările nu se salvează acum', 'Offline · changes are not saved right now')
+    : n ? tr(`Fără internet · prezențe de trimis: ${n}`, `Offline · attendance to send: ${n}`)
+    : tr('Fără internet · se rețin doar prezențele', 'Offline · only attendance is kept')}`;
 }
 window.addEventListener('online', actualizeazaEtichetaOffline);
 window.addEventListener('offline', actualizeazaEtichetaOffline);
@@ -24984,6 +25011,7 @@ function randeazaOrarInstant() {
   container.innerHTML = html;
   actualizeazaTitluOrar(cifreZi);
   reaplicaBifariTrimise();
+  puncteazaPrezenteNetrimise();
   container.querySelectorAll('.hour-motiv-input').forEach(potrivesteInaltimeNotita);
 }
 
@@ -25744,17 +25772,128 @@ function trimiteBifarePrezenta(d) {
   let btnSave = document.getElementById('btn_save_' + slotDomKey);
   if (btnSave) btnSave.classList.add('btn-save-check-disabled', 'btn-save-check-bifat', 'bifa-acum');
 
-  callBackend("bifeazaPrezenta", {
+  trimitePrezenta('bifeazaPrezenta', {
     row: rowNum, saptamanaCheie: saptamanaCheie, dataCalendar: dataCalendar, zi: zi, ora: oraNorm, clienta: numeExact, antrenament: antrenament, slotIndex: slotIdx
-  }, function() {
-    incarcaBazaDateSilencios();
-  }, () => {
-    // Nu s-a salvat: ✓ se poate apăsa din nou (baza numără o singură dată, chiar dacă prima cerere a ajuns totuși)
-    bifariTrimise.delete(cheieBifare(d));
-    document.getElementById('btn_save_' + slotDomKey)?.classList.remove('btn-save-check-disabled', 'btn-save-check-bifat', 'bifa-acum');
-    if (slotExistent) refaSlotLocal(slotExistent, { bifat: false });
   });
 }
+
+// ---- Prezențele (✓ și anularea ei) se scriu întâi pe telefon și pleacă în ordine; se șterg de aici abia după ce baza confirmă.
+// Fără internet așteaptă, și după închiderea aplicației. Retrimisă după un răspuns pierdut, o prezență se numără o singură dată
+// (sql/2026-12-17_bifare_atomica.sql). Golirea unui loc nu așteaptă: până pleacă, locul poate fi rezervat de altcineva ----
+let prezenteMemorie = null; // doar dacă telefonul nu mai poate scrie în localStorage
+const cheiePrezenteNetrimise = () => 'BFIT_ORAR_NETRIMIS_' + (utilizatorCurent ? utilizatorCurent.id : '');
+function toatePrezentele() {
+  if (prezenteMemorie) return prezenteMemorie;
+  try { return JSON.parse(localStorage.getItem(cheiePrezenteNetrimise()) || '[]'); } catch (e) { return []; }
+}
+function tinePrezentele(lista) {
+  prezenteMemorie = null;
+  try { lista.length ? localStorage.setItem(cheiePrezenteNetrimise(), JSON.stringify(lista)) : localStorage.removeItem(cheiePrezenteNetrimise()); } catch (e) { prezenteMemorie = lista; }
+}
+// Fără cele refuzate de bază, care așteaptă doar să fie arătate
+const prezenteNetrimise = () => toatePrezentele().filter(x => !x.refuz);
+
+function trimitePrezenta(actiune, payload) {
+  const client = (DB.clienti || []).find(c => cheieNume(c.nume) === cheieNume(payload.clienta));
+  tinePrezentele(toatePrezentele().concat({ id: crypto.randomUUID(), actiune, payload: { ...payload, client_id: client ? client.id : '' } }));
+  return trimitePrezenteNetrimise();
+}
+
+// O singură trimitere odată, și cu aplicația deschisă de două ori
+let trimiterePrezente = Promise.resolve();
+function trimitePrezenteNetrimise() {
+  const trimite = () => navigator.locks ? navigator.locks.request('BFIT_ORAR_NETRIMIS', golestePrezentele) : golestePrezentele();
+  return trimiterePrezente = trimiterePrezente.then(trimite).catch(e => console.error('Prezențe netrimise:', e));
+}
+
+async function golestePrezentele() {
+  const cont = utilizatorCurent?.id, amanate = new Set();
+  let schimbat = false, x;
+  while (cont && utilizatorCurent?.id === cont && (x = prezenteNetrimise().find(y => !amanate.has(cheieLocPrezenta(y.payload))))) {
+    let refuz = null;
+    try {
+      if (!navigator.onLine) throw new Error('network');
+      refuz = await trimiteOPrezenta(x);
+    } catch (err) {
+      if (eroareDeRetea(err) || !/^(P0001|2\w{4})$/.test(err.code || '')) {
+        // Rețea sau server: rămâne pe telefon. Celelalte prezențe ale locului așteaptă după ea
+        if (!x.incercat) {
+          tinePrezentele(toatePrezentele().map(y => y.id === x.id ? { ...y, incercat: true } : y));
+          showToast(tr('Reținut pe telefon. Se trimite când revine internetul.', 'Kept on your phone. It will be sent when you’re back online.'));
+        }
+        if (eroareDeRetea(err)) break;
+        amanate.add(cheieLocPrezenta(x.payload));
+        continue;
+      }
+      refuz = { fel: 'eroare' };
+    }
+    schimbat = true;
+    tinePrezentele(toatePrezentele().filter(y => refuz || y.id !== x.id).map(y => y.id === x.id ? { ...y, refuz } : y));
+    // Refuzată: ✓ se poate apăsa din nou
+    if (refuz) bifariTrimise.forEach(k => { if (k.startsWith(cheieLocPrezenta(x.payload))) bifariTrimise.delete(k); });
+  }
+  if (schimbat) { anuntaSchimbareOrar(); incarcaBazaDateSilencios(); }
+  aratPrezenteNetrimise();
+}
+
+// Întoarce null sau de ce nu s-a trimis. Una care a așteptat verifică întâi că locul și clientul sunt tot cele de atunci
+async function trimiteOPrezenta({ actiune, payload, incercat }) {
+  const p = { ...payload };
+  if (incercat) {
+    if (p.client_id) {
+      const { data: c } = await supabaseClient.from('cliente').select('nume').eq('id', p.client_id).maybeSingle().throwOnError();
+      if (!c) return { fel: 'client' };
+      p.clienta = c.nume;
+    }
+    const q = supabaseClient.from('orar').select('clienta, client_id').eq('user_id', utilizatorCurent.id);
+    const { data: loc } = await (p.row ? q.eq('row', p.row)
+      : q.eq('ziRaw', construiesteTagZiLocal(p.saptamanaCheie, p.zi)).eq('ora', p.ora).eq('slotIndex', p.slotIndex)).limit(1).maybeSingle().throwOnError();
+    if (loc && (loc.clienta || '').trim() && (loc.client_id && p.client_id ? loc.client_id !== p.client_id : cheieNume(loc.clienta) !== cheieNume(p.clienta))) return { fel: 'loc', nume: loc.clienta.trim() };
+  }
+  await executaActiuneSupabase(actiune, p);
+  return null;
+}
+
+// Începutul cheii din bifariTrimise: săptămâna, ziua, locul
+const cheieLocPrezenta = p => `${p.saptamanaCheie}|${p.zi}|${normalizeazaOraUi(p.ora).replace(':', '')}_${p.slotIndex}|`;
+
+// Locul golit sau dat altui client: ce mai aștepta pentru cel dinainte nu mai are rost
+function uitaPrezenteLoc(p) {
+  const lista = toatePrezentele(), raman = lista.filter(x => x.refuz || cheieLocPrezenta(x.payload) !== cheieLocPrezenta(p) || (p.clienta && cheieNume(p.clienta) === cheieNume(x.payload.clienta)));
+  if (raman.length < lista.length) tinePrezentele(raman);
+}
+
+// Datele venite din bază nu știu încă de prezențele de pe telefon
+function aplicaPrezenteNetrimise(data) {
+  prezenteNetrimise().forEach(({ actiune, payload: p }) => {
+    const loc = p.row && data.orarSloturi.find(s => s.row === p.row);
+    if (loc) Object.assign(loc, actiune === 'bifeazaPrezenta' ? { clienta: p.clienta, antrenament: p.antrenament, bifat: true } : { bifat: false });
+  });
+}
+
+// Punctul portocaliu de pe ✓ (așteaptă internetul)
+function puncteazaPrezenteNetrimise() {
+  const asteapta = new Set(prezenteNetrimise().filter(x => x.incercat).map(x => cheieLocPrezenta(x.payload)));
+  document.querySelectorAll('#sloturiContainer .btn-save-check').forEach(b => b.classList.toggle('bifa-netrimisa', asteapta.has(`${getSaptamanaCheie()}|${ziCurentaCheie}|${b.id.slice(9)}|`)));
+}
+
+// Punctele, numărul din eticheta de sus și ce a refuzat baza
+function aratPrezenteNetrimise() {
+  puncteazaPrezenteNetrimise();
+  actualizeazaEtichetaOffline();
+  const x = toatePrezentele().find(y => y.refuz);
+  if (!x || document.hidden || document.getElementById('customModalBackdrop').style.display === 'flex') return;
+  tinePrezentele(toatePrezentele().filter(y => y.id !== x.id));
+  const p = x.payload, unde = `${p.clienta}, ${p.dataCalendar}, ${p.ora}`;
+  const motiv = x.refuz.fel === 'loc' ? tr(`Locul e acum al altui client: ${x.refuz.nume}.`, `The spot now belongs to another client: ${x.refuz.nume}.`)
+    : x.refuz.fel === 'client' ? tr('Clientul nu mai e în listă.', 'The client is no longer in your list.') : '';
+  customConfirm(x.actiune === 'bifeazaPrezenta' ? tr('Prezență nesalvată', 'Attendance not saved') : tr('Anulare nesalvată', 'Undo not saved'),
+    `${unde}. ${motiv} ${tr('Verifică în Orar.', 'Check the schedule.')}`.replace('  ', ' '), () => document.getElementById('navBtnOrar').click());
+  document.getElementById('modalBtnConfirm').innerText = tr('Deschide Orarul', 'Open schedule');
+}
+
+window.addEventListener('online', () => { if (utilizatorCurent && toatePrezentele().length) trimitePrezenteNetrimise(); });
+setInterval(() => { if (utilizatorCurent && navigator.onLine && toatePrezentele().length) trimitePrezenteNetrimise(); }, 30000);
 
 // Schimbarea nu a ajuns în bază: locul arată din nou ca înainte, apoi se reîncarcă datele reale
 function refaSlotLocal(slot, inainte) {
@@ -25858,9 +25997,9 @@ function anuleazaPrezentaSlot(zi, ora, slotIdx) {
       try { localStorage.setItem("BFIT_DB_LOCAL", JSON.stringify(DB)); } catch (e) {}
       randeazaOrarInstant();
       showToast(tr('Prezența a fost anulată', 'Attendance undone'));
-      callBackend("anuleazaSlot", {
-        row: slot.row, saptamanaCheie, dataCalendar: getDataCalendaristicaCurenta(), zi, ora: oraNorm, slotIndex: slotIdx, doarPrezenta: true
-      }, () => incarcaBazaDateSilencios(), () => refaSlotLocal(slot, { bifat: true }));
+      trimitePrezenta('anuleazaSlot', {
+        row: slot.row, saptamanaCheie, dataCalendar: getDataCalendaristicaCurenta(), zi, ora: oraNorm, clienta: nume, slotIndex: slotIdx, doarPrezenta: true
+      });
     });
   document.getElementById('modalBtnConfirm').innerText = tr('Anulează', 'Undo');
 }
@@ -27457,11 +27596,13 @@ new ResizeObserver(() => {
   if (mesajeErauJos && l) l.scrollTop = l.scrollHeight;
 }).observe(document.getElementById('mesajeLista'));
 
+let nrConversatie = 0;
 async function incarcaConversatie() {
   if (!conversatie) return;
+  const nr = ++nrConversatie;
   const { clientId } = conversatie;
   const { data, error } = await citesteMesaje(clientId);
-  if (!conversatie || conversatie.clientId !== clientId) return;
+  if (nr !== nrConversatie || !conversatie || conversatie.clientId !== clientId) return;
   if (error) {
     // Cu mesajele din sesiune deja afișate, ele rămân; altfel cele netrimise de pe telefon sau, fără ele, de ce e gol
     const locale = cuNetrimise(clientId, mesajeSesiune.get(clientId) || []);
