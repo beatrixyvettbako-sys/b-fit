@@ -93,7 +93,8 @@ async function ruleaza(nume, test) {
   const motor = process.argv[2] || 'chromium', server = await serveste();
   const b = await playwright[motor].launch(motor === 'chromium' && process.env.CANAL ? { channel: process.env.CANAL } : {});
   let gresite = 0;
-  const ok = (ce, bine, detalii) => { if (!bine) gresite++; console.log(`${bine ? 'ok    ' : 'GREȘIT'} ${ce}${bine ? '' : ' → ' + JSON.stringify(detalii)}`); };
+  // ::error:: arată greșeala și în rezumatul rulării de pe GitHub
+  const ok = (ce, bine, detalii) => { if (!bine) gresite++; if (!bine && process.env.GITHUB_ACTIONS) console.log(`::error title=${nume} (${motor})::${ce} → ${JSON.stringify(detalii)}`); console.log(`${bine ? 'ok    ' : 'GREȘIT'} ${ce}${bine ? '' : ' → ' + JSON.stringify(detalii)}`); };
   try { await test({ b, ok, adresa: `http://127.0.0.1:${server.address().port}`, motor }); } catch (e) { ok(nume + ' a mers până la capăt', false, e.message.slice(0, 400)); }
   await b.close();
   server.close();

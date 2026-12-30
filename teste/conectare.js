@@ -41,7 +41,8 @@ ruleaza('conectare', async ({ b, ok, adresa, motor }) => {
       if (rol) localStorage.setItem('BFIT_ROL', 'u9:' + rol);
     }, [salvat, tema, limba]);
     const p = await c.newPage();
-    p.on('pageerror', e => erori.push(e.message));
+    // WebKit raportează uneori și cererea tăiată de test ca eroare în pagină
+    p.on('pageerror', e => /due to access control checks/.test(e.message) || erori.push(e.message));
     await p.goto(adresa + '/index.html');
     await asteapta(p, 'login');
     return { p, server, erori };
