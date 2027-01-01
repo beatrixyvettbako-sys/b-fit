@@ -32,7 +32,8 @@ ruleaza('mesaje', async ({ b, ok, adresa }) => {
     ok(ce('fără internet, aplicația repornită: text, poză și vocal păstrate'), (await vad()).join() === 'trei|netrimis,fișier|netrimis,fișier|netrimis' && await peTelefon() === 3, await vad());
     await p.close();
     baza.mod = 'cadeDupaFisier'; await porneste(); await asteapta(500); await p.close();
-    baza.mod = 'ok'; await porneste(); await asteapta(700);
+    baza.mod = 'ok'; await porneste();
+    for (let i = 0; i < 80 && (baza.mesaje.length < 5 || await peTelefon()); i++) await asteapta(100); // pe GitHub, Safari e mult mai lent
     ok(ce('pleacă singure la pornire, în ordine, fiecare fișier urcat o dată'), inBaza() === 'unu,doi,trei,📷,🎤' && baza.urcari.length === 2 && await peTelefon() === 0, [inBaza(), baza.urcari.length]);
 
     await conversatia(); await scrie('interzis'); await scrie('după');

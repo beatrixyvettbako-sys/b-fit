@@ -1348,7 +1348,7 @@ function urmaresteTutorial(acum) {
       tutorial.asezare = asezare;
       const loc = el.matches('select') ? 1 : 6, h = bula.offsetHeight;
       gaura.style.cssText = `left:${r.left - loc}px;top:${r.top - loc}px;width:${r.width + 2 * loc}px;height:${r.height + 2 * loc}px;border-radius:${r.width < 60 ? '50%' : ''}`;
-      bula.style.top = `${jos - r.bottom >= h + 32 ? r.bottom + 20 : r.top - sus >= h + 32 ? r.top - h - 20 : jos - h - 12}px`;
+      bula.style.top = `${jos - r.bottom >= h + 32 ? r.bottom + 20 : r.top - sus >= h + 12 ? Math.max(sus + 4, r.top - h - 20) : jos - h - 12}px`;
     }
   }
   requestAnimationFrame(urmaresteTutorial);
