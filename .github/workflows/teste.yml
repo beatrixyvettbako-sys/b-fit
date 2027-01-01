@@ -45,3 +45,4 @@ jobs:
       - run: node teste/siguranta.js ${{ matrix.motor }}
       - run: node teste/termeni.js ${{ matrix.motor }}
       - run: node teste/tutoriale.js ${{ matrix.motor }}
+      - run: node teste/planuri.js ${{ matrix.motor }}

@@ -1,4 +1,4 @@
-// Bifarea și anularea din Orar, prin butoanele de pe ecran: ședința scade o singură dată și se întoarce la anulare.
+// Programarea, bifarea și anularea din Orar, pe ecran: clientul scris pe un loc se salvează, iar ședința scade o singură dată și se întoarce la anulare.
 // Baza de probă numără ca funcțiile SQL bifeaza_prezenta și anuleaza_slot: dacă regula lor se schimbă, se schimbă și aici
 const { deschide, ruleaza, contextNou } = require('./comun');
 const ZI = 'W_2026_12_14_Miercuri', AZI = '16.12.2026';
@@ -49,6 +49,10 @@ function bazaSedinte() {
       functii[ce](q.postDataJSON());
       if (b.mod === 'raspunsPierdut') { b.mod = 'ok'; return r.abort('connectionreset'); }
       return r.fulfill({ status: 204, headers: antete });
+    }
+    if (q.method() === 'PATCH' && ce === 'orar') {
+      const s = b.orar.find(x => 'eq.' + x.row === u.searchParams.get('row'));
+      return json(s ? [Object.assign(s, q.postDataJSON())] : []);
     }
     if (q.method() !== 'GET' || !['cliente', 'orar', 'prezente'].includes(ce)) return json([]);
     const filtre = [...u.searchParams].filter(([, v]) => v.startsWith('eq.'));
@@ -182,6 +186,10 @@ ruleaza('ședințe', async ({ b, ok, adresa }) => {
     return DB.clienti[0].ramase;
   });
   e('datele vechi sosite târziu nu le acoperă pe cele noi', vechi, 5);
+
+  // Locul, golit mai sus, primește alt client, scris de mână
+  await p.locator('#cli_0900_1').fill('Dan Exemplu'); await p.waitForTimeout(500); await p.locator('#cli_0900_1').blur(); await linistit();
+  e('clientul scris pe un loc liber e programat, legat de fișa lui, fără ședință scăzută', [s(1), baza.orar[1].client_id, c(1), await p.locator('#cli_0900_1').inputValue()], ['Dan Exemplu/false', 'cli_2', '2/6/Activ', 'Dan Exemplu']);
 
   await p.evaluate(() => schimbaZiInstant('Joi'));
   const cereri = baza.cereri;
