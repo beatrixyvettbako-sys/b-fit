@@ -44,3 +44,4 @@ jobs:
       - run: node teste/mesaje.js ${{ matrix.motor }}
       - run: node teste/siguranta.js ${{ matrix.motor }}
       - run: node teste/termeni.js ${{ matrix.motor }}
+      - run: node teste/tutoriale.js ${{ matrix.motor }}

@@ -1580,6 +1580,10 @@ button.drawer-nav-card {
   text-align: left;
 }
 
+button.drawer-nav-card :is(.drawer-nav-title, .drawer-nav-desc) {
+  display: block;
+}
+
 .lista-sticla .drawer-nav-card:active {
   transform: none;
   background: var(--m-btn);
@@ -7510,41 +7514,254 @@ button.sedinta-ex {
   color: var(--text-muted);
 }
 
-.empty-state-card {
-  padding: 30px 16px;
+/* Ecran fără date (antrenor nou): ce se vede aici și butonul cu care începe */
+.ecran-gol {
+  padding: 26px 20px 20px;
   text-align: center;
-  background: var(--input-glass-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
-  border-radius: var(--radius);
-  margin-top: 10px;
+}
+
+.ecran-gol h4 {
+  margin: 0 0 6px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--m-text);
+}
+
+.ecran-gol p {
+  margin: 0 auto 8px;
+  max-width: 290px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--m-muted);
+}
+
+.ecran-gol .fisa-scurta-actiune {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.ecran-gol-nota {
+  margin: 0;
+  font-size: 0.78rem;
+  text-align: center;
+  color: var(--m-muted);
+}
+
+.fisa-scurta.cum-lucrezi .placi-abonament .istoric-toate small {
+  font-weight: 600;
+  color: var(--m-muted);
+}
+
+/* „Primii pași”, deasupra zilelor din Orar */
+.primii-pasi {
+  padding: 14px 14px 4px;
+  margin-bottom: 12px;
+}
+
+.primii-pasi-sus {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 0 34px 6px 2px;
+  color: var(--m-text);
 }
 
-.empty-state-icon-wrap {
-  width: 54px;
-  height: 54px;
+.primii-pasi-sus b {
+  flex: 1;
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+
+.primii-pasi-sus span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--m-muted);
+}
+
+.primii-pasi .notificare-x {
+  top: 0;
+  right: 0;
+  transform: none;
+}
+
+.primii-pasi-rand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 2px;
+  border: 0;
+  border-top: 1px solid var(--m-divider);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--m-muted);
+  cursor: pointer;
+}
+
+.primii-pasi-rand i {
+  flex: 0 0 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
-  background: var(--primary-light);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.6);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
+  border: 1px solid var(--m-border);
+  background: var(--m-btn);
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-style: normal;
 }
 
-.empty-state-svg {
-  width: 28px;
-  height: 28px;
-  stroke: var(--primary);
+.primii-pasi-rand b {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.primii-pasi-rand small {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.78rem;
+  color: var(--m-muted);
+}
+
+.primii-pasi-rand.urmator { color: var(--m-text); }
+.primii-pasi-rand.urmator b { font-weight: 700; }
+
+.primii-pasi-rand.urmator i {
+  border-color: rgba(var(--accent-light-rgb), 0.38);
+  background: var(--activ-fundal, rgba(var(--accent-rgb), 0.26));
+  color: var(--activ-text, var(--m-accent-text));
+}
+
+.primii-pasi-rand.facut { cursor: default; }
+
+.primii-pasi-rand.facut i,
+.tutorial-bifa {
+  border-color: transparent;
+  background: #15803d;
+  color: #fff;
+}
+
+/* „Client nou” deschis dintr-un loc din Orar: ziua și ora */
+.client-nou-loc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--m-text);
+}
+
+.client-nou-loc[hidden] { display: none; }
+
+.client-nou-loc svg {
+  width: 18px;
+  height: 18px;
   fill: none;
-  stroke-width: 2;
+  stroke: var(--m-accent-text);
+  stroke-width: 2.2;
   stroke-linecap: round;
-  stroke-linejoin: round;
+}
+
+/* Tutoriale: ecranul estompat, cu elementul luminat, și bula cu pasul (peste ferestre, sub ecranul de conectare) */
+.tutorial-gaura {
+  position: fixed;
+  z-index: 10010;
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.55), 0 0 0 200vmax rgba(8, 14, 26, 0.62);
+  pointer-events: none;
+}
+
+.tutorial-bula {
+  position: fixed;
+  z-index: 10011;
+  left: 16px;
+  right: 16px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 16px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(var(--card-bg), var(--card-bg)), var(--bg);
+  box-shadow: var(--m-shadow);
+  color: var(--m-text);
+}
+
+/* Propunerea stă deasupra barei de jos, sub orice fereastră */
+.tutorial-bula.tutorial-propunere {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  z-index: 2400;
+}
+
+.tutorial-bula h4 {
+  margin: 0 0 4px;
+  font-size: 1.04rem;
+  font-weight: 800;
+}
+
+.tutorial-bula p,
+.tutorial-final {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--m-muted);
+}
+
+.tutorial-sus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -10px 0 4px;
+}
+
+.tutorial-sus i {
+  width: 18px;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--m-divider);
+}
+
+.tutorial-sus i.activ { background: var(--primary); }
+
+.tutorial-sus button {
+  margin: 0 -10px 0 auto;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--m-muted);
+  cursor: pointer;
+}
+
+.tutorial-butoane {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.tutorial-butoane .fisa-scurta-actiune { flex: 1; }
+
+.tutoriale-cauta {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.tutorial-bifa {
+  flex: 0 0 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.74rem;
+  font-weight: 800;
 }
 
 /* CONFIRMĂRI & HOLD: stilul nou (sticla din Orar) */

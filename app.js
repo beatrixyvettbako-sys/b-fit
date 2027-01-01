@@ -110,8 +110,6 @@ const i18n = {
     selectClientLabel: "SELECTEAZĂ CLIENTUL",
     showArchived: "Arată și arhivate",
     selectClientOption: "Alege clientul...",
-    emptyStateTitle: "Niciun client selectat",
-    emptyStateDesc: "Alege un client din lista de mai sus pentru a-i vizualiza progresul, abonamentul și istoricul.",
     sessionsRemaining: "Ședințe rămase",
     statusLabel: "STATUS",
     validityLabel: "Valabil până la",
@@ -208,8 +206,8 @@ const i18n = {
     authInvalidEmailFormat: "Adresa de email introdusă nu este validă!",
     authLoginSuccess: "✓ Conectat cu succes!",
     authSignupSuccess: "✓ Cont creat și conectat!",
-    authSignupCheckEmail: "Cont creat! Verifică email-ul pentru confirmare.",
-    authMagicLinkSent: "✓ Ți-am trimis pe email un link și un cod. Apasă linkul sau scrie codul mai jos.",
+    authSignupCheckEmail: "Cont creat! Ți-am trimis un cod pe email. Introdu codul mai jos.",
+    authMagicLinkSent: "✓ Ți-am trimis pe email un link și un cod. Apasă linkul sau introdu codul mai jos.",
     authLogoutConfirmTitle: "Deconectare",
     authLogoutConfirmText: "Sigur vrei să ieși din cont?",
 
@@ -255,8 +253,6 @@ const i18n = {
     selectClientLabel: "SELECT CLIENT",
     showArchived: "Show archived",
     selectClientOption: "Choose client...",
-    emptyStateTitle: "No client selected",
-    emptyStateDesc: "Choose a client from the list above to view their progress, subscription, and history.",
     sessionsRemaining: "Sessions left",
     statusLabel: "STATUS",
     validityLabel: "Valid until",
@@ -353,7 +349,7 @@ const i18n = {
     authInvalidEmailFormat: "Please enter a valid email address!",
     authLoginSuccess: "✓ Connected successfully!",
     authSignupSuccess: "✓ Account created and connected!",
-    authSignupCheckEmail: "Account created! Please check your email for confirmation.",
+    authSignupCheckEmail: "Account created! We emailed you a code. Enter it below.",
     authMagicLinkSent: "✓ We emailed you a link and a code. Tap the link or enter the code below.",
     authLogoutConfirmTitle: "Log Out",
     authLogoutConfirmText: "Are you sure you want to log out?",
@@ -860,6 +856,8 @@ async function gestioneazaSubmitAuth(e) {
         showToast(t('authSignupSuccess'));
       } else {
         afiseazaMesajAuthFeedback(t('authSignupCheckEmail'), 'success');
+        emailNeconfirmat = email;
+        arataCodEmail(email);
       }
     }
   } catch (err) {
@@ -919,6 +917,7 @@ function deschideProfilPentruParolaNoua() {
 // Supabase refuză un cod nou pe același email mai devreme de 60 de secunde (Authentication › Rate limits)
 const PAUZA_COD_EMAIL = 60;
 let codEmailTrimisLa = 0;
+let emailNeconfirmat = ''; // contul tocmai creat: „Trimite alt cod” retrimite emailul de confirmare
 
 // „Trimite alt cod (42s)”: dezactivat până se poate cere din nou
 function numaraPanaLaAltCod() {
@@ -951,6 +950,19 @@ function deschideEmailul() {
   else if (link) location.href = link;
 }
 
+// Pe iPhone linkul din email se deschide în Safari, nu în aplicația instalată: codul din același email se scrie aici
+// (cu „Deschide emailul” și „Trimite alt cod” dedesubt, așa că linkul de jos nu mai e nevoie să stea și el)
+function arataCodEmail(email) {
+  codEmailTrimisLa = Date.now();
+  numaraPanaLaAltCod();
+  document.getElementById('authDeschideEmail').hidden = !linkEmailul(email);
+  document.getElementById('authMagicLinkBtn').hidden = true;
+  document.getElementById('authCodGroup').hidden = false;
+  const cod = document.getElementById('authCod');
+  cod.value = '';
+  cod.focus();
+}
+
 async function trimiteMagicLink() {
   if (!supabaseClient) return;
   const email = citesteEmailAuthValid();
@@ -961,22 +973,15 @@ async function trimiteMagicLink() {
   ascundeMesajAuthFeedback();
   try {
     // Doar pentru conturi existente (inclusiv cele invitate de antrenor): de aici nu se creează conturi noi
-    const { error } = await supabaseClient.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: window.location.origin + window.location.pathname, shouldCreateUser: false }
-    });
+    const { error } = email === emailNeconfirmat
+      ? await supabaseClient.auth.resend({ type: 'signup', email })
+      : await supabaseClient.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin + window.location.pathname, shouldCreateUser: false }
+      });
     if (error) throw error;
     afiseazaMesajAuthFeedback(t('authMagicLinkSent'), 'success');
-    // Pe iPhone linkul se deschide în Safari, nu în aplicația instalată: codul din același email se scrie aici
-    // (cu „Deschide emailul” și „Trimite alt cod” dedesubt, așa că linkul de jos nu mai e nevoie să stea și el)
-    codEmailTrimisLa = Date.now();
-    numaraPanaLaAltCod();
-    document.getElementById('authDeschideEmail').hidden = !linkEmailul(email);
-    document.getElementById('authMagicLinkBtn').hidden = true;
-    document.getElementById('authCodGroup').hidden = false;
-    const cod = document.getElementById('authCod');
-    cod.value = '';
-    cod.focus();
+    arataCodEmail(email);
   } catch (err) {
     afiseazaMesajAuthFeedback(localizeazaEroareAuth(err.message));
   }
@@ -994,7 +999,7 @@ async function verificaCodAuth() {
   const email = citesteEmailAuthValid();
   const token = (document.getElementById('authCod').value || '').trim();
   if (!email) return;
-  if (token.length !== LUNGIME_COD_EMAIL) return afiseazaMesajAuthFeedback(tr(`Scrie cele ${LUNGIME_COD_EMAIL} cifre din email.`, `Enter the ${LUNGIME_COD_EMAIL} digits from the email.`));
+  if (token.length !== LUNGIME_COD_EMAIL) return afiseazaMesajAuthFeedback(tr(`Introdu cele ${LUNGIME_COD_EMAIL} cifre din email.`, `Enter the ${LUNGIME_COD_EMAIL} digits from the email.`));
   const btn = document.getElementById('authCodBtn');
   btn.disabled = true;
   const { error } = await supabaseClient.auth.verifyOtp({ email, token, type: 'email' });
@@ -1022,7 +1027,7 @@ async function cereTermenii() {
   // Poate i-a acceptat pe alt telefon: contul proaspăt de pe server. Fără internet se cer la următoarea deschidere
   const { data, error } = await supabaseClient.auth.getUser().catch(e => ({ error: e }));
   if (error || !data || !data.user || !utilizatorCurent || data.user.id !== utilizatorCurent.id || document.getElementById('termeniScreen')) return;
-  if (termeniAcceptati(data.user)) { utilizatorCurent = data.user; return; }
+  if (termeniAcceptati(data.user)) { utilizatorCurent = data.user; confirmaRolContNou(); return; }
   const antrenor = rolUtilizator === 'antrenor';
   const link = (ro, en, textRo, textEn) => `<a href="termeni.html#${tr(ro, en)}" target="_blank" rel="noopener">${tr(textRo, textEn)}</a>`;
   const ecran = document.createElement('div');
@@ -1046,7 +1051,7 @@ async function cereTermenii() {
 
 async function acceptaTermenii(buton) {
   if (!document.getElementById('termeniAccept').checked || !document.getElementById('termeniExpres').checked) {
-    return showToast(tr('Bifează ambele căsuțe ca să continui.', 'Tick both boxes to continue.'), 'error');
+    return showToast(tr('Pentru a continua, acceptă ambele puncte.', 'To continue, accept both points.'), 'error');
   }
   buton.disabled = true;
   const { data, error } = await supabaseClient.auth.updateUser({ data: { termeni: { v: TERMENI_VERSIUNE, la: new Date().toISOString(), limba: currentLang } } })
@@ -1060,19 +1065,397 @@ async function acceptaTermenii(buton) {
 }
 
 function confirmaRolContNou() {
-  if (document.getElementById('termeniScreen')) return; // vine după acceptarea termenilor
   const u = utilizatorCurent;
-  const meta = (u && u.user_metadata) || {};
-  const nou = u && u.created_at && Date.now() - new Date(u.created_at).getTime() < 15 * 60 * 1000;
-  if (rolUtilizator !== 'antrenor' || meta.rol_ales || !nou) return;
+  if (!u || rolUtilizator !== 'antrenor' || !termeniAcceptati(u)) return; // vine după acceptarea termenilor
+  const meta = u.user_metadata;
+  const nou = u.created_at && Date.now() - new Date(u.created_at).getTime() < 15 * 60 * 1000;
+  // Contul făcut cu email și parolă are deja rolul ales la înscriere
+  if (meta.rol_ales || !nou) {
+    if (arePrimiiPasi() && !meta.cum_lucrezi) deschideCumLucrezi();
+    return;
+  }
   customConfirm(tr('Ești antrenor sau client?', 'Are you a trainer or a client?'),
     tr(`Contul ${u.email} e nou și nu e legat de niciun antrenor.`, `The account ${u.email} is new and not linked to any trainer.`),
-    () => supabaseClient.auth.updateUser({ data: { rol_ales: 'antrenor' } }));
+    () => { tineMinteInCont({ rol_ales: 'antrenor' }); deschideCumLucrezi(); });
   document.getElementById('modalBtnConfirm').innerText = tr('Sunt antrenor', 'I’m a trainer');
   aratButonAlternativModal(tr('Sunt client', 'I’m a client'), async () => {
     await supabaseClient.auth.signOut();
     afiseazaMesajAuthFeedback(tr('Intră cu emailul pe care l-ai dat antrenorului. Dacă nu ai primit invitația, cere-i-o.', 'Sign in with the email you gave your trainer. If you didn’t get an invitation, ask for one.'), 'success');
   });
+}
+
+// Stări mici ținute în cont (aceleași pe toate telefoanele); o salvare pierdută doar arată încă o dată propunerea sau cardul
+function tineMinteInCont(date) {
+  if (!utilizatorCurent) return;
+  utilizatorCurent.user_metadata = { ...utilizatorCurent.user_metadata, ...date };
+  supabaseClient.auth.updateUser({ data: date }).catch(() => {});
+}
+
+// ---- Antrenor nou: „Cum lucrezi?”, cardul „Primii pași” de pe Orar și cardurile ecranelor goale ----
+const PRIMII_PASI_DE_LA = '2027-01-01'; // conturile mai vechi nu văd cardul
+
+function deschideCumLucrezi() {
+  tineMinteInCont({ cum_lucrezi: true }); // o singură dată, și dacă o închide fără să aleagă
+  const placi = (cheie, variante) => `<div class="pastile-alegere placi-abonament" data-cheie="${cheie}">${variante.map(([valoare, nume, detaliu], i) =>
+    `<button type="button" class="istoric-toate${i ? '' : ' activ'}" data-valoare="${valoare}"><b>${nume}</b>${detaliu ? `<small>${detaliu}</small>` : ''}</button>`).join('')}</div>`;
+  const fundal = document.createElement('div'), foaie = document.createElement('div');
+  fundal.className = 'fisa-scurta-fundal';
+  fundal.id = 'fisaScurtaFundal';
+  foaie.className = 'fisa-scurta incasare-foaie cum-lucrezi';
+  foaie.id = 'fisaScurta';
+  foaie.innerHTML = `<div class="fisa-scurta-maner"><span></span></div>
+    <h3 class="incasare-foaie-titlu"><span>${tr('Cum lucrezi?', 'How do you work?')}</span></h3>
+    <div class="form-group"><label>${tr('Câți clienți ai odată', 'Clients at the same time')}</label>
+      ${placi('locuri', [[1, tr('Unul singur', 'One'), tr('Ședințe individuale', 'One-on-one sessions')], [3, tr('Mai mulți', 'Several'), tr('Grupe mici, 3 pe oră', 'Groups, 3 per hour')]])}</div>
+    <div class="form-group"><label>${tr('Zilele de lucru', 'Working days')}</label>
+      ${placi('weekend', [['', tr('Luni – Vineri', 'Mon – Fri')], ['da', tr('Toată săptămâna', 'All week')]])}</div>
+    <p class="ecran-gol-nota">${tr('Le poți schimba oricând din Setări.', 'You can change them anytime in Settings.')}</p>
+    <div class="incasare-bara"><button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala incasare-salveaza">${tr('Începe', 'Start')}</button></div>`;
+  foaie.querySelectorAll('.placi-abonament').forEach(cont => {
+    cont.onclick = e => {
+      const ales = e.target.closest('button');
+      if (ales) cont.querySelectorAll('button').forEach(b => b.classList.toggle('activ', b === ales));
+    };
+  });
+  foaie.querySelector('.incasare-salveaza').onclick = () => {
+    const ales = cheie => foaie.querySelector(`[data-cheie="${cheie}"] .activ`).dataset.valoare;
+    seteazaSetariOrar({ locuri: Number(ales('locuri')), weekend: !!ales('weekend') });
+    inchideFisaScurta();
+  };
+  trageInJosCaSaInchizi(foaie, inchideFisaScurta, '.fisa-scurta-maner, .incasare-foaie-titlu');
+  adaugaFoaieJos(fundal, foaie, inchideFisaScurta);
+  sincronizeazaIstoricInapoi();
+}
+
+// Pașii se bifează din date: are un client, are o ședință, a invitat pe cineva (emailul venit din formular nu e o invitație)
+function pasiAntrenorNou() {
+  const clienti = DB.clienti || [];
+  return [
+    clienti.length > 0,
+    (DB.orarSloturi || []).some(s => s && s.clienta) || (DB.prezente || []).length > 0,
+    clienti.some(c => c.contConectat || (c.emailInvitatie && !c.fisaInscriere))
+  ];
+}
+
+function arePrimiiPasi() {
+  const u = utilizatorCurent;
+  return !!u && rolUtilizator === 'antrenor' && (u.created_at || '') >= PRIMII_PASI_DE_LA && !(u.user_metadata || {}).primii_pasi;
+}
+
+function randeazaPrimiiPasi() {
+  const card = document.getElementById('primiiPasi'), facuti = arePrimiiPasi() ? pasiAntrenorNou() : null;
+  card.hidden = !facuti || !facuti.includes(false);
+  if (card.hidden) {
+    if (facuti) tineMinteInCont({ primii_pasi: 'facuti' });
+    return;
+  }
+  const urmator = facuti.indexOf(false), client = clientDeInvitat();
+  const pasi = [
+    [tr('Adaugă primul client', 'Add your first client'), tr('Ajunge doar numele', 'A name is enough'), 'deschideClientNou()'],
+    [tr('Programează prima ședință', 'Book your first session'), tr('Atinge un loc liber din orar', 'Tap a free spot in the schedule'), 'arataLocLiber()'],
+    [tr('Trimite invitația în aplicație', 'Send the app invitation'), client ? tr(`${client.nume.split(/\s+/)[0]} își vede programările și planul`, `${client.nume.split(/\s+/)[0]} sees their bookings and plan`) : '', 'arataInvitatiaClientului()']
+  ];
+  card.innerHTML = `<div class="primii-pasi-sus"><b>${tr('Primii pași', 'First steps')}</b><span>${facuti.filter(Boolean).length} ${tr('din', 'of')} 3</span>
+      <button type="button" class="notificare-x" onclick="inchidePrimiiPasi()" aria-label="${tr('Închide', 'Close')}">×</button></div>`
+    + pasi.map(([titlu, detaliu, fn], i) => `<button type="button" class="primii-pasi-rand${facuti[i] ? ' facut' : i === urmator ? ' urmator' : ''}"${facuti[i] ? ' disabled' : ` onclick="${fn}"`}>
+        <i>${facuti[i] ? '✓' : i + 1}</i><span><b>${titlu}</b>${i === urmator && detaliu ? `<small>${escAttr(detaliu)}</small>` : ''}</span></button>`).join('');
+}
+
+function inchidePrimiiPasi() {
+  tineMinteInCont({ primii_pasi: 'inchisi' });
+  randeazaPrimiiPasi();
+}
+
+const clientDeInvitat = () => (DB.clienti || []).find(c => !c.contConectat && gasesteClientaValida(c.nume));
+
+function arataInvitatiaClientului() {
+  const client = clientDeInvitat();
+  if (!client) return deschideClientNou();
+  comutaTab('tabFisa', '', document.getElementById('navBtnFisa'), 'fisa', 2);
+  deschideClientaDinLista(client.nume);
+  const camp = document.getElementById('fisaEmailInvitatie');
+  camp.closest('details').open = true;
+  camp.scrollIntoView({ block: 'center' });
+  camp.focus({ preventScroll: true });
+}
+
+// Primul loc liber de acum înainte din săptămâna afișată (trece pe ziua lui); dacă nu mai e niciunul, orice loc liber de azi
+function campLocLiber() {
+  const azi = `${String(new Date().getHours()).padStart(2, '0')}:00`;
+  const cauta = oricare => (oricare || !ziAleasaInTrecut()) && [...document.querySelectorAll('#sloturiContainer .hour-block:not(.hour-block-blocked) .slot-free .slot-input:not([readonly])')]
+    .find(i => !i.value && i.getClientRects().length && (oricare || ziAleasaInViitor() || i.closest('.hour-block').dataset.ora >= azi));
+  const ziInitiala = ziCurentaCheie;
+  let camp = cauta();
+  for (const zi of camp ? [] : getZileActive()) {
+    schimbaZiInstant(zi);
+    if ((camp = cauta())) break;
+  }
+  if (!camp) {
+    schimbaZiInstant(ziInitiala);
+    camp = cauta(true);
+  }
+  if (!camp) showToast(tr('Nu e niciun loc liber în săptămâna afișată.', 'There is no free spot in the week shown.'), 'error');
+  return camp;
+}
+
+function arataLocLiber() {
+  const camp = campLocLiber();
+  if (!camp) return;
+  arataLocExistent({ ora: camp.closest('.hour-block').dataset.ora, slotIndex: camp.id.split('_')[2] });
+  camp.focus({ preventScroll: true });
+}
+
+function htmlEcranGol(titlu, text, butoane) {
+  return `<div class="lista-sticla ecran-gol"><h4>${titlu}</h4><p>${text}</p>${butoane.map(([eticheta, fn], i) =>
+    `<button type="button" class="fisa-scurta-actiune${i ? '' : ' fisa-scurta-actiune-principala'}" onclick="${fn}">${eticheta}</button>`).join('')}</div>`;
+}
+
+// Din „Clienți” gol: linkul de înscriere se trimite; fără link ales încă, Setările lui
+async function trimiteFormularInscriere() {
+  if (!codInscriereAntrenor) await incarcaCodInscriere();
+  if (codInscriereAntrenor) return distribuieLinkInscriere();
+  deschideMeniuLateral();
+  navigheazaSubMeniu('settingsSignup');
+}
+
+// ---- Tutoriale: pe butoanele reale, cu un client de exemplu ----
+// Cât ține tutorialul, atingerile și tastele nu ajung la aplicație (scutTutorial): pasul doar desenează ce s-ar vedea, deci nu
+// salvează nimic. Ecranul revine la datele adevărate la final (`curata`). Testul: teste/tutoriale.js
+// `tinta`: elementul luminat (câmp: se scrie „Alex”, listă: se alege ceva, altfel se atinge); `face`: ce se vede după pas
+const TUTORIALE = [
+  {
+    id: 'programeaza', ecran: 'orar', tema: ['Orar', 'Schedule'], titlu: ['Programează o ședință', 'Book a session'],
+    final: ['Așa programezi o ședință', 'That’s how you book a session'],
+    urmeaza: () => (DB.clienti || []).length ? null : [tr('Client nou', 'New client'), deschideClientNou],
+    potrivit: () => !arePrimiiPasi() && pasiAntrenorNou()[0] && !pasiAntrenorNou()[1],
+    pregateste: () => {
+      let camp = campLocLiber();
+      return camp && { loc: camp.id.slice(4), ora: camp.closest('.hour-block').dataset.ora };
+    },
+    pasi: [
+      { tinta: d => document.getElementById('cli_' + d.loc), titlu: ['Alege clientul', 'Choose the client'],
+        text: d => tr(`Atinge locul liber de la ${d.ora} și scrie „Alex”.`, `Tap the free spot at ${d.ora} and type “Alex”.`),
+        face: (camp, d) => {
+          seteazaStilSlotOcupat(camp, true);
+          const buton = document.getElementById('btn_save_' + d.loc);
+          buton.disabled = false;
+          buton.classList.remove('btn-save-check-disabled');
+        } },
+      { tinta: d => document.getElementById('ant_' + d.loc), titlu: ['Alege antrenamentul', 'Choose the workout'],
+        text: () => tr('Atinge „Tip antrenament” și alege ce lucrați.', 'Tap the workout type and choose what you’ll train.'),
+        face: lista => aplicaCuloareAntrenament(lista) },
+      { tinta: d => document.getElementById('btn_save_' + d.loc), titlu: ['Confirmă prezența', 'Confirm attendance'],
+        text: () => tr('La finalul ședinței atinge cercul: devine verde și se scade o ședință din abonament.', 'After the session, tap the circle: it turns green and one session is taken off the subscription.'),
+        face: buton => buton.classList.add('btn-save-check-disabled', 'btn-save-check-bifat', 'bifa-acum') }
+    ],
+    curata: () => randeazaOrarInstant()
+  },
+  {
+    id: 'client', ecran: 'fisa', tema: ['Clienți', 'Clients'], titlu: ['Adaugă un client', 'Add a client'],
+    final: ['Așa adaugi un client', 'That’s how you add a client'],
+    urmeaza: () => [tr('Client nou', 'New client'), deschideClientNou],
+    potrivit: () => !(DB.clienti || []).length,
+    pasi: [
+      { tinta: () => document.getElementById('btnClientNou'), titlu: ['Client nou', 'New client'],
+        text: () => tr('Atinge + din colțul de sus.', 'Tap + in the top corner.'), face: () => deschideClientNou() },
+      { tinta: () => document.getElementById('nouNumeClienta'), titlu: ['Scrie numele', 'Type the name'],
+        text: () => tr('Scrie „Alex”. Ajunge numele, restul se poate completa mai târziu.', 'Type “Alex”. A name is enough, the rest can wait.'), face: () => {} },
+      { tinta: () => document.querySelector('#detailsDetailsAdaugareClienta .placi-abonament'), titlu: ['Alege abonamentul', 'Choose the subscription'],
+        text: () => tr('Atinge unul dintre ele. La un client adevărat poți sări peste.', 'Tap one of them. With a real client you can skip this.'), face: placa => placa.click() },
+      { tinta: () => document.getElementById('saveClientDirectBtn'), titlu: ['Salvează', 'Save'],
+        text: () => tr('Clientul apare în listă și i se deschide fișa.', 'The client appears in your list and their file opens.'), face: () => {} }
+    ],
+    curata: () => {
+      inchideClientNou();
+      document.getElementById('nouNumeClienta').value = '';
+      document.getElementById('nouTipAbonament').value = '-';
+    }
+  },
+  {
+    id: 'plata', ecran: 'incasari', tema: ['Încasări', 'Payments'], titlu: ['Înregistrează o plată', 'Record a payment'],
+    final: ['Așa înregistrezi o plată', 'That’s how you record a payment'],
+    urmeaza: () => [tr('Plată nouă', 'New payment'), deschideIncasareNoua],
+    potrivit: () => (DB.clienti || []).length > 0 && !(DB.incasari || []).length,
+    pasi: [
+      { tinta: () => document.getElementById('btnIncasareNoua'), titlu: ['Plată nouă', 'New payment'],
+        text: () => tr('Atinge + din colțul de sus.', 'Tap + in the top corner.'), face: () => deschideIncasareNoua() },
+      { tinta: () => document.getElementById('incasareNume'), titlu: ['Alege clientul', 'Choose the client'],
+        text: () => tr('Scrie „Alex”.', 'Type “Alex”.'), face: () => arataClientIncasare() },
+      { tinta: () => document.getElementById('incTipPastile'), titlu: ['Alege abonamentul', 'Choose the subscription'],
+        text: () => tr('Dacă are preț în Setări, suma se completează singură.', 'If it has a price in Settings, the amount fills in by itself.'), face: placa => placa.click() },
+      { tinta: () => document.getElementById('incMetodaPastile'), titlu: ['Alege metoda', 'Choose the method'],
+        text: () => tr('Cum a plătit clientul.', 'How the client paid.'), face: pastila => pastila.click() },
+      { tinta: () => document.getElementById('submitAbonamentBtn'), titlu: ['Salvează plata', 'Save the payment'],
+        text: () => tr('Plata intră în listă, iar clientul primește abonamentul.', 'The payment goes to the list and the client gets the subscription.'), face: () => {} }
+    ],
+    curata: () => { inchideIncasareNoua(); golestePlataNoua(); }
+  }
+];
+const textTutorial = pereche => tr(...pereche);
+const NUME_EXEMPLU = () => tr('Alex Exemplu', 'Alex Example');
+const EVENIMENTE_TUTORIAL = ['click', 'dblclick', 'contextmenu', 'pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'input', 'change', 'keydown', 'keyup', 'submit'];
+let tutorial = null; // cel deschis: { def, pas, date, liber, gaura, bula }
+
+const stareTutoriale = () => ({ propuse: [], facute: [], ...((utilizatorCurent || {}).user_metadata || {}).tutoriale });
+function noteazaTutorial(lista, id) {
+  const stare = stareTutoriale();
+  if (!stare[lista].includes(id)) tineMinteInCont({ tutoriale: { ...stare, [lista]: [...stare[lista], id] } });
+}
+
+function pornesteTutorial(id) {
+  inchideMeniuLateral();
+  const def = TUTORIALE.find(x => x.id === id), tab = tabsOrder.find(x => x.tip === def.ecran);
+  if (tipTabCurent !== tab.tip) comutaTab(tab.id, '', document.querySelectorAll('#bottomNav button')[tab.idx], tab.tip, tab.idx);
+  inchidePropunereTutorial(); // și cea pe care tocmai a arătat-o ecranul
+  if (def.ecran === 'fisa' && esteFisaDeschisa()) inapoiLaListaClienteFisa();
+  const date = def.pregateste ? def.pregateste() : {};
+  if (!date) return;
+  const gaura = document.createElement('div'), bula = document.createElement('div');
+  gaura.className = 'tutorial-gaura';
+  bula.className = 'tutorial-bula';
+  bula.setAttribute('role', 'status');
+  document.body.append(gaura, bula);
+  tutorial = { def, pas: 0, date, gaura, bula };
+  EVENIMENTE_TUTORIAL.forEach(tip => window.addEventListener(tip, scutTutorial, true));
+  arataPasTutorial();
+  requestAnimationFrame(urmaresteTutorial);
+  sincronizeazaIstoricInapoi();
+}
+
+const tintaTutorial = () => tutorial.def.pasi[tutorial.pas]?.tinta(tutorial.date);
+
+function arataPasTutorial() {
+  const { def, pas, date, bula } = tutorial, p = def.pasi[pas], el = tintaTutorial();
+  bula.innerHTML = `<div class="tutorial-sus">${def.pasi.map((x, i) => `<i class="${i <= pas ? 'activ' : ''}"></i>`).join('')}
+      <button type="button" onclick="inchideTutorial()">${tr('Închide', 'Close')}</button></div>
+    <h4>${textTutorial(p.titlu)}</h4><p>${p.text(date)}</p>`;
+  // Butoanele din antet și bara „Salvează” sunt mereu la vedere: derulate, ar muta pagina degeaba
+  if (el && !el.closest('#mainAppHeader, .incasare-bara')) el.scrollIntoView({ block: 'center' });
+}
+
+// Lumina și bula urmează elementul la derulare, la tastatură și cât urcă fereastra. Elementul dispărut (ecran redesenat) închide tutorialul
+function urmaresteTutorial(acum) {
+  if (!tutorial || tutorial.incheiat) return;
+  const { gaura, bula } = tutorial, el = tintaTutorial();
+  if (!el || !el.getClientRects().length) {
+    tutorial.lipsaDin ??= acum;
+    if (acum - tutorial.lipsaDin > 800) return inchideTutorial();
+  } else {
+    tutorial.lipsaDin = null;
+    const r = el.getBoundingClientRect(), vv = window.visualViewport, sus = vv ? vv.offsetTop : 0, jos = sus + (vv ? vv.height : window.innerHeight);
+    const asezare = [r.left, r.top, r.width, r.height, sus, jos, tutorial.pas].map(Math.round).join();
+    if (asezare !== tutorial.asezare) {
+      tutorial.asezare = asezare;
+      const loc = el.matches('select') ? 1 : 6, h = bula.offsetHeight;
+      gaura.style.cssText = `left:${r.left - loc}px;top:${r.top - loc}px;width:${r.width + 2 * loc}px;height:${r.height + 2 * loc}px;border-radius:${r.width < 60 ? '50%' : ''}`;
+      bula.style.top = `${jos - r.bottom >= h + 32 ? r.bottom + 20 : r.top - sus >= h + 32 ? r.top - h - 20 : jos - h - 12}px`;
+    }
+  }
+  requestAnimationFrame(urmaresteTutorial);
+}
+
+function scutTutorial(e) {
+  if (!tutorial || tutorial.liber || e.target.closest?.('.tutorial-bula')) return;
+  e.stopImmediatePropagation();
+  if (e.type === 'keydown' && e.key === 'Escape') return inchideTutorial();
+  const el = tintaTutorial(), peTinta = !!el && el.contains(e.target), camp = peTinta && el.matches('input, select');
+  // Câmpul luminat merge singur (tastatură, listă); în rest nimic nu se apasă și nu primește cursorul
+  if (!camp && (['click', 'mousedown', 'submit'].includes(e.type) || (e.type === 'keydown' && !peTinta && e.key !== 'Tab'))) e.preventDefault();
+  if (e.type === 'input' && camp && el.matches('input') && /^\s*alex/i.test(el.value)) {
+    el.value = NUME_EXEMPLU();
+    el.blur();
+    facePasTutorial(el);
+  } else if (e.type === 'change' && camp && el.matches('select') && tipAles(el.value)) facePasTutorial(el);
+  else if (e.type === 'click' && peTinta && !camp && e.target.closest('button')) facePasTutorial(e.target.closest('button'));
+}
+
+// Clientul de exemplu e în listă doar cât se desenează pasul, deci nu ajunge în cifre, în copia de pe telefon sau în bază
+function facePasTutorial(el) {
+  const exemplu = { id: 'exemplu', nume: NUME_EXEMPLU(), tipAbonament: '-', incluse: 0, efectuate: 0, ramase: 0, status: 'Activ' };
+  const clienti = DB.clienti;
+  tutorial.liber = true;
+  DB.clienti = [...(clienti || []), exemplu];
+  try { tutorial.def.pasi[tutorial.pas].face(el, tutorial.date); }
+  finally { DB.clienti = clienti; tutorial.liber = false; }
+  tutorial.pas++;
+  if (tutorial.pas < tutorial.def.pasi.length) return arataPasTutorial();
+  // O clipă ca să se vadă rezultatul ultimului pas (ex. ✓)
+  const t = tutorial;
+  t.incheiat = true;
+  t.gaura.remove();
+  t.bula.remove();
+  setTimeout(() => {
+    if (tutorial !== t) return;
+    inchideTutorial();
+    noteazaTutorial('facute', t.def.id);
+    arataFinalTutorial(t.def);
+  }, 600);
+}
+
+function inchideTutorial() {
+  const t = tutorial;
+  if (!t) return;
+  if (t.bula.contains(document.activeElement) || tintaTutorial()?.contains(document.activeElement)) document.activeElement.blur();
+  tutorial = null;
+  EVENIMENTE_TUTORIAL.forEach(tip => window.removeEventListener(tip, scutTutorial, true));
+  t.gaura.remove();
+  t.bula.remove();
+  t.def.curata();
+  if (t.dateAmanate) incarcaBazaDateSilencios();
+  sincronizeazaIstoricInapoi();
+}
+
+function arataFinalTutorial(def) {
+  const fundal = document.createElement('div'), foaie = document.createElement('div'), urmeaza = def.urmeaza();
+  fundal.className = 'fisa-scurta-fundal';
+  fundal.id = 'fisaScurtaFundal';
+  foaie.className = 'fisa-scurta';
+  foaie.id = 'fisaScurta';
+  foaie.innerHTML = `<div class="fisa-scurta-maner"><span></span></div>
+    <h3 class="incasare-foaie-titlu"><span>${textTutorial(def.final)}</span></h3>
+    <p class="tutorial-final">${tr('A fost doar un exercițiu: nu s-a salvat nimic, iar cifrele tale sunt neschimbate. Îl reiei oricând din Meniu.', 'This was only practice: nothing was saved and your numbers haven’t changed. Replay it anytime from the Menu.')}</p>
+    <div class="tutorial-butoane"><button type="button" class="fisa-scurta-actiune">${tr('Închide', 'Close')}</button>${urmeaza ? `<button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala">${urmeaza[0]}</button>` : ''}</div>`;
+  const [inchide, continua] = foaie.querySelectorAll('.tutorial-butoane button');
+  inchide.onclick = inchideFisaScurta;
+  if (continua) continua.onclick = () => { inchideFisaScurta(); urmeaza[1](); };
+  trageInJosCaSaInchizi(foaie, inchideFisaScurta);
+  adaugaFoaieJos(fundal, foaie, inchideFisaScurta);
+  sincronizeazaIstoricInapoi();
+}
+
+// Propunerea: o singură dată, la prima vizită pe un ecran încă nefolosit; niciodată peste altă fereastră
+let propunereTutorial = null;
+function inchidePropunereTutorial() {
+  propunereTutorial?.remove();
+  propunereTutorial = null;
+}
+
+function propuneTutorial(ecran) {
+  inchidePropunereTutorial();
+  const def = TUTORIALE.find(x => x.ecran === ecran), stare = stareTutoriale();
+  // Fără datele din bază (pornire, fără internet) nu se știe dacă ecranul e folosit
+  if (!def || rolUtilizator !== 'antrenor' || !utilizatorCurent || !incarcareAplicata || stare.propuse.includes(def.id) || stare.facute.includes(def.id) || !def.potrivit()) return;
+  if (tutorial || document.querySelector('.fisa-scurta-fundal, #appDrawer.open')) return;
+  propunereTutorial = document.createElement('div');
+  propunereTutorial.className = 'tutorial-bula tutorial-propunere';
+  propunereTutorial.innerHTML = `<h4>${textTutorial(def.titlu)}</h4>
+    <p>${tr(`Încerci pe un client de exemplu, în ${def.pasi.length} pași. Nu se salvează nimic.`, `Try it on a sample client, in ${def.pasi.length} steps. Nothing is saved.`)}</p>
+    <div class="tutorial-butoane"><button type="button" class="fisa-scurta-actiune" onclick="inchidePropunereTutorial()">${tr('Nu acum', 'Not now')}</button>
+    <button type="button" class="fisa-scurta-actiune fisa-scurta-actiune-principala" onclick="pornesteTutorial('${def.id}')">${tr('Arată-mi', 'Show me')}</button></div>`;
+  document.body.append(propunereTutorial);
+  noteazaTutorial('propuse', def.id);
+}
+
+// Meniu › Tutoriale și ajutor
+function randeazaTutoriale() {
+  const faraSemne = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const cauta = faraSemne(document.getElementById('tutorialeCauta').value.trim()), { facute } = stareTutoriale();
+  document.getElementById('tutorialeLista').innerHTML = TUTORIALE.filter(x => faraSemne(textTutorial(x.titlu) + ' ' + textTutorial(x.tema)).includes(cauta)).map(x => `
+    <div class="lista-titlu">${textTutorial(x.tema)}</div>
+    <div class="lista-sticla"><button type="button" class="drawer-nav-card" onclick="pornesteTutorial('${x.id}')">
+      <span class="drawer-nav-card-left"><span><span class="drawer-nav-title">${textTutorial(x.titlu)}</span><span class="drawer-nav-desc">${x.pasi.length} ${tr('pași', 'steps')}</span></span></span>
+      ${facute.includes(x.id) ? `<span class="tutorial-bifa" role="img" aria-label="${tr('Făcut', 'Done')}">✓</span>` : '<span class="drawer-nav-arrow">›</span>'}
+    </button></div>`).join('') || `<div class="lista-gol">${tr('Niciun tutorial găsit.', 'No tutorial found.')}</div>`;
 }
 
 async function loginCuGoogle() {
@@ -1143,6 +1526,8 @@ function actualizeazaDateProfilUI(user) {
     if (contNou) liste.reverse();
     if (JSON.stringify(setariStudio.abonamente) === JSON.stringify(liste[1])) seteazaSetariStudio({ abonamente: liste[0], moneda, metodePlata: metodeContNou(moneda) }, true);
   }
+
+  randeazaPrimiiPasi();
 
   // Numele și poza apar în cardul de profil din meniu și, mici, în antetul meniului la derulare
   document.querySelectorAll('#drawerUserNameLabel, .meniu-antet-nume').forEach(el => { el.innerText = numeComplet; });
@@ -1236,6 +1621,7 @@ function navigheazaSubMeniu(strat) {
     profile: document.getElementById('drawerProfileView'),
     feedback: document.getElementById('drawerFeedbackView'),
     noutati: document.getElementById('drawerNoutatiView'),
+    tutoriale: document.getElementById('drawerTutorialeView'),
     comunitate: document.getElementById('drawerComunitateView'),
     verificaProdus: document.getElementById('drawerVerificaProdusView'),
     retete: document.getElementById('drawerReteteView'),
@@ -1260,6 +1646,10 @@ function navigheazaSubMeniu(strat) {
   if (strat === 'main') document.getElementById('meniuContDescriere').textContent = (dateClienta.planuri || []).length > 1 ? tr('Abonamentul, fișa, planurile vechi', 'Subscription, goals form, past plans') : tr('Abonamentul și fișa ta', 'Your subscription and goals form');
   if (strat === 'settings') actualizeazaRezumatNotificari();
   if (strat === 'noutati') document.getElementById('noutatiLista').innerHTML = htmlNoutati(noutatiPentruRol(), true);
+  if (strat === 'tutoriale') {
+    document.getElementById('tutorialeCauta').value = '';
+    randeazaTutoriale();
+  }
   if (strat === 'feedback') {
     document.getElementById('feedbackFormular').hidden = false;
     document.getElementById('feedbackTrimis').hidden = true;
@@ -3955,7 +4345,8 @@ function autoScrollLaOraCurenta(faraHighlight = false) {
   if (esteInAfaraProgramuluiWeekend) return;
 
   let zileChei = ["Duminica", "Luni", "Marti", "Miercuri", "Joi", "Vineri", "Sambata"];
-  if (!esteSaptamanaActiva() || ziCurentaCheie !== zileChei[day]) {
+  // Antrenor nou: „Primii pași” rămâne la vedere, iar seara, fără niciun client, nu se sare la cardul de final
+  if (!esteSaptamanaActiva() || ziCurentaCheie !== zileChei[day] || !(DB.clienti || []).length || !document.getElementById('primiiPasi').hidden) {
     calibreazaLayoutEcran("", null);
     window.scrollTo({ top: 0, behavior: 'auto' });
     return;
@@ -4300,8 +4691,6 @@ function aplicaTraduceriInterfataStatic() {
 
   document.getElementById('labelSelectClientFisa').innerText = t('selectClientLabel');
   document.getElementById('spanArataArhivate').innerText = t('showArchived');
-  document.getElementById('emptyStateTitleText').innerText = t('emptyStateTitle');
-  document.getElementById('emptyStateDescText').innerText = t('emptyStateDesc');
 
   document.getElementById('labelSedinteRamase').innerText = t('sessionsRemaining');
   document.getElementById('labelStatusFisa').innerText = t('statusLabel');
@@ -21989,6 +22378,10 @@ function terminaPornirea() {
 // Pop-up-ul apare o dată, cu versiunile nevăzute pe acest dispozitiv; toate rămân în meniu › Noutăți.
 // ==========================================
 const NOUTATI = [
+  { v: 338, data: '2027-01-01', client: [], antrenor: [
+    ['Tutoriale: încerci pas cu pas o programare, un client nou și o plată, pe un client de exemplu. Nu se salvează nimic. Le găsești în Meniu › Tutoriale și ajutor.', 'Tutorials: try a booking, a new client and a payment step by step, on a sample client. Nothing is saved. Find them in Menu › Tutorials and help.'],
+    ['Scrie un nume nou pe un loc liber din Orar: clientul e adăugat și programat dintr-o singură salvare.', 'Type a new name on a free spot in the Schedule: the client is added and booked in one save.']
+  ] },
   { v: 337, data: '2026-12-30', client: [], antrenor: [
     ['Prezențele bifate fără internet rămân pe telefon și se trimit singure când revine conexiunea.', 'Attendance marked offline stays on your phone and is sent automatically when you’re back online.']
   ] },
@@ -22956,7 +23349,9 @@ function arataNoutatiNevazute() {
   let vazut = 167;
   try { vazut = Number(localStorage.getItem(NOUTATI_CHEIE)) || 167; } catch (e) {}
   const lista = noutatiPentruRol();
-  const nevazute = lista.filter(n => n.v > vazut).slice(0, 3);
+  // Pentru un cont nou, ce s-a publicat înainte să existe nu e o noutate
+  const creat = (utilizatorCurent.created_at || '').slice(0, 10);
+  const nevazute = lista.filter(n => n.v > vazut && n.data > creat).slice(0, 3);
   if (!nevazute.length) return;
   document.getElementById('noutatiPopupLista').innerHTML = htmlNoutati(nevazute, nevazute.length > 1);
   deschideFoaieCuFundal(fundal, foaie);
@@ -23264,6 +23659,7 @@ let ignoraPopstateGarda = false;
 // Pasul pe care îl face Înapoi acum, sau null când suntem la rădăcină
 function pasInapoiTelefon() {
   const vizibil = id => { const el = document.getElementById(id); return el && !el.classList.contains('auth-hidden'); };
+  if (tutorial) return inchideTutorial;
   if (document.getElementById('customModalBackdrop').style.display === 'flex') return () => closeCustomModal(false);
   if (document.getElementById('notifRapid')) return inchideNotificariRapid;
   if (document.getElementById('fisaScurta')) return inchideFisaScurta;
@@ -23373,6 +23769,7 @@ function incarcaBazaDateSilencios(clientaSelectataDupaActualizare = null, alinia
   const nr = ++nrIncarcareBaza;
   callBackend("getTotBazaDeDate", {}, function(data) {
     if (!data || !Array.isArray(data.orarSloturi)) return;
+    if (tutorial) { tutorial.dateAmanate = true; return; } // redesenarea ar șterge pasul; se încarcă din nou la închidere
     // O încărcare pornită mai devreme și sosită mai târziu nu acoperă datele mai noi (clientul cerut de ea se deschide totuși)
     if (nr < incarcareAplicata) data = DB;
     else incarcareAplicata = nr;
@@ -23844,9 +24241,15 @@ function randeazaListaClienteFisa() {
   const arhivati = cuStare.filter(x => x.s.tip === 'arhivat');
 
   // Fără niciun client (antrenor nou): rămâne cardul gol, cu explicația
+  document.querySelector('#tabFisa .fisa-cauta').hidden = !cuStare.length;
   if (cuStare.length === 0) {
     lista.hidden = true;
-    if (emptyState) emptyState.style.display = 'flex';
+    if (emptyState) {
+      emptyState.style.display = '';
+      emptyState.innerHTML = htmlEcranGol(tr('Adaugă primul client', 'Add your first client'),
+        tr('Ajunge numele. Telefonul, abonamentul și obiectivele se pot completa mai târziu.', 'A name is enough. Phone, subscription and goals can be added later.'),
+        [[tr('Client nou', 'New client'), 'deschideClientNou()'], [tr('Trimite formularul de înscriere', 'Send the sign-up form'), 'trimiteFormularInscriere()']]);
+    }
     return;
   }
   if (emptyState) emptyState.style.display = 'none';
@@ -23900,8 +24303,16 @@ function inapoiLaListaClienteFisa() {
 }
 
 // Client nou: fereastra de jos, ca plata nouă (formularul și salvarea rămân creeazaClientaNouaDirect)
-function deschideClientNou() {
+// `loc` (opțional): deschisă dintr-un loc din Orar, cu numele scris acolo; după salvare clientul e și programat pe loc
+let locClientNou = null;
+function deschideClientNou(nume = '', loc = null) {
   const foaie = document.getElementById('detailsDetailsAdaugareClienta');
+  locClientNou = loc;
+  if (loc) document.getElementById('nouNumeClienta').value = nume;
+  const elLoc = document.getElementById('nouClientLoc');
+  elLoc.hidden = !loc;
+  elLoc.lastElementChild.textContent = loc ? loc.text : '';
+  document.getElementById('saveClientDirectBtn').innerText = loc ? tr('Salvează și programează', 'Save and book') : t('saveClientBtn');
   construiestePastileIncasare('#detailsDetailsAdaugareClienta');
   // Linkul de înscriere se citește la prima nevoie (altfel doar din Setări); opțiunea apare doar dacă antrenorul are unul
   const randFormular = document.getElementById('nouFormularRand');
@@ -23926,6 +24337,11 @@ function inchideClientNou() {
     foaie.hidden = true;
     foaie.style.transform = foaie.style.animation = '';
   });
+  if (!locClientNou) return;
+  // Renunțat: locul revine la ce era salvat
+  locClientNou = null;
+  document.getElementById('nouNumeClienta').value = '';
+  randeazaOrarInstant();
 }
 
 trageInJosCaSaInchizi(document.getElementById('detailsDetailsAdaugareClienta'), inchideClientNou, '.fisa-scurta-maner, .incasare-foaie-titlu');
@@ -24075,6 +24491,7 @@ function comutaTab(tabId, titlu, btn, tipTab, tabIdx) {
   } else {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
+  propuneTutorial(tipTab);
 }
 
 // Iconițele din antetul orei: ceas (ora deschisă, apăsarea o blochează) și lacăt (ora blocată)
@@ -24987,7 +25404,7 @@ function randeazaOrarInstant() {
         <div class="slot-row ${isOccupied ? 'slot-occupied' : 'slot-free'}${esteLocSuplimentar ? ' slot-suplimentar' : ''}" data-stare="${!clientaCurata ? 'liber' : slot.bifat ? 'prezent' : 'programat'}">
           ${slotNumHtml}
           <div class="slot-info">
-            <input type="text" id="cli_${slotDomKey}" class="slot-input" value="${escAttr(clientaCurata)}" placeholder="${clientPlaceholder}" list="listaClienteVizibile" autocomplete="off" oninput="peSchimbareNumeClienta('${ziCurentaCheie}', '${ora}', ${slotIdx}, event)">
+            <input type="text" id="cli_${slotDomKey}" class="slot-input" value="${escAttr(clientaCurata)}" placeholder="${clientPlaceholder}" list="listaClienteVizibile" autocomplete="off" oninput="peSchimbareNumeClienta('${ziCurentaCheie}', '${ora}', ${slotIdx}, event)" onchange="peIesireNumeLoc('${ziCurentaCheie}', '${ora}', ${slotIdx}, this)">
             <div class="slot-etichete">${selectAntHtml}${eticheteSlot}</div>
           </div>
           <div style="display:flex; gap:4px;">
@@ -25009,6 +25426,7 @@ function randeazaOrarInstant() {
   });
 
   container.innerHTML = html;
+  randeazaPrimiiPasi();
   actualizeazaTitluOrar(cifreZi);
   reaplicaBifariTrimise();
   puncteazaPrezenteNetrimise();
@@ -25192,6 +25610,21 @@ function schimbaNumarSlot(rand, elCli, ocupat) {
     nou.onclick = () => comutaSlotDeschis(ziCurentaCheie, ora, Number(idx));
   }
   vechi.replaceWith(nou);
+}
+
+// Un nume care nu e în listă, scris pe un loc: la ieșirea din câmp se deschide „Client nou”, cu numele și ora lui
+function peIesireNumeLoc(zi, ora, slotIdx, camp) {
+  const z = getZileConfig().find(x => x.cheie === zi), oraNorm = normalizeazaOraUi(ora), elAnt = document.getElementById(camp.id.replace('cli_', 'ant_'));
+  const loc = {
+    zi, ora: oraNorm, slotIdx, saptamanaCheie: getSaptamanaCheie(), dataCalendar: getDataCalendaristicaCurenta(), antrenament: elAnt ? (elAnt.dataset.valoare ?? elAnt.value) : '',
+    text: `${traduceValoare(z.nume)}, ${formatZiLuna(z.dataDate)}, ${tr('ora', 'at')} ${oraNorm}`
+  };
+  // Ieșirea poate veni chiar din atingerea lui ✕ (golește locul): se așteaptă apăsarea
+  setTimeout(() => {
+    const nume = camp.value.trim();
+    if (!nume || !camp.isConnected || camp === document.activeElement || gasesteClientaValida(nume) || document.getElementById('customModalBackdrop').style.display === 'flex') return;
+    deschideClientNou(nume, loc);
+  }, 250);
 }
 
 function peSchimbareNumeClienta(zi, ora, slotIdx, ev) {
@@ -26407,7 +26840,8 @@ function randeazaProgramariInstant() {
           ${stare}
         </div>`;
     }).join('');
-    actContainer.innerHTML = actHtml || `<div class="prog-gol">${t('noRecords')}</div>`;
+    actContainer.innerHTML = actHtml || ((DB.clienti || []).length ? `<div class="prog-gol">${t('noRecords')}</div>`
+      : htmlEcranGol(tr('Cine și-a făcut programările', 'Who has booked their sessions'), tr('Vezi aici, pentru fiecare client cu abonament, câte ședințe are programate săptămâna asta.', 'For each client with a subscription, see how many sessions are booked this week.'), [[tr('Client nou', 'New client'), 'deschideClientNou()']]));
   }
 
   if (holdContainer) {
@@ -31835,14 +32269,21 @@ function creeazaClientaNouaDirect(confirmatDublura = false) {
   const invita = !!email && document.getElementById('nouInvitaClient').checked;
   const formular = !!codInscriereAntrenor && document.getElementById('nouFormularClient').checked;
   callBackend("adaugaClientaDirect", { nume: nume, tip: tip, telefon: inpTel ? inpTel.value : '', email: email }, async function() {
-    showToast(t('toastClientAdded'));
+    const loc = locClientNou;
+    locClientNou = null;
+    showToast(loc ? tr(`${nume}: client nou, programat`, `${nume}: new client, booked`) : t('toastClientAdded'));
     inchideClientNou();
     inp.value = inpEmail.value = '';
     if (inpTel) inpTel.value = '';
     selTip.value = '-';
     document.getElementById('nouInvitaRand').hidden = true;
     document.getElementById('nouFormularClient').checked = false;
-    incarcaBazaDateSilencios(nume); // se deschide fișa clientului nou: de acolo încasezi, programezi, completezi fișa de obiective
+    if (loc) {
+      const existent = sloturiZi(loc.saptamanaCheie, loc.zi).find(s => normalizeazaOraUi(s.ora) === loc.ora && (Number(s.slotIndex) || 0) === loc.slotIdx);
+      callBackend("salveazaSlotAuto", {
+        row: existent ? existent.row : null, saptamanaCheie: loc.saptamanaCheie, dataCalendar: loc.dataCalendar, zi: loc.zi, ora: loc.ora, clienta: nume, antrenament: loc.antrenament, slotIndex: loc.slotIdx
+      }, () => incarcaBazaDateSilencios(), () => incarcaBazaDateSilencios());
+    } else incarcaBazaDateSilencios(nume); // se deschide fișa clientului nou: de acolo încasezi, programezi, completezi fișa de obiective
     if (invita || formular) dupaClientNou(nume, email, invita ? await trimiteEmailInvitatie(email) : null, formular);
   });
 }
@@ -32555,7 +32996,11 @@ function randeazaReinnoiri() {
       return !exp || (azi - new Date(exp).setHours(0, 0, 0, 0)) / 86400000 <= 30;
     })
     .sort((a, b) => (a.s.tip === 'expirat' ? 0 : 1) - (b.s.tip === 'expirat' ? 0 : 1) || a.c.nume.localeCompare(b.c.nume));
-  if (!incReinnoireLista.length) { el.innerHTML = ''; return; }
+  if (!incReinnoireLista.length) {
+    el.innerHTML = (DB.incasari || []).length ? '' : htmlEcranGol(tr('Prima plată', 'Your first payment'),
+      tr('Plata îi pornește clientului abonamentul, iar în istoric vezi totalul fiecărei luni.', 'A payment starts the client’s subscription, and the history shows the total for each month.'), [[tr('Plată nouă', 'New payment'), 'deschideIncasareNoua()']]);
+    return;
+  }
   el.innerHTML = `<div class="lista-sticla">${incReinnoireLista.map(({ c, s }, i) => `
       <div class="prog-row prog-row-client" onclick="arataFisaScurta('${escAttr(c.id)}', null, null, null, 'incasari')">
         <div class="slot-num">${avatarSlotHtml(c)}</div>
@@ -32676,6 +33121,32 @@ function construiestePastileIncasare(fereastra = '#cardInregistrareIncasare') {
   });
 }
 
+function golestePlataNoua() {
+  document.getElementById('incasareNume').value = '';
+  document.getElementById('incasareDocument').value = '';
+  
+  let selPreset = document.getElementById('selectSumaPreset');
+  if (selPreset) {
+    selPreset.value = '';
+    actualizeazaStilSelect(selPreset);
+  }
+  
+  inchideSumaScrisa(true);
+  
+  let selMetoda = document.getElementById('incasareMetoda');
+  if (selMetoda) {
+    selMetoda.value = '';
+    actualizeazaStilSelect(selMetoda);
+  }
+  
+  let selTip = document.getElementById('incasareTip');
+  if (selTip) {
+    selTip.value = '';
+    actualizeazaStilSelect(selTip);
+  }
+  reseteazaDateIncasariAzi();
+}
+
 let esteIncasareInCurs = false;
 
 // `mod` (opțional), după întrebarea despre abonamentul activ: 'inlocuieste' sau 'doar_plata'
@@ -32768,30 +33239,7 @@ function salveazaIncasare(mod, sumaConfirmata) {
     plataNeconfirmata = null;
     showToast(t('toastSubSaved'));
     inchideIncasareNoua();
-    if (inp) inp.value = '';
-    document.getElementById('incasareDocument').value = '';
-    
-    let selPreset = document.getElementById('selectSumaPreset');
-    if (selPreset) {
-      selPreset.value = '';
-      actualizeazaStilSelect(selPreset);
-    }
-    
-    inchideSumaScrisa(true);
-    
-    let selMetoda = document.getElementById('incasareMetoda');
-    if (selMetoda) {
-      selMetoda.value = '';
-      actualizeazaStilSelect(selMetoda);
-    }
-    
-    let selTip = document.getElementById('incasareTip');
-    if (selTip) {
-      selTip.value = '';
-      actualizeazaStilSelect(selTip);
-    }
-    
-    reseteazaDateIncasariAzi();
+    golestePlataNoua();
     incarcaBazaDateSilencios();
     deblocheaza();
   }, () => {

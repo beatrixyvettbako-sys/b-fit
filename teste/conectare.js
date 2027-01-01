@@ -2,10 +2,10 @@
 // POZE=<folder> păstrează și capturi ale mesajului de pe login
 const { ruleaza, contextNou } = require('./comun');
 const antete = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-const user = { id: 'u9', aud: 'authenticated', email: 'proba@example.com', created_at: '2026-01-01T00:00:00Z', user_metadata: {}, app_metadata: {}, identities: [] };
+const USER = { id: 'u9', aud: 'authenticated', email: 'proba@example.com', created_at: '2026-01-01T00:00:00Z', user_metadata: {}, app_metadata: {}, identities: [] };
 
 // `profil`: rolul din tabel; `legat`: contul tocmai s-a legat de o fișă; `pica`: câte cereri de rol eșuează (pe adresa `unde`)
-function baza({ profil = null, legat = false, pica = 0, unde = 'profiles' }) {
+function baza({ profil = null, legat = false, pica = 0, unde = 'profiles', user = USER }) {
   const b = { pica, cereri: 0, reinnoiri: 0 };
   const json = (r, corp) => r.fulfill({ status: 200, headers: antete, contentType: 'application/json', body: JSON.stringify(corp) });
   b.raspunde = r => {
@@ -15,7 +15,9 @@ function baza({ profil = null, legat = false, pica = 0, unde = 'profiles' }) {
     if (b.picat) return r.abort('internetdisconnected');
     if (cale.endsWith('/token') && b.respins) return r.fulfill({ status: 400, headers: antete, contentType: 'application/json', body: '{"code":"refresh_token_not_found","error_code":"refresh_token_not_found","msg":"x"}' });
     if (cale.endsWith('/token')) return json(r, { access_token: 'x.e30.x', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user });
-    if (cale.endsWith('/user')) return json(r, user);
+    if (cale.endsWith('/signup') || cale.endsWith('/resend')) { (b.emailuri ||= []).push(cale.split('/').pop()); return json(r, { ...user, identities: [{ id: 'i' }] }); }
+    if (cale.endsWith('/verify')) { b.verificat = q.postDataJSON(); return json(r, { access_token: 'x.e30.x', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user }); }
+    if (cale.endsWith('/user')) { if (q.method() === 'PUT') Object.assign(user.user_metadata, q.postDataJSON().data); return json(r, user); }
     if (cale.endsWith(unde)) { b.cereri++; if (b.pica-- > 0) return r.abort('internetdisconnected'); }
     if (cale.endsWith('/profiles')) return json(r, profil ? [{ rol: profil }] : []);
     if (cale.endsWith('/leaga_cont_clienta')) return json(r, legat);
@@ -34,12 +36,12 @@ const stare = p => p.evaluate(() => {
 const asteapta = async (p, k, ms = 12000) => { const t = Date.now(); let s; do { s = await stare(p); if (s[k]) break; await p.waitForTimeout(100); } while (Date.now() - t < ms); return s; };
 
 ruleaza('conectare', async ({ b, ok, adresa, motor }) => {
-  const deschide = async (date, { salvat, tema = 'light', limba = 'ro' } = {}) => {
+  const deschide = async (date, { salvat, tema = 'light', limba = 'ro', noutati = '99999' } = {}) => {
     const server = baza(date), c = await contextNou(b, server, { width: 360, height: 780 }), erori = [];
-    await c.addInitScript(([rol, tema, limba]) => {
-      localStorage.setItem('beatrix_theme', tema); localStorage.setItem('beatrix_lang', limba); localStorage.setItem('BFIT_NOUTATI_VAZUT', '99999');
+    await c.addInitScript(([rol, tema, limba, noutati]) => {
+      localStorage.setItem('beatrix_theme', tema); localStorage.setItem('beatrix_lang', limba); if (noutati) localStorage.setItem('BFIT_NOUTATI_VAZUT', noutati);
       if (rol) localStorage.setItem('BFIT_ROL', 'u9:' + rol);
-    }, [salvat, tema, limba]);
+    }, [salvat, tema, limba, noutati]);
     const p = await c.newPage();
     // WebKit raportează uneori și cererea tăiată de test ca eroare în pagină
     p.on('pageerror', e => /due to access control checks/.test(e.message) || erori.push(e.message));
@@ -48,7 +50,45 @@ ruleaza('conectare', async ({ b, ok, adresa, motor }) => {
     return { p, server, erori };
   };
   const intra = p => p.evaluate(() => { authEmail.value = 'proba@example.com'; authPassword.value = 'parola-de-proba'; authSubmitBtn.click(); });
+  // Antrenor nou: întâi termenii, apoi rolul (doar la contul Google), apoi „Cum lucrezi?”, o singură dată și fără „Ce e nou” peste ea
+  const contNou = async (nume, date) => {
+    const user = { ...USER, created_at: new Date().toISOString(), user_metadata: { ...date } };
+    const { p, erori } = await deschide({ user }, { noutati: '' });
+    const vad = () => p.evaluate(() => ({ termeni: !!document.getElementById('termeniScreen'), rol: customModalBackdrop.classList.contains('deschis'), cum: !!document.querySelector('.cum-lucrezi'), noutati: modalNoutatiBackdrop.style.display === 'flex' }));
+    await intra(p);
+    await p.waitForSelector('#termeniScreen');
+    await p.waitForTimeout(600);
+    const laTermeni = await vad();
+    await p.evaluate(() => { termeniAccept.checked = termeniExpres.checked = true; });
+    await p.click('#termeniScreen .auth-submit');
+    await p.waitForTimeout(500);
+    const intreabaRolul = (await vad()).rol;
+    if (intreabaRolul) await p.click('#modalBtnConfirm');
+    await p.waitForSelector('.cum-lucrezi');
+    await p.waitForTimeout(1500);
+    const dupa = await vad();
+    await p.click('.cum-lucrezi .incasare-salveaza');
+    await p.waitForTimeout(500);
+    await p.evaluate(() => confirmaRolContNou());
+    const iar = await vad();
+    ok(`cont nou (${nume}): termenii, apoi „Cum lucrezi?”, o singură dată`, !laTermeni.rol && !laTermeni.cum && intreabaRolul === !date.rol_ales && dupa.cum && !dupa.noutati && !iar.cum && !iar.rol && user.user_metadata.cum_lucrezi && !erori.length, { laTermeni, intreabaRolul, dupa, iar, erori });
+  };
   const scenarii = [
+    () => contNou('email', { rol_ales: 'antrenor' }),
+    () => contNou('Google', {}),
+    // Cont nou cu email și parolă: codul din emailul de confirmare are unde fi scris
+    async () => {
+      const user = { ...USER, created_at: new Date().toISOString(), user_metadata: { rol_ales: 'antrenor' } };
+      const { p, server, erori } = await deschide({ user });
+      await p.evaluate(() => { obtineTokenCaptcha = async () => 'x'; tipModAuth = 'signup'; authEmail.value = 'proba@example.com'; authPassword.value = 'parola-de-proba'; authSubmitBtn.click(); });
+      await p.waitForSelector('#authCod', { state: 'visible' });
+      const lat = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+      if (process.env.POZE) await p.screenshot({ path: `${process.env.POZE}/inscriere-${motor}.png`, fullPage: true });
+      await p.evaluate(() => { codEmailTrimisLa = 0; return trimiteMagicLink(); });
+      await p.fill('#authCod', '12345678');
+      await p.waitForSelector('#termeniScreen');
+      ok('înscriere cu email: codul se scrie în aplicație și intră', !lat && server.emailuri.join() === 'signup,resend' && server.verificat.token === '12345678' && (await stare(p)).antrenor && !erori.length, { lat, emailuri: server.emailuri, verificat: server.verificat, erori });
+    },
     async () => { const { p, erori } = await deschide({ profil: 'clienta' }); await intra(p); const s = await asteapta(p, 'client'); ok('client, rețea bună', s.client && s.rol === 'clienta' && !erori.length, { s, erori }); },
     async () => { const { p, erori } = await deschide({ profil: 'antrenor' }); await intra(p); const s = await asteapta(p, 'antrenor'); ok('antrenor, rețea bună', s.antrenor && s.rol === 'antrenor' && !erori.length, { s, erori }); },
     async () => { const { p } = await deschide({ profil: 'clienta', pica: 1 }); await intra(p); const s = await asteapta(p, 'client'); ok('o cerere pierdută: intră singur', s.client, s); },
